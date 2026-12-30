@@ -1,0 +1,21 @@
+// Item: jobs.Outcome
+// Category: basic
+// About: On a first try of three, Done finishes the job, Failed tries it again, and Hopeless buries it at once.
+// Spec: contract, readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.next, jobs.Policy, jobs.Next
+// expect output: Finish
+// expect output: Again(error: "busy")
+// expect output: Bury(error: "no handler")
+
+use jobs
+use jobs.{Outcome, Policy}
+
+fn main() {
+    const policy = Policy(attempts: 3)
+    for got in [Outcome.Done, Outcome.Failed(error: "busy"), Outcome.Hopeless(error: "no handler")] {
+        print(jobs.next(policy, 1, got))
+    }
+}

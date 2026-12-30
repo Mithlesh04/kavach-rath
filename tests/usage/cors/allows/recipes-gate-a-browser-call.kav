@@ -1,0 +1,32 @@
+// Item: cors.allows
+// Category: recipes
+// About: A small handler answers 403 to a browser call from a site the policy doesn't name, and 200 otherwise.
+// Spec: readme cors, guide 3, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.http.Request
+// expect output: 200
+// expect output: 403
+// expect output: 200
+
+use cors
+use cors.{Policy}
+use std.http
+
+fn status(policy: Policy, r: Request) -> Int {
+    const origin = r.header("origin") ?? return 200
+    if cors.allows(policy, origin) { 200 } else { 403 }
+}
+
+fn request(origin: String?) -> Request {
+    const headers = if let o = origin { [Header(name: "origin", value: o)] } else { [] }
+    Request(method: "POST", path: "/cart", headers: headers, body: Bytes([]))
+}
+
+fn main() {
+    const policy = cors.Policy(origins: ["https://shop.example"], credentials: true)
+    print(status(policy, request("https://shop.example")))
+    print(status(policy, request("https://evil.example")))
+    print(status(policy, request(none)))
+}

@@ -1,0 +1,16 @@
+// Item: auth.apikey.new_key
+// Category: edges
+// About: Two keys made with the same prefix differ in their text, id and hash.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: true true true
+
+use auth.apikey
+
+fn main() {
+    const a = apikey.new_key("shop_live")
+    const b = apikey.new_key("shop_live")
+    print(`{a.shown != b.shown} {a.id != b.id} {a.hash != b.hash}`)
+}

@@ -1,0 +1,17 @@
+// Item: jobs.handlers
+// Category: misuse
+// About: Handlers come from handlers(); the type's fields are private, so making it by name is refused.
+// Spec: readme jobs, kavach 10.1, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const work = jobs.handlers()
+// expect compile error
+
+use jobs
+
+fn main() {
+    const work = jobs.Handlers(runs: {:}, schedules: {:}, limits: {:})     // error: private
+    print(work.kinds())
+}

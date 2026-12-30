@@ -1,0 +1,32 @@
+// Item: ratelimit.take
+// Category: attack
+// About: A client firing 1,000 requests at the same moment gets only its burst of 20; every other request is refused with a wait.
+// Spec: readme ratelimit, guide 5, design security-model
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: ratelimit.full
+// expect output: 20 allowed, 980 refused
+// expect output: next in 600 ms
+
+use ratelimit
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 100, window_ms: 60_000, burst: 20)
+    let bucket = ratelimit.full(limit, 0)
+    let allowed = 0
+    let refused = 0
+    let wait = 0
+    for _ in 0..1_000 {
+        const taken = ratelimit.take(limit, bucket, 0)
+        bucket = taken.bucket
+        if taken.allowed {
+            allowed += 1
+        } else {
+            refused += 1
+            wait = taken.retry_after_ms
+        }
+    }
+    print(`{allowed} allowed, {refused} refused`)
+    print(`next in {wait} ms`)
+}

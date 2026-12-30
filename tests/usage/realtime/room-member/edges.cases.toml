@@ -1,0 +1,26 @@
+schema = 1
+item = "realtime.room.Member"
+category = "edges"
+about = "A member's inbox ends {name}."
+spec = "readme realtime"
+since = "0.1.0"
+source = "ai"
+uses = "realtime.room.new_room, realtime.room.Room.join, realtime.room.Room.leave"
+template = '''
+use realtime.room
+
+type News = Shipped(id: Int) | Closed
+
+fn main() {
+    const news = room.new_room<News>(most: 1)
+    const member = news.join()
+    {end}
+    print(if member.inbox.take() == Taken.Closed { "closed" } else { "open" })
+}
+'''
+expect_output = ["closed"]
+columns = ["name", "end"]
+rows = [
+  ["after it leaves",                         "news.leave(member.id)"],
+  ["when a full room lets a new member in",   "const _newer = news.join()"],
+]

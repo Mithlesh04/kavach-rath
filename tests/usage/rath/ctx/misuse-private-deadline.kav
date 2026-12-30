@@ -1,0 +1,19 @@
+// Item: rath.Ctx
+// Category: misuse
+// About: The deadline inside a Ctx is private; a handler asks for what is left with time_left_ms().
+// Spec: readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.context, rath.Ctx.time_left_ms
+// Fix:
+//     print(ctx.time_left_ms() ?? -1)
+// expect compile error
+
+use rath
+use rath.{User}
+
+fn main() {
+    const ctx = rath.context(0, User(id: "anna"))
+    print(ctx.deadline_ms)        // error: private
+}

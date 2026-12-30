@@ -1,0 +1,20 @@
+// Item: client.breaker.State
+// Category: forms
+// About: A State is written as a literal, made by after from another, or copied with `with`.
+// Spec: contract, kavach 2.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.breaker.after, record.with
+// expect output: 5 1000 false
+// expect output: 5 1000 true
+
+use client.breaker
+use client.breaker.{State}
+
+fn main() {
+    const opened = breaker.after(State(failures: 4, opened_at: -1, trial: false), false, 1_000, 5)
+    print(`{opened.failures} {opened.opened_at} {opened.trial}`)
+    const trying = opened with { trial: true }
+    print(`{trying.failures} {trying.opened_at} {trying.trial}`)
+}

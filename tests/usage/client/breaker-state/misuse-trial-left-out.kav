@@ -1,0 +1,17 @@
+// Item: client.breaker.State
+// Category: misuse
+// About: A State literal names all three fields.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const closed = State(failures: 0, opened_at: -1, trial: false)
+// expect compile error
+
+use client.breaker.{State}
+
+fn main() {
+    const closed = State(failures: 0, opened_at: -1)     // error: arguments
+    print(closed.failures)
+}

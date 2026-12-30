@@ -1,0 +1,25 @@
+// Item: ratelimit.Limit
+// Category: fails
+// About: A Limit made from a settings value with try fails with an InvariantError instead of panicking, so a bad setting can be refused.
+// Spec: contract, kavach 7.3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 60: 60 a minute
+// expect output: 0: refused
+
+use ratelimit
+
+fn from_settings(per_minute: Int) -> ratelimit.Limit ! InvariantError {
+    try ratelimit.Limit(requests: per_minute, window_ms: 60_000, burst: per_minute)
+}
+
+fn main() {
+    for per_minute in [60, 0] {
+        const limit = from_settings(per_minute) catch _ => {
+            print(`{per_minute}: refused`)
+            continue
+        }
+        print(`{per_minute}: {limit.requests} a minute`)
+    }
+}

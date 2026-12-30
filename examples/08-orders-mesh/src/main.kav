@@ -1,0 +1,89 @@
+// Phase 3's exit test as an example: a gateway and three services, orders,
+// stock and payments, talking only over mutual TLS, each service with a
+// database of its own. Every step can be done again without doing it
+// twice, so killing any process at any moment loses no order and doubles
+// none: the client sends the order again with its key, and orders
+// finishes what is left (orders.kav).
+// One program, many roles: ROLE picks one (settings.kav).
+// Needs kavach-postgres beside this repository, and PostgreSQL 13 or later.
+
+use std.cli
+use pg
+use config
+use ledger
+use orders
+use gateway
+use peer
+use settings
+use settings.{Settings}
+use tools
+
+/// This service's TLS files and signing key, as the settings name them.
+fn me(s: Settings, name: String) -> peer.Peer ! Error uses Env, Fs.read {
+    const tls = try peer.read_tls(s.ca_file, s.cert_file, s.key_file)
+    try peer.new(name, tls, reveal(try settings.signing_seed()))
+}
+
+fn run_gateway(s: Settings) ! Error uses Net, Env, Fs.read, Clock, Random {
+    // Clients reach the gateway over plain HTTP in this test. In production
+    // it serves TLS too: `.tls(cert, key)`.
+    try gateway.app(try me(s, "gateway"), s.orders_address).run(`127.0.0.1:{s.port}`)
+}
+
+fn run_orders(s: Settings) ! Error uses Net, Env, Fs.read, Console, Clock, Random {
+    const tls = try peer.read_tls(s.ca_file, s.cert_file, s.key_file)
+    const pool = try pg.pool(tools.database(s, "mesh_orders", try settings.db_password()))
+    print(`migrations applied: {try pool.migrate(orders.migrations())}`)
+    try orders.service(pool, try me(s, "orders"), try peer.caller("gateway", s.caller_key), s.stock_address, s.payments_address)
+        .tls(tls.cert, tls.key, clients: tls.ca)
+        .run(`127.0.0.1:{s.port}`)
+}
+
+fn run_ledger(s: Settings) ! Error uses Net, Env, Fs.read, Console {
+    const tls = try peer.read_tls(s.ca_file, s.cert_file, s.key_file)
+    const pool = try pg.pool(tools.database(s, `mesh_{s.role}`, try settings.db_password()))
+    const orders_key = try peer.caller("orders", s.caller_key)
+    if s.role == "stock" {
+        print(`migrations applied: {try pool.migrate(ledger.stock_migrations())}`)
+        try ledger.stock(pool, orders_key).tls(tls.cert, tls.key, clients: tls.ca).run(`127.0.0.1:{s.port}`)
+    } else {
+        print(`migrations applied: {try pool.migrate(ledger.payments_migrations())}`)
+        try ledger.payments(pool, orders_key).tls(tls.cert, tls.key, clients: tls.ca).run(`127.0.0.1:{s.port}`)
+    }
+}
+
+fn main() ! Error uses Net, Env, Console, Fs, Clock, Random {
+    const s = settings.load() catch e => {
+        print(config.describe(e))
+        cli.exit(2)
+    }
+    match s.role {
+        "gateway" => try run_gateway(s),
+        "orders" => try run_orders(s),
+        "stock" => try run_ledger(s),
+        "payments" => try run_ledger(s),
+        "keys" => try tools.keys(),
+        "setup" => try tools.setup(s, try settings.db_password()),
+        "verify" => print(try tools.verify(s, try settings.db_password())),
+        "intrude" => {
+            // Claims to be orders, with whatever certificate and signing
+            // key the settings give it: stock must refuse.
+            const said = tools.intrude(s, try me(s, "orders"))
+            print(said)
+            if not said.starts_with("refused") {
+                cli.exit(1)
+            }
+        },
+        "load" => {
+            const t = try tools.load(s).place()
+            print(`placed {t.placed} orders, {t.retries} tries again, {t.lost} lost`)
+            if t.lost > 0 {
+                cli.exit(1)
+            }
+        },
+        _ => {
+            print("ROLE is one of gateway, orders, stock, payments, keys, setup, load, verify, intrude")
+            cli.exit(2)
+        },
+    }
+}

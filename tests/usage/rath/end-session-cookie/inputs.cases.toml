@@ -1,0 +1,22 @@
+schema = 1
+item = "rath.end_session_cookie"
+category = "inputs"
+about = "rath.end_session_cookie with {case} ends the cookie {name}."
+spec = "contract, readme rath"
+since = "0.1.0"
+source = "ai"
+template = '''
+use rath
+
+fn main() {
+    print(rath.end_session_cookie({args}))
+}
+'''
+expect_output = ["{name}=; Path=/; Max-Age=0; SameSite=Lax; HttpOnly; Secure"]
+columns = ["case", "args", "name"]
+rows = [
+  ["the-default",            "",                               "__Host-sid"],
+  ["the-default-named",      'cookie: "__Host-sid"',           "__Host-sid"],
+  ["a-name-of-its-own",      'cookie: "__Host-shop"',          "__Host-shop"],
+  ["a-name-given-in-place",  '"__Host-admin"',                 "__Host-admin"],
+]

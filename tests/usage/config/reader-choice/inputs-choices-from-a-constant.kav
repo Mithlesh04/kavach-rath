@@ -1,0 +1,17 @@
+// Item: config.Reader.choice
+// Category: inputs
+// About: The choices come from a module constant, so the code that uses the setting names the same list.
+// Spec: readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map
+// expect output: south
+
+use config
+
+const regions = ["north", "south"]
+
+fn main() {
+    print(config.from_map({"REGION": "SOUTH"}).choice("REGION", regions, default: regions[0]))
+}

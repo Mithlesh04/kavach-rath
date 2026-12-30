@@ -1,0 +1,21 @@
+// Item: auth.oidc.token_form
+// Category: basic
+// About: oidc.token_form gives the form body that exchanges a code, with the PKCE verifier.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: string.split, list.contains
+// expect output: true
+// expect output: 5
+// expect output: true true true
+
+use auth.oidc
+
+fn main() {
+    const form = oidc.token_form("c1", "https://a.example/back", "shop", "v")
+    print(form.starts_with("grant_type=authorization_code&code=c1&"))
+    const fields = form.split("&")
+    print(fields.len())
+    print(`{fields.contains("redirect_uri=https%3A%2F%2Fa.example%2Fback")} {fields.contains("client_id=shop")} {fields.contains("code_verifier=v")}`)
+}

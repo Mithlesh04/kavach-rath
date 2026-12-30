@@ -1,0 +1,29 @@
+// Item: jobs.Handlers.cron
+// Category: basic
+// About: A cron schedule every five minutes has one job, due when the expression next matches.
+// Spec: guide 10, decision 0013, readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.cron, jobs.plan, jobs.Queue.claim, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.{cron}
+use jobs.memory
+
+type ReportError = Down
+
+test "due at the next five minutes" uses Net, Clock, Random {
+    const midnight = 1_767_225_600_000
+    time.freeze(midnight + 60_000)
+    const work = jobs.handlers().cron<ReportError>("five", cron"*/5 * * * *", _ => {})
+    const queue = memory.new()
+    jobs.plan(queue, work) catch e => panic(`{e}`)
+    jobs.plan(queue, work) catch e => panic(`{e}`)
+    assert queue.size() == 1
+    assert (queue.claim(midnight + 299_999, 1_000, 10, ["five"], {:}) catch e => panic(`{e}`)).is_empty()
+    assert (queue.claim(midnight + 300_000, 1_000, 10, ["five"], {:}) catch e => panic(`{e}`)).len() == 1
+}

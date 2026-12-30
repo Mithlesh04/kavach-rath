@@ -1,0 +1,22 @@
+schema = 1
+item = "client.breaker.new_breaker"
+category = "edges"
+about = "A breaker with {failures} failures and {open_ms} ms open is made: at the edge of what new_breaker takes."
+spec = "contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use client.breaker
+
+fn main() {
+    print(breaker.new_breaker(failures: {failures}, open_ms: {open_ms}).is_open())
+}
+'''
+expect_output = ["false"]
+columns = ["case", "failures", "open_ms"]
+rows = [
+  ["fewest-failures",  "1",     "10_000"],
+  ["most-failures",    "1_000", "10_000"],
+  ["shortest-open",    "5",     "1"],
+  ["longest-open",     "5",     "3_600_000"],
+]

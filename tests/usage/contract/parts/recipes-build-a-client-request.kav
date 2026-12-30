@@ -1,0 +1,40 @@
+// Item: contract.parts
+// Category: recipes
+// About: A small client turns a contract's route and a typed input into the method, URL and body to send.
+// Spec: readme contract, contract, guide 7
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: contract.route, contract.Route, std.json.of
+// expect output: PATCH https://orders.internal/orders/o-7
+// expect output: {"qty":3}
+
+use contract
+use contract.{ContractError, Route}
+use std.json
+
+type QtyChange {
+    id: String
+    qty: Int
+}
+
+type Order {
+    id: String
+    qty: Int
+}
+
+type OrderError = NotFound
+
+fn change_qty() -> Route<QtyChange, Order, OrderError> {
+    contract.route("PATCH", "/orders/:id")
+}
+
+fn describe<P, R, E>(base: String, route: Route<P, R, E>, input: P) -> String ! ContractError {
+    const p = try contract.parts(route.method, route.pattern, json.of(input))
+    const body = if let b = p.body { `\n{b}` } else { "" }
+    `{route.method} {base}{p.path}{body}`
+}
+
+fn main() ! ContractError {
+    print(try describe("https://orders.internal", change_qty(), QtyChange(id: "o-7", qty: 3)))
+}

@@ -1,0 +1,106 @@
+// An orders API kept in PostgreSQL: a pool in the app's state, the schema
+// migrated before the first request, queries checked when compiled, a
+// readiness probe, database errors that never reach the client, and each
+// user's order changes streamed live from every instance, and a receipt
+// for each order sent by a background job (queue.kav), whose buried jobs
+// an operator can list and try again (ops.kav).
+// Needs kavach-postgres beside this repository and PostgreSQL 13 or later (README).
+// Run: DATABASE_PASSWORD=<it> kavach run --native src/main.kav
+
+use std.cli
+use pg
+use pg.{PgError}
+use jobs.{JobError, cron}
+use config
+use jobs
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, User}
+use realtime
+use realtime.room
+use live
+use live.{Change}
+use ops
+use orders
+use queue
+use settings
+use store
+use store.{ReceiptJob, Store}
+
+/// What `/health` and `/ready` say.
+type Health {
+    ok: Bool
+}
+
+/// Whether the process is up; for load balancers, so it needs no sign-in.
+fn health(_: NoInput, ctx: Ctx<Store>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+/// Whether the service can answer: the database answers within a second.
+/// 503 otherwise, so a load balancer sends requests elsewhere.
+fn ready(_: NoInput, ctx: Ctx<Store>) -> Health ! ApiError uses Net {
+    ctx.state.ready() catch _ => fail ApiError.Unavailable
+    Health(ok: true)
+}
+
+/// Who a request is from. A demo: real services check a signed token
+/// (JWT) or a session; see docs/guide/05-security.md.
+fn sign_in(r: Request, _: Store) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    match token {
+        "demo-anna" => User(id: "anna", roles: ["buyer"]),
+        "demo-liam" => User(id: "liam", roles: ["buyer"]),
+        "demo-ops" => User(id: "ops", roles: ["ops"]),
+        _ => fail AuthError.Invalid(reason: "unknown token"),
+    }
+}
+
+fn main() ! Error uses Net, Env, Console, Clock, Random {
+    const s = settings.load() catch e => {
+        print(config.describe(e))
+        cli.exit(2)
+    }
+    const db = pg.Settings(address: s.db_address, user: s.db_user, password: s.db_password, database: s.db_name, application: "orders-pg", tls: s.db_tls)
+    const pool = try pg.pool(db, size: s.db_pool)
+    const applied = try pool.migrate(store.migrations())
+    print(`migrations applied: {applied}`)
+    // Every query against the schema it now has: a query that doesn't fit
+    // stops this deploy here, before its first request.
+    const jobs_queue = queue.new(pool)
+    const (problems, broken) = try store.new(pool).check()
+    const (queue_problems, queue_broken) = try jobs_queue.check()
+    for p in problems {
+        print(p)
+    }
+    for p in queue_problems {
+        print(p)
+    }
+    if broken or queue_broken {
+        cli.exit(1)
+    }
+    // Each instance runs a worker; they share the jobs table, and the one
+    // job of each schedule (pruning buried jobs at 03:00 UTC daily).
+    const shop = store.new(pool)
+    const work = jobs.handlers()
+        // The mail provider takes two at a time, from all instances together.
+        .on<ReceiptJob, PgError>("receipt", (r, job) => try shop.send_receipt(r, job), at_once: 2)
+        .cron<JobError>("prune-buried", cron"0 3 * * *", job => try ops.prune(jobs_queue, job))
+    const _worker = spawn jobs.work(jobs_queue, work, jobs.Policy(idle_ms: 200))
+    const changes = room.new_room<Change>()
+    const _listener = spawn live.listen(db, changes)
+    try rath.app(shop)
+        .dev_errors(s.dev_errors)
+        .auth(sign_in)
+        .get("/health", health, public: true)
+        .get("/ready", ready, public: true)
+        .get("/orders", orders.list)
+        .post("/orders", orders.create, status: 201)
+        .get("/orders/:id", orders.get)
+        .get("/orders/:id/receipt", orders.receipt)
+        .raw("GET", "/orders/events", (r, _, ctx) => realtime.events<Change>(r, out => try live.follow(changes, out, ctx)))
+        .delete("/orders/:id", orders.cancel)
+        .get("/jobs/buried", ops.buried, roles: ["ops"])
+        .post("/jobs/:id/revive", ops.revive, roles: ["ops"])
+        .docs("/docs", public: true, title: "Orders in PostgreSQL", version: "1.0.0")
+        .run(`127.0.0.1:{s.port}`)
+}

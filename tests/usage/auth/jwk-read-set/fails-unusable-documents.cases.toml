@@ -1,0 +1,29 @@
+schema = 1
+item = "auth.jwk.read_set"
+category = "fails"
+about = "The document {case} gives no key: jwk.read_set fails with {shown}."
+spec = "readme auth, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use auth.jwk
+use auth.jwk.{JwkError}
+
+fn main() {
+    const _set = jwk.read_set(`{text}`) catch e => {
+        print(match e {
+            JwkError.NotJson => "NotJson",
+            JwkError.NoUsableKeys(skipped) => `NoUsableKeys [{{skipped.join("|")}}]`,
+        })
+        return
+    }
+    print("read")
+}
+'''
+expect_output = ["{shown}"]
+columns = ["case", "text", "shown"]
+rows = [
+  ["that-is-not-json",        "not json",                                   "NotJson"],
+  ["with-no-keys",            '\{"keys": []}',                              "NoUsableKeys []"],
+  ["with-only-an-encryption-key", '\{"keys":[\{"kid":"k1","use":"enc"}]}',   'NoUsableKeys [k1: not for signatures]'],
+]

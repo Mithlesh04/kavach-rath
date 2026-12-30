@@ -1,0 +1,25 @@
+schema = 1
+item = "rath.input.kind"
+category = "edges"
+about = "input.kind of {how} is {kind}."
+spec = "contract"
+since = "0.1.0"
+source = "ai"
+uses = "std.json.of"
+template = '''
+use std.json
+use rath.input
+
+fn main() {
+    print(input.kind({field}))
+}
+'''
+expect_output = ["{kind}"]
+columns = ["how", "field", "kind"]
+rows = [
+  ["optional-number",         'json.of({"anyOf": [{"type": "number"}, {"type": "null"}]})',  "number"],
+  ["optional-null-first",     'json.of({"anyOf": [{"type": "null"}, {"type": "boolean"}]})', "boolean"],
+  ["no-type-at-all",          "json.of(0)",                                                  "string"],
+  ["text-type",               'json.of({"type": "string"})',                                 "string"],
+  ["array-type",              'json.of({"type": "array", "items": {"type": "integer"}})',   "array"],
+]

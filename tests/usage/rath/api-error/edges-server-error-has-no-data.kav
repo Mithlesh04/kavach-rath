@@ -1,0 +1,34 @@
+// Item: rath.ApiError
+// Category: edges
+// About: ApiError.Unavailable is a 503: its answer has a code and no data, and no detail unless the app shows server errors.
+// Spec: guide 3, guide 9, decision 0003
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.get, rath.App.handle, rath.request, std.json.parse
+// expect output: 503
+// expect output: Unavailable
+// expect output: true
+// expect output: true
+
+use std.json
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Health {
+    ok: Bool
+}
+
+fn ready(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
+    fail ApiError.Unavailable
+}
+
+fn main() {
+    const app = rath.new().get("/ready", ready, public: true).ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("GET", "/ready"))
+    const problem = json.parse(answer.body.text() ?? "") catch _ => json.of(0)
+    print(answer.status)
+    print(problem["code"].text() ?? "")
+    print(problem["data"].is_null())
+    print(problem["detail"].is_null())
+}

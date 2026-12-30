@@ -1,0 +1,17 @@
+// Item: ratelimit.latest
+// Category: nest
+// About: latest is read inside a comparison that checks a stored moment before it reaches the package.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 1700000000000: ok
+// expect output: 253402300800000: too late
+
+use ratelimit
+
+fn main() {
+    for stored in [1_700_000_000_000, 253_402_300_800_000] {
+        print(if stored <= ratelimit.latest { `{stored}: ok` } else { `{stored}: too late` })
+    }
+}

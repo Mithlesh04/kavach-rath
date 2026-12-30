@@ -1,0 +1,30 @@
+schema = 1
+item = "jobs.revive"
+category = "edges"
+about = "revive of {name} gives false and changes nothing."
+spec = "guide 10, readme jobs"
+since = "0.1.0"
+source = "ai"
+needs = "clock"
+uses = "test, jobs.Queue.add, jobs.Queue.bury, std.time.freeze"
+template = '''
+use std.time
+use jobs
+use jobs.memory
+
+test "not a buried job" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const queue = memory.new()
+    const id = queue.add("mail", "{{}}", 0, "", 0) catch e => panic(`{{e}}`)
+    {steps}
+    assert not (jobs.revive(queue, {which}) catch e => panic(`{{e}}`))
+    assert queue.size() == 1
+}
+'''
+expect_test = "pass"
+columns = ["name", "steps", "which"]
+rows = [
+  ["an-id-no-job-has", "assert not id.is_empty()", "\"no-such-job\""],
+  ["a-job-still-waiting", "assert not id.is_empty()", "id"],
+  ["a-job-revived-already", "queue.bury(id, \"broken\") catch e => panic(`{e}`)\n    assert jobs.revive(queue, id) catch e => panic(`{e}`)", "id"],
+]

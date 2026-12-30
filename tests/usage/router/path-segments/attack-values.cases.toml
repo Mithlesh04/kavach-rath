@@ -1,0 +1,21 @@
+schema = 1
+item = "router.path.segments"
+category = "attack"
+about = "The {name} path {path} is refused, never cleaned up."
+spec = "readme router, design security-model, decision 0003"
+since = "0.1.0"
+source = "ai"
+template = '''
+use router.path.{segments}
+
+fn main() {
+    const pieces = segments("{path}") catch _ => {
+        print("refused")
+        return
+    }
+    print(pieces)
+}
+'''
+expect_output = ["refused"]
+rows_from = "values"
+where = { family = "path-attack", name = ["dot-dot", "encoded-dot-dot", "encoded-slash", "backslash", "nul-byte", "double-slash"] }

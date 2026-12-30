@@ -1,0 +1,15 @@
+// Item: uploads.Upload
+// Category: edges
+// About: A field the form didn't hold is missing from fields, so it is read with get and a default.
+// Spec: readme uploads
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: [none]
+
+use uploads
+
+fn main() {
+    const got = uploads.Upload(fields: {"caption": "my cat"}, files: [])
+    print(`[{got.fields.get("alt") ?? "none"}]`)
+}

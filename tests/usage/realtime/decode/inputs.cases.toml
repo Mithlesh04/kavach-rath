@@ -1,0 +1,27 @@
+schema = 1
+item = "realtime.decode"
+category = "inputs"
+about = "decode takes the message as {name}."
+spec = "readme realtime, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use std.http
+{imports}
+use realtime
+
+type ChatIn = Say(text: String) | Leave
+
+fn main() {
+    {setup}
+    const message = realtime.decode<ChatIn>({given}) catch e => panic(`{{e}}`)
+    print(message == ChatIn.Say(text: "hi"))
+}
+'''
+expect_output = ["true"]
+columns = ["name", "imports", "setup", "given"]
+rows = [
+  ["a literal",              "// nothing more to import", "// the message is written out",                                     'WsMessage.Text(text: `\{"Say":\{"text":"hi"}}`)'],
+  ["a variable",             "// nothing more to import", 'const received = WsMessage.Text(text: `\{"Say":\{"text":"hi"}}`)',  "received"],
+  ["text built from JSON",   "use std.json",              'const received = WsMessage.Text(text: json.stringify(json.of(ChatIn.Say(text: "hi")), 0))', "received"],
+]

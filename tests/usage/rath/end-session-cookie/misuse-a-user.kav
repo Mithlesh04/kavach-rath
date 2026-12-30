@@ -1,0 +1,18 @@
+// Item: rath.end_session_cookie
+// Category: misuse
+// About: Signing out needs only the cookie's name, not the user.
+// Spec: readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.User
+// Fix:
+//     print(rath.end_session_cookie())
+// expect compile error
+
+use rath
+use rath.{User}
+
+fn main() {
+    print(rath.end_session_cookie(User(id: "anna")))        // error: type-mismatch
+}

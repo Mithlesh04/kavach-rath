@@ -1,0 +1,14 @@
+// Item: rath.end_session_cookie
+// Category: basic
+// About: rath.end_session_cookie gives the set-cookie value that signs the user out: the session cookie, emptied, with Max-Age=0.
+// Spec: contract, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: __Host-sid=; Path=/; Max-Age=0; SameSite=Lax; HttpOnly; Secure
+
+use rath
+
+fn main() {
+    print(rath.end_session_cookie())
+}

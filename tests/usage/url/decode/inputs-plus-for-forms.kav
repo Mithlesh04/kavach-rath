@@ -1,0 +1,21 @@
+// Item: url.decode
+// Category: inputs
+// About: The plus argument, passed from a parameter, says whether a + is a space, as in forms and query strings.
+// Spec: readme url, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: green tea!
+// expect output: green+tea!
+
+use url
+use url.{UrlError}
+
+fn field(raw: String, form: Bool) -> String ! UrlError {
+    try url.decode(raw, plus: form)
+}
+
+fn main() ! UrlError {
+    print(try field("green+tea%21", true))
+    print(try field("green+tea%21", false))
+}

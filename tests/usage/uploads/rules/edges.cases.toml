@@ -1,0 +1,28 @@
+schema = 1
+item = "uploads.Rules"
+category = "edges"
+about = "Rules with {field} at {value}, {name}, are made."
+spec = "readme uploads, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use uploads
+
+fn main() {
+    const rules = uploads.Rules({field}: {value})
+    print(rules.{field})
+}
+'''
+expect_output = ["{value}"]
+columns = ["name", "field", "value"]
+rows = [
+  ["the smallest max_bytes",              "max_bytes",        "1"],
+  ["the largest max_bytes",               "max_bytes",        "1000000000"],
+  ["the smallest max_files",              "max_files",        "1"],
+  ["the largest max_files",               "max_files",        "100"],
+  ["one under the largest max_files",     "max_files",        "99"],
+  ["no fields at all",                    "max_fields",       "0"],
+  ["the largest max_fields",              "max_fields",       "1000"],
+  ["the smallest max_field_bytes",        "max_field_bytes",  "1"],
+  ["the largest max_field_bytes",         "max_field_bytes",  "1000000"],
+]

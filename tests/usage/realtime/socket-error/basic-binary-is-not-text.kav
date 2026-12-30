@@ -1,0 +1,27 @@
+// Item: realtime.SocketError
+// Category: basic
+// About: A binary message can't be read as an incoming message, so it is the NotText error.
+// Spec: readme realtime, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: realtime.decode, match
+// expect output: not text
+
+use std.http
+use realtime
+use realtime.{SocketError}
+
+type ChatIn = Say(text: String) | Leave
+
+fn main() {
+    const said = realtime.decode<ChatIn>(WsMessage.Binary(data: Bytes([1, 2]))) catch e => {
+        match e {
+            SocketError.NotText => print("not text"),
+            SocketError.BadMessage(_) => print("bad message"),
+            SocketError.Network(_) => print("network"),
+        }
+        return
+    }
+    print(said)
+}

@@ -1,0 +1,18 @@
+// Item: rath.bearer
+// Category: misuse
+// About: rath.bearer gives a secret that is none when there is no token, so its result needs ?? before it is used as text, and stays secret.
+// Spec: readme rath, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const token = rath.bearer(r) ?? ""
+// expect compile error
+
+use rath
+
+fn main() {
+    const r = rath.request("GET", "/", token: "t-anna")
+    const token: String = rath.bearer(r)        // error: type-mismatch
+    print(reveal(token))
+}

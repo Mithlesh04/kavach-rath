@@ -1,0 +1,86 @@
+// A folder served: files, a folder's index page, a client that has the
+// file already, and the tricks that must find nothing. On the real disk,
+// in the git-ignored build folder, removed after each story.
+
+fn folder(name: String) -> String {
+    `.kavach/files-test/{name}`
+}
+
+fn get(path: String, headers: [Header] = []) -> Request {
+    Request(method: "GET", path: `/assets/{path}`, headers: headers, body: Bytes([]))
+}
+
+test "a file is streamed with its type, length, tag and cache rules" uses Fs {
+    const public = folder("site")
+    try fs.create_dir(`{public}/css`)
+    try fs.write_text(`{public}/css/site.css`, "body { color: teal }")
+    const answer = serve(get("css/site.css"), public, "css/site.css")
+    try fs.remove_all(public)
+    assert answer.status == 200
+    assert answer.header("content-length") == "20"
+    assert (answer.header("content-type") ?? "").starts_with("text/css")
+    assert answer.header("cache-control") == "public, max-age=300"
+    assert (answer.header("etag") ?? "").starts_with(`W/"20-`)
+    assert answer.header("content-security-policy") == "default-src 'none'; frame-ancestors 'none'"
+    assert answer.header("x-content-type-options") == "nosniff"
+}
+
+test "a folder gives its index page, with a page policy" uses Fs {
+    const public = folder("index")
+    try fs.create_dir(public)
+    try fs.write_text(`{public}/index.html`, "<h1>hi</h1>")
+    const answer = serve(get(""), public, "")
+    assert answer.status == 200
+    assert answer.header("content-security-policy") == page_policy
+    const own = serve(get(""), public, "", policy: "default-src 'self'")
+    assert own.header("content-security-policy") == "default-src 'self'"
+    assert serve(get(""), public, "", index: "").status == 404
+    try fs.remove_all(public)
+}
+
+test "a client with the file gets 304 and no body" uses Fs {
+    const public = folder("etag")
+    try fs.create_dir(public)
+    try fs.write_text(`{public}/app.js`, "go()")
+    const first = serve(get("app.js"), public, "app.js")
+    const tag = first.header("etag") ?? panic("no etag")
+    const again = serve(get("app.js", headers: [Header(name: "if-none-match", value: tag)]), public, "app.js")
+    try fs.remove_all(public)
+    assert again.status == 304
+    assert again.body.is_empty()
+    assert again.header("etag") == tag
+}
+
+test "hidden files, folders above and device names are never found" uses Fs {
+    const root = folder("tricks")
+    try fs.create_dir(`{root}/public`)
+    try fs.write_text(`{root}/public/.env`, "SECRET=1")
+    try fs.write_text(`{root}/secrets.txt`, "top secret")
+    for path in [".env", "../secrets.txt", "css/../../secrets.txt", "/secrets.txt", "nul", "app.js::$DATA"] {
+        assert serve(get(path), `{root}/public`, path).status == 404
+    }
+    try fs.remove_all(root)
+}
+
+test "a link to a file or along the path is never followed" uses Fs {
+    const root = folder("links")
+    try fs.create_dir(`{root}/public/css`)
+    try fs.write_text(`{root}/secrets.txt`, "top secret")
+    try fs.write_text(`{root}/public/css/site.css`, "a")
+    if try linked("../secrets.txt", `{root}/public/key.txt`) and try linked("..", `{root}/public/up`) {
+        assert serve(get("key.txt"), `{root}/public`, "key.txt").status == 404
+        assert serve(get("up/secrets.txt"), `{root}/public`, "up/secrets.txt").status == 404
+    }
+    assert serve(get("css/site.css"), `{root}/public`, "css/site.css").status == 200
+    try fs.remove_all(root)
+}
+
+/// Makes a link, or gives false where the system allows none (Windows
+/// without Developer Mode or administrator rights).
+fn linked(target: String, link: String) -> Bool ! FsError uses Fs {
+    fs.symlink(target, link) catch e => match e {
+        FsError.Denied(_) => return false,
+        _ => fail e,
+    }
+    true
+}

@@ -1,0 +1,38 @@
+schema = 1
+item = "rath.ApiError"
+category = "edges"
+about = "ApiError.{variant} with {case} as its reason is answered {status}, with the reason in data as given."
+spec = "guide 3"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.App.get, rath.App.handle, rath.request, std.json.parse"
+template = '''
+use std.json
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Done {
+    ok: Bool
+}
+
+fn act(_: NoInput, _: Ctx<NoState>) -> Done ! ApiError {
+    fail ApiError.{variant}(reason: "{reason}")
+}
+
+fn main() {
+    const app = rath.new().get("/act", act, public: true).ready() catch e => panic(`{{e}}`)
+    const answer = app.handle(rath.request("GET", "/act"))
+    const problem = json.parse(answer.body.text() ?? "") catch _ => json.of(0)
+    print(answer.status)
+    print(problem["data"]["reason"].text() == "{reason}")
+}
+'''
+expect_output = ["{status}", "true"]
+columns = ["case", "variant", "reason", "status"]
+rows = [
+  ["empty-text",        "BadRequest", "",                           "400"],
+  ["japanese",        "BadRequest", "名前が長すぎます",              "400"],
+  ["looks-like-json",   "Conflict",   "{id: 7}",                    "409"],
+  ["angle-brackets",    "Conflict",   "<script>alert(1)</script>",  "409"],
+  ["long",              "BadRequest", "too long too long too long too long too long too long too long too long", "400"],
+]

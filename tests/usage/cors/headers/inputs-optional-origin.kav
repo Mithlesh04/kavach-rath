@@ -1,0 +1,21 @@
+// Item: cors.headers
+// Category: inputs
+// About: The origin is the request's optional Origin header, passed as it is; a request without one still gets vary.
+// Spec: readme cors, contract, kavach 14.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.http.Request
+// expect output: 2
+// expect output: 1
+
+use cors
+use std.http
+
+fn main() {
+    const policy = cors.Policy(origins: ["https://shop.example"])
+    const from_page = Request(method: "GET", path: "/", headers: [Header(name: "origin", value: "https://shop.example")], body: Bytes([]))
+    const from_script = Request(method: "GET", path: "/", headers: [], body: Bytes([]))
+    print(cors.headers(policy, from_page.header("origin")).len())
+    print(cors.headers(policy, from_script.header("origin")).len())
+}

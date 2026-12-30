@@ -1,0 +1,24 @@
+schema = 1
+item = "ratelimit.policy_header"
+category = "inputs"
+about = "policy_header takes the limit's name as {name}."
+spec = "readme ratelimit, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use ratelimit
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 100, window_ms: 60_000, burst: 100)
+    {setup}
+    print(ratelimit.policy_header({given}, limit))
+}
+'''
+expect_output = ['"api";q=100;w=60']
+columns = ["name", "setup", "given"]
+rows = [
+  ["a literal",             "// the name is written out",       '"api"'],
+  ["a variable",            'const name = "api"',               "name"],
+  ["an expression",         "// the name is joined in place",   '"a" + "pi"'],
+  ["a function's result",   'const limit_name = () => "api"', "limit_name()"],
+]

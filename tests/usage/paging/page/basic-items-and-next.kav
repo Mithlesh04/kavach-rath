@@ -1,0 +1,17 @@
+// Item: paging.Page
+// Category: basic
+// About: A Page holds a page of items and the cursor to the next page.
+// Spec: readme paging, guide 2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: ["tea", "rice"]
+// expect output: c-2
+
+use paging.{Page}
+
+fn main() {
+    const page = Page(items: ["tea", "rice"], next: "c-2")
+    print(page.items)
+    print(page.next ?? "last page")
+}

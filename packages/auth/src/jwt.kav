@@ -1,0 +1,291 @@
+// Signed tokens (JWT, RFC 7519, compact JWS). Hardened against the known
+// attacks: the algorithm comes from the key, never from the token (no
+// `none`, no RS/HS confusion); keys are never fetched from header fields
+// (`jku`, `jwk`, `x5u`, `x5c`); `crit` is refused; expiry, issuer and
+// audience are always checked; size is limited; errors never echo a token.
+
+use std.crypto
+use std.json
+use std.base64
+
+/// How a token is signed: Ed25519, ECDSA P-256 with SHA-256, HMAC SHA-256
+/// (one service that both signs and checks), or RSA with SHA-256, PKCS #1
+/// v1.5 or PSS. RSA keys only check: identity providers sign ID tokens
+/// with them; a service signs its own with Ed25519 or P-256.
+pub(out) type Algorithm = EdDSA | ES256 | HS256 | RS256 | PS256
+
+/// A key with its id. `signing` is empty for a key that only checks;
+/// `checking` is the public key (for RSA, the modulus, with the public
+/// exponent in `exponent`). An HS256 key's shared secret both signs and
+/// checks, so it is kept only in the secret `signing`, and `checking` is
+/// empty: a key printed or handed on never shows it.
+pub(out) type Key {
+    pub kid: String
+    pub alg: Algorithm
+    secret signing: Bytes
+    pub checking: Bytes
+    pub exponent: Bytes = Bytes([])
+}
+
+/// What a token says. Times are seconds since 1970-01-01 UTC.
+pub(out) type Claims {
+    pub sub: String
+    pub iss: String
+    pub aud: [String]
+    pub exp: Int
+    pub iat: Int = 0
+    pub nbf: Int = 0
+    pub jti: String = ""
+    pub roles: [String] = []
+    /// OpenID Connect: the value the client sent to tie the token to its
+    /// sign-in.
+    pub nonce: String = ""
+    /// The user's email, only when the token says the provider verified it
+    /// (`email_verified`); empty otherwise. Some providers let users type
+    /// any email, so an unverified one could name someone else's account.
+    /// Identify a user by `iss` and `sub`, not by email.
+    pub email: String = ""
+    pub email_verified: Bool = false
+    /// Set by `verify`: the id of the key that checked the token. With
+    /// internal tokens, each service signs with its own key, so this names
+    /// the calling service. Never read from the token itself.
+    pub signed_by: String = ""
+}
+
+/// What a token must satisfy. `issuer` and `audience` can't be empty, so
+/// a check can't be skipped by accident.
+pub(out) type Check {
+    pub issuer: String
+    pub audience: String
+    pub now: Int
+    pub leeway: Int = 30
+
+    invariant not issuer.is_empty() and not audience.is_empty()
+    invariant leeway >= 0 and leeway <= 300
+}
+
+/// Why a token is refused. None of them carries the token or its claims.
+pub(out) type JwtError =
+    TooLarge |
+    Malformed(reason: String) |
+    WrongAlgorithm |
+    UnknownKey |
+    Unsupported(header: String) |
+    BadSignature |
+    Expired |
+    NotYet |
+    WrongIssuer |
+    WrongAudience |
+    CantSign(reason: String)
+
+/// The longest token accepted, in characters.
+pub const max_len = 8_192
+
+fn alg_name(a: Algorithm) -> String
+    example alg_name(Algorithm.EdDSA) == "EdDSA"
+{
+    match a {
+        Algorithm.EdDSA => "EdDSA",
+        Algorithm.ES256 => "ES256",
+        Algorithm.HS256 => "HS256",
+        Algorithm.RS256 => "RS256",
+        Algorithm.PS256 => "PS256",
+    }
+}
+
+/// An Ed25519 key that signs and checks, from its secret key.
+pub(out) fn ed25519_key(kid: String, secret signing: Bytes) -> Key ! CryptoError {
+    Key(kid: kid, alg: Algorithm.EdDSA, signing: signing, checking: try crypto.ed25519_public(signing))
+}
+
+/// An ES256 key that signs and checks, from its secret key.
+pub(out) fn es256_key(kid: String, secret signing: Bytes) -> Key ! CryptoError {
+    Key(kid: kid, alg: Algorithm.ES256, signing: signing, checking: try crypto.p256_public(signing))
+}
+
+/// A key that only checks, from a public key. (RSA keys: `rsa_key`.)
+pub(out) fn public_key(kid: String, alg: Algorithm, checking: Bytes) -> Key
+    require alg == Algorithm.EdDSA or alg == Algorithm.ES256
+    example public_key("p1", Algorithm.EdDSA, Bytes([1, 2])).signing.is_empty()
+{
+    Key(kid: kid, alg: alg, signing: Bytes([]), checking: checking)
+}
+
+/// An RSA key that checks RS256 or PS256 tokens, from its modulus `n` and
+/// public exponent `e` (big-endian, as a JWK's `n` and `e` decode). Keys
+/// of 2048 to 8192 bits.
+pub(out) fn rsa_key(kid: String, alg: Algorithm, n: Bytes, e: Bytes) -> Key
+    require alg == Algorithm.RS256 or alg == Algorithm.PS256
+    require n.len() >= 256 and n.len() <= 1_024
+    require e.len() >= 1 and e.len() <= 8
+    example rsa_key("r1", Algorithm.RS256, crypto.random_bytes(256), Bytes([1, 0, 1])).checking.len() == 256
+    example rsa_key("r1", Algorithm.PS256, crypto.random_bytes(256), Bytes([1, 0, 1])).signing.is_empty()
+{
+    Key(kid: kid, alg: alg, signing: Bytes([]), checking: n, exponent: e)
+}
+
+/// An HS256 key: the same secret signs and checks. At least 32 bytes.
+pub(out) fn hs256_key(kid: String, secret shared: Bytes) -> Key
+    require shared.len() >= 32
+    example hs256_key("h1", crypto.random_bytes(32)).alg == Algorithm.HS256
+    example hs256_key("h1", crypto.random_bytes(32)).checking.is_empty()
+{
+    Key(kid: kid, alg: Algorithm.HS256, signing: shared, checking: Bytes([]))
+}
+
+fn encode_part(doc: Json) -> String
+    example encode_part(json.of("1")) == "IjEi"
+{
+    base64.encode(json.stringify(doc, 0).bytes(), url: true, pad: false)
+}
+
+fn claims_json(c: Claims) -> Json
+    example claims_json(Claims(sub: "u1", iss: "i", aud: ["a"], exp: 10))["aud"].text() == "a"
+    example claims_json(Claims(sub: "u1", iss: "i", aud: ["a", "b"], exp: 10))["aud"].text() == none
+    example claims_json(Claims(sub: "u1", iss: "i", aud: [], exp: 10))["iat"].int() == none
+    example claims_json(Claims(sub: "u1", iss: "i", aud: [], exp: 10, email: "a@b.c", email_verified: true))["email_verified"].bool() == true
+{
+    let doc: {String: Json} = {"sub": json.of(c.sub), "iss": json.of(c.iss), "exp": json.of(c.exp)}
+    if c.aud.len() == 1 {
+        doc["aud"] = json.of(c.aud[0])
+    } else if c.aud.len() > 1 {
+        doc["aud"] = json.of(c.aud)
+    }
+    if c.iat != 0 {
+        doc["iat"] = json.of(c.iat)
+    }
+    if c.nbf != 0 {
+        doc["nbf"] = json.of(c.nbf)
+    }
+    if not c.jti.is_empty() {
+        doc["jti"] = json.of(c.jti)
+    }
+    if not c.roles.is_empty() {
+        doc["roles"] = json.of(c.roles)
+    }
+    if not c.nonce.is_empty() {
+        doc["nonce"] = json.of(c.nonce)
+    }
+    if not c.email.is_empty() {
+        doc["email"] = json.of(c.email)
+        doc["email_verified"] = json.of(c.email_verified)
+    }
+    json.of(doc)
+}
+
+/// The token for `claims`, signed with `key`.
+pub(out) fn sign(claims: Claims, key: Key) -> String ! JwtError {
+    if key.signing.is_empty() {
+        fail JwtError.CantSign(reason: "this key only checks")
+    }
+    const header = json.of({"alg": alg_name(key.alg), "typ": "JWT", "kid": key.kid})
+    const body = `{encode_part(header)}.{encode_part(claims_json(claims))}`
+    const data = body.bytes()
+    const signature = match key.alg {
+        Algorithm.EdDSA => crypto.ed25519_sign(key.signing, data) catch e => fail JwtError.CantSign(reason: `{e}`),
+        Algorithm.ES256 => crypto.p256_sign(key.signing, data) catch e => fail JwtError.CantSign(reason: `{e}`),
+        Algorithm.HS256 => crypto.hmac_sha256(key.signing, data),
+        Algorithm.RS256 => fail JwtError.CantSign(reason: "RSA keys only check"),
+        Algorithm.PS256 => fail JwtError.CantSign(reason: "RSA keys only check"),
+    }
+    `{body}.{base64.encode(signature, url: true, pad: false)}`
+}
+
+fn part(text: String) -> Json ! JwtError
+    example part("e30!") fails JwtError.Malformed(reason: "a part is not base64url")
+    example part("bm8") fails JwtError.Malformed(reason: "a part is not JSON")
+    example part("IjEi") fails JwtError.Malformed(reason: "a part is not a JSON object")
+{
+    const raw = base64.decode(text, url: true) catch _ => fail JwtError.Malformed(reason: "a part is not base64url")
+    const s = raw.text() ?? fail JwtError.Malformed(reason: "a part is not text")
+    const doc = json.parse(s) catch _ => fail JwtError.Malformed(reason: "a part is not JSON")
+    if doc.object() == none {
+        fail JwtError.Malformed(reason: "a part is not a JSON object")
+    }
+    doc
+}
+
+fn signed_by(key: Key, data: Bytes, signature: Bytes) -> Bool {
+    match key.alg {
+        Algorithm.EdDSA => crypto.ed25519_verify(key.checking, data, signature),
+        Algorithm.ES256 => crypto.p256_verify(key.checking, data, signature),
+        // Whether the signature matches is what this check is for, so it is revealed;
+        // the key itself never leaves.
+        Algorithm.HS256 => reveal(not key.signing.is_empty() and crypto.equal(crypto.hmac_sha256(key.signing, data), signature)),
+        Algorithm.RS256 => crypto.rsa_verify(key.checking, key.exponent, data, signature),
+        Algorithm.PS256 => crypto.rsa_verify(key.checking, key.exponent, data, signature, pss: true),
+    }
+}
+
+/// The claims of `token`, when one of `keys` signed it and it satisfies
+/// `check`. With several keys (rotation), the token's `kid` picks one.
+pub(out) fn verify(token: String, keys: [Key], check: Check) -> Claims ! JwtError {
+    if token.len() > max_len {
+        fail JwtError.TooLarge
+    }
+    const parts = token.split(".")
+    if parts.len() != 3 {
+        fail JwtError.Malformed(reason: "a token has three parts")
+    }
+    const header = try part(parts[0])
+    for name in ["jku", "jwk", "x5u", "x5c", "crit"] {
+        if not header[name].is_null() {
+            fail JwtError.Unsupported(header: name)
+        }
+    }
+    const kid = header["kid"].text() ?? ""
+    const key = keys.find(k => k.kid == kid) ?? (if keys.len() == 1 and kid.is_empty() { keys[0] } else { fail JwtError.UnknownKey })
+    if header["alg"].text() != alg_name(key.alg) {
+        fail JwtError.WrongAlgorithm
+    }
+    const signature = base64.decode(parts[2], url: true) catch _ => fail JwtError.Malformed(reason: "the signature is not base64url")
+    if not signed_by(key, `{parts[0]}.{parts[1]}`.bytes(), signature) {
+        fail JwtError.BadSignature
+    }
+    const body = try part(parts[1])
+    (try claims_of(body, check)) with { signed_by: key.kid }
+}
+
+/// The claims of a checked body, held to `check`.
+fn claims_of(body: Json, check: Check) -> Claims ! JwtError {
+    const exp = body["exp"].int() ?? fail JwtError.Malformed(reason: "exp is missing")
+    if check.now >= exp + check.leeway {
+        fail JwtError.Expired
+    }
+    const nbf = body["nbf"].int() ?? 0
+    if nbf > check.now + check.leeway {
+        fail JwtError.NotYet
+    }
+    const iss = body["iss"].text() ?? ""
+    if iss != check.issuer {
+        fail JwtError.WrongIssuer
+    }
+    const aud = if let one = body["aud"].text() { [one] } else { (body["aud"].list() ?? []).map(a => a.text() ?? "") }
+    if not aud.contains(check.audience) {
+        fail JwtError.WrongAudience
+    }
+    Claims(
+        sub: body["sub"].text() ?? fail JwtError.Malformed(reason: "sub is missing"),
+        iss: iss,
+        aud: aud,
+        exp: exp,
+        iat: body["iat"].int() ?? 0,
+        nbf: nbf,
+        jti: body["jti"].text() ?? "",
+        roles: (body["roles"].list() ?? []).map(r => r.text() ?? "").filter(r => not r.is_empty()),
+        nonce: body["nonce"].text() ?? "",
+        email: if verified_email(body) { body["email"].text() ?? "" } else { "" },
+        email_verified: verified_email(body),
+    )
+}
+
+/// Whether a token's `email_verified` is true: a JSON `true`, or the text
+/// `"true"`, as some providers send it.
+fn verified_email(body: Json) -> Bool
+    example verified_email(json.of({"email_verified": true}))
+    example verified_email(json.of({"email_verified": "true"}))
+    example not verified_email(json.of({"email_verified": false}))
+    example not verified_email(json.of({"email": "anna@example.com"}))
+{
+    body["email_verified"].bool() ?? (body["email_verified"].text() == "true")
+}

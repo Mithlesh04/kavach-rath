@@ -1,0 +1,186 @@
+// Rate limits as token buckets: a client may make `burst` requests at
+// once, and gets `requests` more every `window_ms`. Pure arithmetic on
+// whole numbers (milli-tokens), so a bucket can live anywhere: in memory,
+// in Redis, in a database row. Plus the `RateLimit` header fields (IETF
+// httpapi draft) and finding the client behind trusted proxies.
+
+/// How fast a client may go.
+pub(out) type Limit {
+    pub requests: Int
+    pub window_ms: Int
+    pub burst: Int
+
+    invariant requests >= 1 and requests <= 1_000_000
+    invariant window_ms >= 1 and window_ms <= 86_400_000
+    invariant burst >= 1 and burst <= 1_000_000
+}
+
+/// A client's bucket: tokens in thousandths, and when it was last filled.
+pub(out) type Bucket {
+    pub milli: Int
+    pub at_ms: Int
+
+    invariant at_ms >= 0 and at_ms <= latest
+}
+
+/// The last moment buckets handle: the end of the year 9999, in
+/// milliseconds since 1970.
+pub(out) const latest = 253_402_300_799_999
+
+/// What taking one token gave: the bucket after, whether the request may
+/// go ahead, the whole tokens left, and when to try again (0 when allowed).
+pub(out) type Taken {
+    pub bucket: Bucket
+    pub allowed: Bool
+    pub remaining: Int
+    pub retry_after_ms: Int
+
+    invariant retry_after_ms >= 0 and retry_after_ms <= 86_400_000_000
+}
+
+/// A full bucket at `now_ms`.
+pub(out) fn full(limit: Limit, now_ms: Int) -> Bucket
+    require now_ms >= 0 and now_ms <= latest
+    example full(Limit(requests: 10, window_ms: 1_000, burst: 5), 0).milli == 5_000
+{
+    Bucket(milli: limit.burst * 1_000, at_ms: now_ms)
+}
+
+/// `bucket` filled for the time since it was last filled, never past full.
+pub(out) fn refill(limit: Limit, bucket: Bucket, now_ms: Int) -> Bucket
+    require bucket.milli >= 0 and bucket.milli <= limit.burst * 1_000
+    require now_ms >= 0 and now_ms <= latest
+    ensure result.milli >= bucket.milli and result.milli <= limit.burst * 1_000
+    example refill(Limit(requests: 10, window_ms: 1_000, burst: 5), Bucket(milli: 0, at_ms: 0), 200).milli == 2_000
+    example refill(Limit(requests: 10, window_ms: 1_000, burst: 5), Bucket(milli: 0, at_ms: 0), 9_999_999).milli == 5_000
+{
+    const cap = limit.burst * 1_000
+    const elapsed = if now_ms > bucket.at_ms { now_ms - bucket.at_ms } else { 0 }
+    const fill_ms = (cap - bucket.milli) * limit.window_ms / (limit.requests * 1_000) + 1
+    if elapsed >= fill_ms {
+        return Bucket(milli: cap, at_ms: now_ms.max(bucket.at_ms))
+    }
+    const added = elapsed * limit.requests * 1_000 / limit.window_ms
+    Bucket(milli: (bucket.milli + added).min(cap), at_ms: now_ms.max(bucket.at_ms))
+}
+
+/// Takes one token for a request at `now_ms`.
+pub(out) fn take(limit: Limit, bucket: Bucket, now_ms: Int) -> Taken
+    require bucket.milli >= 0 and bucket.milli <= limit.burst * 1_000
+    require now_ms >= 0 and now_ms <= latest
+    ensure result.allowed == (result.retry_after_ms == 0)
+    example take(Limit(requests: 1, window_ms: 1_000, burst: 1), Bucket(milli: 1_000, at_ms: 0), 0).allowed
+    example take(Limit(requests: 1, window_ms: 1_000, burst: 1), Bucket(milli: 0, at_ms: 0), 0).retry_after_ms == 1_000
+    example take(Limit(requests: 1, window_ms: 1_000, burst: 1), Bucket(milli: 0, at_ms: 0), 600).retry_after_ms == 400
+{
+    const b = refill(limit, bucket, now_ms)
+    if b.milli >= 1_000 {
+        const after = b with { milli: b.milli - 1_000 }
+        return Taken(bucket: after, allowed: true, remaining: after.milli / 1_000, retry_after_ms: 0)
+    }
+    const need = 1_000 - b.milli
+    const wait = (need * limit.window_ms + limit.requests * 1_000 - 1) / (limit.requests * 1_000)
+    Taken(bucket: b, allowed: false, remaining: 0, retry_after_ms: wait.max(1))
+}
+
+/// The `RateLimit-Policy` and `RateLimit` header values for a limit named
+/// `name` (IETF httpapi rate-limit header fields): the quota and window,
+/// then what is left and seconds until the next token.
+pub(out) fn policy_header(name: String, limit: Limit) -> String
+    example policy_header("api", Limit(requests: 100, window_ms: 60_000, burst: 100)) == `"api";q=100;w=60`
+{
+    `"{name}";q={limit.requests};w={(limit.window_ms + 999) / 1_000}`
+}
+
+pub(out) fn state_header(name: String, taken: Taken) -> String
+    example state_header("api", Taken(bucket: Bucket(milli: 0, at_ms: 0), allowed: false, remaining: 0, retry_after_ms: 1_500)) == `"api";r=0;t=2`
+{
+    `"{name}";r={taken.remaining};t={(taken.retry_after_ms + 999) / 1_000}`
+}
+
+/// The address of the client behind `x-forwarded-for`, trusting the header
+/// only from `trusted` proxies: walking from the right, the first address
+/// that is not a trusted proxy. A request straight from a client (its peer
+/// not trusted) is that peer, whatever the header claims.
+pub(out) fn client_address(peer: String, forwarded_for: String?, trusted: [String]) -> String
+    example client_address("203.0.113.7", "1.2.3.4", ["10.0.0.1"]) == "203.0.113.7"
+    example client_address("10.0.0.1", "1.2.3.4, 198.51.100.9", ["10.0.0.1"]) == "198.51.100.9"
+    example client_address("10.0.0.1", "198.51.100.9, 10.0.0.2", ["10.0.0.1", "10.0.0.2"]) == "198.51.100.9"
+    example client_address("10.0.0.1", none, ["10.0.0.1"]) == "10.0.0.1"
+{
+    if not trusted.contains(host_only(peer)) {
+        return host_only(peer)
+    }
+    const hops = (forwarded_for ?? "").split(",").map(h => h.trim()).filter(h => not h.is_empty())
+    for hop in hops[::-1] {
+        if not trusted.contains(hop) {
+            return hop
+        }
+    }
+    host_only(peer)
+}
+
+/// An address without its port: `203.0.113.7:5123` is `203.0.113.7`,
+/// `[2001:db8::1]:443` is `2001:db8::1`.
+pub fn host_only(address: String) -> String
+    example host_only("203.0.113.7:5123") == "203.0.113.7"
+    example host_only("[2001:db8::1]:443") == "2001:db8::1"
+    example host_only("2001:db8::1") == "2001:db8::1"
+    example host_only("10.0.0.1") == "10.0.0.1"
+{
+    if address.starts_with("[") {
+        const end = address.index_of("]") ?? return address
+        return address[1:end]
+    }
+    const colons = address.chars().count(c => c == ':')
+    if colons == 1 {
+        return address[:address.index_of(":") ?? address.len()]
+    }
+    address
+}
+
+/// The network a client address counts as: an IPv6 address by its first
+/// 64 bits, which one home or one server holds whole, so stepping through
+/// its addresses gives no fresh bucket; any other address as it is.
+pub(out) fn network(address: String) -> String
+    example network("203.0.113.7") == "203.0.113.7"
+    example network("2001:db8:1:2:aa:bb:cc:dd") == "2001:db8:1:2::/64"
+    example network("2001:DB8:0001:0002:aa::1") == "2001:db8:1:2::/64"
+    example network("2001:db8::1") == "2001:db8:0:0::/64"
+    example network("::1") == "0:0:0:0::/64"
+    example network("::ffff:203.0.113.7") == "::ffff:203.0.113.7"
+    example network("1::2::3") == "1::2::3"
+{
+    if not address.contains(":") or address.contains(".") {
+        return address
+    }
+    const halves = address.lower().split("::")
+    if halves.len() > 2 {
+        return address
+    }
+    const head = if halves[0].is_empty() { [] } else { halves[0].split(":") }
+    const tail = if halves.len() < 2 or halves[1].is_empty() { [] } else { halves[1].split(":") }
+    if head.len() + tail.len() > 8 or (halves.len() == 1 and head.len() != 8) {
+        return address
+    }
+    let groups = head
+    for _ in 0..(8 - head.len() - tail.len()) {
+        groups.push("0")
+    }
+    groups += tail
+    groups[:4].map(g => no_leading_zeros(g)).join(":") + "::/64"
+}
+
+/// A group of hex digits without its leading zeros, keeping one: `0db8` is
+/// `db8`, `0000` is `0`.
+fn no_leading_zeros(group: String) -> String
+    example no_leading_zeros("0db8") == "db8"
+    example no_leading_zeros("0000") == "0"
+    example no_leading_zeros("") == ""
+{
+    let i = 0
+    while i + 1 < group.len() and group[i:i + 1] == "0" {
+        i += 1
+    }
+    group[i:]
+}

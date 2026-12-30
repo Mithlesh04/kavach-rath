@@ -1,0 +1,25 @@
+schema = 1
+item = "config.Reader.duration"
+category = "edges"
+about = "duration refuses \"{raw}\" ({name}): it gives the default, and done reports the problem."
+spec = "readme config, contract"
+since = "0.1.0"
+source = "ai"
+uses = "config.from_map, config.Reader.done, config.describe"
+template = '''
+use config
+
+fn main() {
+    const c = config.from_map({{"TIMEOUT": "{raw}"}})
+    print(c.duration("TIMEOUT", default: 30.seconds).ms)
+    c.done() catch e => print(config.describe(e))
+}
+'''
+expect_output = ["30000", "settings are not right:", "  TIMEOUT must be a time such as 250ms, 30s, 5m or 2h, not \"{raw}\""]
+columns = ["name", "raw"]
+rows = [
+  ["a-word", "soon"],
+  ["no-unit", "30"],
+  ["a-fraction", "1.5s"],
+  ["days", "2d"],
+]

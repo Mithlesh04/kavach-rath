@@ -1,0 +1,172 @@
+// Idempotency keys (IETF httpapi `Idempotency-Key`): a client that retries
+// a `POST` with the same key gets the first answer again instead of a
+// second charge or a second order. Keys are claimed atomically across
+// cores (`Shared.update_with`), scoped to the user, method and path, and
+// kept for a while; a key reused for a different request is refused.
+// Answers to server errors (5xx) aren't kept, so the client may retry them.
+// Kept in this process's memory: a service with several instances needs a
+// shared store (to come).
+
+use std.crypto
+use std.http
+use problem
+
+/// A key's answer, or that its request is still running.
+type Stored {
+    done: Bool
+    fingerprint: Bytes
+    expires: Int
+    status: Int
+    headers: [Header]
+    body: Bytes
+}
+
+/// What a request with a key should do: run (it claimed the key), give the
+/// stored answer, wait (the first is still running: 409), be refused (the
+/// key was used for another request: 422), or try later (the store is
+/// full: 503).
+pub type Claim = Run | Replay(response: Response) | Running | Mismatch | Full
+
+/// The most keys kept at once. Past it, expired keys are dropped; if none
+/// has expired, a new key is refused, so a flood of keys can't fill memory.
+const most_keys = 100_000
+
+/// Whether `key` can be an idempotency key: 1 to 255 visible ASCII
+/// characters.
+pub fn valid_key(key: String) -> Bool
+    example valid_key("9b1e-77")
+    example not valid_key("")
+    example not valid_key("a b")
+{
+    if key.is_empty() or key.len() > 255 {
+        return false
+    }
+    key.bytes().to_list().all(b => Int(b) > 32 and Int(b) < 127)
+}
+
+/// The keys an app has seen, with how long each is kept.
+pub type Keys {
+    entries: Shared<{String: Stored}>
+    seconds: Int
+
+    /// Claims `scope` for a request whose body hashes to `fingerprint`.
+    pub fn claim(self, scope: String, fingerprint: Bytes, now: Int) -> Claim
+        require now >= 0 and now <= 253_402_300_799
+        require self.seconds > 0 and self.seconds <= 604_800
+    {
+        self.entries.update_with(all => decide(all, scope, fingerprint, now, self.seconds))
+    }
+
+    /// Keeps `answer` for the scope's repeats; a server error frees the key.
+    pub fn finish(self, scope: String, answer: Response, now: Int) {
+        const _ = self.entries.update(all => {
+            let fresh = all
+            if answer.status >= 500 {
+                fresh.remove(scope)
+            } else if let s = fresh.get(scope) {
+                fresh[scope] = s with { done: true, status: answer.status, headers: answer.headers, body: answer.body }
+            }
+            fresh
+        })
+    }
+}
+
+/// The new entries and the claim, for one request.
+fn decide(all: {String: Stored}, scope: String, fingerprint: Bytes, now: Int, seconds: Int) -> ({String: Stored}, Claim)
+    require now >= 0 and now <= 253_402_300_799
+    require seconds > 0 and seconds <= 604_800
+    example decide({:}, "k", Bytes([1]), 0, 60).1 is Claim.Run
+    example decide({"k": Stored(done: true, fingerprint: Bytes([2]), expires: 100, status: 201, headers: [], body: Bytes([]))}, "k", Bytes([1]), 50, 60).1 is Claim.Mismatch
+    example decide({"k": Stored(done: false, fingerprint: Bytes([1]), expires: 100, status: 201, headers: [], body: Bytes([]))}, "k", Bytes([1]), 50, 60).1 is Claim.Running
+    example decide({"k": Stored(done: true, fingerprint: Bytes([2]), expires: 100, status: 201, headers: [], body: Bytes([]))}, "k", Bytes([1]), 100, 60).1 is Claim.Run
+{
+    if let s = all.get(scope) {
+        if s.expires > now {
+            if not crypto.equal(s.fingerprint, fingerprint) {
+                return (all, Claim.Mismatch)
+            }
+            if not s.done {
+                return (all, Claim.Running)
+            }
+            let headers = s.headers
+            headers.push(Header(name: "idempotent-replayed", value: "true"))
+            return (all, Claim.Replay(response: Response(status: s.status, headers: headers, body: s.body)))
+        }
+    }
+    let more = all
+    if more.len() >= most_keys {
+        more = unexpired(more, now)
+        if more.len() >= most_keys {
+            return (more, Claim.Full)
+        }
+    }
+    more[scope] = Stored(done: false, fingerprint: fingerprint, expires: now + seconds, status: 0, headers: [], body: Bytes([]))
+    (more, Claim.Run)
+}
+
+/// The entries of `all` still kept at `now`.
+fn unexpired(all: {String: Stored}, now: Int) -> {String: Stored}
+    example unexpired({"a": Stored(done: true, fingerprint: Bytes([]), expires: 10, status: 201, headers: [], body: Bytes([])), "b": Stored(done: true, fingerprint: Bytes([]), expires: 30, status: 201, headers: [], body: Bytes([]))}, 20).keys() == ["b"]
+{
+    let out: {String: Stored} = {:}
+    for (k, s) in all {
+        if s.expires > now {
+            out[k] = s
+        }
+    }
+    out
+}
+
+/// No keys yet; each kept `seconds`.
+pub fn new_keys(seconds: Int) -> Keys
+    require seconds > 0 and seconds <= 604_800
+{
+    Keys(entries: Shared({:}), seconds: seconds)
+}
+
+/// The scope of a key: who sent it, to which route.
+pub fn scope_of(user: String, method: String, path: String, key: String) -> String
+    example scope_of("anna", "POST", "/orders", "k1") == `anna\nPOST\n/orders\nk1`
+{
+    `{user}\n{method}\n{path}\n{key}`
+}
+
+/// The fingerprint of a request's body.
+pub(out) fn fingerprint(r: Request) -> Bytes
+    example fingerprint(Request(method: "POST", path: "/", headers: [], body: "{}".bytes(), peer: "")).len() == 32
+    example fingerprint(Request(method: "POST", path: "/", headers: [], body: "a".bytes(), peer: "")) != fingerprint(Request(method: "POST", path: "/", headers: [], body: "b".bytes(), peer: ""))
+{
+    crypto.sha256(r.body)
+}
+
+/// The answer to `r`, made by `run` at most once per idempotency key: a
+/// `POST` or `PATCH` with an `idempotency-key` claims it; repeats get the
+/// first answer; other requests just run.
+pub fn around(keys: Keys?, user: String, r: Request, now: Int, run: fn() -> Response) -> Response
+    require now >= 0 and now <= 253_402_300_799
+{
+    const k = keys ?? return run()
+    if r.method != "POST" and r.method != "PATCH" {
+        return run()
+    }
+    const key = r.header("idempotency-key") ?? return run()
+    if not valid_key(key) {
+        return problem.response(problem.of_status(400, detail: "An idempotency key is 1 to 255 visible characters."))
+    }
+    const scope = scope_of(user, r.method, r.path, key)
+    match k.claim(scope, fingerprint(r), now) {
+        Claim.Run => {
+            const answer = run()
+            k.finish(scope, answer, now)
+            answer
+        },
+        Claim.Replay(response) => response,
+        Claim.Running => problem.response(problem.of_status(409, detail: "A request with this idempotency key is still running.")),
+        Claim.Mismatch => problem.response(problem.of_status(422, detail: "This idempotency key was used for a different request.")),
+        Claim.Full => {
+            let answer = problem.response(problem.of_status(503, detail: "Too many idempotency keys are kept: try again later."))
+            answer.headers.push(Header(name: "retry-after", value: "60"))
+            answer
+        },
+    }
+}

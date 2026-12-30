@@ -1,0 +1,145 @@
+// A room through its members' lives: joining, every message to everyone,
+// a slow or gone member dropped without holding up the rest, leaving.
+
+use std.http
+use std.json
+use std.time
+use realtime
+
+type News = Shipped(id: Int) | Closed
+
+test "every member gets every message, in order" {
+    const room = new_room<News>()
+    const a = room.join()
+    const b = room.join()
+    assert room.size() == 2
+    assert room.send(News.Shipped(id: 1)) == 2
+    assert room.send(News.Closed) == 2
+    for m in [a, b] {
+        assert m.inbox.take() == Taken.Item(value: News.Shipped(id: 1))
+        assert m.inbox.take() == Taken.Item(value: News.Closed)
+    }
+}
+
+test "a member too slow to keep up is dropped; the others still get it all" {
+    const room = new_room<News>()
+    const slow = room.join(capacity: 2)
+    const quick = room.join(capacity: 8)
+    for id in 1..4 {
+        const _sent = room.send(News.Shipped(id: id))
+    }
+    assert room.size() == 1
+    // The slow member keeps what it had, then its mailbox ends.
+    assert slow.inbox.take() == Taken.Item(value: News.Shipped(id: 1))
+    assert slow.inbox.take() == Taken.Item(value: News.Shipped(id: 2))
+    assert slow.inbox.take() == Taken.Closed
+    for id in 1..4 {
+        assert quick.inbox.take() == Taken.Item(value: News.Shipped(id: id))
+    }
+}
+
+test "a full room drops its oldest member to let a new one in" {
+    const room = new_room<News>(most: 2)
+    const first = room.join()
+    const _second = room.join()
+    const third = room.join()
+    assert room.size() == 2
+    assert first.inbox.take() == Taken.Closed
+    assert room.send(News.Closed) == 2
+    assert third.inbox.take() == Taken.Item(value: News.Closed)
+}
+
+test "one key's fifth member drops that key's own oldest, never someone else's" {
+    const room = new_room<News>(most: 100, per_key: 4)
+    const anna = room.join(key: "anna")
+    let flood: [Member<News>] = []
+    for _ in 0..4 {
+        flood.push(room.join(key: "omar"))
+    }
+    const own = room.join()
+    for _ in 0..20 {
+        flood.push(room.join(key: "omar"))
+    }
+    assert room.size() == 6
+    assert room.send(News.Closed) == 6
+    assert anna.inbox.take() == Taken.Item(value: News.Closed)
+    assert own.inbox.take() == Taken.Item(value: News.Closed)
+    assert flood[0].inbox.take() == Taken.Closed
+}
+
+test "a member who leaves gets nothing more; leaving twice is fine" {
+    const room = new_room<News>()
+    const a = room.join()
+    const b = room.join()
+    room.leave(a.id)
+    room.leave(a.id)
+    assert room.send(News.Closed) == 1
+    assert a.inbox.take() == Taken.Closed
+    assert b.inbox.take() == Taken.Item(value: News.Closed)
+}
+
+/// Joins `room` and goes, without leaving: as a task whose client went
+/// away is cancelled.
+fn joins_and_goes(room: Room<News>) {
+    const _member = room.join()
+}
+
+test "a member whose task ended without leaving is dropped at the next send" {
+    const room = new_room<News>()
+    const stays = room.join()
+    joins_and_goes(room)
+    assert room.size() == 2
+    assert room.send(News.Closed) == 1
+    assert room.size() == 1
+    assert stays.inbox.take() == Taken.Item(value: News.Closed)
+}
+
+type Shout {
+    text: String
+}
+
+type Heard {
+    text: String
+}
+
+/// The next message `ws` gets, as text.
+fn heard(ws: WebSocket) -> String uses Net {
+    match (ws.receive() catch e => panic(`{e}`)) ?? panic("closed") {
+        WsMessage.Text(text) => text,
+        WsMessage.Binary(_) => panic("binary"),
+    }
+}
+
+fn say(ws: WebSocket, text: String) uses Net {
+    ws.send_text(json.stringify(json.of(Shout(text: text)), 0)) catch e => panic(`{e}`)
+}
+
+test "WebSocket members: each gets what anyone says; one that closes leaves" uses Net, Clock {
+    const hall = new_room<Heard>()
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const url = `ws://{listener.address()}/hall`
+    const _server = spawn http.serve(listener, r => realtime.socket<Shout, Heard>(r, ws => try talk(hall, ws, m => {
+        const _reached = hall.send(Heard(text: m.text))
+    })))
+    // Hearing its own greeting shows a member has joined.
+    const a = http.websocket_connect(url) catch e => panic(`{e}`)
+    say(a, "a")
+    assert heard(a) == `\{"text":"a"}`
+    const b = http.websocket_connect(url) catch e => panic(`{e}`)
+    say(b, "b")
+    assert heard(b) == `\{"text":"b"}`
+    assert heard(a) == `\{"text":"b"}`
+    // A message that isn't a `Shout` is skipped, not fatal.
+    b.send_text(`\{"shout":1}`) catch e => panic(`{e}`)
+    say(a, "hi")
+    assert heard(a) == `\{"text":"hi"}`
+    assert heard(b) == `\{"text":"hi"}`
+    b.close()
+    let waited = 0
+    while hall.size() > 1 and waited < 200 {
+        time.sleep_ms(10)
+        waited += 1
+    }
+    assert hall.size() == 1
+    a.close()
+}

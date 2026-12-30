@@ -1,0 +1,21 @@
+// Item: jobs.next
+// Category: nest
+// About: next is called as the value a match looks at.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: match, jobs.Next
+// expect output: buried at once: payload isn't a receipt
+
+use jobs
+use jobs.{Next, Outcome, Policy}
+
+fn main() {
+    const said = match jobs.next(Policy(), 1, Outcome.Hopeless(error: "payload isn't a receipt")) {
+        Next.Finish => "finished",
+        Next.Again(error) => `again: {error}`,
+        Next.Bury(error) => `buried at once: {error}`,
+    }
+    print(said)
+}

@@ -1,0 +1,25 @@
+schema = 1
+item = "client.breaker.Breaker.allow"
+category = "edges"
+about = "A breaker opened at 1000 for 10,000 ms, asked at {now}, answers {shown}."
+spec = "readme client, contract"
+since = "0.1.0"
+source = "ai"
+uses = "client.breaker.new_breaker, client.breaker.Breaker.record"
+template = '''
+use client.breaker
+
+fn main() {
+    const b = breaker.new_breaker(failures: 1, open_ms: 10_000)
+    b.record(false, 1_000)
+    print(b.allow({now}))
+}
+'''
+expect_output = ["{shown}"]
+columns = ["case", "now", "shown"]
+rows = [
+  ["just-opened",         "1_000",  "false"],
+  ["a-millisecond-early", "10_999", "false"],
+  ["at-the-end",          "11_000", "true"],
+  ["long-after",          "99_000", "true"],
+]

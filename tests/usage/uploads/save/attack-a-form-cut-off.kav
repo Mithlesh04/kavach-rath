@@ -1,0 +1,31 @@
+// Item: uploads.save
+// Category: attack
+// About: A form cut off in the middle of a file is refused with 400, and the part already written is deleted.
+// Spec: readme uploads, contract, kavach 14.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: uploads.status, std.fs.list
+// Needs: files
+// Fixture: uploads_form
+// File: uploads/
+// expect output: 400
+// expect output: 0
+
+use std.fs
+use std.http
+use uploads
+use uploads_form
+use uploads_form.{FormItem}
+
+fn main() {
+    const png = Bytes([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82])
+    const whole = uploads_form.form_request([FormItem(name: "photo", filename: "cat.png", data: png + "x".repeat(1_000).bytes())])
+    const cut = Request(method: whole.method, path: whole.path, headers: whole.headers, body: whole.body[:whole.body.len() - 500])
+    const got = uploads.save(cut, "uploads") catch e => {
+        print(uploads.status(e))
+        print((fs.list("uploads") catch _ => []).len())
+        return
+    }
+    print(got.files.len())
+}

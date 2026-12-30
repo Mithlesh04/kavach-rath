@@ -1,0 +1,29 @@
+// Item: auth.jwt.JwtError
+// Category: misuse
+// About: A match over JwtError that names some refusals needs a `_` arm for the rest.
+// Spec: kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     fn status(e: JwtError) -> Int {
+//         match e {
+//             JwtError.Expired => 401,
+//             JwtError.TooLarge => 413,
+//             _ => 401,
+//         }
+//     }
+// expect compile error
+
+use auth.jwt.{JwtError}
+
+fn status(e: JwtError) -> Int {
+    match e {     // error: not-covered
+        JwtError.Expired => 401,
+        JwtError.TooLarge => 413,
+    }
+}
+
+fn main() {
+    print(status(JwtError.Expired))
+}

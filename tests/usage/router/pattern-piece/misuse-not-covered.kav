@@ -1,0 +1,27 @@
+// Item: router.pattern.Piece
+// Category: misuse
+// About: A match on Piece must handle Rest too.
+// Spec: readme router, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     match piece {
+//         Piece.Static(_) => "fixed",
+//         Piece.Param(_) => "named",
+//         Piece.Rest(_) => "rest",
+//     }
+// expect compile error
+
+use router.pattern.{Piece}
+
+fn kind(piece: Piece) -> String {
+    match piece {      // error: not-covered
+        Piece.Static(_) => "fixed",
+        Piece.Param(_) => "named",
+    }
+}
+
+fn main() {
+    print(kind(Piece.Rest(name: "path")))
+}

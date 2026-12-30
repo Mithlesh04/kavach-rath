@@ -1,0 +1,18 @@
+// Item: rath.audit.run
+// Category: misuse
+// About: The audit sends requests to a function that answers with a Response, not with text.
+// Spec: readme rath, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const found = audit.run([audit.Target(method: "GET", pattern: "/", public: true)], (_: Request) => http.text(200, "home"))
+// expect compile error
+
+use std.http
+use rath.audit
+
+fn main() {
+    const found = audit.run([audit.Target(method: "GET", pattern: "/", public: true)], (_: Request) => "home")        // error: type-mismatch
+    print(found.len())
+}

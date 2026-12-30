@@ -1,0 +1,16 @@
+// Item: config.from_env
+// Category: places
+// About: A test that reads the environment says uses Env, and sees the variable set for the run.
+// Spec: readme config, guide 8, kavach 8.1
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: test, config.Reader.text
+// Env: SHOP_REGION=north
+// expect test pass
+
+use config
+
+test "the region comes from the environment" uses Env {
+    assert config.from_env().text("SHOP_REGION", default: "south") == "north"
+}

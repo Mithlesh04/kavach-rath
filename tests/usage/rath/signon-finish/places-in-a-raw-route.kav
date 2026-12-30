@@ -1,0 +1,66 @@
+// Item: rath.signon.finish
+// Category: places
+// About: finish answers the callback route of an app, as app.auth_oidc sets it up, through handle.
+// Spec: decision 0011, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.raw, rath.App.handle, rath.signon.start, rath.sso.connect
+// Needs: net
+// Fixture: rath_provider
+// expect output: 302
+// expect output: /orders
+
+use std.http
+use std.net
+use auth.jwt.{Claims}
+use url
+use rath.{AuthError, NoState, User}
+use rath.signon
+use rath.sso
+use rath_provider
+
+fn find_user(claims: Claims, _: NoState) -> User ! AuthError {
+    User(id: claims.sub)
+}
+
+/// The value of `name` in the query of `address`.
+fn param(address: String, name: String) -> String {
+    const at = address.index_of("?") ?? return ""
+    for pair in url.query(address[at + 1:]) catch _ => [] {
+        if pair.name == name {
+            return pair.value
+        }
+    }
+    ""
+}
+
+/// The provider sending the browser back with `query`, and `cookie` if any.
+fn callback(query: String, cookie: String) -> Request {
+    Request(method: "GET", path: "/auth/callback", query: query, headers: if cookie.is_empty() { [] } else { [Header(name: "cookie", value: cookie)] }, body: Bytes([]))
+}
+use rath
+
+fn main() {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const base = `http://{listener.address()}`
+    const signing = rath_provider.new_key("k-1")
+    const published = Shared([signing])
+    const nonce = Shared("")
+    const now_ms = 1_700_000_000_000
+    const _server = spawn http.serve(listener, r => rath_provider.full(r, base, published, signing, nonce, now_ms / 1_000))
+    const idp = sso.connect(base, now_ms) catch e => panic(`{e}`)
+    const c = signon.Sso(idp: idp, client_id: "shop", client_secret: "s3cret", redirect: "http://localhost/auth/callback", after: "/orders", on_sign_in: find_user, seconds: 3_600)
+    const key = "k".repeat(32).bytes()
+    const started = signon.start(c, key, now_ms)
+    const location = started.header("location") ?? ""
+    const _told = nonce.update(_ => param(location, "nonce"))
+    const flow = (started.header("set-cookie") ?? "").split(";")[0]
+    const state = param(location, "state")
+    const app = rath.new()
+        .raw("GET", "/auth/callback", (r, _, ctx) => signon.finish(c, key, "__Host-sid", r, ctx.state, now_ms), public: true)
+        .ready() catch e => panic(`{e}`)
+    const back = app.handle(callback(`code=c-1&state={state}`, flow))
+    print(back.status)
+    print(back.header("location") ?? "none")
+}

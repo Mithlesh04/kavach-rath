@@ -1,0 +1,31 @@
+// Item: client.CallError
+// Category: misuse
+// About: A match over CallError covers every way a call fails, or has a catch-all arm.
+// Spec: readme client, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     fn status(e: CallError<OrderError>) -> Int {
+//         match e {
+//             CallError.Failed(_) => 409,
+//             CallError.Refused(status, _) => status,
+//             _ => 502,
+//         }
+//     }
+// expect compile error
+
+use client.{CallError}
+
+type OrderError = NotFound
+
+fn status(e: CallError<OrderError>) -> Int {
+    match e {     // error: not-covered
+        CallError.Failed(_) => 409,
+        CallError.Refused(status, _) => status,
+    }
+}
+
+fn main() {
+    print(status(CallError.Open))
+}

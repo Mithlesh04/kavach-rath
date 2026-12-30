@@ -1,0 +1,22 @@
+// Item: ratelimit.Taken
+// Category: misuse
+// About: A Taken made by hand needs every field; remaining has no default.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use ratelimit
+//
+//     fn main() {
+//         const taken = ratelimit.Taken(bucket: ratelimit.Bucket(milli: 0, at_ms: 0), allowed: false, remaining: 0, retry_after_ms: 1_500)
+//         print(taken.retry_after_ms)
+//     }
+// expect compile error
+
+use ratelimit
+
+fn main() {
+    const taken = ratelimit.Taken(bucket: ratelimit.Bucket(milli: 0, at_ms: 0), allowed: false, retry_after_ms: 1_500)     // error: arguments
+    print(taken.retry_after_ms)
+}

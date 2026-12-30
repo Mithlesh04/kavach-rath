@@ -1,0 +1,37 @@
+schema = 1
+item = "files.safe_path"
+category = "attack"
+about = "A path with {trick.name} as {spot.name} is refused, wherever the piece stands."
+spec = "readme files, contract, design security-model"
+since = "0.1.0"
+source = "ai"
+strength = "pairwise"
+template = '''
+use files
+
+fn main() {
+    print(files.safe_path("{spot.before}{trick.piece}{spot.after}") ?? "none")
+}
+'''
+expect_output = ["none"]
+
+[axes]
+spot = [
+  { name = "the whole path",      before = "",         after = "" },
+  { name = "its first piece",     before = "",         after = "/site.css" },
+  { name = "a middle piece",      before = "assets/",  after = "/site.css" },
+  { name = "its last piece",      before = "assets/css/", after = "" },
+]
+trick = [
+  { name = "the folder above",           piece = ".." },
+  { name = "a dot",                      piece = "." },
+  { name = "a hidden name",              piece = ".git" },
+  { name = "a drive",                    piece = "C:" },
+  { name = "a data stream",              piece = "a.css:hidden" },
+  { name = "a trailing dot",             piece = "css." },
+  { name = "a trailing space",           piece = "css " },
+  { name = "a device",                   piece = "nul" },
+  { name = "a device with an extension", piece = "con.tar.gz" },
+  { name = "a short name",               piece = "PROGRA~1" },
+  { name = "a dollar device",            piece = "CONOUT$" },
+]

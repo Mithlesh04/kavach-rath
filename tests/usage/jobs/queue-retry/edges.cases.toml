@@ -1,0 +1,26 @@
+schema = 1
+item = "jobs.Queue.retry"
+category = "edges"
+about = "A job retried at {at} is claimed at 1000 {count} times ({name})."
+spec = "decision 0013"
+since = "0.1.0"
+source = "ai"
+uses = "jobs.memory.new, jobs.Queue.add, jobs.Queue.claim"
+template = '''
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const id = queue.add("mail", "{{}}", 0, "", 0) catch e => panic(`{{e}}`)
+    const _first = queue.claim(0, 5_000, 1, ["mail"], {{:}}) catch e => panic(`{{e}}`)
+    queue.retry(id, {at}, "busy") catch e => panic(`{{e}}`)
+    print((queue.claim(1_000, 5_000, 1, ["mail"], {{:}}) catch e => panic(`{{e}}`)).len())
+}
+'''
+expect_output = ["{count}"]
+columns = ["name", "at", "count"]
+rows = [
+  ["due-in-the-past", "10", "1"],
+  ["due-at-the-claim", "1_000", "1"],
+  ["due-one-millisecond-later", "1_001", "0"],
+]

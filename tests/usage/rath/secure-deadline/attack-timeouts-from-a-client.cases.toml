@@ -1,0 +1,38 @@
+schema = 1
+item = "rath.secure.deadline"
+category = "attack"
+about = "A client's x-timeout-ms of {how} gives the handler {want}, never more than five minutes."
+spec = "contract, readme rath, design services"
+since = "0.1.0"
+source = "ai"
+uses = "rath.App.get, rath.App.handle, rath.request, rath.Ctx.time_left_ms, std.json.parse"
+template = '''
+use std.json
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Left {
+    ms: Int
+}
+
+fn time_left(_: NoInput, ctx: Ctx<NoState>) -> Left ! ApiError {
+    Left(ms: ctx.time_left_ms() ?? -1)
+}
+
+fn main() {
+    const app = rath.new().get("/left", time_left, public: true).ready() catch e => panic(`{{e}}`)
+    const answer = app.handle(rath.request("GET", "/left", headers: [Header(name: "x-timeout-ms", value: "{given}")]))
+    const doc = json.parse(answer.body.text() ?? "") catch _ => json.of(0)
+    const left = doc["ms"].int() ?? -2
+    print(answer.status)
+    print({check})
+}
+'''
+expect_output = ["200", "true"]
+columns = ["how", "given", "check", "want"]
+rows = [
+  ["a-huge-number",     "999999999999",            "left > 0 and left <= 300_000", "at most five minutes"],
+  ["a-number-past-int", "99999999999999999999999", "left == -1",                   "no deadline at all"],
+  ["words",             "forever",                 "left == -1",                   "no deadline at all"],
+  ["an-empty-value",    "",                        "left == -1",                   "no deadline at all"],
+]

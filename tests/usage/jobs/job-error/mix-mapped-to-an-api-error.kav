@@ -1,0 +1,34 @@
+// Item: jobs.JobError
+// Category: mix
+// About: A handler that can't add its job answers 503: the JobError is turned into ApiError.Unavailable, and its reason stays out of the answer.
+// Spec: readme jobs, guide 3, decision 0003
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.post, rath.App.ready, rath.App.handle, rath.request, rath.ApiError
+// expect output: 503
+// expect output: false
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+use jobs.{JobError}
+
+type Queued {
+    id: String
+}
+
+fn add_receipt_job() -> String ! JobError {
+    fail JobError.Unavailable(reason: "db-7.internal refused the connection")
+}
+
+fn send_later(_: NoInput, _: Ctx<NoState>) -> Queued ! ApiError {
+    const id = add_receipt_job() catch _ => fail ApiError.Unavailable
+    Queued(id: id)
+}
+
+fn main() {
+    const app = rath.new().post("/receipts", send_later, public: true, status: 202).ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("POST", "/receipts"))
+    print(answer.status)
+    print((answer.body.text() ?? "").contains("db-7"))
+}

@@ -1,0 +1,17 @@
+// Item: url.Pair
+// Category: misuse
+// About: A Pair needs both fields: value has no default.
+// Spec: readme url, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const flag = Pair(name: "debug", value: "")
+// expect compile error
+
+use url.{Pair}
+
+fn main() {
+    const flag = Pair(name: "debug")      // error: arguments
+    print(flag)
+}

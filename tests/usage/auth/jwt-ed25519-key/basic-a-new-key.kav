@@ -1,0 +1,17 @@
+// Item: auth.jwt.ed25519_key
+// Category: basic
+// About: jwt.ed25519_key makes an EdDSA key with its id and its 32-byte public half from a new secret key.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.crypto.ed25519_secret
+// expect output: 2026-11 EdDSA 32
+
+use std.crypto
+use auth.jwt
+
+fn main() {
+    const key = jwt.ed25519_key("2026-11", crypto.ed25519_secret()) catch e => panic(`{e}`)
+    print(`{key.kid} {key.alg} {key.checking.len()}`)
+}

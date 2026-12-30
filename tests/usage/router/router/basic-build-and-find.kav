@@ -1,0 +1,19 @@
+// Item: router.Router
+// Category: basic
+// About: A Router is made by new, given routes, and asked which route a request takes.
+// Spec: readme router
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: router.new, router.Router.route, router.Router.find
+// expect output: Matched(route: 2, params: {"sku": "pen-7"})
+
+use router
+use router.{RouteError}
+
+fn main() ! RouteError {
+    const r0 = router.new()
+    const r1 = try r0.route("GET", "/products", 1)
+    const r2 = try r1.route("GET", "/products/:sku", 2)
+    print(r2.find("GET", "/products/pen-7"))
+}

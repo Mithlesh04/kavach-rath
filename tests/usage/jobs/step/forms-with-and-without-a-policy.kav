@@ -1,0 +1,33 @@
+// Item: jobs.step
+// Category: forms
+// About: step takes the default Policy when none is given, or the one given by position or by name.
+// Spec: readme jobs, guide 10
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.Policy, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.{Policy}
+use jobs.memory
+
+pub type Ping {
+    pub n: Int
+}
+
+type PingError = Down
+
+test "three ways to give the policy" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const queue = memory.new()
+    const work = jobs.handlers().on<Ping, PingError>("ping", (_, _) => {})
+    for n in 0..4 {
+        const _id = jobs.add(queue, "ping", Ping(n: n)) catch e => panic(`{e}`)
+    }
+    assert (jobs.step(queue, work, Policy(batch: 1)) catch e => panic(`{e}`)) == 1
+    assert (jobs.step(queue, work, policy: Policy(batch: 2)) catch e => panic(`{e}`)) == 2
+    assert (jobs.step(queue, work) catch e => panic(`{e}`)) == 1
+}

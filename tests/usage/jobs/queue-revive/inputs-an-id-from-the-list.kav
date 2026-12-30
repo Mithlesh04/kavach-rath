@@ -1,0 +1,23 @@
+// Item: jobs.Queue.revive
+// Category: inputs
+// About: The id given to revive is read from the buried list, and the time from a constant.
+// Spec: decision 0013, guide 10
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Queue.buried, jobs.Queue.bury
+// expect output: [true, true]
+
+use jobs.memory
+
+const tomorrow_ms = 86_400_000
+
+fn main() {
+    const queue = memory.new()
+    for n in 0..2 {
+        const id = queue.add("mail", `{n}`, 0, "", 0) catch e => panic(`{e}`)
+        queue.bury(id, "broken") catch e => panic(`{e}`)
+    }
+    const waiting = queue.buried(10) catch e => panic(`{e}`)
+    print(waiting.map(b => (queue.revive(b.job.id, tomorrow_ms) catch e => panic(`{e}`))))
+}

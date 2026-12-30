@@ -1,0 +1,28 @@
+// Item: jobs.Job
+// Category: edges
+// About: A job claimed three times keeps its id; only its attempt grows.
+// Spec: readme jobs, decision 0013
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Queue.claim
+// expect output: [1, 2, 3]
+// expect output: 1
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const _id = queue.add("mail", "{}", 0, "", 0) catch e => panic(`{e}`)
+    let attempts: [Int] = []
+    let ids: [String] = []
+    for round in 0..3 {
+        const job = (queue.claim(round * 1_000, 1_000, 1, ["mail"], {:}) catch e => panic(`{e}`))[0]
+        attempts.push(job.attempt)
+        if not ids.contains(job.id) {
+            ids.push(job.id)
+        }
+    }
+    print(attempts)
+    print(ids.len())
+}

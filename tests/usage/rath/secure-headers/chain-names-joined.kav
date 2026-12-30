@@ -1,0 +1,14 @@
+// Item: rath.secure.headers
+// Category: chain
+// About: The headers' names, mapped and joined in one chain.
+// Spec: contract, design security-model
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: x-content-type-options,x-frame-options,referrer-policy,content-security-policy,cross-origin-resource-policy
+
+use rath.secure
+
+fn main() {
+    print(secure.headers(false).map(h => h.name).join(","))
+}

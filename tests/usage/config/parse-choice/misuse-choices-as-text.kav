@@ -1,0 +1,16 @@
+// Item: config.parse.choice
+// Category: misuse
+// About: The choices are a list; text with commas is refused.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(parse.choice("LEVEL", "info", ["debug", "info"]) catch p => panic(p.problem))
+// expect compile error
+
+use config.parse
+
+fn main() {
+    print(parse.choice("LEVEL", "info", "debug,info") catch p => panic(p.problem))     // error: type-mismatch
+}

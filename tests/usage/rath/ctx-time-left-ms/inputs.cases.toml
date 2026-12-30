@@ -1,0 +1,37 @@
+schema = 1
+item = "rath.Ctx.time_left_ms"
+category = "inputs"
+about = "With {case}, time_left_ms gives {what}."
+spec = "readme rath, guide 7, contract"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.App.get, rath.App.handle, rath.request, std.json.parse"
+template = '''
+use std.json
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+/// How long the handler had left; -1 for no deadline.
+type Left {
+    ms: Int
+}
+
+fn time_left(_: NoInput, ctx: Ctx<NoState>) -> Left ! ApiError {
+    Left(ms: ctx.time_left_ms() ?? -1)
+}
+
+fn main() {
+    const app = rath.new().get("/left", time_left, public: true).ready() catch e => panic(`{{e}}`)
+    const answer = app.handle(rath.request("GET", "/left", headers: {headers}))
+    const left = (json.parse(answer.body.text() ?? "") catch _ => json.of(0))["ms"].int() ?? -2
+    print({check})
+}
+'''
+expect_output = ["{want}"]
+columns = ["case", "headers", "what", "check", "want"]
+rows = [
+  ["no-header",            "[]",                                                         "none",                          "left",                          "-1"],
+  ["not-a-number",         '[Header(name: "x-timeout-ms", value: "soon")]',              "none: the header is ignored",   "left",                          "-1"],
+  ["two-seconds",          '[Header(name: "x-timeout-ms", value: "2000")]',              "at most 2000 ms",               "left > 0 and left <= 2_000",    "true"],
+  ["past-five-minutes",    '[Header(name: "x-timeout-ms", value: "999999999")]',         "at most five minutes",          "left > 0 and left <= 300_000",  "true"],
+]

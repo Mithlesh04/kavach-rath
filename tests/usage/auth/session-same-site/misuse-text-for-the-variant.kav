@@ -1,0 +1,16 @@
+// Item: auth.session.SameSite
+// Category: misuse
+// About: same_site takes a SameSite variant, not the text of one.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(session.set_cookie("sid", "abc", 60, same_site: SameSite.Strict))
+// expect compile error
+
+use auth.session
+
+fn main() {
+    print(session.set_cookie("sid", "abc", 60, same_site: "Strict"))     // error: type-mismatch
+}

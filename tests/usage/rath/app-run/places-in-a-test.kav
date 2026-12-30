@@ -1,0 +1,33 @@
+// Item: rath.App.run
+// Category: places
+// About: run in a test block that uses Net: an app missing its auth check fails to start there, with no port opened.
+// Spec: readme rath, design architecture, decision 0003
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.get, rath.StartError
+// expect output: checked
+// expect test pass
+
+use rath
+use rath.{ApiError, Ctx, NoState, StartError}
+
+type OrderRef {
+    id: Int
+}
+
+fn order(input: OrderRef, _: Ctx<NoState>) -> OrderRef ! ApiError {
+    input
+}
+
+test "an app with signed-in routes and no auth doesn't start" uses Net {
+    let got: StartError? = none
+    rath.new().get("/orders/:id", order).run("127.0.0.1:0") catch e => {
+        got = e
+    }
+    assert got == StartError.NoAuth(pattern: "/orders/:id")
+}
+
+fn main() {
+    print("checked")
+}

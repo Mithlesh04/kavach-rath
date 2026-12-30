@@ -1,0 +1,17 @@
+// Item: doctor.Facts
+// Category: basic
+// About: Facts with only the system's name read nothing, so every one of the six findings is Unknown.
+// Spec: readme doctor, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: doctor.check, doctor.Level
+// expect output: 6 unknown
+
+use doctor
+use doctor.{Facts, Level}
+
+fn main() {
+    const findings = doctor.check(Facts(os: "linux"))
+    print(`{findings.filter(f => f.level == Level.Unknown).len()} unknown`)
+}

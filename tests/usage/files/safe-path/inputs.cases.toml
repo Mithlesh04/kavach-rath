@@ -1,0 +1,23 @@
+schema = 1
+item = "files.safe_path"
+category = "inputs"
+about = "safe_path takes the path as {name}."
+spec = "readme files, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use files
+
+fn main() {
+    {setup}
+    print(files.safe_path({given}) ?? "none")
+}
+'''
+expect_output = ["css/site.css"]
+columns = ["name", "setup", "given"]
+rows = [
+  ["a literal",                         "// the path is written out",           '"css/site.css"'],
+  ["a variable",                        'const asked = "css/site.css"',         "asked"],
+  ["a route's *path piece",             'const params = {"path": "css/site.css"}', 'params["path"] ?? ""'],
+  ["an expression",                     "// the path is joined in place",       '"css" + "/" + "site.css"'],
+]

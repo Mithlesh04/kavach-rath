@@ -1,0 +1,42 @@
+// Item: ratelimit.take
+// Category: places
+// About: Four tasks take from buckets kept in one Shared value, each take done atomically, so a burst of 10 lets exactly 10 of 20 requests through.
+// Spec: readme ratelimit, guide 5, kavach 9.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: spawn, Shared.update_with, ratelimit.full
+// expect output: 10
+
+use ratelimit
+
+fn asks(buckets: Shared<{String: ratelimit.Bucket}>, limit: ratelimit.Limit, count: Int) -> Int {
+    let allowed = 0
+    for _ in 0..count {
+        const ok = buckets.update_with(all => {
+            let next = all
+            const taken = ratelimit.take(limit, next.get("u:anna") ?? ratelimit.full(limit, 0), 0)
+            next["u:anna"] = taken.bucket
+            (next, taken.allowed)
+        })
+        if ok {
+            allowed += 1
+        }
+    }
+    allowed
+}
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 10)
+    const none_yet: {String: ratelimit.Bucket} = {:}
+    const buckets = Shared(none_yet)
+    let tasks: [Task<Int>] = []
+    for _ in 0..4 {
+        tasks.push(spawn asks(buckets, limit, 5))
+    }
+    let allowed = 0
+    for task in tasks {
+        allowed += task.wait() catch 0
+    }
+    print(allowed)
+}

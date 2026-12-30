@@ -1,0 +1,16 @@
+// Item: url.query
+// Category: nest
+// About: query's result is counted inside a print.
+// Spec: readme url, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: list.len
+// expect output: 3
+
+use url
+use url.{UrlError}
+
+fn main() ! UrlError {
+    print((try url.query("a=1&b=2&c=3")).len())
+}

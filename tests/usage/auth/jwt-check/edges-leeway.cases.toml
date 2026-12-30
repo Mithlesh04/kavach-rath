@@ -1,0 +1,26 @@
+schema = 1
+item = "auth.jwt.Check"
+category = "edges"
+about = "A Check with {leeway} seconds of leeway is made: 0 to 300 are allowed."
+spec = "contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use auth.jwt
+
+fn check_with(leeway: Int) -> jwt.Check {
+    jwt.Check(issuer: "https://id.example.com", audience: "orders", now: 1_500, leeway: leeway)
+}
+
+fn main() {
+    print(check_with({leeway}).leeway)
+}
+'''
+expect_output = ["{leeway}"]
+columns = ["leeway"]
+rows = [
+  ["0"],
+  ["1"],
+  ["299"],
+  ["300"],
+]

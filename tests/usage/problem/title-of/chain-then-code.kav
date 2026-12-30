@@ -1,0 +1,18 @@
+// Item: problem.title_of
+// Category: chain
+// About: The title without its spaces is the code a problem with only a status gets.
+// Spec: readme problem, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: string.replace, problem.of_status
+// expect output: UnprocessableContent
+// expect output: true
+
+use problem
+
+fn main() {
+    const code = problem.title_of(422).replace(" ", "")
+    print(code)
+    print(code == problem.of_status(422).code)
+}

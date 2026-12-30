@@ -1,0 +1,33 @@
+// Item: jobs.add
+// Category: recipes
+// About: A receipt job keyed by its order is added once, however many times the order is confirmed: each call gives the same id.
+// Spec: readme jobs, guide 10, decision 0013
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.{JobError, Queue}
+use jobs.memory
+
+pub type Receipt {
+    pub order: String
+}
+
+fn confirm(queue: Queue, order: String) -> String ! JobError uses Net, Clock {
+    try jobs.add(queue, "receipt", Receipt(order: order), key: `receipt:{order}`)
+}
+
+test "three confirmations, one receipt" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const queue = memory.new()
+    const first = confirm(queue, "o-9") catch e => panic(`{e}`)
+    for _ in 0..2 {
+        assert (confirm(queue, "o-9") catch e => panic(`{e}`)) == first
+    }
+    assert queue.size() == 1
+}

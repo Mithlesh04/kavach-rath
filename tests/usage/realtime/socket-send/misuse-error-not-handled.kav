@@ -1,0 +1,28 @@
+// Item: realtime.Socket.send
+// Category: misuse
+// About: send can fail with a NetError, so it is called with try in a function that can fail, or caught.
+// Spec: readme realtime, kavach 5, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use realtime
+//     use realtime.{Socket}
+//
+//     fn greet(ws: Socket<String, String>) ! NetError uses Net {
+//         try ws.send("welcome")
+//     }
+//
+//     fn main() {
+//     }
+// expect compile error
+
+use realtime
+use realtime.{Socket}
+
+fn greet(ws: Socket<String, String>) uses Net {
+    ws.send("welcome")     // error: can-fail
+}
+
+fn main() {
+}

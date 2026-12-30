@@ -1,0 +1,31 @@
+schema = 1
+item = "rath.NoState"
+category = "forms"
+about = "An app with no state made with {case} answers its NoState handler."
+spec = "guide 2, readme rath"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.app, rath.App.get, rath.App.handle, rath.request"
+template = '''
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Hello {
+    message: String
+}
+
+fn hello(_: NoInput, _: Ctx<NoState>) -> Hello ! ApiError {
+    Hello(message: "hello")
+}
+
+fn main() {
+    const app = {make}.get("/", hello, public: true).ready() catch e => panic(`{{e}}`)
+    print(app.handle(rath.request("GET", "/")).status)
+}
+'''
+expect_output = ["200"]
+columns = ["case", "make"]
+rows = [
+  ["rath-new",                "rath.new()"],
+  ["rath-app-of-no-state",    "rath.app(NoState())"],
+]

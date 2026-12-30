@@ -1,0 +1,24 @@
+// Item: rath.audit.Target
+// Category: forms
+// About: A typed route's target carries its input schema; left out, the input is a plain 0.
+// Spec: readme rath, guide 8
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.json.schema, std.json.of
+// expect output: true
+// expect output: true
+
+use std.json
+use rath.audit
+
+type SignUp {
+    email: String
+}
+
+fn main() {
+    const raw = audit.Target(method: "POST", pattern: "/upload", public: true)
+    const typed = audit.Target(method: "POST", pattern: "/sign-up", public: true, input: json.schema<SignUp>())
+    print(raw.input == json.of(0))
+    print(typed.input["properties"]["email"] != none)
+}

@@ -1,0 +1,18 @@
+// Item: rath.context
+// Category: misuse
+// About: rath.context takes a User, not the user's id.
+// Spec: guide 8, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const ctx = rath.context(0, User(id: "anna"))
+// expect compile error
+
+use rath
+use rath.{User}
+
+fn main() {
+    const ctx = rath.context(0, "anna")        // error: type-mismatch
+    print(ctx.user.id)
+}

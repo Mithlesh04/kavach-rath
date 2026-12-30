@@ -1,0 +1,17 @@
+// Item: auth.jwk.JwkError
+// Category: forms
+// About: Both JwkError variants, made directly and compared.
+// Spec: contract, kavach 2.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: NotJson
+// expect output: true false
+
+use auth.jwk.{JwkError}
+
+fn main() {
+    print(JwkError.NotJson)
+    const none_skipped = JwkError.NoUsableKeys(skipped: [])
+    print(`{none_skipped == JwkError.NoUsableKeys(skipped: [])} {none_skipped == JwkError.NotJson}`)
+}

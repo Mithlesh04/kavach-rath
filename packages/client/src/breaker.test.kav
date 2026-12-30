@@ -1,0 +1,26 @@
+// A breaker through a service's bad minute.
+
+test "three failures open it; it refuses, lets one trial through, and closes on success" {
+    const b = new_breaker(failures: 3, open_ms: 10_000)
+    for t in [1_000, 2_000, 3_000] {
+        assert b.allow(t)
+        b.record(false, t)
+    }
+    assert b.is_open()
+    assert not b.allow(5_000)
+    assert b.allow(13_000)
+    assert not b.allow(13_001)
+    b.record(true, 13_100)
+    assert not b.is_open()
+    assert b.allow(13_200)
+}
+
+test "a failed trial opens it again for a full period" {
+    const b = new_breaker(failures: 1, open_ms: 10_000)
+    assert b.allow(0)
+    b.record(false, 0)
+    assert b.allow(10_000)
+    b.record(false, 10_000)
+    assert not b.allow(15_000)
+    assert b.allow(20_000)
+}

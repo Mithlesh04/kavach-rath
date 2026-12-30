@@ -1,0 +1,23 @@
+// Item: client.breaker.Breaker.is_open
+// Category: inputs
+// About: A health page lists the services whose breaker is open, one breaker per service.
+// Spec: readme client, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.breaker.new_breaker, list.filter
+// expect output: stock
+
+use client.breaker
+use client.breaker.{Breaker}
+
+type Service {
+    name: String
+    guard: Breaker
+}
+
+fn main() {
+    const services = [Service(name: "orders", guard: breaker.new_breaker()), Service(name: "stock", guard: breaker.new_breaker(failures: 1))]
+    services[1].guard.record(false, 1_000)
+    print(services.filter(s => s.guard.is_open()).map(s => s.name).join(","))
+}

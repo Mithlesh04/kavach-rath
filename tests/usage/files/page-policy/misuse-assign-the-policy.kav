@@ -1,0 +1,25 @@
+// Item: files.page_policy
+// Category: misuse
+// About: page_policy is a package constant; a page that needs another policy passes serve's policy argument instead.
+// Spec: readme files, kavach 1.13, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use std.http
+//     use files
+//
+//     fn main() {
+//         const r = Request(method: "GET", path: "/", headers: [], body: Bytes([]))
+//         print(files.serve(r, "public", "", policy: "default-src 'self'").status)
+//     }
+// expect compile error
+
+use std.http
+use files
+
+fn main() {
+    files.page_policy = "default-src 'self'"     // error: cannot-change
+    const r = Request(method: "GET", path: "/", headers: [], body: Bytes([]))
+    print(files.serve(r, "public", "").status)
+}

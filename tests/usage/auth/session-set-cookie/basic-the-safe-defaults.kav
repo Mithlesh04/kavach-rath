@@ -1,0 +1,14 @@
+// Item: auth.session.set_cookie
+// Category: basic
+// About: session.set_cookie gives the set-cookie text with Path=/, SameSite=Lax, HttpOnly and Secure by default.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: __Host-sid=abc; Path=/; Max-Age=3600; SameSite=Lax; HttpOnly; Secure
+
+use auth.session
+
+fn main() {
+    print(session.set_cookie("__Host-sid", "abc", 3_600))
+}

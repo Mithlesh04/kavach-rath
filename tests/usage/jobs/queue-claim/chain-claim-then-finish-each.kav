@@ -1,0 +1,23 @@
+// Item: jobs.Queue.claim
+// Category: chain
+// About: Each claimed job is finished by its id, and the queue is then empty.
+// Spec: decision 0013
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Queue.finish, jobs.memory.MemoryQueue.size
+// expect output: 0
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    for n in 0..3 {
+        const _id = queue.add("mail", `{n}`, 0, "", 0) catch e => panic(`{e}`)
+    }
+    const got = queue.claim(0, 1_000, 10, ["mail"], {:}) catch e => panic(`{e}`)
+    for id in got.map(job => job.id) {
+        queue.finish(id) catch e => panic(`{e}`)
+    }
+    print(queue.size())
+}

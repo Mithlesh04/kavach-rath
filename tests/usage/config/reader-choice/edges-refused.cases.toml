@@ -1,0 +1,24 @@
+schema = 1
+item = "config.Reader.choice"
+category = "edges"
+about = "choice refuses \"{raw}\" ({name}): it gives the default, and the problem lists the choices."
+spec = "readme config, contract"
+since = "0.1.0"
+source = "ai"
+uses = "config.from_map, config.Reader.done, config.describe"
+template = '''
+use config
+
+fn main() {
+    const c = config.from_map({{"LEVEL": "{raw}"}})
+    print(c.choice("LEVEL", ["debug", "info"], default: "info"))
+    c.done() catch e => print(config.describe(e))
+}
+'''
+expect_output = ["info", "settings are not right:", "  LEVEL must be one of debug, info, not \"{raw}\""]
+columns = ["name", "raw"]
+rows = [
+  ["a-word-not-listed", "loud"],
+  ["empty", ""],
+  ["a-prefix-of-a-choice", "deb"],
+]

@@ -1,0 +1,50 @@
+// Item: rath.App.get
+// Category: recipes
+// About: NestJS apps write a global guard plus a custom `@Public()` decorator for open routes; in Rath every route needs sign-in by default, and an open one says `public: true` where the routes are listed.
+// Spec: guide 5, decision 0003
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.auth, rath.User, rath.AuthError, rath.bearer, rath.request
+// expect output: 200
+// expect output: 401
+// expect output: 200
+
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+
+type Health {
+    ok: Bool
+}
+
+type Orders {
+    owner: String
+    count: Int
+}
+
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    if token != "t-anna" {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "anna")
+}
+
+fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+fn my_orders(_: NoInput, ctx: Ctx<NoState>) -> Orders ! ApiError {
+    Orders(owner: ctx.user.id, count: 0)
+}
+
+fn main() {
+    const app = rath.new()
+        .auth(sign_in)
+        .get("/health", health, public: true)
+        .get("/orders", my_orders)
+        .ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/health")).status)
+    print(app.handle(rath.request("GET", "/orders")).status)
+    print(app.handle(rath.request("GET", "/orders", token: "t-anna")).status)
+}

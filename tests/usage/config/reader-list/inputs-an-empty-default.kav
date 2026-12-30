@@ -1,0 +1,19 @@
+// Item: config.Reader.list
+// Category: inputs
+// About: With default: [], a missing list is empty and no problem.
+// Spec: readme config, guide 9
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map, config.Reader.done
+// expect output: []
+// expect output: ok
+
+use config
+
+fn main() {
+    const c = config.from_map({:})
+    print(c.list("ADMINS", default: []))
+    c.done() catch e => print(config.describe(e))
+    print("ok")
+}

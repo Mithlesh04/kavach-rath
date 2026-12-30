@@ -1,0 +1,17 @@
+// Item: rath.audit.Target
+// Category: misuse
+// About: Whether a route is public is a Bool, not text.
+// Spec: readme rath, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const t = audit.Target(method: "GET", pattern: "/health", public: true)
+// expect compile error
+
+use rath.audit
+
+fn main() {
+    const t = audit.Target(method: "GET", pattern: "/health", public: "yes")        // error: type-mismatch
+    print(t.pattern)
+}

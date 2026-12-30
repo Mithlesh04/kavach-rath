@@ -1,0 +1,25 @@
+schema = 1
+item = "realtime.origin_ok"
+category = "inputs"
+about = "origin_ok takes the origin as {name}."
+spec = "readme realtime, contract, kavach 14.11"
+since = "0.1.0"
+source = "ai"
+template = '''
+use std.http
+use realtime
+
+fn main() {
+    const r = Request(method: "GET", path: "/chat", headers: [Header(name: "host", value: "chat.example.com"), Header(name: "origin", value: "https://chat.example.com")], body: Bytes([]))
+    {setup}
+    print(realtime.origin_ok({origin}, r.header("host") ?? "", []))
+}
+'''
+expect_output = ["true"]
+columns = ["name", "setup", "origin"]
+rows = [
+  ["a literal",                       "// the origin is written out",                     '"https://chat.example.com"'],
+  ["a variable",                      'const origin = "https://chat.example.com"',         "origin"],
+  ["the request's header, in place",  "// the origin is read from the request",           'r.header("origin")'],
+  ["none, from a client that isn't a browser", "// no origin is sent",                    "none"],
+]

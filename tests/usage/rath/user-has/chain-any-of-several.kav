@@ -1,0 +1,20 @@
+// Item: rath.User.has
+// Category: chain
+// About: has is passed to any, to ask whether the user holds one of several roles, as a route's roles do.
+// Spec: contract, design architecture
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: list.any
+// expect output: true
+// expect output: false
+
+use rath.{User}
+
+fn main() {
+    const wanted = ["admin", "support"]
+    const liam = User(id: "liam", roles: ["buyer", "support"])
+    const lee = User(id: "lee", roles: ["buyer"])
+    print(wanted.any(role => liam.has(role)))
+    print(wanted.any(role => lee.has(role)))
+}

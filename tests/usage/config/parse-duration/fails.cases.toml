@@ -1,0 +1,29 @@
+schema = 1
+item = "config.parse.duration"
+category = "fails"
+about = "parse.duration refuses \"{raw}\" ({name}) with a Problem."
+spec = "contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use config.parse
+
+fn main() {
+    const d = parse.duration("TIMEOUT", "{raw}") catch p => {
+        print(p.problem)
+        return
+    }
+    print(d.ms)
+}
+'''
+expect_output = ["must be a time such as 250ms, 30s, 5m or 2h, not \"{raw}\""]
+columns = ["name", "raw"]
+rows = [
+  ["a-word", "soon"],
+  ["no-unit", "30"],
+  ["days", "2d"],
+  ["a-fraction", "1.5h"],
+  ["below-zero", "-5s"],
+  ["milliseconds-below-zero", "-5ms"],
+  ["longer-than-a-duration-holds", "9223372036854775807h"],
+]

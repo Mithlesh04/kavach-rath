@@ -1,0 +1,28 @@
+schema = 1
+item = "jobs.memory.MemoryQueue.size"
+category = "edges"
+about = "size() after a job is {name} is {size}: only buried jobs are left out."
+spec = "readme jobs, guide 10"
+since = "0.1.0"
+source = "ai"
+uses = "jobs.memory.new, jobs.Queue.add, jobs.Queue.claim"
+template = '''
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const id = queue.add("mail", "{{}}", 0, "", 0) catch e => panic(`{{e}}`)
+    {steps}
+    print(queue.size())
+}
+'''
+expect_output = ["{size}"]
+columns = ["name", "steps", "size"]
+rows = [
+  ["waiting", "print(id.is_empty())", "false\n1"],
+  ["running", "const got = queue.claim(0, 1_000, 10, [\"mail\"], {:}) catch e => panic(`{e}`)\n    print(got[0].id == id)", "true\n1"],
+  ["finished", "queue.finish(id) catch e => panic(`{e}`)", "0"],
+  ["retried", "queue.retry(id, 500, \"busy\") catch e => panic(`{e}`)", "1"],
+  ["buried", "queue.bury(id, \"broken\") catch e => panic(`{e}`)", "0"],
+  ["revived", "queue.bury(id, \"broken\") catch e => panic(`{e}`)\n    const _back = queue.revive(id, 0) catch e => panic(`{e}`)", "1"],
+]

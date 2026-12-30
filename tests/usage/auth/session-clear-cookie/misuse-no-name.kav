@@ -1,0 +1,16 @@
+// Item: auth.session.clear_cookie
+// Category: misuse
+// About: clear_cookie needs the name of the cookie to remove.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(session.clear_cookie("__Host-sid"))
+// expect compile error
+
+use auth.session
+
+fn main() {
+    print(session.clear_cookie())     // error: arguments
+}

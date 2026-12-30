@@ -1,0 +1,27 @@
+// Item: jobs.memory.MemoryQueue.size
+// Category: nest
+// About: size() in a while condition drains a queue, finishing each job a claim gives.
+// Spec: readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: while, jobs.Queue.claim, jobs.Queue.finish
+// expect output: 3 rounds
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    for n in 0..3 {
+        const _id = queue.add("mail", `{n}`, 0, "", 0) catch e => panic(`{e}`)
+    }
+    let rounds = 0
+    while queue.size() > 0 {
+        const got = queue.claim(1_000, 1_000, 1, ["mail"], {:}) catch e => panic(`{e}`)
+        for job in got {
+            queue.finish(job.id) catch e => panic(`{e}`)
+        }
+        rounds += 1
+    }
+    print(`{rounds} rounds`)
+}

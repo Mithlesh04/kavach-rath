@@ -1,0 +1,52 @@
+// Item: rath.App.post
+// Category: misuse
+// About: A Gin habit: `c.Status(http.StatusCreated)` inside the handler; a Rath context has no `status`, and the route says its success status with `status: 201`.
+// Spec: guide 2, decision 0002, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.Ctx, rath.App.handle, rath.request
+// Fix:
+//     use rath
+//     use rath.{ApiError, Ctx, NoState}
+//
+//     type NewTodo {
+//         title: String
+//     }
+//
+//     type Todo {
+//         title: String
+//         done: Bool
+//     }
+//
+//     fn create_todo(input: NewTodo, _: Ctx<NoState>) -> Todo ! ApiError {
+//         Todo(title: input.title, done: false)
+//     }
+//
+//     fn main() {
+//         const app = rath.new().post("/todos", create_todo, public: true, status: 201).ready() catch e => panic(`{e}`)
+//         print(app.handle(rath.request("POST", "/todos", body: `\{"title":"buy ink"}`)).status)
+//     }
+// expect compile error
+
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type NewTodo {
+    title: String
+}
+
+type Todo {
+    title: String
+    done: Bool
+}
+
+fn create_todo(input: NewTodo, ctx: Ctx<NoState>) -> Todo ! ApiError {
+    ctx.status(201)                 // error: no-method
+    Todo(title: input.title, done: false)
+}
+
+fn main() {
+    const app = rath.new().post("/todos", create_todo, public: true).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("POST", "/todos", body: `\{"title":"buy ink"}`)).status)
+}

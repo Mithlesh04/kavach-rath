@@ -1,0 +1,17 @@
+// Item: problem.Problem
+// Category: misuse
+// About: status is a number, not text.
+// Spec: readme problem, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const p = Problem(status: 404, title: "Not Found", code: "NotFound")
+// expect compile error
+
+use problem.{Problem}
+
+fn main() {
+    const p = Problem(status: "404", title: "Not Found", code: "NotFound")      // error: type-mismatch
+    print(p.status)
+}

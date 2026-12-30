@@ -1,0 +1,32 @@
+// Item: rath.App.run
+// Category: places
+// About: run in a function that fails with StartError and uses Net, passed on with try, as guide 1's main is written.
+// Spec: guide 1, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.get, rath.App.docs, rath.StartError
+// expect output: NoAuth(pattern: "/docs")
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState, StartError}
+
+type Hello {
+    message: String
+}
+
+fn hello(_: NoInput, _: Ctx<NoState>) -> Hello ! ApiError {
+    Hello(message: "hello from Rath")
+}
+
+/// Docs that need sign-in, in an app with no auth: refused at start.
+fn serve(address: String) ! StartError uses Net {
+    try rath.new()
+        .get("/", hello, public: true)
+        .docs("/docs", title: "Hello")
+        .run(address)
+}
+
+fn main() uses Net {
+    serve("127.0.0.1:8080") catch e => print(e)
+}

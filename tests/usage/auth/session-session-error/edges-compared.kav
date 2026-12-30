@@ -1,0 +1,14 @@
+// Item: auth.session.SessionError
+// Category: edges
+// About: SessionError variants compare equal only to themselves.
+// Spec: contract, kavach 2.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: true false
+
+use auth.session.{SessionError}
+
+fn main() {
+    print(`{SessionError.Tampered == SessionError.Tampered} {SessionError.Tampered == SessionError.Malformed}`)
+}

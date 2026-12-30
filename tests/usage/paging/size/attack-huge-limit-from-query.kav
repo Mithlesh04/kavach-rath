@@ -1,0 +1,29 @@
+// Item: paging.size
+// Category: attack
+// About: A client asking for a huge or negative limit in the query string still gets at most 100 rows, never all of them.
+// Spec: readme paging, guide 2, design security-model
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: url.query
+// expect output: 100
+// expect output: 20
+
+use paging
+use url
+use url.{UrlError}
+
+fn limit_of(qs: String) -> Int ! UrlError {
+    let asked = 0
+    for pair in try url.query(qs) {
+        if pair.name == "limit" {
+            asked = Int(pair.value) catch _ => 0
+        }
+    }
+    paging.size(asked)
+}
+
+fn main() ! UrlError {
+    print(try limit_of("limit=99999999999999"))
+    print(try limit_of("limit=-5"))
+}

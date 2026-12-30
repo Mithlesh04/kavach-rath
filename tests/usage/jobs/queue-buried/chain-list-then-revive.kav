@@ -1,0 +1,21 @@
+// Item: jobs.Queue.buried
+// Category: chain
+// About: The oldest buried job is found with buried, then revived by its id, and no buried job is left.
+// Spec: decision 0013, guide 10
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Queue.bury, jobs.Queue.revive
+// expect output: true
+// expect output: 0
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const id = queue.add("mail", "{}", 0, "", 0) catch e => panic(`{e}`)
+    queue.bury(id, "broken") catch e => panic(`{e}`)
+    const waiting = queue.buried(100) catch e => panic(`{e}`)
+    print(queue.revive(waiting[0].job.id, 0) catch e => panic(`{e}`))
+    print((queue.buried(100) catch e => panic(`{e}`)).len())
+}

@@ -1,0 +1,15 @@
+// Item: jobs.JobBuried
+// Category: forms
+// About: A JobBuried is made with its three fields named and prints as a record.
+// Spec: readme jobs, kavach 1.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: JobBuried(kind: "charge", id: "j-9", error: "card declined")
+
+use jobs.{JobBuried}
+
+fn main() {
+    const event = JobBuried(kind: "charge", id: "j-9", error: "card declined")
+    print(event)
+}

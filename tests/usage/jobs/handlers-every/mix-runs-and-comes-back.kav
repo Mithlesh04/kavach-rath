@@ -1,0 +1,34 @@
+// Item: jobs.Handlers.every
+// Category: mix
+// About: A worker runs the schedule's job at its slot, and the same one job is due again at the next slot.
+// Spec: guide 10, decision 0013
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.plan, jobs.step, jobs.Queue.claim, std.time.freeze, std.time.sleep_ms
+// expect test pass
+
+use std.time
+use jobs
+use jobs.memory
+
+type TickError = Down
+
+test "it runs, then waits for the next slot" uses Net, Clock, Random {
+    const midnight = 1_767_225_600_000
+    time.freeze(midnight)
+    const runs = Shared(0)
+    const work = jobs.handlers().every<TickError>("tick", 60_000, _ => {
+        const _n = runs.update(n => n + 1)
+    })
+    const queue = memory.new()
+    jobs.plan(queue, work) catch e => panic(`{e}`)
+    assert (jobs.step(queue, work) catch e => panic(`{e}`)) == 0
+    time.sleep_ms(60_000)
+    assert (jobs.step(queue, work) catch e => panic(`{e}`)) == 1
+    assert runs.get() == 1
+    assert queue.size() == 1
+    assert (jobs.step(queue, work) catch e => panic(`{e}`)) == 0
+    assert (queue.claim(midnight + 120_000, 1_000, 10, ["tick"], {:}) catch e => panic(`{e}`)).len() == 1
+}

@@ -1,0 +1,27 @@
+schema = 1
+item = "jobs.schedule.next"
+category = "edges"
+about = "next(\"{text}\", {now}) is {want}: {name}."
+spec = "contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use jobs.schedule
+
+fn main() {
+    print(schedule.next("{text}", {now}))
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "text", "now", "want"]
+rows = [
+  ["three-in-the-morning", "0 3 * * *", "0", "10800000"],
+  ["exactly-at-a-match-gives-the-next-day", "0 3 * * *", "10_800_000", "97200000"],
+  ["every-fifteen-minutes", "*/15 * * * *", "60_000", "900000"],
+  ["the-first-monday", "0 0 * * MON", "0", "345600000"],
+  ["every-second-day", "0 0 */2 * *", "0", "172800000"],
+  ["every-second-weekday-number", "0 0 * * */2", "0", "172800000"],
+  ["a-day-or-a-weekday", "0 0 1,15 * MON", "0", "345600000"],
+  ["february-29-or-sundays-and-saturdays", "0 0 29 2 */7", "0", "194400000000"],
+  ["february-29-or-a-sunday", "0 0 29 2 SUN", "0", "2678400000"],
+]

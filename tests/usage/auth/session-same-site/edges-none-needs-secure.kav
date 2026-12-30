@@ -1,0 +1,20 @@
+// Item: auth.session.SameSite
+// Category: edges
+// About: SameSite.None sends the cookie to every site, so set_cookie requires Secure with it.
+// Spec: readme auth, contract, kavach 7.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.session.set_cookie
+// expect panic: contract failed: require same_site != SameSite.None or secure
+
+use auth.session
+use auth.session.{SameSite}
+
+fn embed_cookie(secure: Bool) -> String {
+    session.set_cookie("embed", "abc", 60, same_site: SameSite.None, secure: secure)
+}
+
+fn main() {
+    print(embed_cookie(false))
+}

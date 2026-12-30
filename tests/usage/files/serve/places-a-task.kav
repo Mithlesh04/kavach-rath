@@ -1,0 +1,22 @@
+// Item: files.serve
+// Category: places
+// About: serve runs in a task of its own, as each served connection does, and the task gives back the answer.
+// Spec: readme files, kavach 9.2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: spawn, task.wait
+// Needs: files
+// File: public/site.css
+//     a
+// expect output: 200
+
+use std.http
+use files
+
+fn main() {
+    const r = Request(method: "GET", path: "/assets/site.css", headers: [], body: Bytes([]))
+    const serving = spawn files.serve(r, "public", "site.css")
+    const answer = serving.wait() catch e => panic(`{e}`)
+    print(answer.status)
+}

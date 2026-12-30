@@ -1,0 +1,33 @@
+// Item: jobs.add
+// Category: chain
+// About: The job jobs.add puts in the queue is run by the next step and finished.
+// Spec: readme jobs, guide 10
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.handlers, jobs.Handlers.on, jobs.step, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.memory
+
+pub type Receipt {
+    pub order: String
+}
+
+type MailError = Down
+
+test "added, run and finished" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const queue = memory.new()
+    const sent: Shared<[String]> = Shared([])
+    const work = jobs.handlers().on<Receipt, MailError>("receipt", (r, _) => {
+        const _all = sent.update(all => all + [r.order])
+    })
+    const _id = jobs.add(queue, "receipt", Receipt(order: "o-7")) catch e => panic(`{e}`)
+    assert (jobs.step(queue, work) catch e => panic(`{e}`)) == 1
+    assert sent.get() == ["o-7"]
+    assert queue.size() == 0
+}

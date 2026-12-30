@@ -1,0 +1,36 @@
+schema = 1
+item = "rath.Ctx.dev_errors"
+category = "inputs"
+about = "A handler in an app set up with {setup} sees ctx.dev_errors() as {want}."
+spec = "readme rath, guide 3"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.App.dev_errors, rath.App.get, rath.App.handle, rath.request, std.json.parse"
+template = '''
+use std.json
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Shown {
+    on: Bool
+}
+
+fn shown(_: NoInput, ctx: Ctx<NoState>) -> Shown ! ApiError {
+    Shown(on: ctx.dev_errors())
+}
+
+fn main() {
+    const app = rath.new(){setup}.get("/shown", shown, public: true).ready() catch e => panic(`{{e}}`)
+    const body = json.parse(app.handle(rath.request("GET", "/shown")).body.text() ?? "") catch _ => json.of(0)
+    print(body["on"].bool())
+}
+'''
+expect_output = ["{want}"]
+columns = ["case", "setup", "want"]
+rows = [
+  ["left-out",              "",                               "false"],
+  ["turned-on",             ".dev_errors()",                  "true"],
+  ["on-named",              ".dev_errors(on: true)",          "true"],
+  ["off-named",             ".dev_errors(on: false)",         "false"],
+  ["on-from-an-expression", '.dev_errors(on: "dev" == "dev")', "true"],
+]

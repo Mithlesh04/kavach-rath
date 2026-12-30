@@ -1,0 +1,23 @@
+schema = 1
+item = "ratelimit.Limit"
+category = "forms"
+about = "A Limit is made {name}."
+spec = "readme ratelimit, kavach 2.4, kavach 10.2"
+since = "0.1.0"
+source = "ai"
+template = '''
+{imports}
+
+fn main() {
+    const limit = {make}
+    print(`{{limit.requests}} {{limit.window_ms}} {{limit.burst}}`)
+}
+'''
+expect_output = ["100 60000 20"]
+columns = ["name", "imports", "make"]
+rows = [
+  ["with the package's name",       "use ratelimit",           "ratelimit.Limit(requests: 100, window_ms: 60_000, burst: 20)"],
+  ["by its own name, imported",     "use ratelimit.{Limit}",   "Limit(requests: 100, window_ms: 60_000, burst: 20)"],
+  ["with its fields in another order", "use ratelimit",        "ratelimit.Limit(burst: 20, requests: 100, window_ms: 60_000)"],
+  ["from another limit with `with`", "use ratelimit",          "ratelimit.Limit(requests: 10, window_ms: 60_000, burst: 20) with { requests: 100 }"],
+]

@@ -1,0 +1,19 @@
+// Item: rath.session_cookie
+// Category: fails
+// About: A session longer than 400 days, worked out while running, breaks the contract and panics.
+// Spec: contract, readme rath, kavach 7.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.User
+// expect panic: contract failed: require seconds > 0 and seconds <= signin.max_session
+
+use rath
+use rath.{User}
+
+fn main() {
+    const key = "k".repeat(32).bytes()
+    const days = Int("401") catch _ => 1
+    const cookie = rath.session_cookie(key, User(id: "u1"), days * 86_400) catch e => panic(`{e}`)
+    print(cookie)
+}

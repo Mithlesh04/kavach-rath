@@ -1,0 +1,45 @@
+// Item: rath.App.dev_errors
+// Category: recipes
+// About: Django's `DEBUG = True` shows a server error's details to every caller; in Rath `dev_errors(on)` does it only when a setting turns it on, a 5xx answer otherwise carries no detail, and `audit()` reports it while it is on.
+// Spec: guide 3, guide 8, decision 0003
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.Status, rath.App.audit, rath.App.handle, rath.request, std.json.parse
+// expect output: false (none) false
+// expect output: true DatabaseDown(host: "db.internal") true
+
+use std.json
+use rath
+use rath.{Ctx, NoInput, NoState, Status}
+
+/// Why the report can't be made.
+type ReportError = DatabaseDown(host: String)
+
+extend ReportError: Status {
+    fn status(self) -> Int {
+        500
+    }
+}
+
+type Report {
+    total: Int
+}
+
+fn report(_: NoInput, _: Ctx<NoState>) -> Report ! ReportError {
+    fail ReportError.DatabaseDown(host: "db.internal")
+}
+
+fn detail_of(r: Response) -> String {
+    const problem = json.parse(r.body.text() ?? "") catch _ => json.of(0)
+    problem["detail"].text() ?? "(none)"
+}
+
+fn main() {
+    // `on` stands for a setting read at start, as Django reads DEBUG.
+    for on in [false, true] {
+        const app = rath.new().get("/report", report, public: true).dev_errors(on).ready() catch e => panic(`{e}`)
+        const flagged = app.audit().any(f => f.problem.contains("dev_errors"))
+        print(on, detail_of(app.handle(rath.request("GET", "/report"))), flagged)
+    }
+}

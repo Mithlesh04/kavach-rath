@@ -1,0 +1,22 @@
+// Item: auth.jwk.KeySet
+// Category: forms
+// About: A KeySet comes from read_set, or is written as a literal from keys at hand, such as a test's own.
+// Spec: contract, kavach 2.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.jwt.public_key, auth.jwk.read_set
+// expect output: 1 0
+// expect output: 1 0
+
+use std.crypto
+use auth.jwt
+use auth.jwk
+use auth.jwk.{KeySet}
+
+fn main() {
+    const read = jwk.read_set(`\{"keys":[\{"kty":"OKP","crv":"Ed25519","kid":"k1","x":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}]}`) catch e => panic(`{e}`)
+    print(`{read.keys.len()} {read.skipped.len()}`)
+    const written = KeySet(keys: [jwt.public_key("k1", jwt.Algorithm.EdDSA, crypto.random_bytes(32))], skipped: [])
+    print(`{written.keys.len()} {written.skipped.len()}`)
+}

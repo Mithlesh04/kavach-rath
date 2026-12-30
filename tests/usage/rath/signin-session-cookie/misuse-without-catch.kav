@@ -1,0 +1,19 @@
+// Item: rath.signin.session_cookie
+// Category: misuse
+// About: Sealing may fail with a CryptoError, so the call needs try or catch.
+// Spec: contract, kavach 13.6, kavach 5.1
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.User
+// Fix:
+//     const set = signin.session_cookie("k".repeat(32).bytes(), User(id: "anna"), 60, "__Host-sid") catch _ => ""
+// expect compile error
+
+use rath.{User}
+use rath.signin
+
+fn main() {
+    const set = signin.session_cookie("k".repeat(32).bytes(), User(id: "anna"), 60, "__Host-sid")        // error: can-fail
+    print(set)
+}

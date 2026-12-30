@@ -1,0 +1,20 @@
+// Item: client.internal_token
+// Category: misuse
+// About: internal_token can fail, so its error must be handled.
+// Spec: readme client, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const token = client.internal_token(billing, "orders", "anna", [], 1_000) catch e => panic(`{e}`)
+// expect compile error
+
+use std.crypto
+use auth.jwt
+use client
+
+fn main() {
+    const billing = jwt.ed25519_key("billing", crypto.ed25519_secret()) catch e => panic(`{e}`)
+    const token = client.internal_token(billing, "orders", "anna", [], 1_000)     // error: can-fail
+    print(token.len() > 0)
+}

@@ -1,0 +1,17 @@
+// Item: config.Reader.done
+// Category: misuse
+// About: done can fail with a ConfigError, so a call without try or catch is refused.
+// Spec: readme config, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     c.done() catch e => print(config.describe(e))
+// expect compile error
+
+use config
+
+fn main() {
+    const c = config.from_map({:})
+    c.done()     // error: can-fail
+}

@@ -1,0 +1,18 @@
+// Item: config.parse.duration
+// Category: inputs
+// About: The text is built in a loop from one number and each unit, and each reads as that many of the unit.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: [2, 2000, 120000, 7200000]
+
+use config.parse
+
+fn main() {
+    let ms: [Int] = []
+    for unit in ["ms", "s", "m", "h"] {
+        ms.push((parse.duration("WAIT", `2{unit}`) catch p => panic(p.problem)).ms)
+    }
+    print(ms)
+}

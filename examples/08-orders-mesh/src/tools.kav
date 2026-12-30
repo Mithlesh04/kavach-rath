@@ -1,0 +1,157 @@
+// The roles that aren't services: making signing keys, making each
+// service's database, placing orders under load, and counting what the
+// databases hold afterwards. `scripts/check-examples.sh` runs them around
+// the services, killing each in turn while the load runs.
+
+use std.base64
+use std.crypto
+use std.fs
+use std.time
+use pg
+use pg.{PgError, Query, script, sql}
+use client
+use client.{CallError, Target}
+use client.links
+use client.links.{Links}
+use mesh
+use mesh.{MeshError, NewOrder, Reservation}
+use peer.{Peer}
+use settings.{Settings}
+
+/// The settings of the database `name` on the settings' server.
+pub fn database(s: Settings, name: String, secret password: String) -> pg.Settings {
+    pg.Settings(address: s.db_address, user: s.db_user, password: password, database: name, application: "orders-mesh", tls: s.db_tls)
+}
+
+/// A signing key for the gateway and one for orders, as settings: each
+/// service gets its own `_SEED`, and the service it calls its `_PUBLIC`.
+pub fn keys() ! Error uses Console {
+    for name in ["GATEWAY", "ORDERS"] {
+        const seed = crypto.ed25519_secret()
+        print(`{name}_SEED={base64.encode(reveal(seed))}`)
+        print(`{name}_PUBLIC={base64.encode(try crypto.ed25519_public(seed))}`)
+    }
+}
+
+/// Each service's database, made empty: those of an earlier run removed.
+pub fn setup(s: Settings, secret password: String) ! PgError uses Net {
+    const admin = try pg.connect(database(s, s.db_admin, password))
+    try admin.script(script"drop database if exists mesh_orders with (force)")
+    try admin.script(script"drop database if exists mesh_stock with (force)")
+    try admin.script(script"drop database if exists mesh_payments with (force)")
+    try admin.script(script"create database mesh_orders")
+    try admin.script(script"create database mesh_stock")
+    try admin.script(script"create database mesh_payments")
+}
+
+/// What placing orders came to.
+pub type Tally {
+    pub placed: Int
+    pub retries: Int
+    pub lost: Int
+}
+
+/// Whether the order went through this time.
+fn once(gateway: Target, input: NewOrder, kept: Links) -> Bool uses Net, Clock, Random {
+    const _order = client.call(gateway, mesh.place_order(), input, links: kept) catch _ => return false
+    true
+}
+
+/// A client placing orders through the gateway, from many tasks on its one
+/// kept connection.
+pub type Load {
+    gateway: Target
+    run: String
+    tasks: Int
+    ms: Int
+    stop_file: String
+    kept: Links
+
+    /// Whether to stop: the stop file is there.
+    fn stopped(self) -> Bool uses Fs.read {
+        not self.stop_file.is_empty() and fs.exists(self.stop_file)
+    }
+
+    /// Places orders from `tasks` tasks for `ms`, or until the stop file
+    /// appears, and says how many went through, how many tries failed on
+    /// the way, and how many never went through.
+    pub fn place(self) -> Tally ! Error uses Net, Clock, Random, Fs.read {
+        const until = time.monotonic_ms() + self.ms
+        let running: [Task<Tally>] = []
+        for n in 0..self.tasks {
+            running.push(spawn self.worker(n, until))
+        }
+        let all = Tally(placed: 0, retries: 0, lost: 0)
+        for task in running {
+            const t = try task.wait()
+            all = Tally(placed: all.placed + t.placed, retries: all.retries + t.retries, lost: all.lost + t.lost)
+        }
+        all
+    }
+
+    /// Places orders until `until` (monotonic ms), one after another, each
+    /// sent again with its key until it goes through, or for 30 seconds.
+    fn worker(self, n: Int, until: Int) -> Tally uses Net, Clock, Random, Fs.read {
+        let t = Tally(placed: 0, retries: 0, lost: 0)
+        let i = 0
+        while time.monotonic_ms() < until and not self.stopped() {
+            i += 1
+            const input = NewOrder(key: `order-{self.run}-{n}-{i}`, item: "pen", qty: 1 + i % 3)
+            const give_up = time.monotonic_ms() + 30_000
+            let done = once(self.gateway, input, self.kept)
+            while not done and time.monotonic_ms() < give_up {
+                t = t with { retries: t.retries + 1 }
+                time.sleep_ms(50)
+                done = once(self.gateway, input, self.kept)
+            }
+            t = if done { t with { placed: t.placed + 1 } } else { t with { lost: t.lost + 1 } }
+            time.sleep_ms(10)
+        }
+        t
+    }
+}
+
+/// The load the settings describe, as user anna through the gateway.
+pub fn load(s: Settings) -> Load {
+    Load(gateway: Target(address: s.gateway_address, tls: false, token: "demo-anna"), run: s.run, tasks: s.load_tasks, ms: s.load_ms, stop_file: s.stop_file, kept: links.new())
+}
+
+/// A call to stock that only claims to be from orders: a token in orders'
+/// name, over a connection with `posing`'s certificate. Stock must refuse
+/// it. Says how it ended: `refused <status>`, or what else happened.
+pub fn intrude(s: Settings, posing: Peer) -> String uses Net, Clock, Random {
+    const stock = posing.to("stock", s.stock_address, "demo-anna", []) catch e => return `no token: {e}`
+    const _taken = client.call(stock, mesh.reserve(), Reservation(order_id: 999_999, item: "pen", qty: 1)) catch e => return refusal(e)
+    "accepted"
+}
+
+fn refusal(e: CallError<MeshError>) -> String
+    example refusal(CallError.Refused(status: 403, code: "forbidden")) == "refused 403"
+    example refusal(CallError.TimedOut) == "TimedOut"
+{
+    match e {
+        CallError.Refused(status, _) => `refused {status}`,
+        other => `{other}`,
+    }
+}
+
+/// How many rows, and how many of them done (confirmed orders).
+type Count {
+    n: Int
+    done: Int
+}
+
+fn counted(name: String, s: Settings, secret password: String, q: Query) -> Count ! PgError uses Net {
+    const db = try pg.connect(database(s, name, password))
+    const rows = try db.query<Count>(q, [])
+    rows[0]
+}
+
+/// What the three databases hold, as one line:
+/// `orders N confirmed N reservations N charges N`.
+pub fn verify(s: Settings, secret password: String) -> String ! PgError uses Net {
+    const o = try counted("mesh_orders", s, password, sql"select count(*) as n, count(*) filter (where state = 'confirmed') as done from orders")
+    const r = try counted("mesh_stock", s, password, sql"select count(*) as n, count(*) as done from reservations")
+    const c = try counted("mesh_payments", s, password, sql"select count(*) as n, count(*) as done from charges")
+    `orders {o.n} confirmed {o.done} reservations {r.n} charges {c.n}`
+}

@@ -1,0 +1,24 @@
+// Item: files.serve
+// Category: misuse
+// About: serve takes the request first, then the folder and the path; a request in the wrong place is refused.
+// Spec: readme files, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use std.http
+//     use files
+//
+//     fn main() {
+//         const r = Request(method: "GET", path: "/", headers: [], body: Bytes([]))
+//         print(files.serve(r, "public", "").status)
+//     }
+// expect compile error
+
+use std.http
+use files
+
+fn main() {
+    const r = Request(method: "GET", path: "/", headers: [], body: Bytes([]))
+    print(files.serve("public", r, "").status)     // error: type-mismatch
+}

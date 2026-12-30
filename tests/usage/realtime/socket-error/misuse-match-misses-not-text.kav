@@ -1,0 +1,37 @@
+// Item: realtime.SocketError
+// Category: misuse
+// About: A match on a SocketError must name every variant; one without NotText is refused.
+// Spec: readme realtime, kavach 4.3, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use realtime
+//     use realtime.{SocketError}
+//
+//     fn describe(e: SocketError) -> String {
+//         match e {
+//             SocketError.Network(_) => "the connection failed",
+//             SocketError.BadMessage(_) => "not a message we know",
+//             SocketError.NotText => "a binary message",
+//         }
+//     }
+//
+//     fn main() {
+//         print(describe(SocketError.NotText))
+//     }
+// expect compile error
+
+use realtime
+use realtime.{SocketError}
+
+fn describe(e: SocketError) -> String {
+    match e {     // error: not-covered
+        SocketError.Network(_) => "the connection failed",
+        SocketError.BadMessage(_) => "not a message we know",
+    }
+}
+
+fn main() {
+    print(describe(SocketError.NotText))
+}

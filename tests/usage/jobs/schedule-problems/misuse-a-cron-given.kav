@@ -1,0 +1,17 @@
+// Item: jobs.schedule.problems
+// Category: misuse
+// About: problems reads text; a Cron from the literal was already checked, and is refused here.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(schedule.problems("0 9 * * *").is_empty())
+// expect compile error
+
+use jobs.{cron}
+use jobs.schedule
+
+fn main() {
+    print(schedule.problems(cron"0 9 * * *").is_empty())     // error: type-mismatch
+}

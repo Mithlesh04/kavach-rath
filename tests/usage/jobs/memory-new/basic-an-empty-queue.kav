@@ -1,0 +1,16 @@
+// Item: jobs.memory.new
+// Category: basic
+// About: memory.new() gives a queue with no jobs in it.
+// Spec: readme jobs, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.memory.MemoryQueue.size
+// expect output: 0
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    print(queue.size())
+}

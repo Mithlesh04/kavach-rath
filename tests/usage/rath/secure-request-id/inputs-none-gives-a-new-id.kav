@@ -1,0 +1,18 @@
+// Item: rath.secure.request_id
+// Category: inputs
+// About: Without a caller's id, each call makes a new random id of 43 characters.
+// Spec: contract, design architecture
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 43
+// expect output: true
+
+use rath.secure
+
+fn main() {
+    const first = secure.request_id(none)
+    const second = secure.request_id(none)
+    print(first.len())
+    print(first != second)
+}

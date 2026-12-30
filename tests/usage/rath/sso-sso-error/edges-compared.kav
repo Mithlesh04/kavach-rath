@@ -1,0 +1,16 @@
+// Item: rath.sso.SsoError
+// Category: edges
+// About: Two errors are equal when their variant and fields are: the status counts.
+// Spec: decision 0011
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: true
+// expect output: false
+
+use rath.sso.{SsoError}
+
+fn main() {
+    print(SsoError.Refused(what: "token", status: 401) == SsoError.Refused(what: "token", status: 401))
+    print(SsoError.Refused(what: "token", status: 401) == SsoError.Refused(what: "token", status: 400))
+}

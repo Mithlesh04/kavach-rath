@@ -1,0 +1,43 @@
+schema = 1
+item = "realtime.socket"
+category = "inputs"
+about = "socket is given {name}."
+spec = "readme realtime, contract, kavach 14.11"
+since = "0.1.0"
+source = "ai"
+uses = "realtime.Socket.send"
+template = '''
+use std.http
+use realtime
+use realtime.{Socket}
+
+type ChatIn = Say(text: String) | Leave
+
+type Heard {
+    text: String
+}
+
+fn greet(ws: Socket<ChatIn, Heard>) ! NetError uses Net {
+    try ws.send(Heard(text: "welcome"))
+}
+
+fn main() {
+    const r = Request(method: "GET", path: "/chat", headers: [
+        Header(name: "host", value: "api.example.com"),
+        Header(name: "origin", value: "{origin}"),
+        Header(name: "upgrade", value: "websocket"),
+        Header(name: "connection", value: "Upgrade"),
+        Header(name: "sec-websocket-key", value: "dGhlIHNhbXBsZSBub25jZQ=="),
+        Header(name: "sec-websocket-version", value: "13"),
+    ], body: Bytes([]))
+    {setup}
+    print({call}.status)
+}
+'''
+expect_output = ["101"]
+columns = ["name", "origin", "setup", "call"]
+rows = [
+  ["a named session function and no trusted list",     "https://api.example.com", "// trusted is left out: []",                       "realtime.socket<ChatIn, Heard>(r, ws => try greet(ws))"],
+  ["a trusted list naming the page's site",            "https://app.example.com", "// the page is on another host",                   'realtime.socket<ChatIn, Heard>(r, ws => try greet(ws), trusted: ["https://app.example.com"])'],
+  ["a trusted list held in a variable",                "https://app.example.com", 'const sites = ["https://app.example.com"]',        "realtime.socket<ChatIn, Heard>(r, ws => try greet(ws), trusted: sites)"],
+]

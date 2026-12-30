@@ -1,0 +1,42 @@
+// Item: realtime.room.talk
+// Category: misuse
+// About: An inbox with room for 0 messages, written out, always breaks talk's require, so it is refused while compiling.
+// Spec: readme realtime, contract, kavach 7.7, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use realtime.{Socket}
+//     use realtime.room
+//     use realtime.room.{Room}
+//
+//     type Heard {
+//         text: String
+//     }
+//
+//     fn chat(hall: Room<Heard>, ws: Socket<Heard, Heard>) ! NetError uses Net {
+//         try room.talk(hall, ws, m => {
+//             const _reached = hall.send(m)
+//         }, capacity: 1)
+//     }
+//
+//     fn main() {
+//     }
+// expect compile error
+
+use realtime.{Socket}
+use realtime.room
+use realtime.room.{Room}
+
+type Heard {
+    text: String
+}
+
+fn chat(hall: Room<Heard>, ws: Socket<Heard, Heard>) ! NetError uses Net {
+    try room.talk(hall, ws, m => {
+        const _reached = hall.send(m)
+    }, capacity: 0)     // error: always-fails
+}
+
+fn main() {
+}

@@ -1,0 +1,20 @@
+// Item: auth.session.open
+// Category: attack
+// About: A cookie value a client made up, which isn't base64, is refused with Malformed.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: Malformed
+
+use std.crypto
+use auth.session
+
+fn main() {
+    const key = crypto.aes_key()
+    const _value = session.open(key, "__Host-sid", "not base64!", 1_000) catch e => {
+        print(e)
+        return
+    }
+    print("opened")
+}

@@ -1,0 +1,14 @@
+// Item: rath.logs.HandlerFailed
+// Category: basic
+// About: A HandlerFailed event made by hand prints with every field.
+// Spec: design security-model, kavach 1.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: HandlerFailed(route: "/orders/:id", request_id: "req-00000001", trace_id: "", error: "the database is down")
+
+use rath.logs
+
+fn main() {
+    print(logs.HandlerFailed(route: "/orders/:id", request_id: "req-00000001", trace_id: "", error: "the database is down"))
+}

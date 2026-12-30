@@ -1,0 +1,33 @@
+schema = 1
+item = "rath.openapi.response"
+category = "inputs"
+about = "For {method}, the input record's field is {where}."
+spec = "guide 4, decision 0005"
+since = "0.1.0"
+source = "ai"
+uses = "rath.openapi.Operation, std.json.parse, std.json.schema"
+template = '''
+use std.json
+use rath.openapi
+
+type Note {
+    text: String
+}
+
+fn main() {
+    const op = openapi.Operation(method: "{method}", pattern: "/notes", public: true, status: 200, input: json.schema<Note>(), output: json.of(0), error: json.of(0))
+    const doc = json.parse(openapi.response("Notes", "1.0.0", [op]).body.text() ?? "") catch _ => json.of(0)
+    const described = doc["paths"]["/notes"]["{lower}"]
+    print(described["requestBody"] != none)
+    print((described["parameters"].list() ?? []).len())
+}
+'''
+expect_output = ["{body}", "{params}"]
+columns = ["method", "lower", "where", "body", "params"]
+rows = [
+  ["GET",    "get",    "a query parameter",   "false", "1"],
+  ["DELETE", "delete", "a query parameter",   "false", "1"],
+  ["POST",   "post",   "in a JSON body",      "true",  "0"],
+  ["PUT",    "put",    "in a JSON body",      "true",  "0"],
+  ["PATCH",  "patch",  "in a JSON body",      "true",  "0"],
+]

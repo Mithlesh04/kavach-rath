@@ -1,0 +1,21 @@
+// Item: rath.signin.session_cookie
+// Category: fails
+// About: A key that isn't 32 bytes can't seal the cookie: the call fails with BadKey.
+// Spec: contract, kavach 14.19
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.User
+// expect output: the key is wrong
+
+use rath.{User}
+use rath.signin
+
+fn main() {
+    const short = "k".repeat(16).bytes()
+    const set = signin.session_cookie(short, User(id: "anna"), 60, "__Host-sid") catch e => match e {
+        CryptoError.BadKey(_) => "the key is wrong",
+        _ => "another error",
+    }
+    print(set)
+}

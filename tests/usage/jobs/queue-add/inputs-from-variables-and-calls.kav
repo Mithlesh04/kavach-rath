@@ -1,0 +1,30 @@
+// Item: jobs.Queue.add
+// Category: inputs
+// About: add's arguments may be variables, expressions and the results of calls.
+// Spec: decision 0013
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Queue.claim, std.json.stringify, std.json.of
+// expect output: sync {"customer":7} 7
+
+use std.json
+use jobs.memory
+
+pub type Sync {
+    pub customer: Int
+}
+
+fn key_of(customer: Int) -> String {
+    `sync:customer-{customer}`
+}
+
+fn main() {
+    const queue = memory.new()
+    const kind = "sync"
+    const customer = 7
+    const start_ms = 1_000
+    const _id = queue.add(kind, json.stringify(json.of(Sync(customer: customer)), 0), start_ms + 500, key_of(customer), -5) catch e => panic(`{e}`)
+    const got = queue.claim(start_ms + 500, 1_000, 10, [kind], {:}) catch e => panic(`{e}`)
+    print(`{got[0].kind} {got[0].payload} {got.len() * customer}`)
+}

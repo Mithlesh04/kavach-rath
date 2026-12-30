@@ -1,0 +1,35 @@
+// Item: client.call
+// Category: mix
+// About: With a breaker that opens after two failures, two calls to a service that isn't there fail with Network, and the third with Open, at once.
+// Spec: readme client, design services
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fixture: client_routes
+// Needs: net
+// Uses: client.breaker.new_breaker, client.breaker.Breaker.is_open
+// expect output: Network
+// expect output: Network
+// expect output: Open
+// expect output: true
+
+use client
+use client.{CallError, Target}
+use client.breaker
+use client_routes
+use client_routes.{Ask, Seen}
+
+fn main() {
+    const nowhere = Target(address: "127.0.0.1:1", tls: false)
+    const guard = breaker.new_breaker(failures: 2, open_ms: 60_000)
+    for n in 0..3 {
+        const _seen = client.call(nowhere, client_routes.seen_at("/seen"), Ask(n: n), breaker: guard) catch e => {
+            print(match e {
+                CallError.Network(_) => "Network",
+                other => `{other}`,
+            })
+            Seen(text: "")
+        }
+    }
+    print(guard.is_open())
+}

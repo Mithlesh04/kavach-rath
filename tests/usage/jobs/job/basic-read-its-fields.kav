@@ -1,0 +1,24 @@
+// Item: jobs.Job
+// Category: basic
+// About: A claimed Job holds its id, kind, payload as JSON text, and which try this is.
+// Spec: readme jobs, decision 0013
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.memory.new, jobs.Queue.add, jobs.Queue.claim
+// expect output: true
+// expect output: receipt
+// expect output: {"order":"o-1"}
+// expect output: 1
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const id = queue.add("receipt", `\{"order":"o-1"}`, 0, "", 0) catch e => panic(`{e}`)
+    const job = (queue.claim(0, 1_000, 1, ["receipt"], {:}) catch e => panic(`{e}`))[0]
+    print(job.id == id)
+    print(job.kind)
+    print(job.payload)
+    print(job.attempt)
+}

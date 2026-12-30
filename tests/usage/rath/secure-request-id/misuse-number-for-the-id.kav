@@ -1,0 +1,16 @@
+// Item: rath.secure.request_id
+// Category: misuse
+// About: A request id is text, so a number can't be passed for it.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(secure.request_id("req-00000042"))
+// expect compile error
+
+use rath.secure
+
+fn main() {
+    print(secure.request_id(42))            // error: type-mismatch
+}

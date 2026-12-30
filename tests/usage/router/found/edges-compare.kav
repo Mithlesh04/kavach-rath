@@ -1,0 +1,22 @@
+// Item: router.Found
+// Category: edges
+// About: A Found equals one written by hand with the same route and params; is checks only the variant.
+// Spec: readme router, kavach 2.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: router.new, router.Router.route, router.Router.find
+// expect output: true
+// expect output: false
+// expect output: true
+
+use router
+use router.{Found, RouteError}
+
+fn main() ! RouteError {
+    const routes = try router.new().route("GET", "/tags/:tag", 4)
+    const found = routes.find("GET", "/tags/tea")
+    print(found == Found.Matched(route: 4, params: {"tag": "tea"}))
+    print(found == Found.Matched(route: 4, params: {"tag": "coffee"}))
+    print(found is Found.Matched)
+}

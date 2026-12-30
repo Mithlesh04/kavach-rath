@@ -1,0 +1,17 @@
+// Item: rath.audit.Finding
+// Category: forms
+// About: Findings also come from audit.run, one for each thing wrong with a route.
+// Spec: guide 8, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.audit.run, rath.audit.Target, std.http.text
+// expect output: true
+
+use std.http
+use rath.audit
+
+fn main() {
+    const found = audit.run([audit.Target(method: "GET", pattern: "/secret", public: false)], (_: Request) => http.text(200, "anything"))
+    print(found.any(f => f.route == "GET /secret" and f.problem.contains("needs sign-in")))
+}

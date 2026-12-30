@@ -1,0 +1,17 @@
+// Item: rath.request
+// Category: edges
+// About: What follows the ? in rath.request's path becomes the request's query, as a server splits them.
+// Spec: readme rath, kavach 14.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: /orders
+// expect output: status=Placed&page=2
+
+use rath
+
+fn main() {
+    const r = rath.request("GET", "/orders?status=Placed&page=2")
+    print(r.path)
+    print(r.query)
+}

@@ -1,0 +1,17 @@
+// Item: client.backoff_cap
+// Category: basic
+// About: backoff_cap gives the most to wait before attempt n: base_ms doubled n - 1 times, at most max_ms.
+// Spec: readme client, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.Retry
+// expect output: 50 400 2000
+
+use client
+use client.{Retry}
+
+fn main() {
+    const r = Retry(attempts: 5, base_ms: 50, max_ms: 2_000)
+    print(`{client.backoff_cap(r, 1)} {client.backoff_cap(r, 4)} {client.backoff_cap(r, 9)}`)
+}

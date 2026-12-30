@@ -1,0 +1,18 @@
+// Item: paging.read
+// Category: misuse
+// About: The key is bytes, not a password in text.
+// Spec: readme paging, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const after = try paging.read(none, "k".repeat(32).bytes(), "orders", 1_000)
+// expect compile error
+
+use paging
+use paging.{CursorError}
+
+fn main() ! CursorError {
+    const after = try paging.read(none, "my-secret", "orders", 1_000)      // error: type-mismatch
+    print(after)
+}

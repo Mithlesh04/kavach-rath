@@ -1,0 +1,30 @@
+// Item: realtime.room.Room.leave
+// Category: misuse
+// About: leave takes a member's id, not the member.
+// Spec: readme realtime, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use realtime.room
+//
+//     type News = Shipped(id: Int) | Closed
+//
+//     fn main() {
+//         const news = room.new_room<News>()
+//         const member = news.join()
+//         news.leave(member.id)
+//         print(news.size())
+//     }
+// expect compile error
+
+use realtime.room
+
+type News = Shipped(id: Int) | Closed
+
+fn main() {
+    const news = room.new_room<News>()
+    const member = news.join()
+    news.leave(member)     // error: type-mismatch
+    print(news.size())
+}

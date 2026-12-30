@@ -1,0 +1,49 @@
+// Item: rath.ApiError
+// Category: recipes
+// About: A sign-up route answers 201 for a new email and a 409 Conflict, with the reason, for one already taken.
+// Spec: guide 3, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.app, rath.App.post, rath.App.handle, rath.request, shared.update, std.json.parse
+// expect output: 201
+// expect output: 409
+// expect output: Conflict
+// expect output: that email is taken
+
+use std.json
+use rath
+use rath.{ApiError, Ctx}
+
+/// The emails already signed up.
+type Members {
+    emails: Shared<[String]>
+}
+
+type SignUp {
+    email: String
+}
+
+type Welcome {
+    email: String
+}
+
+/// Signs a new member up.
+fn sign_up(input: SignUp, ctx: Ctx<Members>) -> Welcome ! ApiError {
+    if ctx.state.emails.get().contains(input.email) {
+        fail ApiError.Conflict(reason: "that email is taken")
+    }
+    ctx.state.emails.update(all => all + [input.email])
+    Welcome(email: input.email)
+}
+
+fn main() {
+    const members = Members(emails: Shared(["liam@shop.example"]))
+    const app = rath.app(members).post("/sign-up", sign_up, public: true, status: 201).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("POST", "/sign-up", body: `\{"email":"anna@shop.example"}`)).status)
+    const taken = app.handle(rath.request("POST", "/sign-up", body: `\{"email":"liam@shop.example"}`))
+    const problem = json.parse(taken.body.text() ?? "") catch _ => json.of(0)
+    print(taken.status)
+    print(problem["code"].text() ?? "")
+    print(problem["data"]["reason"].text() ?? "")
+}

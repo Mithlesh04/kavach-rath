@@ -1,0 +1,37 @@
+# The project every usage case runs in (decision 0014). The runner makes a
+# folder with this file as kavach.toml and the case as src/main.kav.
+# {repo} is the absolute path of this repository's root.
+#
+# Each package gets exactly the capabilities its own code uses, so a case
+# also shows what a package can do with the grants its README asks for.
+# A case that needs other grants gives its own `File: kavach.toml`, which
+# replaces this file.
+
+[package]
+name = "usage_case"
+version = "0.1.0"
+edition = "2026"
+
+[dependencies]
+url = { path = "{repo}/packages/url" }
+router = { path = "{repo}/packages/router" }
+problem = { path = "{repo}/packages/problem" }
+cors = { path = "{repo}/packages/cors" }
+config = { path = "{repo}/packages/config", can = ["Env"] }
+auth = { path = "{repo}/packages/auth" }
+ratelimit = { path = "{repo}/packages/ratelimit" }
+contract = { path = "{repo}/packages/contract" }
+client = { path = "{repo}/packages/client", can = ["Net", "Clock", "Random"] }
+realtime = { path = "{repo}/packages/realtime", can = ["Net", "Clock"] }
+paging = { path = "{repo}/packages/paging" }
+files = { path = "{repo}/packages/files", can = ["Fs.read"] }
+uploads = { path = "{repo}/packages/uploads", can = ["Fs", "Net"] }
+jobs = { path = "{repo}/packages/jobs", can = ["Net", "Clock", "Random"] }
+doctor = { path = "{repo}/packages/doctor", can = ["Fs.read"] }
+rath = { path = "{repo}/packages/rath", can = ["Net"] }
+
+# Rath logs every request it answers, with a random request id and the time
+# it took, so no expected output could match those lines. A case about the
+# log lines themselves gives its own `File: kavach.toml` with console on.
+[log]
+console = false

@@ -1,0 +1,18 @@
+// Item: problem.response
+// Category: chain
+// About: A client parses the answer's body back and reads the code to match on.
+// Spec: readme problem, contract, guide 3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: problem.of_status, std.json.parse
+// expect output: Conflict
+
+use problem
+use std.json
+
+fn main() ! JsonError {
+    const answer = problem.response(problem.of_status(409))
+    const doc = try json.parse(answer.body.text() ?? "")
+    print(doc["code"].text() ?? "")
+}

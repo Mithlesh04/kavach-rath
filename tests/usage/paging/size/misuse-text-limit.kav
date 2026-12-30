@@ -1,0 +1,16 @@
+// Item: paging.size
+// Category: misuse
+// About: size takes a number; a limit read as text is turned into one first.
+// Spec: readme paging, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(paging.size(Int("20") catch _ => 0))
+// expect compile error
+
+use paging
+
+fn main() {
+    print(paging.size("20"))      // error: type-mismatch
+}

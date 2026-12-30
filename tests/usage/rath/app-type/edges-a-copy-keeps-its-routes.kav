@@ -1,0 +1,30 @@
+// Item: rath.App
+// Category: edges
+// About: Adding a route gives a new App; the App it was added to keeps only its own routes.
+// Spec: readme rath, design architecture
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.get, rath.App.ready, rath.App.handle, rath.request
+// expect output: 404
+// expect output: 200
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Health {
+    ok: Bool
+}
+
+fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+fn main() {
+    const base = rath.new()
+    const more = base.get("/health", health, public: true)
+    const plain = base.ready() catch e => panic(`{e}`)
+    const full = more.ready() catch e => panic(`{e}`)
+    print(plain.handle(rath.request("GET", "/health")).status)
+    print(full.handle(rath.request("GET", "/health")).status)
+}

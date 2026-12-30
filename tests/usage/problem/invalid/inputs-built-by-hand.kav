@@ -1,0 +1,22 @@
+// Item: problem.invalid
+// Category: inputs
+// About: A JsonError built by hand with two problems gives two field errors, each with its path.
+// Spec: readme problem, contract, kavach 2.12
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: items[2].qty: expected a number
+// expect output: email: expected text
+
+use problem
+use std.json
+
+fn main() {
+    const e = JsonError.Invalid(problems: [
+        JsonProblem(path: "items[2].qty", expected: "a number"),
+        JsonProblem(path: "email", expected: "text"),
+    ])
+    for fe in problem.invalid(e).errors {
+        print(`{fe.path}: {fe.problem}`)
+    }
+}

@@ -1,0 +1,46 @@
+// Item: rath.App.idempotency
+// Category: attack
+// About: Another user sending the same key and body gets an answer of their own, not the first user's replayed.
+// Spec: readme rath, design services
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.idempotency, rath.App.auth, rath.App.post, rath.App.handle, rath.request
+// expect output: {"owner":"anna"}
+// expect output: {"owner":"liam"}
+// expect output: none
+
+use rath
+use rath.{ApiError, App, AuthError, Ctx, NoState, User}
+
+type Charge {
+    amount: Int
+}
+
+type Charged {
+    owner: String
+}
+
+fn charge(_: Charge, ctx: Ctx<NoState>) -> Charged ! ApiError {
+    Charged(owner: ctx.user.id)
+}
+
+fn check(r: Request, _: NoState) -> User ! AuthError {
+    match rath.bearer(r) ?? "" {
+        "t-anna" => User(id: "anna"),
+        "t-liam" => User(id: "liam"),
+        _ => fail AuthError.Missing,
+    }
+}
+
+fn pay(app: App<NoState>, token: String) -> Response {
+    app.handle(rath.request("POST", "/charges", body: `\{"amount":500}`, token: token, headers: [Header(name: "idempotency-key", value: "pay-7f3a")]))
+}
+
+fn main() {
+    const app = rath.new().auth(check).idempotency().post("/charges", charge).ready() catch e => panic(`{e}`)
+    print(pay(app, "t-anna").body.text() ?? "")
+    const other = pay(app, "t-liam")
+    print(other.body.text() ?? "")
+    print(other.header("idempotent-replayed") ?? "none")
+}

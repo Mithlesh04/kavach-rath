@@ -1,0 +1,14 @@
+// Item: uploads.shown
+// Category: chain
+// About: The name shown is measured right after it is made, to fit a column of a page.
+// Spec: readme uploads, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 7
+
+use uploads
+
+fn main() {
+    print(uploads.shown("../../cat.png").len())
+}

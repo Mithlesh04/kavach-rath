@@ -1,0 +1,48 @@
+schema = 1
+item = "rath.App.get"
+category = "inputs"
+about = "A GET route fills its input record from {how}: {path} gives {out}."
+spec = "guide 2"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.App.ready, rath.App.handle, rath.request"
+template = '''
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+/// Filters for listing orders.
+type Listing {
+    status: String? = none
+    page: Int = 1
+    tags: [String] = []
+}
+
+/// What the handler saw.
+type Seen {
+    status: String
+    page: Int
+    tags: [String]
+}
+
+fn list(input: Listing, _: Ctx<NoState>) -> Seen ! ApiError {
+    Seen(status: input.status ?? "any", page: input.page, tags: input.tags)
+}
+
+fn main() {
+    const app = rath.new().get("/orders", list, public: true).ready() catch e => panic(`{{e}}`)
+    const answer = app.handle(rath.request("GET", "{path}"))
+    print(answer.status)
+    print(answer.body.text() ?? "")
+}
+'''
+expect_output = ["200", "{out}"]
+columns = ["how", "path", "out"]
+rows = [
+  ["defaults-only",        "/orders",                          '{"status":"any","page":1,"tags":[]}'],
+  ["query-text",           "/orders?status=Placed",            '{"status":"Placed","page":1,"tags":[]}'],
+  ["query-number",         "/orders?page=2",                   '{"status":"any","page":2,"tags":[]}'],
+  ["query-both",           "/orders?status=Placed&page=3",     '{"status":"Placed","page":3,"tags":[]}'],
+  ["query-repeated-list",  "/orders?tags=a&tags=b",            '{"status":"any","page":1,"tags":["a","b"]}'],
+  ["query-unknown-ignored", "/orders?utm_source=mail&page=2",  '{"status":"any","page":2,"tags":[]}'],
+  ["query-encoded-space",  "/orders?status=on%20hold",         '{"status":"on hold","page":1,"tags":[]}'],
+]

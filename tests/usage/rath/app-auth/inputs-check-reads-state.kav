@@ -1,0 +1,40 @@
+// Item: rath.App.auth
+// Category: inputs
+// About: The check gets the app's state, so it can look a token up in the app's own store.
+// Spec: guide 5, guide 2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.app, rath.bearer, rath.User, rath.AuthError, rath.App.get, rath.App.ready, rath.App.handle, rath.request
+// expect output: {"id":"anna","roles":["buyer"]}
+// expect output: 401
+
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, User}
+
+/// The app's state: sessions by token.
+type Store {
+    sessions: {String: User}
+}
+
+/// Who `/me` says is signed in, and with which roles.
+type Me {
+    id: String
+    roles: [String]
+}
+
+fn me(_: NoInput, ctx: Ctx<Store>) -> Me ! ApiError {
+    Me(id: ctx.user.id, roles: ctx.user.roles)
+}
+
+fn sign_in(r: Request, state: Store) -> User ! AuthError {
+    const token = reveal(rath.bearer(r) ?? fail AuthError.Missing)
+    state.sessions.get(token) ?? fail AuthError.Invalid(reason: "unknown token")
+}
+
+fn main() {
+    const store = Store(sessions: {"t-anna": User(id: "anna", roles: ["buyer"])})
+    const app = rath.app(store).auth(sign_in).get("/me", me).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/me", token: "t-anna")).body.text() ?? "")
+    print(app.handle(rath.request("GET", "/me", token: "t-liam")).status)
+}

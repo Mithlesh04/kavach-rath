@@ -1,0 +1,20 @@
+// Item: ratelimit.policy_header
+// Category: misuse
+// About: The policy needs a name; there is no default one.
+// Spec: readme ratelimit, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use ratelimit
+//
+//     fn main() {
+//         print(ratelimit.policy_header("default", ratelimit.Limit(requests: 100, window_ms: 60_000, burst: 20)))
+//     }
+// expect compile error
+
+use ratelimit
+
+fn main() {
+    print(ratelimit.policy_header(ratelimit.Limit(requests: 100, window_ms: 60_000, burst: 20)))     // error: arguments
+}

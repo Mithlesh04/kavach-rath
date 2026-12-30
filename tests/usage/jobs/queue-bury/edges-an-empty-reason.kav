@@ -1,0 +1,19 @@
+// Item: jobs.Queue.bury
+// Category: edges
+// About: A job buried with an empty reason is still buried, and listed with that empty reason.
+// Spec: decision 0013
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Queue.buried
+// expect output: 1 true
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const id = queue.add("mail", "{}", 0, "", 0) catch e => panic(`{e}`)
+    queue.bury(id, "") catch e => panic(`{e}`)
+    const buried = queue.buried(10) catch e => panic(`{e}`)
+    print(`{buried.len()} {buried[0].error.is_empty()}`)
+}

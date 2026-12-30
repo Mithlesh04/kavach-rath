@@ -1,0 +1,18 @@
+// Item: auth.session.open
+// Category: chain
+// About: The opened bytes are read as text and split in one chain.
+// Spec: readme auth
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.session.seal, string.split
+// expect output: 2
+
+use std.crypto
+use auth.session
+
+fn main() {
+    const key = crypto.aes_key()
+    const text = session.seal(key, "__Host-sid", "u-7|buyer".bytes(), 2_000) catch e => panic(`{e}`)
+    print(((session.open(key, "__Host-sid", text, 1_000) catch _ => Bytes([])).text() ?? "").split("|").len())
+}

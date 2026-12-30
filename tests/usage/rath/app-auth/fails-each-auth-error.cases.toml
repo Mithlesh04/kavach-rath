@@ -1,0 +1,38 @@
+schema = 1
+item = "rath.App.auth"
+category = "fails"
+about = "When the check fails with AuthError.{variant}, the request gets 401 with www-authenticate Bearer, whatever the reason."
+spec = "guide 5, guide 3"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.AuthError, rath.App.get, rath.App.ready, rath.App.handle, rath.request"
+template = '''
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+
+type Me {
+    id: String
+}
+
+fn me(_: NoInput, ctx: Ctx<NoState>) -> Me ! ApiError {
+    Me(id: ctx.user.id)
+}
+
+fn refuse(_: Request, _: NoState) -> User ! AuthError {
+    fail {error}
+}
+
+fn main() {
+    const app = rath.new().auth(refuse).get("/me", me).ready() catch e => panic(`{{e}}`)
+    const answer = app.handle(rath.request("GET", "/me", token: "t-anna"))
+    print(answer.status)
+    print(answer.header("www-authenticate") ?? "")
+}
+'''
+expect_output = ["401", "Bearer"]
+columns = ["variant", "error"]
+rows = [
+  ["Missing",  "AuthError.Missing"],
+  ["Invalid",  "AuthError.Invalid(reason: \"the token is not valid\")"],
+  ["Expired",  "AuthError.Expired"],
+]

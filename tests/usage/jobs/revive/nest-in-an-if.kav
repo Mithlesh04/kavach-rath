@@ -1,0 +1,27 @@
+// Item: jobs.revive
+// Category: nest
+// About: revive's answer is used in an if expression to say what happened.
+// Spec: guide 10
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, if, jobs.Queue.bury, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.memory
+
+test "first revived, then not found" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const queue = memory.new()
+    const id = queue.add("mail", "{}", 0, "", 0) catch e => panic(`{e}`)
+    queue.bury(id, "broken") catch e => panic(`{e}`)
+    let said: [String] = []
+    for _ in 0..2 {
+        const found = jobs.revive(queue, id) catch e => panic(`{e}`)
+        said.push(if found { "revived" } else { "not found" })
+    }
+    assert said == ["revived", "not found"]
+}

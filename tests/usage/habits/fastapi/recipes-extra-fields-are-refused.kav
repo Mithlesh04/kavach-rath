@@ -1,0 +1,36 @@
+// Item: rath.App.post
+// Category: recipes
+// About: A Pydantic model ignores body fields it doesn't declare, so FastAPI drops `is_admin` silently; Rath refuses a body field the input record doesn't have with 422, naming the field.
+// Spec: guide 2, decision 0003, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.handle, rath.request, std.json.parse
+// expect output: 201
+// expect output: 422
+// expect output: `is_admin` is not a field of this request.
+
+use std.json
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type SignUp {
+    email: String
+}
+
+type Welcome {
+    email: String
+}
+
+fn sign_up(input: SignUp, _: Ctx<NoState>) -> Welcome ! ApiError {
+    Welcome(email: input.email)
+}
+
+fn main() {
+    const app = rath.new().post("/sign-up", sign_up, public: true, status: 201).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("POST", "/sign-up", body: `\{"email":"anna@example.com"}`)).status)
+    const sneaky = app.handle(rath.request("POST", "/sign-up", body: `\{"email":"anna@example.com","is_admin":true}`))
+    const problem = json.parse(sneaky.body.text() ?? "") catch _ => json.of(0)
+    print(sneaky.status)
+    print(problem["detail"].text() ?? "")
+}

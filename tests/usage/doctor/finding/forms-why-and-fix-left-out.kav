@@ -1,0 +1,14 @@
+// Item: doctor.Finding
+// Category: forms
+// About: A Finding made by name without why and fix has both empty, as a fine setting's does.
+// Spec: readme doctor, kavach 2.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: Finding(name: "clock source", level: Fine, found: "tsc", why: "", fix: "")
+
+use doctor.{Finding, Level}
+
+fn main() {
+    print(Finding(name: "clock source", level: Level.Fine, found: "tsc"))
+}

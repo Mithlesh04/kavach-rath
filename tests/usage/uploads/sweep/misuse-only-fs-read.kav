@@ -1,0 +1,26 @@
+// Item: uploads.sweep
+// Category: misuse
+// About: sweep removes files, so a pub fn that calls it needs Fs, not only Fs.read.
+// Spec: readme uploads, kavach 8.1, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use uploads
+//
+//     pub fn tidy(dir: String, before_ms: Int) -> Int ! FsError uses Fs {
+//         try uploads.sweep(dir, before_ms)
+//     }
+//
+//     fn main() {
+//     }
+// expect compile error
+
+use uploads
+
+pub fn tidy(dir: String, before_ms: Int) -> Int ! FsError uses Fs.read {
+    try uploads.sweep(dir, before_ms)     // error: capability
+}
+
+fn main() {
+}

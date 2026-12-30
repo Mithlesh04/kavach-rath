@@ -1,0 +1,39 @@
+schema = 1
+item = "rath.App.patch"
+category = "attack"
+about = "A PATCH that also sends {field}, a field the input record doesn't have, is refused with 422 and the handler never runs: no mass assignment."
+spec = "decision 0003, guide 2, guide 5, design security-model"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.App.ready, rath.App.handle, rath.request"
+template = '''
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type Change {
+    id: Int
+    qty: Int? = none
+}
+
+fn change(input: Change, _: Ctx<NoState>) -> Change ! ApiError {
+    print("the handler ran")
+    input
+}
+
+fn main() {
+    const app = rath.new().patch("/orders/:id", change, public: true).ready() catch e => panic(`{{e}}`)
+    const answer = app.handle(rath.request("PATCH", "/orders/7", body: `\{"qty":2,"{field}":{value}}`))
+    print(answer.status)
+    print(answer.header("content-type") ?? "")
+}
+'''
+expect_output = ["422", "application/problem+json"]
+columns = ["field", "value"]
+rows = [
+  ["is_admin",  "true"],
+  ["owner",     '"mallory"'],
+  ["price",     "0"],
+  ["status",    '"Paid"'],
+  ["roles",     '["admin"]'],
+  ["Qty",       "9"],
+]

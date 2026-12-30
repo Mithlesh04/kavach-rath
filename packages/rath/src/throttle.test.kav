@@ -1,0 +1,91 @@
+// Limits per client address: a client can't escape with x-forwarded-for;
+// behind a trusted proxy, each client has its own bucket.
+
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState}
+
+/// A request from `peer`, with an `x-forwarded-for` when given.
+fn from(peer: String, forwarded: String = "") -> Request {
+    let headers: [Header] = []
+    if not forwarded.is_empty() {
+        headers.push(Header(name: "x-forwarded-for", value: forwarded))
+    }
+    Request(method: "GET", path: "/", headers: headers, body: Bytes([]), peer: peer)
+}
+
+fn allowed(t: Throttle, r: Request) -> Bool {
+    t.check(r, "", 1_000).refused == none
+}
+
+test "a client is held to its own address, whatever x-forwarded-for says" {
+    const t = new_throttle(ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 1), By.Address(proxies: ["10.0.0.1"]))
+    assert allowed(t, from("203.0.113.7:5000"))
+    assert not allowed(t, from("203.0.113.7:5001", forwarded: "198.51.100.1"))
+}
+
+test "behind a trusted proxy, each client has its own bucket" {
+    const t = new_throttle(ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 1), By.Address(proxies: ["10.0.0.1"]))
+    assert allowed(t, from("10.0.0.1:443", forwarded: "198.51.100.9"))
+    assert allowed(t, from("10.0.0.1:443", forwarded: "198.51.100.10"))
+    assert not allowed(t, from("10.0.0.1:443", forwarded: "198.51.100.9"))
+}
+
+test "a request built by hand, with no address, isn't limited by address" {
+    const t = new_throttle(ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 1), By.Address(proxies: []))
+    assert allowed(t, from(""))
+    assert allowed(t, from(""))
+}
+
+test "a flood of new names can't grow the buckets past the cap" {
+    const limit = ratelimit.Limit(requests: 10, window_ms: 1_000, burst: 5)
+    let all: {String: Bucket} = {:}
+    for i in 0..max_buckets {
+        all[`a:{i}`] = Bucket(milli: 4_000, at_ms: 0)
+    }
+    all["u:anna"] = Bucket(milli: 0, at_ms: 0)
+    const (kept, taken) = step(all, "a:new", limit, 0)
+    assert taken.allowed
+    assert kept.len() < max_buckets
+    assert kept.contains_key("u:anna")
+}
+
+type Said {
+    ok: Bool
+}
+
+fn say(_: NoInput, _: Ctx<NoState>) -> Said ! ApiError {
+    Said(ok: true)
+}
+
+test "public routes that change something are attempts, counted per address" {
+    const app = rath.new()
+        .attempt_limit(Limit(requests: 1, window_ms: 60_000, burst: 2))
+        .post("/sign-in", say, public: true)
+        .get("/health", say, public: true)
+        .ready() catch e => panic(`{e}`)
+    const anna = rath.request("POST", "/sign-in", body: "{}") with { peer: "203.0.113.7:5000" }
+    assert [app.handle(anna).status, app.handle(anna).status, app.handle(anna).status] == [200, 200, 429]
+    assert app.handle(anna with { peer: "198.51.100.9:5000" }).status == 200
+    const health = rath.request("GET", "/health") with { peer: "203.0.113.7:5000" }
+    assert [app.handle(health).status, app.handle(health).status, app.handle(health).status] == [200, 200, 200]
+}
+
+test "failed sign-ins are attempts too: past the limit, 429 instead of 401" {
+    const app = rath.new()
+        .auth((_, _) => fail AuthError.Missing)
+        .attempt_limit(Limit(requests: 1, window_ms: 60_000, burst: 2))
+        .get("/orders", say)
+        .ready() catch e => panic(`{e}`)
+    const guess = rath.request("GET", "/orders", token: "guess") with { peer: "203.0.113.7:5000" }
+    assert [app.handle(guess).status, app.handle(guess).status, app.handle(guess).status] == [401, 401, 429]
+}
+
+test "every app counts attempts, 30 a minute with bursts of 10, without a line" {
+    const app = rath.new().post("/sign-in", say, public: true).ready() catch e => panic(`{e}`)
+    const anna = rath.request("POST", "/sign-in", body: "{}") with { peer: "203.0.113.7:5000" }
+    let seen: [Int] = []
+    for _ in 0..11 {
+        seen.push(app.handle(anna).status)
+    }
+    assert seen.filter(s => s == 200).len() == 10 and seen[10] == 429
+}

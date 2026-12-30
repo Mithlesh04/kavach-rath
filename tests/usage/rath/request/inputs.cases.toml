@@ -1,0 +1,28 @@
+schema = 1
+item = "rath.request"
+category = "inputs"
+about = "rath.request with {case} sends authorization {auth} and content-type {type}."
+spec = "guide 8, readme rath, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use rath
+
+fn main() {
+    const r = rath.request({args})
+    print(r.header("authorization") ?? "none")
+    print(r.header("content-type") ?? "none")
+}
+'''
+expect_output = ["{auth}", "{type}"]
+columns = ["case", "args", "auth", "type"]
+rows = [
+  ["nothing-more",          '"GET", "/orders"',                                                        "none",             "none"],
+  ["a-token",               '"GET", "/orders", token: "t-anna"',                                       "Bearer t-anna",    "none"],
+  ["a-body",                '"POST", "/orders", body: "{}"',                                           "none",             "application/json"],
+  ["body-and-token",        '"POST", "/orders", body: "{}", token: "t"',                               "Bearer t",         "application/json"],
+  ["token-before-body",     '"POST", "/orders", token: "t", body: "{}"',                               "Bearer t",         "application/json"],
+  ["a-json-template-body",  '"POST", "/orders", body: `\{"item":"pen","qty":2}`',                      "none",             "application/json"],
+  ["a-header-of-its-own",   '"GET", "/orders", headers: [Header(name: "origin", value: "https://shop.example")]', "none", "none"],
+  ["every-argument-named",  'method: "PUT", path: "/orders/7", body: "{}", token: "t", headers: []',   "Bearer t",         "application/json"],
+]

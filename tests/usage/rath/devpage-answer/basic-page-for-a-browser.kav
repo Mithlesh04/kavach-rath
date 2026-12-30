@@ -1,0 +1,22 @@
+// Item: rath.devpage.answer
+// Category: basic
+// About: devpage.answer gives a request that accepts HTML the problem as a page, with the problem's status.
+// Spec: contract, guide 3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: problem.of_status
+// expect output: 500
+// expect output: text/html; charset=utf-8
+// expect output: true
+
+use problem
+use rath.devpage
+
+fn main() {
+    const browser = Request(method: "GET", path: "/orders", headers: [Header(name: "accept", value: "text/html")], body: Bytes([]))
+    const page = devpage.answer(browser, problem.of_status(500, detail: "relation orders does not exist"))
+    print(page.status)
+    print(page.header("content-type") ?? "")
+    print((page.body.text() ?? "").contains("relation orders does not exist"))
+}

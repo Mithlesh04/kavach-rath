@@ -1,0 +1,45 @@
+// Orders, kept in memory and shared by every core. A real shop keeps them
+// in PostgreSQL; the handlers wouldn't change.
+
+use std.crypto
+use orders.types.{Order}
+
+/// Every order, by id.
+pub type Orders {
+    all: Shared<{String: Order}>
+
+    /// A new order for `owner`, saved; its id is random.
+    pub fn place(self, owner: String, item: String, qty: Int) -> Order {
+        self.save(Order(id: crypto.token()[:22], owner: owner, item: item, qty: qty, cancelled: false))
+    }
+
+    /// The order `id`, if any.
+    pub fn find(self, id: String) -> Order? {
+        self.all.get().get(id)
+    }
+
+    /// Every order of `owner`.
+    pub fn of_owner(self, owner: String) -> [Order] {
+        self.all.get().values().filter(o => o.owner == owner)
+    }
+
+    /// Every order.
+    pub fn every(self) -> [Order] {
+        self.all.get().values()
+    }
+
+    /// `order` saved, replacing the one with its id.
+    pub fn save(self, order: Order) -> Order {
+        self.all.update(all => {
+            let more = all
+            more[order.id] = order
+            more
+        })
+        order
+    }
+}
+
+/// No orders yet.
+pub fn new_orders() -> Orders {
+    Orders(all: Shared({:}))
+}

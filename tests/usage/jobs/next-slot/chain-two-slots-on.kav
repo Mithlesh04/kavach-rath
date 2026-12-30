@@ -1,0 +1,16 @@
+// Item: jobs.next_slot
+// Category: chain
+// About: The slot next_slot gives, given back as now, gives the slot after it, one period later.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 93600000 180000000
+
+use jobs
+
+fn main() {
+    const first = jobs.next_slot(90_000_000, 86_400_000, offset_ms: 7_200_000)
+    const second = jobs.next_slot(first, 86_400_000, offset_ms: 7_200_000)
+    print(`{first} {second}`)
+}

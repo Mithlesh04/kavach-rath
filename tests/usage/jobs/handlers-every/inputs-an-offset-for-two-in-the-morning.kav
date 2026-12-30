@@ -1,0 +1,29 @@
+// Item: jobs.Handlers.every
+// Category: inputs
+// About: every_ms of a day with offset_ms of two hours runs at 02:00 UTC each day.
+// Spec: guide 10, decision 0013
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.plan, jobs.Queue.claim, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.memory
+
+type ReportError = Down
+
+const day_ms = 86_400_000
+const hour_ms = 3_600_000
+
+test "due at two in the morning" uses Net, Clock, Random {
+    const midnight = 1_767_225_600_000
+    time.freeze(midnight)
+    const work = jobs.handlers().every<ReportError>("report", day_ms, _ => {}, offset_ms: 2 * hour_ms)
+    const queue = memory.new()
+    jobs.plan(queue, work) catch e => panic(`{e}`)
+    assert (queue.claim(midnight + 2 * hour_ms - 1, 1_000, 10, ["report"], {:}) catch e => panic(`{e}`)).is_empty()
+    assert (queue.claim(midnight + 2 * hour_ms, 1_000, 10, ["report"], {:}) catch e => panic(`{e}`)).len() == 1
+}

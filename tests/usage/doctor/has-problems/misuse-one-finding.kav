@@ -1,0 +1,17 @@
+// Item: doctor.has_problems
+// Category: misuse
+// About: has_problems takes a list of findings; one Finding alone is refused.
+// Spec: readme doctor, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(doctor.has_problems([Finding(name: "x", level: Level.Problem, found: "1")]))
+// expect compile error
+
+use doctor
+use doctor.{Finding, Level}
+
+fn main() {
+    print(doctor.has_problems(Finding(name: "x", level: Level.Problem, found: "1")))     // error: type-mismatch
+}

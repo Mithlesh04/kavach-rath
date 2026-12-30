@@ -1,0 +1,17 @@
+// Item: config.parse.shown
+// Category: nest
+// About: shown is called inside a problem's text, as the parsers write their messages.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.parse.Problem
+// expect output: Problem(name: "COLOR", problem: "must be red or blue, not \"green\"")
+
+use config.parse
+use config.parse.{Problem}
+
+fn main() {
+    const raw = "green"
+    print(Problem(name: "COLOR", problem: `must be red or blue, not {parse.shown(raw)}`))
+}

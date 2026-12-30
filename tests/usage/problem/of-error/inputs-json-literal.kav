@@ -1,0 +1,17 @@
+// Item: problem.of_error
+// Category: inputs
+// About: The error may be given as a JSON literal in the shape Kavach writes a variant with fields.
+// Spec: readme problem, contract, kavach 2.12
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: TooMany
+// expect output: {"limit":5}
+
+use problem
+
+fn main() {
+    const p = problem.of_error(422, {"TooMany": {"limit": 5}})
+    print(p.code)
+    print(p.data)
+}

@@ -1,0 +1,17 @@
+// Item: auth.oidc.challenge_of
+// Category: misuse
+// About: The verifier is the text start made, not bytes.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(oidc.challenge_of(crypto.token()))
+// expect compile error
+
+use std.crypto
+use auth.oidc
+
+fn main() {
+    print(oidc.challenge_of(crypto.random_bytes(32)))     // error: type-mismatch
+}

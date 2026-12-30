@@ -1,0 +1,24 @@
+// Item: files.page_policy
+// Category: edges
+// About: An empty policy argument, serve's default, gives a page page_policy; any other policy replaces it whole.
+// Spec: readme files, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: files.serve
+// Needs: files
+// File: public/index.html
+//     <h1>hi</h1>
+// expect output: true
+// expect output: false
+
+use std.http
+use files
+
+fn main() {
+    const r = Request(method: "GET", path: "/", headers: [], body: Bytes([]))
+    const plain = files.serve(r, "public", "", policy: "")
+    const own = files.serve(r, "public", "", policy: "default-src 'self'")
+    print(plain.header("content-security-policy") == files.page_policy)
+    print(own.header("content-security-policy") == files.page_policy)
+}

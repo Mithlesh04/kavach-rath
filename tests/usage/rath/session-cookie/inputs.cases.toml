@@ -1,0 +1,28 @@
+schema = 1
+item = "rath.session_cookie"
+category = "inputs"
+about = "rath.session_cookie for {case} names the cookie {name} and lasts {seconds} seconds."
+spec = "contract, guide 5, readme rath"
+since = "0.1.0"
+source = "ai"
+uses = "rath.User"
+template = '''
+use rath
+use rath.{User}
+
+fn main() {
+    const key = "k".repeat(32).bytes()
+    const cookie = rath.session_cookie({args}) catch e => panic(`{{e}}`)
+    print(cookie.starts_with("{name}="))
+    print(cookie.contains("; Max-Age={seconds};"))
+}
+'''
+expect_output = ["true", "true"]
+columns = ["case", "args", "name", "seconds"]
+rows = [
+  ["a-minute",                 'key, User(id: "u1"), 60',                                         "__Host-sid",  "60"],
+  ["a-day-with-roles",         'key, User(id: "anna", roles: ["buyer", "admin"]), 86_400',        "__Host-sid",  "86400"],
+  ["a-cookie-of-its-own",      'key, User(id: "anna"), 3_600, cookie: "__Host-shop"',             "__Host-shop", "3600"],
+  ["every-argument-named",     'key: key, user: User(id: "anna"), seconds: 600',                  "__Host-sid",  "600"],
+  ["seconds-from-a-sum",       'key, User(id: "anna"), 12 * 3_600',                               "__Host-sid",  "43200"],
+]

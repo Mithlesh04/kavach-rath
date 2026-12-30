@@ -1,0 +1,45 @@
+// Item: rath.signon.Sso
+// Category: forms
+// About: The settings are generic in the app's state: on_sign_in gets the app's Store to find its user.
+// Spec: decision 0011, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.sso.connect, auth.jwt.Claims
+// Needs: net
+// Fixture: rath_provider
+// expect output: admin
+
+use std.http
+use std.net
+use auth.jwt.{Claims}
+use rath.{AuthError, User}
+use rath.signon
+use rath.sso
+use rath_provider
+
+type Store {
+    admins: [String]
+}
+
+fn find_admin(claims: Claims, store: Store) -> User ! AuthError {
+    if not store.admins.contains(claims.sub) {
+        fail AuthError.Invalid(reason: "not an admin")
+    }
+    User(id: claims.sub, roles: ["admin"])
+}
+
+fn main() {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const base = `http://{listener.address()}`
+    const published = Shared([rath_provider.new_key("k-1")])
+    const _server = spawn http.serve(listener, r => rath_provider.answer(r, base, base, published))
+    const idp = sso.connect(base, 1_700_000_000_000) catch e => panic(`{e}`)
+    const c: signon.Sso<Store> = signon.Sso(idp: idp, client_id: "back-office", client_secret: "s3cret", redirect: "https://admin.shop.example/auth/callback", after: "/", on_sign_in: find_admin, seconds: 43_200)
+    const store = Store(admins: ["anna"])
+    print((c.on_sign_in(idp_claims(base), store) catch e => User(id: `refused: {e}`)).roles.join(","))
+}
+
+fn idp_claims(base: String) -> Claims {
+    Claims(sub: "anna", iss: base, aud: ["back-office"], exp: 1_700_000_300)
+}

@@ -1,0 +1,38 @@
+// Item: rath.signin.session_cookie
+// Category: nest
+// About: A sign-in handler passes the cookie straight into ctx.set_header, and the answer carries it.
+// Spec: guide 5, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.Ctx.set_header, rath.App.auth_session, rath.App.post, rath.App.handle, rath.request, rath.User
+// expect output: 200
+// expect output: true
+
+use rath
+use rath.{ApiError, Ctx, NoState, User}
+use rath.signin
+
+type SignIn {
+    name: String
+}
+
+type Done {
+    ok: Bool
+}
+
+fn session_key() -> Bytes {
+    "k".repeat(32).bytes()
+}
+
+fn sign_in(input: SignIn, ctx: Ctx<NoState>) -> Done ! ApiError {
+    ctx.set_header("set-cookie", signin.session_cookie(session_key(), User(id: input.name), 3_600, "__Host-sid") catch _ => fail ApiError.Unavailable)
+    Done(ok: true)
+}
+
+fn main() {
+    const app = rath.new().auth_session(session_key()).post("/sign-in", sign_in, public: true).ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("POST", "/sign-in", body: `\{"name":"anna"}`))
+    print(answer.status)
+    print((answer.header("set-cookie") ?? "").starts_with("__Host-sid="))
+}

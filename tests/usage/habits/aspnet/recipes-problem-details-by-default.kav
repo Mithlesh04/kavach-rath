@@ -1,0 +1,31 @@
+// Item: rath.App.handle
+// Category: recipes
+// About: ASP.NET Core sends problem details only after `AddProblemDetails()`; every error Rath answers, its own 404 and 405 included, is already `application/problem+json`, with a `code` programs match on.
+// Spec: guide 3, decision 0003, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.get, rath.request, std.json.parse
+// expect output: 404 application/problem+json NotFound
+// expect output: 405 GET
+
+use std.json
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Products {
+    names: [String]
+}
+
+fn list_products(_: NoInput, _: Ctx<NoState>) -> Products ! ApiError {
+    Products(names: ["pen", "ink"])
+}
+
+fn main() {
+    const app = rath.new().get("/products", list_products, public: true).ready() catch e => panic(`{e}`)
+    const missing = app.handle(rath.request("GET", "/nowhere"))
+    const problem = json.parse(missing.body.text() ?? "") catch _ => json.of(0)
+    print(missing.status, missing.header("content-type") ?? "", problem["code"].text() ?? "")
+    const wrong = app.handle(rath.request("DELETE", "/products"))
+    print(wrong.status, wrong.header("allow") ?? "")
+}

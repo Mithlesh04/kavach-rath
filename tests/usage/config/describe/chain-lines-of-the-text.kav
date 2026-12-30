@@ -1,0 +1,18 @@
+// Item: config.describe
+// Category: chain
+// About: describe's text is split into lines: the heading, then one line per problem.
+// Spec: contract, readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map, config.Reader.int, config.Reader.choice, config.Reader.done, string.lines
+// expect output: 3
+
+use config
+
+fn main() {
+    const c = config.from_map({"PORT": "x", "LOG_LEVEL": "loud"})
+    const _port = c.int("PORT")
+    const _level = c.choice("LOG_LEVEL", ["debug", "info"])
+    c.done() catch e => print(config.describe(e).lines().len())
+}

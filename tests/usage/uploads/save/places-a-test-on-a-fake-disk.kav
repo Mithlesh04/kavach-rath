@@ -1,0 +1,30 @@
+// Item: uploads.save
+// Category: places
+// About: In a test given a fake disk, save keeps a photo and refuses a script dressed as one, leaving only the photo.
+// Spec: readme uploads, kavach 11.8
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: test, std.fs.create_dir, std.fs.list
+// Fixture: uploads_form
+// Stages: test
+// expect test pass
+
+use std.fs
+use uploads
+use uploads_form
+use uploads_form.{FormItem}
+
+test "a photo is kept and a script is not" uses Net, Fs with Fs = fake {
+    try fs.create_dir("uploads")
+    const png = Bytes([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82])
+    const kept = uploads.save(uploads_form.form_request([FormItem(name: "photo", filename: "a.png", data: png)]), "uploads") catch e => panic(`{e}`)
+    assert kept.files.len() == 1
+    let refused = false
+    const _got = uploads.save(uploads_form.form_request([FormItem(name: "photo", filename: "b.png", data: "<svg>".bytes())]), "uploads") catch _ => {
+        refused = true
+        kept
+    }
+    assert refused
+    assert (try fs.list("uploads")).len() == 1
+}

@@ -1,0 +1,21 @@
+// Item: contract.parts
+// Category: inputs
+// About: The input is a typed record turned into JSON with json.of, as a client does with a route's input.
+// Spec: readme contract, contract, kavach 2.12
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.json.of
+// expect output: /orders/42
+
+use contract
+use contract.{ContractError}
+use std.json
+
+type OrderRef {
+    id: Int
+}
+
+fn main() ! ContractError {
+    print((try contract.parts("GET", "/orders/:id", json.of(OrderRef(id: 42)))).path)
+}

@@ -1,0 +1,20 @@
+// Item: jobs.memory.MemoryQueue
+// Category: types
+// About: Memory queues can be kept in a list typed by the Queue interface.
+// Spec: readme jobs, kavach 2.5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Queue, jobs.memory.new, jobs.Queue.add, jobs.Queue.claim
+// expect output: [1, 1]
+
+use jobs.{Queue}
+use jobs.memory
+
+fn main() {
+    const queues: [Queue] = [memory.new(), memory.new()]
+    for queue in queues {
+        const _id = queue.add("mail", "{}", 0, "", 0) catch e => panic(`{e}`)
+    }
+    print(queues.map(q => (q.claim(0, 1_000, 10, ["mail"], {:}) catch e => panic(`{e}`)).len()))
+}

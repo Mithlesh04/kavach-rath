@@ -1,0 +1,25 @@
+// Item: config.Reader.secret_text
+// Category: forms
+// About: From the environment the secret is read with Kavach's env, and stays secret in its record.
+// Spec: readme config, kavach 10.13, kavach 8.7
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_env, config.Reader.done
+// Env: SHOP_SESSION_KEY=k3y-from-env
+// expect output: Keys(session_key: <secret>)
+// expect output: ok
+
+use config
+
+type Keys {
+    secret session_key: String
+}
+
+fn main() {
+    const c = config.from_env()
+    const keys = Keys(session_key: c.secret_text("SHOP_SESSION_KEY"))
+    print(keys)
+    c.done() catch e => print(config.describe(e))
+    print("ok")
+}

@@ -1,0 +1,23 @@
+// Item: auth.discovery.Provider
+// Category: forms
+// About: A Provider can be written as a literal, from settings, when its document isn't fetched; its endpoint starts a sign-in.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.oidc.start
+// expect output: true
+
+use auth.discovery.{Provider}
+use auth.oidc
+
+fn main() {
+    const idp = Provider(
+        issuer: "https://id.example.com",
+        authorization_endpoint: "https://id.example.com/authorize",
+        token_endpoint: "https://id.example.com/token",
+        jwks_uri: "https://id.example.com/keys",
+    )
+    const s = oidc.start(idp.authorization_endpoint, "shop", "https://shop.example.com/back")
+    print(s.url.starts_with(idp.authorization_endpoint))
+}

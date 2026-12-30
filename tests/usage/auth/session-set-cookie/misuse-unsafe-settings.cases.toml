@@ -1,0 +1,37 @@
+schema = 1
+item = "auth.session.set_cookie"
+category = "misuse"
+about = "A cookie {case} breaks set_cookie's require: it would be unsafe."
+spec = "readme auth, contract, kavach 7.4"
+since = "0.1.0"
+source = "ai"
+uses = "auth.session.SameSite"
+template = '''
+use auth.session
+use auth.session.{SameSite}
+
+fn cookie(name: String, secure: Bool, path: String, site: SameSite) -> String {
+    session.set_cookie(name, "abc", 60, same_site: site, secure: secure, path: path)
+}
+
+fn main() {
+    print(cookie("{name}", {secure}, "{path}", SameSite.{site}))
+}
+'''
+fix = '''
+use auth.session
+use auth.session.{SameSite}
+
+fn main() {
+    print(session.set_cookie("__Host-sid", "abc", 60, same_site: SameSite.Lax))
+}
+'''
+expect_panic = "{panic}"
+columns = ["case", "name", "secure", "path", "site", "panic"]
+rows = [
+  ["named-host-but-not-secure",   "__Host-sid", "false", "/",    "Lax",  'contract failed: require not name.starts_with("__Host-") or (secure and path == "/")'],
+  ["named-host-on-a-sub-path",    "__Host-sid", "true",  "/app", "Lax",  'contract failed: require not name.starts_with("__Host-") or (secure and path == "/")'],
+  ["sent-everywhere-not-secure",  "embed",      "false", "/",    "None", "contract failed: require same_site != SameSite.None or secure"],
+  ["with-an-equals-in-the-name",  "a=b",        "true",  "/",    "Lax",  'contract failed: require cookie_safe(name) and not name.contains("=")'],
+  ["with-no-name",                "",           "true",  "/",    "Lax",  "contract failed: require cookie_safe(name)"],
+]

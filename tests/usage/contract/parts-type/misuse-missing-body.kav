@@ -1,0 +1,17 @@
+// Item: contract.Parts
+// Category: misuse
+// About: body has no default: a request without one says none.
+// Spec: readme contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const p = Parts(path: "/orders", body: none)
+// expect compile error
+
+use contract.{Parts}
+
+fn main() {
+    const p = Parts(path: "/orders")      // error: arguments
+    print(p)
+}

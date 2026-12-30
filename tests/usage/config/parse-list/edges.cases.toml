@@ -1,0 +1,23 @@
+schema = 1
+item = "config.parse.list"
+category = "edges"
+about = "parse.list of \"{raw}\" ({name}) is {want}."
+spec = "contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use config.parse
+
+fn main() {
+    print(parse.list("{raw}"))
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "raw", "want"]
+rows = [
+  ["empty", "", "[]"],
+  ["commas-and-spaces-only", " , , ", "[]"],
+  ["one-item", "lisbon", '["lisbon"]'],
+  ["japanese-items", "東京, 大阪", '["東京", "大阪"]'],
+  ["spaces-inside-kept", " New York ,Lisbon", '["New York", "Lisbon"]'],
+]

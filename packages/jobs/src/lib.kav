@@ -1,0 +1,369 @@
+// Background jobs (decision 0013): work that runs after a request, on
+// whichever instance is free, and is tried again when it fails. Jobs wait
+// in a `Queue`: `memory.new()` in this process, or the app's own database,
+// where a job can be added in the same transaction as the change it is
+// about (the outbox pattern; 06-orders-pg does it in PostgreSQL). A job
+// runs at least once, so handlers must be safe to repeat: each gets the
+// job, with its id, to make that easy.
+//
+//   const queue = memory.new()
+//   const work = jobs.handlers().on<Receipt, MailError>("receipt", send_receipt)
+//   const _worker = spawn jobs.work(queue, work)
+//   const _id = try jobs.add(queue, "receipt", Receipt(order: o.id))
+
+use std.json
+use std.log
+use std.random
+use std.time
+use std.time.{Zone}
+use schedule
+use schedule.{Cron, Schedule}
+
+pub(out) use schedule.{Cron, cron, next_slot}
+
+/// A job as a queue hands it out: its id, its kind, its payload (JSON),
+/// and which try this is (1 for the first).
+pub(out) type Job {
+    pub id: String
+    pub kind: String
+    pub payload: String
+    pub attempt: Int
+}
+
+/// A job that is no longer tried, and why.
+pub(out) type Buried {
+    pub job: Job
+    pub error: String
+}
+
+/// A queue that couldn't be reached, or refused a change.
+pub(out) type JobError = Unavailable(reason: String) | Invalid(reason: String)
+
+/// Where jobs wait. Times are Unix milliseconds.
+pub(out) interface Queue {
+    /// Adds a job of `kind` due at `at_ms`, and gives its id; of the
+    /// jobs due, those with a higher `priority` are claimed first. With a
+    /// `key` (not empty), adds nothing when a job with that key is kept
+    /// (waiting, running or buried), and gives that job's id.
+    fn add(self, kind: String, payload: String, at_ms: Int, key: String, priority: Int) -> String ! JobError uses Net, Clock
+
+    /// Up to `most` jobs of `kinds` (those the worker has handlers for)
+    /// due by `now_ms`, highest priority first, then oldest. Each one's
+    /// try is counted, and it is hidden from other claims until `now_ms +
+    /// lease_ms`, so it comes back if its worker dies. A kind in `limits`
+    /// never has more jobs running (claimed, with the lease not over) than
+    /// its number, on all workers together.
+    fn claim(self, now_ms: Int, lease_ms: Int, most: Int, kinds: [String], limits: {String: Int}) -> [Job] ! JobError uses Net, Clock
+
+    /// Removes a job that succeeded.
+    fn finish(self, id: String) ! JobError uses Net, Clock
+
+    /// Makes a job that succeeded due again at `at_ms`, with its tries
+    /// counted from nothing: a schedule's next run.
+    fn again(self, id: String, at_ms: Int) ! JobError uses Net, Clock
+
+    /// Makes a failed job due again at `at_ms`, keeping why it failed.
+    fn retry(self, id: String, at_ms: Int, error: String) ! JobError uses Net, Clock
+
+    /// Stops trying a job, keeping it and why for people to look at.
+    fn bury(self, id: String, error: String) ! JobError uses Net, Clock
+
+    /// Up to `most` buried jobs, oldest first, with why.
+    fn buried(self, most: Int) -> [Buried] ! JobError uses Net, Clock
+
+    /// Makes buried job `id` due again at `at_ms`, with its tries counted
+    /// from nothing; false when no buried job has that id.
+    fn revive(self, id: String, at_ms: Int) -> Bool ! JobError uses Net, Clock
+}
+
+/// How a worker runs jobs: `attempts` tries in all, waiting a random time
+/// up to `base_ms` doubled after each failure (at most `most_ms`) before
+/// the next; `within_ms` for each try; claims hidden for `lease_ms`; up to
+/// `batch` jobs at once; `idle_ms` between looks at an empty queue.
+pub(out) type Policy {
+    pub attempts: Int = 5
+    pub base_ms: Int = 1_000
+    pub most_ms: Int = 3_600_000
+    pub within_ms: Int = 60_000
+    pub lease_ms: Int = 300_000
+    pub batch: Int = 8
+    pub idle_ms: Int = 1_000
+
+    invariant attempts >= 1 and attempts <= 100
+    invariant base_ms >= 1 and base_ms <= most_ms and most_ms <= 604_800_000
+    // A try must end before its lease does, or a second worker takes it.
+    invariant within_ms >= 1 and within_ms < lease_ms and lease_ms <= 86_400_000
+    invariant batch >= 1 and batch <= 1_000
+    invariant idle_ms >= 1 and idle_ms <= 60_000
+}
+
+/// What became of one try: done, failed (try again), or failed in a way
+/// that trying again can't fix (no handler, a payload that doesn't decode).
+pub(out) type Outcome = Done | Failed(error: String) | Hopeless(error: String)
+
+/// The handler for each kind of job, which kinds run on a schedule, and
+/// how many of a kind may run at once.
+pub(out) type Handlers {
+    runs: {String: fn(Job) -> Outcome}
+    schedules: {String: Schedule}
+    limits: {String: Int}
+
+    /// Adds the handler for jobs of `kind`, whose payloads are `T`s as
+    /// JSON. A payload that isn't a `T` is buried at once; an error from
+    /// the handler is tried again. With `at_once`, no more than that many
+    /// jobs of `kind` run at the same time, on all workers together: for a
+    /// service that takes only so many calls, or work that fills a machine.
+    pub fn on<T, E>(self, kind: String, handler: fn(T, Job) ! E, at_once: Int? = none) -> Handlers
+        require not kind.is_empty() and kind.len() <= 100
+        require (at_once ?? 1) >= 1 and (at_once ?? 1) <= 10_000
+    {
+        let runs = self.runs
+        runs[kind] = job => run_typed<T, E>(handler, job)
+        let limits = self.limits
+        if let n = at_once {
+            limits[kind] = n
+        }
+        self with { runs: runs, limits: limits }
+    }
+
+    /// Adds a schedule: jobs of `kind` run every `every_ms`, at
+    /// `offset_ms` past each multiple of it since the Unix epoch (UTC):
+    /// `every("report", 86_400_000, report, offset_ms: 7_200_000)` runs at
+    /// 02:00 UTC each day. There is one job per schedule, however many
+    /// workers run; a run that fails is tried again as any job is.
+    pub fn every<E>(self, kind: String, every_ms: Int, handler: fn(Job) ! E, offset_ms: Int = 0) -> Handlers
+        require not kind.is_empty() and kind.len() <= 100
+        require every_ms >= 1_000 and every_ms <= 31_536_000_000
+        require offset_ms >= 0 and offset_ms < every_ms
+    {
+        let runs = self.runs
+        runs[kind] = job => run_plain<E>(handler, job)
+        let schedules = self.schedules
+        schedules[kind] = schedule.every(every_ms, offset_ms)
+        self with { runs: runs, schedules: schedules }
+    }
+
+    /// Adds a schedule by a cron expression: jobs of `kind` run whenever
+    /// `when` matches the clocks of `zone`, UTC when none. As with
+    /// `every`, there is one job per schedule however many workers run:
+    ///
+    ///   .cron("report", cron"0 9 * * MON-FRI", report, zone: try time.zone("Asia/Kolkata"))
+    ///
+    /// A time the clocks skip (daylight saving) runs that much later; a
+    /// time they repeat runs once, the first time.
+    pub fn cron<E>(self, kind: String, when: Cron, handler: fn(Job) ! E, zone: Zone? = none) -> Handlers
+        require not kind.is_empty() and kind.len() <= 100
+    {
+        let runs = self.runs
+        runs[kind] = job => run_plain<E>(handler, job)
+        let schedules = self.schedules
+        schedules[kind] = Schedule.At(when: when, zone: zone)
+        self with { runs: runs, schedules: schedules }
+    }
+
+    /// The kinds that have a handler.
+    pub fn kinds(self) -> [String] {
+        self.runs.keys()
+    }
+}
+
+/// Handlers for no kind yet; add them with `on`.
+pub(out) fn handlers() -> Handlers
+    example handlers().kinds().is_empty()
+{
+    Handlers(runs: {:}, schedules: {:}, limits: {:})
+}
+
+/// Adds a job of `kind` with `value` as its payload, due `after_ms` from
+/// now, and gives its id. Of the jobs due, a higher `priority` runs first
+/// (a password reset before a newsletter). With a `key`, adds nothing when
+/// a job with that key is kept, and gives that job's id: one receipt per
+/// order, however many requests ask.
+pub(out) fn add<T>(queue: Queue, kind: String, value: T, after_ms: Int = 0, key: String = "", priority: Int = 0) -> String ! JobError uses Net, Clock
+    require not kind.is_empty() and kind.len() <= 100
+    require after_ms >= 0 and after_ms <= 31_536_000_000
+    require key.len() <= 200
+    require priority >= -1_000 and priority <= 1_000
+{
+    try queue.add(kind, json.stringify(json.of(value), 0), time.now_ms() + after_ms, key, priority)
+}
+
+/// Adds each schedule's job, due at its next slot, unless it is kept
+/// already. `work` does it when it starts.
+pub(out) fn plan(queue: Queue, handlers: Handlers) ! JobError uses Net, Clock {
+    const now = time.now_ms()
+    for kind in handlers.schedules.keys() {
+        const s = handlers.schedules.get(kind) ?? continue
+        const _id = try queue.add(kind, "{}", schedule.next_run(s, now), `every:{kind}`, 0)
+    }
+}
+
+/// Tries buried job `id` again now, with all its tries (after the cause
+/// is fixed); false when no buried job has that id.
+pub(out) fn revive(queue: Queue, id: String) -> Bool ! JobError uses Net, Clock
+    require not id.is_empty() and id.len() <= 200
+{
+    try queue.revive(id, time.now_ms())
+}
+
+/// The most to wait before the try after try `attempt` (from 1): `base_ms`
+/// doubled `attempt - 1` times, at most `most_ms`.
+pub fn backoff_cap(policy: Policy, attempt: Int) -> Int
+    require attempt >= 1
+    example backoff_cap(Policy(base_ms: 1_000, most_ms: 60_000), 1) == 1_000
+    example backoff_cap(Policy(base_ms: 1_000, most_ms: 60_000), 3) == 4_000
+    example backoff_cap(Policy(base_ms: 1_000, most_ms: 60_000), 30) == 60_000
+{
+    let cap = policy.base_ms
+    for _ in 1..attempt.min(40) {
+        cap = (cap * 2).min(policy.most_ms)
+    }
+    cap
+}
+
+/// What to do with a job after a try: finish it, try it again later, or
+/// bury it.
+pub(out) type Next = Finish | Again(error: String) | Bury(error: String)
+
+/// What a try's outcome means for job `attempt`, under `policy`.
+pub(out) fn next(policy: Policy, attempt: Int, got: Outcome) -> Next
+    require attempt >= 1
+    example next(Policy(attempts: 3), 1, Outcome.Done) == Next.Finish
+    example next(Policy(attempts: 3), 2, Outcome.Failed(error: "busy")) == Next.Again(error: "busy")
+    example next(Policy(attempts: 3), 3, Outcome.Failed(error: "busy")) == Next.Bury(error: "busy (after 3 tries)")
+    example next(Policy(attempts: 3), 1, Outcome.Hopeless(error: "no handler")) == Next.Bury(error: "no handler")
+{
+    match got {
+        Outcome.Done => Next.Finish,
+        Outcome.Hopeless(error) => Next.Bury(error: error),
+        Outcome.Failed(error) => if attempt >= policy.attempts {
+            Next.Bury(error: `{error} (after {attempt} tries)`)
+        } else {
+            Next.Again(error: error)
+        },
+    }
+}
+
+/// A try of a job failed; it will be tried again.
+pub(out) type JobFailed: LogEvent {
+    pub kind: String
+    pub id: String
+    pub attempt: Int
+    pub error: String
+}
+
+/// A job was buried: no more tries.
+pub(out) type JobBuried: LogEvent {
+    pub kind: String
+    pub id: String
+    pub error: String
+}
+
+/// A scheduled run failed its last try; the schedule goes on at its next
+/// slot.
+pub(out) type ScheduledRunFailed: LogEvent {
+    pub kind: String
+    pub id: String
+    pub error: String
+}
+
+/// The queue couldn't be read or changed; the worker looks again later.
+pub(out) type QueueFailed: LogEvent {
+    pub error: String
+}
+
+/// Runs jobs from `queue` until cancelled: adds the schedules' jobs
+/// (`plan`), claims due jobs, runs up to `policy.batch` at once, and
+/// finishes, retries or buries each. A queue error is logged, and the
+/// worker waits `idle_ms` and goes on.
+pub(out) fn work(queue: Queue, handlers: Handlers, policy: Policy = Policy()) uses Net, Clock, Random {
+    let planned = false
+    while true {
+        if not planned {
+            planned = true
+            plan(queue, handlers) catch e => {
+                log.error(QueueFailed(error: `{e}`))
+                planned = false
+            }
+        }
+        const ran = step(queue, handlers, policy) catch e => {
+            log.error(QueueFailed(error: `{e}`))
+            0
+        }
+        if ran == 0 {
+            time.sleep_ms(policy.idle_ms)
+        }
+    }
+}
+
+/// One round of `work`: gives how many jobs it ran.
+pub(out) fn step(queue: Queue, handlers: Handlers, policy: Policy = Policy()) -> Int ! JobError uses Net, Clock, Random {
+    // Only kinds this worker runs: while a new version rolls out, an older
+    // instance leaves a new kind's jobs for the newer ones.
+    const due = try queue.claim(time.now_ms(), policy.lease_ms, policy.batch, handlers.kinds(), handlers.limits)
+    let tasks: [Task<Outcome>] = []
+    for job in due {
+        tasks.push(spawn run(handlers, job) within Duration(ms: policy.within_ms))
+    }
+    for (i, t) in tasks.enumerate() {
+        const job = due[i]
+        const got = t.wait() catch e => Outcome.Failed(error: `{e}`)
+        match next(policy, job.attempt, got) {
+            Next.Finish => try done(queue, handlers, job),
+            Next.Again(error) => {
+                log.warn(JobFailed(kind: job.kind, id: job.id, attempt: job.attempt, error: error))
+                const wait = random.int(0, backoff_cap(policy, job.attempt) + 1)
+                try queue.retry(job.id, time.now_ms() + wait, error)
+            },
+            Next.Bury(error) => try give_up(queue, handlers, job, got, error),
+        }
+    }
+    due.len()
+}
+
+/// Gives up on a job: buries it, except a scheduled run that failed its
+/// last try, which is logged, and the schedule goes on at its next slot:
+/// a short outage at 02:00 doesn't stop the nightly report for good.
+fn give_up(queue: Queue, handlers: Handlers, job: Job, got: Outcome, error: String) ! JobError uses Net, Clock {
+    const failed = match got {
+        Outcome.Failed(_) => true,
+        _ => false,
+    }
+    if let s = handlers.schedules.get(job.kind) {
+        if failed {
+            log.error(ScheduledRunFailed(kind: job.kind, id: job.id, error: error))
+            return try queue.again(job.id, schedule.next_run(s, time.now_ms()))
+        }
+    }
+    log.error(JobBuried(kind: job.kind, id: job.id, error: error))
+    try queue.bury(job.id, error)
+}
+
+/// Settles a job that succeeded: a schedule's comes back at its next
+/// slot, any other is removed.
+fn done(queue: Queue, handlers: Handlers, job: Job) ! JobError uses Net, Clock {
+    const s = handlers.schedules.get(job.kind) ?? {
+        try queue.finish(job.id)
+        return
+    }
+    try queue.again(job.id, schedule.next_run(s, time.now_ms()))
+}
+
+/// One try of `job`, by its kind's handler.
+fn run(handlers: Handlers, job: Job) -> Outcome {
+    const handler = handlers.runs.get(job.kind) ?? return Outcome.Hopeless(error: `no handler for "{job.kind}"`)
+    handler(job)
+}
+
+/// One try of a typed handler: decodes the payload, then calls it.
+fn run_typed<T, E>(handler: fn(T, Job) ! E, job: Job) -> Outcome {
+    const value = json.decode<T>(job.payload, unknown: JsonUnknown.Refuse) catch e => return Outcome.Hopeless(error: `payload isn't a {job.kind}: {e}`)
+    handler(value, job) catch e => return Outcome.Failed(error: `{e}`)
+    Outcome.Done
+}
+
+/// One try of a scheduled kind's handler, which takes the job alone.
+fn run_plain<E>(handler: fn(Job) ! E, job: Job) -> Outcome {
+    handler(job) catch e => return Outcome.Failed(error: `{e}`)
+    Outcome.Done
+}

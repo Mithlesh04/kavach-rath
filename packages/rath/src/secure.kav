@@ -1,0 +1,104 @@
+// What every answer carries for safety, and the request id that ties an
+// answer to its log lines. Pure: `crypto.token()` needs no capability.
+
+use std.crypto
+use std.http
+
+/// The id of a request: the caller's `x-request-id` when it is a safe one
+/// (8 to 64 letters, digits, `-` or `_`, so it can't break a log line),
+/// otherwise a new random one. A gateway's id thus follows a request
+/// through every service.
+pub(out) fn request_id(given: String?) -> String
+    example request_id("abc-123_XYZ") == "abc-123_XYZ"
+    example request_id(`evil\nINFO forged`).len() == 43
+    example request_id("short").len() == 43
+    example request_id(none).len() == 43
+{
+    if let g = given {
+        if safe_id(g) {
+            return g
+        }
+    }
+    crypto.token()
+}
+
+/// Whether `id` is 8 to 64 letters, digits, `-` or `_`.
+pub fn safe_id(id: String) -> Bool
+    example safe_id("req_0123456789")
+    example not safe_id("a b c d e f g h")
+    example not safe_id("1234567")
+{
+    if id.len() < 8 or id.len() > 64 {
+        return false
+    }
+    const allowed = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_"
+    id.chars().all(c => allowed.contains(`{c}`))
+}
+
+/// The headers every API answer carries, unless the handler set its own:
+/// no content-type guessing, no framing, no referrer, and a content
+/// policy that lets a JSON answer run nothing if a browser opens it.
+/// With `private`, the answer is for one signed-in user, so no cache may
+/// keep it.
+pub(out) fn headers(private: Bool) -> [Header]
+    example headers(false).len() == 5
+    example headers(true).len() == 6
+{
+    let out = [
+        Header(name: "x-content-type-options", value: "nosniff"),
+        Header(name: "x-frame-options", value: "DENY"),
+        Header(name: "referrer-policy", value: "no-referrer"),
+        Header(name: "content-security-policy", value: "default-src 'none'; frame-ancestors 'none'"),
+        Header(name: "cross-origin-resource-policy", value: "same-origin"),
+    ]
+    if private {
+        out.push(Header(name: "cache-control", value: "no-store"))
+    }
+    out
+}
+
+/// `response` with each of `extra` added unless it already has a header
+/// of that name.
+pub fn add_missing(response: Response, extra: [Header]) -> Response
+    example add_missing(http.text(200, "hi"), headers(false)).headers.len() == 6
+    example add_missing(http.text(200, "hi"), [Header(name: "content-type", value: "x")]).headers.len() == 1
+{
+    let all = response.headers
+    for h in extra {
+        if not all.any(have => have.name == h.name) {
+            all.push(h)
+        }
+    }
+    response with { headers: all }
+}
+
+/// The token of an `authorization: Bearer <token>` header, if any.
+pub(out) fn bearer(r: Request) -> String?
+    example bearer(Request(method: "GET", path: "/", headers: [Header(name: "authorization", value: "Bearer abc")], body: Bytes([]))) == "abc"
+    example bearer(Request(method: "GET", path: "/", headers: [Header(name: "authorization", value: "Basic abc")], body: Bytes([]))) == none
+    example bearer(Request(method: "GET", path: "/", headers: [], body: Bytes([]))) == none
+{
+    const value = r.header("authorization") ?? return none
+    if value.len() <= 7 or value[:7].lower() != "bearer " {
+        return none
+    }
+    const token = value[7:].trim()
+    if token.is_empty() { none } else { token }
+}
+
+/// The deadline a caller gave in `x-timeout-ms` (milliseconds left), as a
+/// moment of the monotonic clock; 0 for none. At most five minutes.
+pub(out) fn deadline(given: String?, now_ms: Int) -> Int
+    require now_ms >= 0 and now_ms <= 253_402_300_799_999
+    example deadline("250", 1_000) == 1_250
+    example deadline(none, 1_000) == 0
+    example deadline("soon", 1_000) == 0
+    example deadline("999999999", 1_000) == 301_000
+    example deadline("0", 0) == 1
+{
+    const text = given ?? return 0
+    const ms = Int(text.trim()) catch _ => return 0
+    // Never 0, which means "no deadline", even at the clock's first
+    // millisecond.
+    (now_ms + ms.clamp(0, 300_000)).max(1)
+}

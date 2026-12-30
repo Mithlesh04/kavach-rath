@@ -1,0 +1,29 @@
+schema = 1
+item = "realtime.room.Room"
+category = "forms"
+about = "A Room is {name}."
+spec = "readme realtime, kavach 10.2"
+since = "0.1.0"
+source = "ai"
+uses = "realtime.room.new_room, realtime.room.Room.join, realtime.room.Room.size"
+template = '''
+use realtime.room
+use realtime.room.{Room}
+
+type News = Shipped(id: Int) | Closed
+
+{decl}
+
+fn main() {
+    const news: Room<News> = {make}
+    const _member = news.join()
+    print(news.size())
+}
+'''
+expect_output = ["1"]
+columns = ["name", "decl", "make"]
+rows = [
+  ["made with new_room and its type argument",    "// no helper",                                                              "room.new_room<News>()"],
+  ["made with a size",                            "// no helper",                                                              "room.new_room<News>(most: 5)"],
+  ["given back by a function of the app's",       "fn news_room() -> Room<News> {\n    room.new_room<News>(most: 100)\n}",       "news_room()"],
+]

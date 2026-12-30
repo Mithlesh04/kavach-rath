@@ -1,0 +1,27 @@
+schema = 1
+item = "paging.read"
+category = "edges"
+about = "A cursor made at 10_000 still resumes its list at {now}: {says}."
+spec = "readme paging, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use paging
+
+fn main() {
+    const key = "k".repeat(32).bytes()
+    const cursor = paging.next_cursor(key, "orders", "o-77", 10_000) catch e => panic(`{{e}}`)
+    const after = paging.read(cursor, key, "orders", {now}) catch e => {
+        print(e)
+        return
+    }
+    print(after)
+}
+'''
+expect_output = ["o-77"]
+columns = ["now", "says"]
+rows = [
+  ["10_000", "the moment it was made"],
+  ["50_000", "half a day later"],
+  ["96_399", "one second before a day has passed"],
+]

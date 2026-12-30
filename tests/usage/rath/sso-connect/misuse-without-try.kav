@@ -1,0 +1,17 @@
+// Item: rath.sso.connect
+// Category: misuse
+// About: connect may fail with an SsoError, so the call needs try or catch.
+// Spec: decision 0011, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const idp = sso.connect("https://accounts.google.com", 1_700_000_000_000) catch e => panic(`{e}`)
+// expect compile error
+
+use rath.sso
+
+fn main() {
+    const idp = sso.connect("https://accounts.google.com", 1_700_000_000_000)        // error: can-fail
+    print(idp.provider.issuer)
+}

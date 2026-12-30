@@ -1,0 +1,25 @@
+// Item: auth.discovery.DiscoveryError
+// Category: basic
+// About: A DiscoveryError says why a provider's document can't be used, so start-up can stop with the reason.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.discovery.read_provider, match
+// expect output: the document is for another issuer
+
+use auth.discovery
+use auth.discovery.{DiscoveryError}
+
+fn main() {
+    const text = `\{"issuer":"https://evil.example","authorization_endpoint":"https://evil.example/authorize","token_endpoint":"https://evil.example/token","jwks_uri":"https://evil.example/keys"}`
+    const _p = discovery.read_provider(text, "https://id.example.com") catch e => {
+        print(match e {
+            DiscoveryError.WrongIssuer => "the document is for another issuer",
+            DiscoveryError.NotHttps(field) => `{field} is not https`,
+            _ => "the document can't be used",
+        })
+        return
+    }
+    print("read")
+}

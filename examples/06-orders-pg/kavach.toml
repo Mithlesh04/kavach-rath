@@ -1,0 +1,11 @@
+[package]
+name = "orders_pg"
+version = "0.1.0"
+edition = "2026"
+
+[dependencies]
+rath = { path = "../../packages/rath", can = ["Net"] }
+config = { path = "../../packages/config", can = ["Env"] }
+realtime = { path = "../../packages/realtime", can = ["Net"] }
+jobs = { path = "../../packages/jobs", can = ["Net", "Clock", "Random"] }
+pg = { git = "https://github.com/Mithlesh04/kavach-postgres", tag = "v1.0.0", can = ["Net"] }

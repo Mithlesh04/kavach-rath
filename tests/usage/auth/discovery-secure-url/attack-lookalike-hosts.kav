@@ -1,0 +1,17 @@
+// Item: auth.discovery.secure_url
+// Category: attack
+// About: Hosts that only begin like localhost are not this machine, so plain http to them is refused.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: false false false
+
+use auth.discovery
+
+fn main() {
+    const a = discovery.secure_url("http://localhost.evil.example/token")
+    const b = discovery.secure_url("http://localhost@evil.example/token")
+    const c = discovery.secure_url("http://127.0.0.1.nip.evil.example/token")
+    print(`{a} {b} {c}`)
+}

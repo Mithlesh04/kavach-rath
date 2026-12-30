@@ -1,0 +1,22 @@
+// Item: config.Reader
+// Category: forms
+// About: A Reader from a map and one from the environment read the same settings the same way.
+// Spec: readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map, config.from_env, config.Reader.int, config.Reader.list
+// Env: SHOP_PORT=9000 SHOP_ORIGINS=https://a.com,https://b.com
+// expect output: true
+
+use config
+use config.{Reader}
+
+fn summary(c: Reader) -> String {
+    `{c.int("SHOP_PORT")} {c.list("SHOP_ORIGINS")}`
+}
+
+fn main() {
+    const from_map = config.from_map({"SHOP_PORT": "9000", "SHOP_ORIGINS": "https://a.com,https://b.com"})
+    print(summary(from_map) == summary(config.from_env()))
+}

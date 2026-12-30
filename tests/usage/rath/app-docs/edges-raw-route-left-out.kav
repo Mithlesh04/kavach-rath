@@ -1,0 +1,34 @@
+// Item: rath.App.docs
+// Category: edges
+// About: A raw route is left out of the API document; a typed route beside it is in.
+// Spec: guide 2, guide 4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.raw, rath.App.get, rath.request, std.json.parse, std.http.text
+// expect output: true
+// expect output: false
+
+use std.http
+use std.json
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Health {
+    ok: Bool
+}
+
+fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+fn main() {
+    const app = rath.new()
+        .raw("GET", "/files/*path", (_, _, _) => http.text(200, "a file"), public: true)
+        .get("/health", health, public: true)
+        .docs("/docs", public: true)
+        .ready() catch e => panic(`{e}`)
+    const doc = json.parse(app.handle(rath.request("GET", "/docs/openapi.json")).body.text() ?? "") catch _ => json.of(0)
+    print(doc["paths"][`/files/\{path}`] == none)
+    print(doc["paths"]["/health"] == none)
+}

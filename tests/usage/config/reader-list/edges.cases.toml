@@ -1,0 +1,24 @@
+schema = 1
+item = "config.Reader.list"
+category = "edges"
+about = "list reads \"{raw}\" ({name}) as {want}."
+spec = "readme config, contract"
+since = "0.1.0"
+source = "ai"
+uses = "config.from_map"
+template = '''
+use config
+
+fn main() {
+    print(config.from_map({{"ITEMS": "{raw}"}}).list("ITEMS"))
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "raw", "want"]
+rows = [
+  ["empty-items-dropped", "a, b,,c ", '["a", "b", "c"]'],
+  ["empty-text", "", "[]"],
+  ["one-item", "only", '["only"]'],
+  ["spaces-and-commas-only", " , ,", "[]"],
+  ["spaces-inside-an-item-kept", "New York, Lisbon", '["New York", "Lisbon"]'],
+]

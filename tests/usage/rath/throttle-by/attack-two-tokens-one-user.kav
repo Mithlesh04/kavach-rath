@@ -1,0 +1,41 @@
+// Item: rath.throttle.By
+// Category: attack
+// About: Limited per user, a second token of the same user takes from the same bucket.
+// Spec: readme rath, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.rate_limit, rath.App.auth, rath.App.get, rath.App.handle, rath.request, ratelimit.Limit
+// expect output: 200
+// expect output: 429
+
+use ratelimit
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+use rath.throttle
+
+type Hello {
+    text: String
+}
+
+fn hello(_: NoInput, _: Ctx<NoState>) -> Hello ! ApiError {
+    Hello(text: "hello")
+}
+
+fn check(r: Request, _: NoState) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    if token != "t-anna" and token != "t-anna-phone" {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "anna")
+}
+
+fn main() {
+    const app = rath.new()
+        .auth(check)
+        .get("/me", hello)
+        .rate_limit(ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 1), by: throttle.By.User)
+        .ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/me", token: "t-anna")).status)
+    print(app.handle(rath.request("GET", "/me", token: "t-anna-phone")).status)
+}

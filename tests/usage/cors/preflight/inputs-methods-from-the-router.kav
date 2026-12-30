@@ -1,0 +1,28 @@
+// Item: cors.preflight
+// Category: inputs
+// About: The methods come from the router's 405 for the path, so the preflight names exactly the routes there are.
+// Spec: readme cors, guide 5, readme router
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: router.new, router.Router.route, router.Router.find, router.Found, match
+// expect output: GET, DELETE
+
+use cors
+use router
+use router.{Found, RouteError}
+
+fn main() ! RouteError {
+    const r1 = try router.new().route("GET", "/notes/:id", 1)
+    const routes = try r1.route("DELETE", "/notes/:id", 2)
+    const methods = match routes.find("OPTIONS", "/notes/7") {
+        Found.NotAllowed(allowed) => allowed,
+        _ => [],
+    }
+    const policy = cors.Policy(origins: ["https://notes.example"])
+    for h in cors.preflight(policy, "https://notes.example", "DELETE", [], methods) ?? [] {
+        if h.name == "access-control-allow-methods" {
+            print(h.value)
+        }
+    }
+}

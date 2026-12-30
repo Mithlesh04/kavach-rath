@@ -1,0 +1,32 @@
+// Item: realtime.Events.send
+// Category: misuse
+// About: A stream sends only its own event type.
+// Spec: readme realtime, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use realtime
+//     use realtime.{Events}
+//
+//     type Order = Placed(id: Int) | Cancelled
+//
+//     fn feed(out: Events<Order>) ! NetError uses Net {
+//         try out.send(Order.Placed(id: 7))
+//     }
+//
+//     fn main() {
+//     }
+// expect compile error
+
+use realtime
+use realtime.{Events}
+
+type Order = Placed(id: Int) | Cancelled
+
+fn feed(out: Events<Order>) ! NetError uses Net {
+    try out.send("placed 7")     // error: type-mismatch
+}
+
+fn main() {
+}

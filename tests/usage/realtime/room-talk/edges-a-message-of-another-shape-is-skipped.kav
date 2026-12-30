@@ -1,0 +1,45 @@
+// Item: realtime.room.talk
+// Category: edges
+// About: A client message that isn't the room's incoming type is skipped, not fatal: the client goes on talking.
+// Spec: readme realtime
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: realtime.socket, realtime.room.new_room, realtime.room.Room.send, std.http.serve, std.http.websocket_connect
+// Needs: net
+// expect output: {"text":"hi"}
+
+use std.http
+use std.json
+use std.net
+use realtime
+use realtime.room
+
+type Shout {
+    text: String
+}
+
+type Heard {
+    text: String
+}
+
+fn heard(ws: WebSocket) -> String uses Net {
+    match (ws.receive() catch e => panic(`{e}`)) ?? panic("closed") {
+        WsMessage.Text(text) => text,
+        WsMessage.Binary(_) => panic("binary"),
+    }
+}
+
+fn main() {
+    const hall = room.new_room<Heard>()
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const _server = spawn http.serve(listener, r => realtime.socket<Shout, Heard>(r, ws => try room.talk(hall, ws, m => {
+        const _reached = hall.send(Heard(text: m.text))
+    })))
+    const client = http.websocket_connect(`ws://{listener.address()}/hall`) catch e => panic(`{e}`)
+    client.send_text(`\{"shout":1}`) catch e => panic(`{e}`)
+    client.send_bytes(Bytes([1, 2, 3])) catch e => panic(`{e}`)
+    client.send_text(json.stringify(json.of(Shout(text: "hi")), 0)) catch e => panic(`{e}`)
+    print(heard(client))
+    client.close()
+}

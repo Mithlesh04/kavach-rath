@@ -1,0 +1,16 @@
+// Item: auth.apikey.new_key
+// Category: chain
+// About: The key shown to its owner passes check against the hash stored for it.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.apikey.check
+// expect output: true
+
+use auth.apikey
+
+fn main() {
+    const made = apikey.new_key("shop_live")
+    print(apikey.check(made.shown, made.hash))
+}

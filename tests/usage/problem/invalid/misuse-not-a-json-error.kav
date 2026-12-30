@@ -1,0 +1,17 @@
+// Item: problem.invalid
+// Category: misuse
+// About: invalid takes a JsonError, not a sentence; a sentence goes in of_status's detail.
+// Spec: readme problem, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const p = problem.of_status(422, detail: "qty must be a number")
+// expect compile error
+
+use problem
+
+fn main() {
+    const p = problem.invalid("qty must be a number")      // error: type-mismatch
+    print(p.status)
+}

@@ -1,0 +1,192 @@
+// What the pipeline does around every handler: deadlines and trace context
+// taken from the caller (trace context under a real server), HEAD answered as GET, compression,
+// and what an error may show.
+
+use std.fs
+use std.compress
+use std.compress.{Format}
+use rath
+use rath.{ApiError, NoInput, NoState, Status}
+
+/// How long the handler had left.
+type Left {
+    ms: Int
+}
+
+fn time_left(_: NoInput, ctx: Ctx<NoState>) -> Left ! ApiError {
+    Left(ms: ctx.time_left_ms() ?? -1)
+}
+
+/// The trace a handler is in, empty outside one.
+type Traced {
+    trace_id: String
+}
+
+fn traced(_: NoInput, _: Ctx<NoState>) -> Traced ! ApiError {
+    Traced(trace_id: log.trace_id() ?? "")
+}
+
+/// The trace id `app`, served on a local port as `run` serves it, gives a
+/// request that names the trace `caller` in its `traceparent`.
+fn served_trace(app: App<NoState>, caller: String) -> String uses Net {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const server = spawn http.serve(listener, r => app.handle(r), limits: app.serving_limits())
+    const got = http.request("GET", `http://{listener.address()}/traced`, headers: [Header(name: "traceparent", value: `00-{caller}-00f067aa0ba902b7-01`)]) catch e => panic(`{e}`)
+    server.cancel()
+    body_of(got)["trace_id"].text() ?? ""
+}
+
+/// Why a server failed: a reason, and the host it tried.
+type Cause {
+    reason: String
+    host: String
+}
+
+/// A server error with a reason and a host.
+type Broke = Down(cause: Cause)
+
+extend Broke: Status {
+    fn status(self) -> Int {
+        500
+    }
+}
+
+fn broke(_: NoInput, _: Ctx<NoState>) -> Left ! Broke {
+    fail Broke.Down(cause: Cause(reason: "relation orders does not exist", host: "db.internal"))
+}
+
+/// A sign-in that was tried, holding the password it was tried with.
+type Tried {
+    user: String
+    secret password: String
+}
+
+/// A client error that wrongly holds a secret.
+type Locked = Refused(tried: Tried)
+
+extend Locked: Status {
+    fn status(self) -> Int {
+        403
+    }
+}
+
+fn locked(_: NoInput, _: Ctx<NoState>) -> Left ! Locked {
+    fail Locked.Refused(tried: Tried(user: "anna", password: "hunter2"))
+}
+
+/// A list long enough to compress.
+type Many {
+    items: [String]
+}
+
+fn items() -> [String] {
+    let all: [String] = []
+    for i in 0..200 {
+        all.push(`item number {i}`)
+    }
+    all
+}
+
+fn many(_: NoInput, _: Ctx<NoState>) -> Many ! ApiError {
+    Many(items: items())
+}
+
+fn kept(_: NoInput, ctx: Ctx<NoState>) -> Many ! ApiError {
+    ctx.set_header("cache-control", "no-transform")
+    Many(items: items())
+}
+
+fn body_of(r: Response) -> Json {
+    json.parse(r.body.text() ?? "") catch _ => json.of(0)
+}
+
+test "a caller's deadline reaches the handler; a spent one is refused with 504" {
+    const app = rath.new().get("/left", time_left, public: true).ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("GET", "/left", headers: [Header(name: "x-timeout-ms", value: "800")]))
+    const left = body_of(answer)["ms"].int() ?? -2
+    assert left > 0 and left <= 800
+    assert body_of(app.handle(rath.request("GET", "/left")))["ms"].int() == -1
+    assert app.handle(rath.request("GET", "/left", headers: [Header(name: "x-timeout-ms", value: "0")])).status == 504
+}
+
+test "served, a request starts a trace of its own, unless the app says trace(follow: true)" uses Net {
+    const caller = "4bf92f3577b34da6a3ce929d0e0e4736"
+    const app = rath.new().get("/traced", traced, public: true).trace(follow: true).ready() catch e => panic(`{e}`)
+    assert served_trace(app, caller) == caller
+    const facing = rath.new().get("/traced", traced, public: true).ready() catch e => panic(`{e}`)
+    const own = served_trace(facing, caller)
+    assert own.len() == 32 and own != caller
+    assert not rath.new().limits(ServeLimits(follow_trace: false)).trace(follow: true).serving_limits().follow_trace
+    assert body_of(app.handle(rath.request("GET", "/traced")))["trace_id"].text() == ""
+}
+
+test "HEAD is answered as GET is, compressed the same way: the server sends only its headers" uses Fs {
+    // On the real disk, in the git-ignored build folder.
+    try fs.create_dir(".kavach/head-test")
+    try fs.write_text(".kavach/head-test/report.txt", "a file streamed as it is read")
+    const streamed = http.file(".kavach/head-test/report.txt") catch e => panic(`{e}`)
+    try fs.remove_all(".kavach/head-test")
+    const app = rath.new().raw("GET", "/report", (_, _, _) => streamed, public: true).get("/many", many, public: true).compress().ready() catch e => panic(`{e}`)
+    const head = app.handle(rath.request("HEAD", "/report"))
+    assert head.status == 200
+    assert head.header("content-length") == "29"
+    let streams = false
+    if let _body = head.stream {
+        streams = true
+    }
+    assert streams
+    const br = [Header(name: "accept-encoding", value: "br")]
+    const got = app.handle(rath.request("GET", "/many", headers: br))
+    const asked = app.handle(rath.request("HEAD", "/many", headers: br))
+    assert asked.header("content-encoding") == "br"
+    assert asked.body == got.body
+}
+
+test "a long text answer goes out in the format the client wants most" {
+    const app = rath.new().get("/many", many, public: true).get("/kept", kept, public: true).compress().ready() catch e => panic(`{e}`)
+    const plain = app.handle(rath.request("GET", "/many"))
+    assert plain.header("content-encoding") == none
+    assert plain.header("vary") == "accept-encoding"
+    const asked = (encoding: String) => app.handle(rath.request("GET", "/many", headers: [Header(name: "accept-encoding", value: encoding)]))
+    const br = asked("gzip, deflate, br, zstd")
+    assert br.header("content-encoding") == "br"
+    assert br.body.len() < plain.body.len()
+    assert (compress.decode(br.body, Format.Brotli) catch e => panic(`{e}`)) == plain.body
+    const gz = asked("gzip;q=1, br;q=0.5")
+    assert gz.header("content-encoding") == "gzip"
+    assert (compress.decode(gz.body, Format.Gzip) catch e => panic(`{e}`)) == plain.body
+    assert asked("identity").header("content-encoding") == none
+    assert app.handle(rath.request("GET", "/kept", headers: [Header(name: "accept-encoding", value: "br")])).header("content-encoding") == none
+    // Small answers and apps without `compress` are left as they are.
+    assert app.handle(rath.request("GET", "/nowhere", headers: [Header(name: "accept-encoding", value: "br")])).header("content-encoding") == none
+    const off = rath.new().get("/many", many, public: true).ready() catch e => panic(`{e}`)
+    assert off.handle(rath.request("GET", "/many", headers: [Header(name: "accept-encoding", value: "br")])).header("content-encoding") == none
+}
+
+test "a client error's secret field is answered as <secret>, never its value" {
+    const app = rath.new().get("/locked", locked, public: true).ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("GET", "/locked"))
+    assert answer.status == 403
+    assert not (answer.body.text() ?? "hunter2").contains("hunter2")
+    assert body_of(answer)["data"]["tried"]["password"].text() == "<secret>"
+    assert body_of(answer)["data"]["tried"]["user"].text() == "anna"
+}
+
+test "dev_errors shows a server error to the caller; without it, only the code" {
+    const shown = rath.new().get("/broke", broke, public: true).dev_errors().ready() catch e => panic(`{e}`)
+    const plain = shown.handle(rath.request("GET", "/broke"))
+    assert plain.status == 500
+    const detail = body_of(plain)["detail"].text() ?? ""
+    assert detail.contains("relation orders does not exist") and detail.contains("db.internal")
+    const page = shown.handle(rath.request("GET", "/broke", headers: [Header(name: "accept", value: "text/html,*/*")]))
+    assert page.header("content-type") == "text/html; charset=utf-8"
+    const shown_page = page.body.text() ?? ""
+    assert shown_page.contains("relation orders does not exist") and shown_page.contains("db.internal")
+    assert shown.audit().any(f => f.problem.contains("dev_errors"))
+    const quiet = rath.new().get("/broke", broke, public: true).ready() catch e => panic(`{e}`)
+    const hidden = quiet.handle(rath.request("GET", "/broke", headers: [Header(name: "accept", value: "text/html")]))
+    assert hidden.header("content-type") == "application/problem+json"
+    // Without it, a server error's fields never reach the caller: only the code is sent.
+    assert body_of(hidden)["code"].text() == "Down" and body_of(hidden)["detail"].text() == none
+    assert not quiet.audit().any(f => f.problem.contains("dev_errors"))
+}

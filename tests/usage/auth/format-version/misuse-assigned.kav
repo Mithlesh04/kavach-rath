@@ -1,0 +1,17 @@
+// Item: auth.format_version
+// Category: misuse
+// About: A package's constant can't be given a new value.
+// Spec: kavach 1.4, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const version = auth.format_version
+// expect compile error
+
+use auth
+
+fn main() {
+    auth.format_version = 2     // error: cannot-change
+    print(auth.format_version)
+}

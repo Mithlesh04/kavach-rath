@@ -1,0 +1,44 @@
+// Item: jobs.Handlers.on
+// Category: forms
+// About: The handler given to on may be a named function, a lambda, or a lambda that calls a method of the app's state.
+// Spec: readme jobs, guide 10
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.handlers, jobs.Handlers.kinds
+// expect output: ["mail", "resize", "sync"]
+
+use jobs
+use jobs.{Job}
+
+pub type Mail {
+    pub to: String
+}
+
+type WorkError = Failed
+
+fn send(m: Mail, _: Job) ! WorkError {
+    if m.to.is_empty() {
+        fail WorkError.Failed
+    }
+}
+
+type Store {
+    synced: Shared<Int>
+
+    fn sync(self, _: Mail, job: Job) ! WorkError {
+        if job.attempt > 10 {
+            fail WorkError.Failed
+        }
+        const _n = self.synced.update(n => n + 1)
+    }
+}
+
+fn main() {
+    const store = Store(synced: Shared(0))
+    const work = jobs.handlers()
+        .on<Mail, WorkError>("mail", send)
+        .on<Mail, WorkError>("resize", (_, _) => {})
+        .on<Mail, WorkError>("sync", (m, job) => try store.sync(m, job))
+    print(work.kinds().sort())
+}

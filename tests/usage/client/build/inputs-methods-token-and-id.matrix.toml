@@ -1,0 +1,36 @@
+schema = 1
+item = "client.build"
+category = "inputs"
+about = "A {method.name} built {token.name} and {rid.name} has a body: {method.body}, a bearer token: {token.shown}, a request id: {rid.shown}."
+spec = "readme client, readme contract, contract"
+since = "0.1.0"
+source = "ai"
+uses = "std.json.of, contract.parts"
+strength = "full"
+template = '''
+use std.json
+use client
+
+fn main() {
+    const built = client.build("{method.name}", "/orders/:id", json.of({{"id": "o-1", "note": "gift"}}), "orders.internal:8443", "{token.value}", "{rid.value}") catch e => panic(`{{e}}`)
+    const names = built.headers.map(h => h.name)
+    print(`{{not built.body.is_empty()}} {{names.contains("authorization")}} {{names.contains("x-request-id")}} {{names.contains("content-type")}}`)
+}
+'''
+expect_output = ["{method.body} {token.shown} {rid.shown} {method.body}"]
+
+[axes]
+method = [
+  { name = "GET",    body = "false" },
+  { name = "DELETE", body = "false" },
+  { name = "POST",   body = "true" },
+  { name = "PUT",    body = "true" },
+  { name = "PATCH",  body = "true" },
+]
+token = [
+  { name = "with a token",    value = "t-fake", shown = "true" },
+  { name = "with no token",   value = "",       shown = "false" },
+]
+rid = [
+  { name = "a request id",    value = "req-0000001", shown = "true" },
+]

@@ -1,0 +1,27 @@
+// Item: auth.oidc.check_id_token
+// Category: misuse
+// About: An empty client id would skip the audience check, so it breaks check_id_token's require.
+// Spec: contract, kavach 7.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     fn client_id() -> String {
+//         "shop"
+//     }
+// expect panic: contract failed: require not issuer.is_empty() and not client_id.is_empty()
+
+use std.crypto
+use auth.jwt
+use auth.oidc
+
+fn client_id() -> String {
+    ""
+}
+
+fn main() {
+    const provider = jwt.hs256_key("p-1", crypto.random_bytes(32))
+    const id_token = jwt.sign(jwt.Claims(sub: "user-7", iss: "https://id.example.com", aud: ["shop"], exp: 2_000, nonce: "n-1"), provider) catch e => panic(`{e}`)
+    const got = oidc.check_id_token(id_token, [provider], "https://id.example.com", client_id(), "n-1", 1_500) catch e => panic(`{e}`)
+    print(got.sub)
+}

@@ -1,0 +1,39 @@
+schema = 1
+item = "auth.oidc.check_id_token"
+category = "attack"
+about = "An ID token {case} is refused with {shown}."
+spec = "readme auth, contract, decision 0011"
+since = "0.1.0"
+source = "ai"
+uses = "auth.jwk.read_set, auth.jwt.es256_key, auth.jwt.sign"
+fixtures = ["auth_ec_provider"]
+template = '''
+use std.crypto
+use auth.jwt
+use auth.jwk
+use auth.oidc
+use auth_ec_provider
+
+fn main() {
+    const provider = jwt.es256_key("p-1", crypto.p256_secret()) catch e => panic(`{{e}}`)
+    const signer = {signer}
+    const claims = jwt.Claims(sub: "user-7", iss: "{iss}", aud: ["{aud}"], exp: 2_000, nonce: "{nonce}")
+    const id_token = jwt.sign(claims, signer) catch e => panic(`{{e}}`)
+    const keys = (jwk.read_set(auth_ec_provider.jwks_of(provider)) catch e => panic(`{{e}}`)).keys
+    const _claims = oidc.check_id_token(id_token, keys, "https://id.example.com", "shop", "n-123", {now}) catch e => {
+        print(e)
+        return
+    }
+    print("accepted")
+}
+'''
+expect_output = ["{shown}"]
+columns = ["case", "signer", "iss", "aud", "nonce", "now", "shown"]
+rows = [
+  ["made-for-another-sign-in",    "provider", "https://id.example.com", "shop",      "n-other", "1_500", "WrongNonce"],
+  ["without-a-nonce",             "provider", "https://id.example.com", "shop",      "",        "1_500", "WrongNonce"],
+  ["made-for-another-client",     "provider", "https://id.example.com", "other-app", "n-123",   "1_500", "Token(error: WrongAudience)"],
+  ["from-another-issuer",         "provider", "https://evil.example",   "shop",      "n-123",   "1_500", "Token(error: WrongIssuer)"],
+  ["replayed-after-it-expired",   "provider", "https://id.example.com", "shop",      "n-123",   "2_030", "Token(error: Expired)"],
+  ["signed-by-another-key",       'jwt.es256_key("p-1", crypto.p256_secret()) catch e => panic(`{e}`)', "https://id.example.com", "shop", "n-123", "1_500", "Token(error: BadSignature)"],
+]

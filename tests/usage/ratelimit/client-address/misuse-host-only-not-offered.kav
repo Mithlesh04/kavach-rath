@@ -1,0 +1,20 @@
+// Item: ratelimit.client_address
+// Category: misuse
+// About: host_only is the package's own helper, not offered to other packages; client_address already drops the port.
+// Spec: readme ratelimit, kavach 10.1, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use ratelimit
+//
+//     fn main() {
+//         print(ratelimit.client_address("203.0.113.7:5123", none, []))
+//     }
+// expect compile error
+
+use ratelimit
+
+fn main() {
+    print(ratelimit.host_only("203.0.113.7:5123"))     // error: private
+}

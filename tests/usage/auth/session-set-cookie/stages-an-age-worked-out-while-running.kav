@@ -1,0 +1,18 @@
+// Item: auth.session.set_cookie
+// Category: stages
+// About: The same max_age worked out while running breaks the require when the call is made: a panic.
+// Spec: contract, kavach 7.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect panic: contract failed: require max_age >= 0
+
+use auth.session
+
+fn seconds_left(expires: Int, now: Int) -> Int {
+    expires - now
+}
+
+fn main() {
+    print(session.set_cookie("sid", "abc", seconds_left(1_000, 1_001)))
+}

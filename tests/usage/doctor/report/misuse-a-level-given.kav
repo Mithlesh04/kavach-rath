@@ -1,0 +1,17 @@
+// Item: doctor.report
+// Category: misuse
+// About: report writes findings; a Level alone is refused.
+// Spec: readme doctor, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(doctor.report([Finding(name: "clock source", level: Level.Fine, found: "tsc")]))
+// expect compile error
+
+use doctor
+use doctor.{Finding, Level}
+
+fn main() {
+    print(doctor.report([Level.Fine]))     // error: type-mismatch
+}

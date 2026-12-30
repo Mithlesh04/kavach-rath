@@ -1,0 +1,38 @@
+schema = 1
+item = "uploads.save"
+category = "attack"
+about = "A photo sent with the file name {name} is saved inside the folder under a random name; the user's name is kept only to show, as {want}."
+spec = "readme uploads, contract"
+since = "0.1.0"
+uses = "uploads.shown, std.fs.list"
+source = "ai"
+needs = "files"
+fixtures = ["uploads_form"]
+files = { "uploads/" = "" }
+template = '''
+use std.fs
+use uploads
+use uploads_form
+use uploads_form.{FormItem}
+
+fn main() {
+    const png = Bytes([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82])
+    const r = uploads_form.form_request([FormItem(name: "photo", filename: "{filename}", data: png)])
+    const got = uploads.save(r, "uploads") catch e => panic(`{{e}}`)
+    const saved = got.files[0]
+    const stored = saved.path[8:]
+    print(saved.shown_name)
+    print(saved.path.starts_with("uploads/") and not stored.contains("/") and not stored.contains("\"))
+    print((fs.list("uploads") catch _ => []).len())
+}
+'''
+expect_output = ["{want}", "true", "1"]
+columns = ["name", "filename", "want"]
+rows = [
+  ["climbing to the app's code",          "../../app.kav",           "app.kav"],
+  ["climbing with backslashes",           '..\..\app.kav',           "app.kav"],
+  ["an absolute path",                    "/etc/cron.d/job.png",     "job.png"],
+  ["climbing out of the folder by name",  "uploads/../../x.png",     "x.png"],
+  ["a hidden server file",                ".htaccess",               ".htaccess"],
+  ["a part file's name",                  ".part-other.png",         ".part-other.png"],
+]

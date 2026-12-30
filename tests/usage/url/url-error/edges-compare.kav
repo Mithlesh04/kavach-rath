@@ -1,0 +1,21 @@
+// Item: url.UrlError
+// Category: edges
+// About: Two BadEscape errors are equal only at the same place; is checks the variant alone.
+// Spec: readme url, kavach 2.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: url.decode
+// expect output: true
+// expect output: false
+// expect output: true
+
+use url
+use url.{UrlError}
+
+fn main() {
+    const e = UrlError.BadEscape(at: 0)
+    print(e == UrlError.BadEscape(at: 0))
+    print(e == UrlError.BadEscape(at: 1))
+    print(e is UrlError.BadEscape)
+}

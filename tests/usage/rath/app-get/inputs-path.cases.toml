@@ -1,0 +1,42 @@
+schema = 1
+item = "rath.App.get"
+category = "inputs"
+about = "A GET route on {pattern} fills the field {field} from the path {path}."
+spec = "guide 2, decision 0004, readme router"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.App.ready, rath.App.handle, rath.request"
+template = '''
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+/// The piece of the path the route names.
+type Ref {
+    {field}: {type}
+}
+
+fn show(input: Ref, _: Ctx<NoState>) -> Ref ! ApiError {
+    input
+}
+
+fn main() {
+    const app = rath.new().get("{pattern}", show, public: true).ready() catch e => panic(`{{e}}`)
+    const answer = app.handle(rath.request("GET", "{path}"))
+    print(answer.status)
+    print(answer.body.text() ?? "")
+}
+'''
+expect_output = ["200", "{out}"]
+columns = ["case", "pattern", "field", "type", "path", "out"]
+rows = [
+  ["int-piece",          "/orders/:id",        "id",       "Int",    "/orders/7",               '{"id":7}'],
+  ["text-piece",         "/orders/:id",        "id",       "String", "/orders/a7f3",            '{"id":"a7f3"}'],
+  ["bool-piece",         "/flags/:open",       "open",     "Bool",   "/flags/true",             '{"open":true}'],
+  ["float-piece",        "/prices/:amount",    "amount",   "Float",  "/prices/2.5",             '{"amount":2.5}'],
+  ["piece-mid-path",     "/users/:user/cart",  "user",     "String", "/users/anna/cart",        '{"user":"anna"}'],
+  ["rest-one-segment",   "/files/*path",       "path",     "String", "/files/report.txt",       '{"path":"report.txt"}'],
+  ["rest-many-segments", "/files/*path",       "path",     "String", "/files/2026/12/a.txt",    '{"path":"2026/12/a.txt"}'],
+  ["decoded-piece",      "/tags/:name",        "name",     "String", "/tags/caf%C3%A9",         '{"name":"café"}'],
+  ["query-left-off",     "/orders/:id",        "id",       "Int",    "/orders/7?full=1",        '{"id":7}'],
+  ["underscore-name",    "/items/:item_id",    "item_id",  "Int",    "/items/42",               '{"item_id":42}'],
+]

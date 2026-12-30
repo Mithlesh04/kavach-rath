@@ -1,0 +1,16 @@
+// Item: client.build
+// Category: chain
+// About: A built GET's four HTTP/2 pseudo-headers are counted in one chain.
+// Spec: readme client, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: list.filter, list.len
+// expect output: 4
+
+use std.json
+use client
+
+fn main() {
+    print((client.build("GET", "/orders/:id", json.of({"id": "o-1"}), "orders.internal:8443", "", "") catch e => panic(`{e}`)).headers.filter(h => h.name.starts_with(":")).len())
+}

@@ -1,0 +1,35 @@
+// Item: jobs.step
+// Category: nest
+// About: step is called in a while condition, so rounds go on until one runs nothing.
+// Spec: readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, while, jobs.Policy, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.{Policy}
+use jobs.memory
+
+pub type Ping {
+    pub n: Int
+}
+
+type PingError = Down
+
+test "five jobs, two at a time, three rounds" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const queue = memory.new()
+    for n in 0..5 {
+        const _id = jobs.add(queue, "ping", Ping(n: n)) catch e => panic(`{e}`)
+    }
+    const work = jobs.handlers().on<Ping, PingError>("ping", (_, _) => {})
+    let rounds = 0
+    while (jobs.step(queue, work, Policy(batch: 2)) catch e => panic(`{e}`)) > 0 {
+        rounds += 1
+    }
+    assert rounds == 3
+}

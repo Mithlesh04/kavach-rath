@@ -1,0 +1,16 @@
+// Item: rath.logs.SignInFailed
+// Category: misuse
+// About: The event must say why the sign-in failed.
+// Spec: decision 0011, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(logs.SignInFailed(reason: "the state differs"))
+// expect compile error
+
+use rath.logs
+
+fn main() {
+    print(logs.SignInFailed())        // error: arguments
+}

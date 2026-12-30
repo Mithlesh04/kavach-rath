@@ -1,0 +1,22 @@
+// Item: jobs.Queue.add
+// Category: misuse
+// About: Queue.add takes the payload as JSON text, not a record; jobs.add is the call that turns a value into JSON.
+// Spec: decision 0013, readme jobs, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const id = queue.add("receipt", `\{"order":"o-1"}`, 0, "", 0) catch e => panic(`{e}`)
+// expect compile error
+
+use jobs.memory
+
+pub type Receipt {
+    pub order: String
+}
+
+fn main() {
+    const queue = memory.new()
+    const id = queue.add("receipt", Receipt(order: "o-1"), 0, "", 0) catch e => panic(`{e}`)     // error: type-mismatch
+    print(id)
+}

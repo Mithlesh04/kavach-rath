@@ -1,0 +1,35 @@
+// Item: rath.App.auth
+// Category: misuse
+// About: The check's state must be the app's state type; a check written for NoState is refused by an app with a Store.
+// Spec: guide 5, guide 2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.app, rath.bearer
+// Fix:
+//     fn sign_in(r: Request, _: Store) -> User ! AuthError {
+// expect compile error
+
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+
+type Store {
+    name: String
+}
+
+type Me {
+    id: String
+}
+
+fn me(_: NoInput, ctx: Ctx<Store>) -> Me ! ApiError {
+    Me(id: ctx.user.id)
+}
+
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    User(id: reveal(rath.bearer(r) ?? fail AuthError.Missing))
+}
+
+fn main() {
+    const app = rath.app(Store(name: "corner")).auth(sign_in).get("/me", me).ready() catch e => panic(`{e}`)      // error: type-mismatch
+    print(app.handle(rath.request("GET", "/me")).status)
+}

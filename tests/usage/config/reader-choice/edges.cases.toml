@@ -1,0 +1,23 @@
+schema = 1
+item = "config.Reader.choice"
+category = "edges"
+about = "choice reads \"{raw}\" from {choices} ({name}) as {want}."
+spec = "readme config, contract"
+since = "0.1.0"
+source = "ai"
+uses = "config.from_map"
+template = '''
+use config
+
+fn main() {
+    print(config.from_map({{"LEVEL": "{raw}"}}).choice("LEVEL", {choices}))
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "raw", "choices", "want"]
+rows = [
+  ["capitals-given", "DEBUG", '["debug", "info"]', "debug"],
+  ["spaces-around", "  info ", '["debug", "info"]', "info"],
+  ["the-only-choice", "on", '["on"]', "on"],
+  ["a-choice-written-with-capitals", "eu-west", '["EU-West", "US-East"]', "EU-West"],
+]

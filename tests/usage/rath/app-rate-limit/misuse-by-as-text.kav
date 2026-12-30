@@ -1,0 +1,21 @@
+// Item: rath.App.rate_limit
+// Category: misuse
+// About: by is a throttle.By value, not text naming it.
+// Spec: guide 5, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: ratelimit.Limit
+// Fix:
+//     const app = rath.new().rate_limit(limit, by: throttle.By.Header(name: "x-api-key")).ready() catch e => panic(`{e}`)
+// expect compile error
+
+use ratelimit
+use rath
+use rath.throttle
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 10, window_ms: 1_000, burst: 10)
+    const app = rath.new().rate_limit(limit, by: "x-api-key").ready() catch e => panic(`{e}`)      // error: type-mismatch
+    print(app.handle(rath.request("GET", "/")).status)
+}

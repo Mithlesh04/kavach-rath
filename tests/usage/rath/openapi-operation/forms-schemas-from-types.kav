@@ -1,0 +1,31 @@
+// Item: rath.openapi.Operation
+// Category: forms
+// About: Its schemas come from the handler's types through json.schema, as typed routes make them.
+// Spec: decision 0005, guide 4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.json.schema
+// expect output: true
+// expect output: true
+
+use std.json
+use rath.openapi
+
+type NewOrder {
+    item: String
+    qty: Int
+}
+
+type Order {
+    id: Int
+    item: String
+}
+
+type OrderError = NotFound | OutOfStock(item: String)
+
+fn main() {
+    const op = openapi.Operation(method: "POST", pattern: "/orders", public: false, status: 201, input: json.schema<NewOrder>(), output: json.schema<Order>(), error: json.schema<OrderError>())
+    print(op.input["properties"]["qty"] != none)
+    print(op.output["properties"]["id"] != none)
+}

@@ -1,0 +1,23 @@
+// Item: files.serve
+// Category: attack
+// About: An SVG carrying a script is served with a policy that runs nothing and with nosniff, so its script stays dead.
+// Spec: readme files, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: files
+// File: public/logo.svg
+//     <svg xmlns="http://www.w3.org/2000/svg" onload="alert(document.cookie)"><script>alert(1)</script></svg>
+// expect output: 200
+// expect output: default-src 'none'; frame-ancestors 'none'
+// expect output: nosniff
+
+use std.http
+use files
+
+fn main() {
+    const answer = files.serve(Request(method: "GET", path: "/logo.svg", headers: [], body: Bytes([])), "public", "logo.svg")
+    print(answer.status)
+    print(answer.header("content-security-policy") ?? "")
+    print(answer.header("x-content-type-options") ?? "")
+}

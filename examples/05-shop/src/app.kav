@@ -1,0 +1,15 @@
+// The shop's state, shared by every request: its stores and the key that
+// seals session cookies.
+
+use users.store.{Users}
+use orders.store.{Orders}
+
+/// What every handler reaches through `ctx.state`.
+pub type Shop {
+    pub users: Users
+    pub orders: Orders
+    /// The 32-byte key sealing session cookies.
+    pub session_key: Bytes
+    /// The emails of the people who may see every order.
+    pub admins: [String]
+}

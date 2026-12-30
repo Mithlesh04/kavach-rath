@@ -1,0 +1,35 @@
+// Item: rath.request
+// Category: nest
+// About: rath.request written inside app.handle, as a test does: a route that needs sign-in answers 401 without a token and 200 with one.
+// Spec: guide 8, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.auth, rath.App.get, rath.App.handle, rath.bearer
+// expect output: 401
+// expect output: 200
+
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+
+type Mine {
+    id: String
+}
+
+fn mine(_: NoInput, ctx: Ctx<NoState>) -> Mine ! ApiError {
+    Mine(id: ctx.user.id)
+}
+
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    if token != "t-anna" {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "anna")
+}
+
+fn main() {
+    const app = rath.new().auth(sign_in).get("/mine", mine).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/mine")).status)
+    print(app.handle(rath.request("GET", "/mine", token: "t-anna")).status)
+}

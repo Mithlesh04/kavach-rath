@@ -1,0 +1,40 @@
+schema = 1
+item = "rath.App"
+category = "forms"
+about = "An App built {how} answers GET /health with 200."
+spec = "readme rath, guide 2, guide 4"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.app, rath.NoState, rath.App.get, rath.App.dev_errors, rath.App.ready, rath.App.handle, rath.request"
+template = '''
+use rath
+use rath.{App, ApiError, Ctx, NoInput, NoState}
+
+type Health {
+    ok: Bool
+}
+
+fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+/// The status a ready app gives GET /health.
+fn health_status(app: App<NoState>) -> Int {
+    const ready = app.ready() catch e => panic(`{{e}}`)
+    ready.handle(rath.request("GET", "/health")).status
+}
+
+fn main() {
+    {build}
+    print(health_status(built))
+}
+'''
+expect_output = ["200"]
+columns = ["how", "build"]
+rows = [
+  ["in-one-chain",            'const built = rath.new().get("/health", health, public: true)'],
+  ["from-rath-app",           'const built = rath.app(NoState()).get("/health", health, public: true)'],
+  ["step-by-step",            "let built = rath.new()\n    built = built.get(\"/health\", health, public: true)"],
+  ["chosen-by-a-setting",     "const dev = false\n    const base = rath.new().get(\"/health\", health, public: true)\n    const built = if dev { base.dev_errors() } else { base }"],
+  ["with-its-type-written",   'const built: App<NoState> = rath.new().get("/health", health, public: true)'],
+]

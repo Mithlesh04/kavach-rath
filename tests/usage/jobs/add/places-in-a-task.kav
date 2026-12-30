@@ -1,0 +1,27 @@
+// Item: jobs.add
+// Category: places
+// About: A spawned task adds a job, and the id comes out of the task's wait.
+// Spec: readme jobs, kavach 9.2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, spawn, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.memory
+
+pub type Resize {
+    pub photo: String
+}
+
+test "added from a task" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const queue = memory.new()
+    const task = spawn jobs.add(queue, "resize", Resize(photo: "p-1.jpg"))
+    const id = task.wait() catch e => panic(`{e}`)
+    assert not id.is_empty()
+    assert queue.size() == 1
+}

@@ -1,0 +1,16 @@
+// Item: config.Reader.done
+// Category: edges
+// About: A reader nothing was read from has nothing noted, so done doesn't fail, even over an empty map.
+// Spec: readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map
+// expect output: ok
+
+use config
+
+fn main() {
+    config.from_map({:}).done() catch e => print(config.describe(e))
+    print("ok")
+}

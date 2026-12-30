@@ -1,0 +1,19 @@
+// Item: auth.session.cookies
+// Category: basic
+// About: session.cookies reads a request's cookie header into its cookies, by name.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: abc
+// expect output: dark
+// expect output: 2
+
+use auth.session
+
+fn main() {
+    const jar = session.cookies("__Host-sid=abc; theme=dark")
+    print(jar.get("__Host-sid") ?? "")
+    print(jar.get("theme") ?? "")
+    print(jar.len())
+}

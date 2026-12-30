@@ -1,0 +1,15 @@
+// Item: url.decode
+// Category: basic
+// About: decode turns each %XX escape back into the character it stands for.
+// Spec: readme url, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: tea & cake
+
+use url
+use url.{UrlError}
+
+fn main() ! UrlError {
+    print(try url.decode("tea%20%26%20cake"))
+}

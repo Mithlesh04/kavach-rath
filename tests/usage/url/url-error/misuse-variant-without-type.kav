@@ -1,0 +1,17 @@
+// Item: url.UrlError
+// Category: misuse
+// About: A variant is written with its type's name: UrlError.NotText, not NotText.
+// Spec: kavach 2.6, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(e == UrlError.NotText)
+// expect compile error
+
+use url.{UrlError}
+
+fn main() {
+    const e = UrlError.NulByte
+    print(e == NotText)      // error: variant
+}

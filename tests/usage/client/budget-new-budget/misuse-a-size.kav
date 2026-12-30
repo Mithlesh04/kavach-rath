@@ -1,0 +1,17 @@
+// Item: client.budget.new_budget
+// Category: misuse
+// About: A budget always starts with its ten tokens; new_budget takes no size.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const b = budget.new_budget()
+// expect compile error
+
+use client.budget
+
+fn main() {
+    const b = budget.new_budget(20)     // error: arguments
+    print(b.take_retry())
+}

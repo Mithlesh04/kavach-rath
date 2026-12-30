@@ -1,0 +1,15 @@
+// Item: auth.session.cookies
+// Category: chain
+// About: One cookie is read from the header with a default when it is missing, in one chain.
+// Spec: readme auth
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: dict.get, optional
+// expect output: [light]
+
+use auth.session
+
+fn main() {
+    print(`[{session.cookies("sid=abc").get("theme") ?? "light"}]`)
+}

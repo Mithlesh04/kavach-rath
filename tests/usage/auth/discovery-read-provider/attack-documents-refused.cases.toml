@@ -1,0 +1,30 @@
+schema = 1
+item = "auth.discovery.read_provider"
+category = "attack"
+about = "A document {case} is refused with {shown}."
+spec = "readme auth, contract, decision 0011"
+since = "0.1.0"
+source = "ai"
+template = '''
+use auth.discovery
+
+fn main() {
+    const text = `\{"issuer":"{issuer}","authorization_endpoint":"{authorize}","token_endpoint":"{token}","jwks_uri":"https://id.example.com/keys","response_types_supported":[{types}],"code_challenge_methods_supported":[{methods}]}`
+    const _p = discovery.read_provider(text, "https://id.example.com") catch e => {
+        print(e)
+        return
+    }
+    print("read")
+}
+'''
+expect_output = ["{shown}"]
+columns = ["case", "issuer", "authorize", "token", "types", "methods", "shown"]
+rows = [
+  ["from-another-issuer-mix-up",       "https://evil.example",    "https://id.example.com/authorize", "https://id.example.com/token", '"code"', '"S256"', "WrongIssuer"],
+  ["with-the-issuer-slash-added",      "https://id.example.com/", "https://id.example.com/authorize", "https://id.example.com/token", '"code"', '"S256"', "WrongIssuer"],
+  ["with-the-issuer-in-capitals",      "https://ID.example.com",  "https://id.example.com/authorize", "https://id.example.com/token", '"code"', '"S256"', "WrongIssuer"],
+  ["with-a-plain-http-token-endpoint", "https://id.example.com",  "https://id.example.com/authorize", "http://id.example.com/token",  '"code"', '"S256"', 'NotHttps(field: "token_endpoint")'],
+  ["with-a-plain-http-sign-in-page",   "https://id.example.com",  "http://id.example.com/authorize",  "https://id.example.com/token", '"code"', '"S256"', 'NotHttps(field: "authorization_endpoint")'],
+  ["without-the-code-flow",            "https://id.example.com",  "https://id.example.com/authorize", "https://id.example.com/token", '"id_token","token"', '"S256"', "NoCodeFlow"],
+  ["with-plain-pkce-only",             "https://id.example.com",  "https://id.example.com/authorize", "https://id.example.com/token", '"code"', '"plain"', "NoPkce"],
+]

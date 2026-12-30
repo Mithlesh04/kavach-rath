@@ -1,0 +1,14 @@
+// Item: ratelimit.full
+// Category: chain
+// About: The thousandths of a full bucket, read from full's result, are the burst in whole tokens.
+// Spec: readme ratelimit, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 20
+
+use ratelimit
+
+fn main() {
+    print(ratelimit.full(ratelimit.Limit(requests: 100, window_ms: 60_000, burst: 20), 0).milli / 1_000)
+}

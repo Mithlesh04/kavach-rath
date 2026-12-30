@@ -1,0 +1,15 @@
+// Item: contract.parts
+// Category: edges
+// About: For a GET, a list field becomes one query pair per item, as Rath reads a list field from the query.
+// Spec: readme contract, guide 2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: /orders?tag=gift&tag=urgent
+
+use contract
+use contract.{ContractError}
+
+fn main() ! ContractError {
+    print((try contract.parts("GET", "/orders", {"tag": ["gift", "urgent"]})).path)
+}

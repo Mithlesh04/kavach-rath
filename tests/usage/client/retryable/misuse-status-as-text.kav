@@ -1,0 +1,16 @@
+// Item: client.retryable
+// Category: misuse
+// About: The status is a number.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(client.retryable("GET", 503, false))
+// expect compile error
+
+use client
+
+fn main() {
+    print(client.retryable("GET", "503", false))     // error: type-mismatch
+}

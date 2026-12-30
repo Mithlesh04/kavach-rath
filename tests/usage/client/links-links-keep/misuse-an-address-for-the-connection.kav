@@ -1,0 +1,18 @@
+// Item: client.links.Links.keep
+// Category: misuse
+// About: keep takes a connection made with h2.connect, not an address.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const used = kept.keep("orders", h2.connect(conn) catch e => panic(`{e}`))
+// expect compile error
+
+use client.links
+
+fn main() {
+    const kept = links.new()
+    const used = kept.keep("orders", "orders.internal:8443")     // error: type-mismatch
+    print(used.going_away())
+}

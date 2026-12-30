@@ -1,0 +1,39 @@
+schema = 1
+item = "uploads.sniff"
+category = "edges"
+about = "sniff tells {want} from {name}."
+spec = "readme uploads, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use uploads
+
+fn name_of(kind: uploads.Kind?) -> String {
+    if let k = kind {
+        return `{{k}}`
+    }
+    "none"
+}
+
+fn main() {
+    print(name_of(uploads.sniff({head})))
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "head", "want"]
+rows = [
+  ["the PNG signature alone",               "Bytes([137, 80, 78, 71, 13, 10, 26, 10])",                    "Png"],
+  ["a JPEG's first three bytes",            "Bytes([255, 216, 255])",                                      "Jpeg"],
+  ["a JPEG with its JFIF marker",           "Bytes([255, 216, 255, 224])",                                 "Jpeg"],
+  ["an older GIF",                          '"GIF87a".bytes()',                                            "Gif"],
+  ["a newer GIF",                           '"GIF89a".bytes()',                                            "Gif"],
+  ["a WebP",                                '`RIFF\u{0}\u{0}\u{0}\u{0}WEBPVP8 `.bytes()',                   "Webp"],
+  ["a PDF",                                 '"%PDF-1.7".bytes()',                                          "Pdf"],
+  ["the PDF mark alone",                    '"%PDF-".bytes()',                                             "Pdf"],
+  ["no bytes",                              "Bytes([])",                                                   "none"],
+  ["the PNG signature one byte short",      "Bytes([137, 80, 78, 71, 13, 10, 26])",                        "none"],
+  ["a GIF version that doesn't exist",      '"GIF88a".bytes()',                                            "none"],
+  ["the PDF mark one byte short",           '"%PDF".bytes()',                                              "none"],
+  ["the PDF mark in lower case",            '"%pdf-1.7".bytes()',                                          "none"],
+  ["a RIFF file that isn't WebP",           '`RIFF\u{0}\u{0}\u{0}\u{0}AVI LIST`.bytes()',                   "none"],
+]

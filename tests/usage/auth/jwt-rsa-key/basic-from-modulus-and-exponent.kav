@@ -1,0 +1,16 @@
+// Item: auth.jwt.rsa_key
+// Category: basic
+// About: jwt.rsa_key makes a key that only checks, from a 2048-bit modulus and the exponent 65537.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: r1 RS256 256 3
+
+use std.crypto
+use auth.jwt
+
+fn main() {
+    const key = jwt.rsa_key("r1", jwt.Algorithm.RS256, crypto.random_bytes(256), Bytes([1, 0, 1]))
+    print(`{key.kid} {key.alg} {key.checking.len()} {key.exponent.len()}`)
+}

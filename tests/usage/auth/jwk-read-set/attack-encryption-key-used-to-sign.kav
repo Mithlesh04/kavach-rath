@@ -1,0 +1,28 @@
+// Item: auth.jwk.read_set
+// Category: attack
+// About: A key the set marks for encryption is skipped, so a token signed with it is refused, even though its signature is real.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.jwt.ed25519_key, auth.jwt.sign, auth.jwt.verify, std.base64.encode
+// expect output: UnknownKey
+
+use std.base64
+use std.crypto
+use auth.jwt
+use auth.jwk
+
+fn main() {
+    const enc = jwt.ed25519_key("enc-1", crypto.ed25519_secret()) catch e => panic(`{e}`)
+    const x = base64.encode(enc.checking, url: true, pad: false)
+    const text = `\{"keys":[\{"kty":"OKP","crv":"Ed25519","kid":"enc-1","use":"enc","x":"{x}"},\{"kty":"OKP","crv":"Ed25519","kid":"sig-1","x":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}]}`
+    const set = jwk.read_set(text) catch e => panic(`{e}`)
+    const token = jwt.sign(jwt.Claims(sub: "mallory", iss: "https://id.example.com", aud: ["shop"], exp: 2_000), enc) catch e => panic(`{e}`)
+    const check = jwt.Check(issuer: "https://id.example.com", audience: "shop", now: 1_500)
+    const _claims = jwt.verify(token, set.keys, check) catch e => {
+        print(e)
+        return
+    }
+    print("accepted")
+}

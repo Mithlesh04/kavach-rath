@@ -1,0 +1,15 @@
+// Item: config.parse.shown
+// Category: attack
+// About: A value of a million characters is shown in 43, so a hostile setting can't flood the log through a problem's text.
+// Spec: contract, AGENTS.md 4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: string.repeat
+// expect output: 43
+
+use config.parse
+
+fn main() {
+    print(parse.shown("A".repeat(1_000_000)).len())
+}

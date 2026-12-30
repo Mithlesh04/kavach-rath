@@ -1,0 +1,18 @@
+// Item: contract.parts
+// Category: basic
+// About: parts puts a named piece of the input into the path; a GET has no body.
+// Spec: readme contract, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: /orders/o-7
+// expect output: none
+
+use contract
+use contract.{ContractError}
+
+fn main() ! ContractError {
+    const p = try contract.parts("GET", "/orders/:id", {"id": "o-7"})
+    print(p.path)
+    print(p.body)
+}

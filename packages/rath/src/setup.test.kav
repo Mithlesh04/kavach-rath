@@ -1,0 +1,18 @@
+// Settings that change every answer: HSTS behind a proxy, and with TLS.
+
+use std.http
+use rath
+use rath.{NoState}
+
+fn answered(app: App<NoState>) -> Response {
+    const ready = app.raw("GET", "/health", (_, _, _) => http.text(200, "ok"), public: true).ready() catch e => panic(`{e}`)
+    ready.handle(rath.request("GET", "/health"))
+}
+
+test "TLS and HSTS: browsers are told to keep to HTTPS" {
+    assert answered(rath.new()).header("strict-transport-security") == none
+    const behind_proxy = answered(rath.new().hsts(seconds: 31_536_000))
+    assert behind_proxy.header("strict-transport-security") == "max-age=31536000; includeSubDomains"
+    const direct = answered(rath.new().tls("-----BEGIN CERTIFICATE-----", "-----BEGIN PRIVATE KEY-----"))
+    assert direct.header("strict-transport-security") == "max-age=63072000; includeSubDomains"
+}

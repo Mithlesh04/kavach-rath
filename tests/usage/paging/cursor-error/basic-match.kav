@@ -1,0 +1,29 @@
+// Item: paging.CursorError
+// Category: basic
+// About: A match on CursorError turns a refused cursor into the answer a client gets.
+// Spec: readme paging, guide 2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: paging.read, match
+// expect output: 400 not a cursor of this list
+
+use paging
+use paging.{CursorError}
+
+fn answer(e: CursorError) -> String {
+    match e {
+        CursorError.Bad => "400 not a cursor of this list",
+        CursorError.WrongList => "400 a cursor of another list",
+        CursorError.Expired => "400 the cursor is too old: start again",
+    }
+}
+
+fn main() {
+    const key = "k".repeat(32).bytes()
+    const at = paging.read("not-a-cursor", key, "orders", 1_000) catch e => {
+        print(answer(e))
+        return
+    }
+    print(at)
+}

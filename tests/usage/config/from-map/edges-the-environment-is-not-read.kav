@@ -1,0 +1,21 @@
+// Item: config.from_map
+// Category: edges
+// About: A reader from a map reads only the map: a variable set in the environment is not seen, secrets included.
+// Spec: readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.Reader.text, config.Reader.secret_text, config.Reader.done
+// Env: SHOP_NAME=from-env SHOP_TOKEN=tok-from-env
+// expect output: from-map
+// expect output: settings are not right:
+// expect output:   SHOP_TOKEN is not set
+
+use config
+
+fn main() {
+    const c = config.from_map({"SHOP_NAME": "from-map"})
+    print(c.text("SHOP_NAME"))
+    const _token = c.secret_text("SHOP_TOKEN")
+    c.done() catch e => print(config.describe(e))
+}

@@ -1,0 +1,25 @@
+// Walking a list page by page, and every way a cursor must fail.
+
+fn key() -> Bytes {
+    Bytes([9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9])
+}
+
+fn refused(cursor: String, purpose: String, now: Int) -> CursorError? {
+    const _at = read(cursor, key(), purpose, now) catch e => return e
+    none
+}
+
+test "a cursor resumes its list where the last page ended" {
+    assert (read(none, key(), "orders", 1_000) catch e => panic(`{e}`)) == ""
+    const c = next_cursor(key(), "orders", "o-41", 1_000) catch e => panic(`{e}`)
+    assert (read(c, key(), "orders", 1_000) catch e => panic(`{e}`)) == "o-41"
+}
+
+test "a cursor can't be forged, reused for another list, or kept forever" {
+    const c = next_cursor(key(), "orders", "o-41", 1_000) catch e => panic(`{e}`)
+    const flipped = (if c.starts_with("A") { "B" } else { "A" }) + c[1:]
+    assert refused(flipped, "orders", 1_000) == CursorError.Bad
+    assert refused("o-41", "orders", 1_000) == CursorError.Bad
+    assert refused(c, "invoices", 1_000) == CursorError.WrongList
+    assert refused(c, "orders", 1_000 + 86_400) == CursorError.Expired
+}

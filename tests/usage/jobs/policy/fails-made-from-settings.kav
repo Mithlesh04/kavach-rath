@@ -1,0 +1,22 @@
+// Item: jobs.Policy
+// Category: fails
+// About: A Policy made from settings with try fails with an error value instead of a panic when a setting breaks its invariant, and the caller falls back to the defaults.
+// Spec: contract, readme config, kavach 7.3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map, config.Reader.int, try
+// expect output: attempts 5
+
+use config
+use jobs.{Policy}
+
+fn policy_from(settings: {String: String}) -> Policy ! InvariantError {
+    const c = config.from_map(settings)
+    try Policy(attempts: c.int("JOB_ATTEMPTS", default: 5), batch: c.int("JOB_BATCH", default: 8))
+}
+
+fn main() {
+    const p = policy_from({"JOB_ATTEMPTS": "0"}) catch _ => Policy()
+    print(`attempts {p.attempts}`)
+}

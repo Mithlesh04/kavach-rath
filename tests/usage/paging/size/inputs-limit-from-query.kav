@@ -1,0 +1,23 @@
+// Item: paging.size
+// Category: inputs
+// About: The size asked comes from the limit in a request's query string.
+// Spec: readme paging, guide 2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: url.query
+// expect output: 40
+
+use paging
+use url
+use url.{UrlError}
+
+fn main() ! UrlError {
+    let asked = 0
+    for pair in try url.query("cursor=&limit=40") {
+        if pair.name == "limit" {
+            asked = Int(pair.value) catch _ => 0
+        }
+    }
+    print(paging.size(asked))
+}

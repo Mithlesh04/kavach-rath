@@ -1,0 +1,14 @@
+// Item: jobs.schedule.next
+// Category: stages
+// About: A moment of -1 written in the call always breaks require now_ms >= 0, so check refuses it; worked out while running, it panics (edges-past-limits).
+// Spec: contract, kavach 7.7, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect compile error
+
+use jobs.schedule
+
+fn main() {
+    print(schedule.next("0 3 * * *", -1))     // error: always-fails
+}

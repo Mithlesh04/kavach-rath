@@ -1,0 +1,17 @@
+// Item: rath.throttle.By
+// Category: misuse
+// About: Limiting per header needs the header's name.
+// Spec: readme rath, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const by = throttle.By.Header(name: "x-api-key")
+// expect compile error
+
+use rath.throttle
+
+fn main() {
+    const by = throttle.By.Header()        // error: arguments
+    print(by)
+}

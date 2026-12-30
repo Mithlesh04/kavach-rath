@@ -1,0 +1,18 @@
+// Item: problem.to_json
+// Category: chain
+// About: The JSON is turned into text with json.stringify, as a response body is.
+// Spec: readme problem, contract, kavach 2.12
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: problem.Problem, std.json.stringify
+// expect output: {"type":"about:blank","title":"Payment Required","status":402,"code":"PaymentRequired"}
+
+use problem
+use problem.{Problem}
+use std.json
+
+fn main() {
+    const p = Problem(status: 402, title: "Payment Required", code: "PaymentRequired")
+    print(json.stringify(problem.to_json(p), 0))
+}

@@ -1,0 +1,27 @@
+schema = 1
+item = "rath.openapi.response"
+category = "inputs"
+about = "An operation with {how} is described with summary {s} and description {d}."
+spec = "guide 4, decision 0005"
+since = "0.1.0"
+source = "ai"
+uses = "rath.openapi.Operation, std.json.parse"
+template = '''
+use std.json
+use rath.openapi
+
+fn main() {
+    const op = openapi.Operation(method: "POST", pattern: "/orders", public: false, status: 201, input: json.of(0), output: json.of(0), error: json.of(0), summary: "{summary}", description: "{description}")
+    const doc = json.parse(openapi.response("Shop", "1.0.0", [op]).body.text() ?? "") catch _ => json.of(0)
+    const described = doc["paths"]["/orders"]["post"]
+    print(described["summary"].text() ?? "none")
+    print(described["description"].text() ?? "none")
+}
+'''
+expect_output = ["{s}", "{d}"]
+columns = ["how", "summary", "description", "s", "d"]
+rows = [
+  ["a-comment-that-says-more", "Places an order.", "Places an order. Gold is always out of stock.", "Places an order.", "Places an order. Gold is always out of stock."],
+  ["a-one-sentence-comment",   "Lists the orders", "Lists the orders",                                "Lists the orders", "none"],
+  ["no-comment",               "",                 "",                                                "none",             "none"],
+]

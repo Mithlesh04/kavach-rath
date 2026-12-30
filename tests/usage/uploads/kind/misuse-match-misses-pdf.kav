@@ -1,0 +1,39 @@
+// Item: uploads.Kind
+// Category: misuse
+// About: A match on a Kind must name every kind; one without Pdf is refused.
+// Spec: readme uploads, kavach 4.3, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use uploads.{Kind}
+//
+//     fn is_image(kind: Kind) -> Bool {
+//         match kind {
+//             Kind.Png => true,
+//             Kind.Jpeg => true,
+//             Kind.Gif => true,
+//             Kind.Webp => true,
+//             Kind.Pdf => false,
+//         }
+//     }
+//
+//     fn main() {
+//         print(is_image(Kind.Pdf))
+//     }
+// expect compile error
+
+use uploads.{Kind}
+
+fn is_image(kind: Kind) -> Bool {
+    match kind {     // error: not-covered
+        Kind.Png => true,
+        Kind.Jpeg => true,
+        Kind.Gif => true,
+        Kind.Webp => true,
+    }
+}
+
+fn main() {
+    print(is_image(Kind.Pdf))
+}

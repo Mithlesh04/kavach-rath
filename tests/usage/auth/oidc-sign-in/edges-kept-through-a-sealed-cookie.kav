@@ -1,0 +1,22 @@
+// Item: auth.oidc.SignIn
+// Category: edges
+// About: A SignIn's state, nonce and verifier survive being sealed into a cookie and opened again.
+// Spec: readme auth, decision 0011
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.oidc.start, auth.session.seal, auth.session.open
+// expect output: true
+
+use std.crypto
+use auth.oidc
+use auth.session
+
+fn main() {
+    const key = crypto.aes_key()
+    const s = oidc.start("https://id.example.com/authorize", "shop", "https://shop.example.com/back")
+    const text = [s.state, s.nonce, s.verifier].join(" ")
+    const sealed = session.seal(key, "__Host-oidc", text.bytes(), 2_000) catch e => panic(`{e}`)
+    const back = session.open(key, "__Host-oidc", sealed, 1_500) catch e => panic(`{e}`)
+    print(back.text() == text)
+}

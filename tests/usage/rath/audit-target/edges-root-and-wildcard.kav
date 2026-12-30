@@ -1,0 +1,25 @@
+// Item: rath.audit.Target
+// Category: edges
+// About: The root pattern and a wildcard pattern are targets the audit can probe.
+// Spec: readme rath, guide 8
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.audit.run, rath.App.raw, rath.App.handle
+// expect output: 0
+
+use std.http
+use rath
+use rath.audit
+
+fn main() {
+    const app = rath.new()
+        .raw("GET", "/", (_, _, _) => http.text(200, "home"), public: true)
+        .raw("GET", "/files/*path", (_, _, _) => http.text(200, "a file"), public: true)
+        .ready() catch e => panic(`{e}`)
+    const targets = [
+        audit.Target(method: "GET", pattern: "/", public: true),
+        audit.Target(method: "GET", pattern: "/files/*path", public: true),
+    ]
+    print(audit.run(targets, r => app.handle(r)).len())
+}

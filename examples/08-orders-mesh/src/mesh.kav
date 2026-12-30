@@ -1,0 +1,87 @@
+// The contract the gateway and the three services share: their types and
+// routes. In a real system each service's part is its own small package
+// (docs/guide/06-project-layout.md); here it is one module.
+
+use contract
+use contract.{Route}
+use rath.{Status}
+
+/// What a client sends to place an order. `key` is the client's own name
+/// for it: sent again after a failure, it places the order once.
+pub type NewOrder {
+    pub key: String
+    pub item: String
+    pub qty: Int
+
+    invariant key.len() >= 8 and key.len() <= 64
+    invariant item.len() > 0 and item.len() <= 100
+    invariant qty >= 1 and qty <= 100
+}
+
+/// An order. `state` is `placed` until its stock is reserved and it is
+/// paid for, then `confirmed`.
+pub type Order {
+    pub id: Int
+    pub key: String
+    pub item: String
+    pub qty: Int
+    pub state: String
+}
+
+/// One order, by the `:id` piece of the path.
+pub type OrderRef {
+    pub id: Int
+}
+
+/// Stock kept for one order.
+pub type Reservation {
+    pub order_id: Int
+    pub item: String
+    pub qty: Int
+
+    invariant order_id > 0 and qty >= 1
+}
+
+/// One order's payment, in cents.
+pub type Charge {
+    pub order_id: Int
+    pub amount: Int
+
+    invariant order_id > 0 and amount > 0
+}
+
+/// What can go wrong, as callers see it. `Unavailable` is a service, or
+/// one it calls, not answering now: the caller tries again later, with
+/// the same key. `KeyReused` is a key sent again with another order: it
+/// is refused, never taken as the first order.
+pub type MeshError = NotFound | KeyReused | Unavailable(reason: String)
+
+extend MeshError: Status {
+    fn status(self) -> Int {
+        match self {
+            MeshError.NotFound => 404,
+            MeshError.KeyReused => 422,
+            MeshError.Unavailable(_) => 503,
+        }
+    }
+}
+
+/// `POST /orders`, on the gateway (from clients) and on orders (from the gateway).
+pub fn place_order() -> Route<NewOrder, Order, MeshError> {
+    contract.route("POST", "/orders")
+}
+
+/// `GET /orders/:id`
+pub fn get_order() -> Route<OrderRef, Order, MeshError> {
+    contract.route("GET", "/orders/:id")
+}
+
+/// `POST /reservations`, on stock.
+pub fn reserve() -> Route<Reservation, Reservation, MeshError> {
+    contract.route("POST", "/reservations")
+}
+
+/// `POST /charges`, on payments.
+pub fn charge() -> Route<Charge, Charge, MeshError> {
+    contract.route("POST", "/charges")
+}

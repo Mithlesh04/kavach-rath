@@ -1,0 +1,22 @@
+// Item: ratelimit.Bucket
+// Category: recipes
+// About: A bucket is a small record, so it is saved as JSON text (as in Redis or a database row) and taken from again after it is read back.
+// Spec: readme ratelimit, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: ratelimit.take, ratelimit.full, std.json.of, std.json.stringify, std.json.decode
+// expect output: true
+// expect output: 3
+
+use std.json
+use ratelimit
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 10, window_ms: 1_000, burst: 5)
+    const first = ratelimit.take(limit, ratelimit.full(limit, 0), 0)
+    const saved = json.stringify(json.of(first.bucket), 0)
+    const loaded = json.decode<ratelimit.Bucket>(saved) catch e => panic(`{e}`)
+    print(loaded == first.bucket)
+    print(ratelimit.take(limit, loaded, 0).remaining)
+}

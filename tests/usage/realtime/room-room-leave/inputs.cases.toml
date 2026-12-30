@@ -1,0 +1,28 @@
+schema = 1
+item = "realtime.room.Room.leave"
+category = "inputs"
+about = "leave takes the member's id as {name}."
+spec = "readme realtime"
+since = "0.1.0"
+source = "ai"
+uses = "realtime.room.new_room, realtime.room.Room.join, realtime.room.Room.size"
+template = '''
+use realtime.room
+
+type News = Shipped(id: Int) | Closed
+
+fn main() {
+    const news = room.new_room<News>()
+    const member = news.join()
+    {setup}
+    news.leave({id})
+    print(news.size())
+}
+'''
+expect_output = ["0"]
+columns = ["name", "setup", "id"]
+rows = [
+  ["the member's field",          "// the id is read off the member",    "member.id"],
+  ["a variable",                  "const seat = member.id",              "seat"],
+  ["a function's result",         "const seat_of = () => member.id",     "seat_of()"],
+]

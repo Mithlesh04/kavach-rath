@@ -1,0 +1,25 @@
+// Item: rath.typed.entry
+// Category: nest
+// About: typed.entry's result is read in place, inside a call, without naming it.
+// Spec: guide 4, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.Entry
+// expect output: Lists the notes
+
+use rath.typed
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Notes {
+    items: [String]
+}
+
+/// Lists the notes
+fn list(_: NoInput, _: Ctx<NoState>) -> Notes ! ApiError {
+    Notes(items: [])
+}
+
+fn main() {
+    print(typed.entry<NoInput, Notes, ApiError, NoState>("GET", "/notes", list, true, 200).op.summary)
+}

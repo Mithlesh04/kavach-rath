@@ -1,0 +1,27 @@
+schema = 1
+item = "rath.devpage.answer"
+category = "inputs"
+about = "A request whose accept header is `{accept}` gets the problem as {kind}."
+spec = "contract, guide 3"
+since = "0.1.0"
+source = "ai"
+uses = "problem.of_status"
+template = '''
+use problem
+use rath.devpage
+
+fn main() {
+    const r = Request(method: "GET", path: "/orders", headers: {headers}, body: Bytes([]))
+    const answer = devpage.answer(r, problem.of_status(500, detail: "disk full"))
+    print(answer.header("content-type") ?? "")
+}
+'''
+expect_output = ["{content_type}"]
+columns = ["case", "accept", "headers", "kind", "content_type"]
+rows = [
+  ["html",              "text/html",            "[Header(name: \"accept\", value: \"text/html\")]",            "a page",    "text/html; charset=utf-8"],
+  ["browser-default",   "text/html,*/*",        "[Header(name: \"accept\", value: \"text/html,*/*\")]",        "a page",    "text/html; charset=utf-8"],
+  ["json",              "application/json",     "[Header(name: \"accept\", value: \"application/json\")]",     "a problem", "application/problem+json"],
+  ["empty",             "",                     "[Header(name: \"accept\", value: \"\")]",                     "a problem", "application/problem+json"],
+  ["no-accept-header",  "(none)",               "[]",                                                         "a problem", "application/problem+json"],
+]

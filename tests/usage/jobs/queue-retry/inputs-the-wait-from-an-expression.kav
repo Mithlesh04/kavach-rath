@@ -1,0 +1,24 @@
+// Item: jobs.Queue.retry
+// Category: inputs
+// About: retry's time is now plus a wait worked out in an expression, and its error is an error value as text.
+// Spec: decision 0013
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Queue.claim
+// expect output: 1
+
+use jobs.memory
+
+type MailError = Refused(code: Int)
+
+fn main() {
+    const queue = memory.new()
+    const id = queue.add("mail", "{}", 0, "", 0) catch e => panic(`{e}`)
+    const now = 1_000
+    const tries = 2
+    const _first = queue.claim(now, 1_000, 1, ["mail"], {:}) catch e => panic(`{e}`)
+    const why = MailError.Refused(code: 421)
+    queue.retry(id, now + 500 * tries, `{why}`) catch e => panic(`{e}`)
+    print((queue.claim(2_000, 1_000, 1, ["mail"], {:}) catch e => panic(`{e}`)).len())
+}

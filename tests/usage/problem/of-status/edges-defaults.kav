@@ -1,0 +1,21 @@
+// Item: problem.of_status
+// Category: edges
+// About: A problem made from a status alone has no detail, instance, errors or data.
+// Spec: readme problem, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: true
+// expect output: true
+// expect output: 0
+// expect output: true
+
+use problem
+
+fn main() {
+    const p = problem.of_status(410)
+    print(p.detail.is_empty())
+    print(p.instance.is_empty())
+    print(p.errors.len())
+    print(p.data.is_null())
+}

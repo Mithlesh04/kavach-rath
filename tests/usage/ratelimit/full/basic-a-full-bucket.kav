@@ -1,0 +1,15 @@
+// Item: ratelimit.full
+// Category: basic
+// About: full gives a bucket holding the whole burst, filled at the moment given.
+// Spec: readme ratelimit, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 5000 0
+
+use ratelimit
+
+fn main() {
+    const bucket = ratelimit.full(ratelimit.Limit(requests: 10, window_ms: 1_000, burst: 5), 0)
+    print(`{bucket.milli} {bucket.at_ms}`)
+}

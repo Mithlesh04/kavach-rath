@@ -1,0 +1,22 @@
+// Item: router.Router.find
+// Category: misuse
+// About: find gives a Found, not the route's number; match it to get the number.
+// Spec: readme router, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const id = match routes.find("GET", "/") {
+//         Found.Matched(route, _) => route,
+//         _ => -1,
+//     }
+// expect compile error
+
+use router
+use router.{RouteError}
+
+fn main() ! RouteError {
+    const routes = try router.new().route("GET", "/", 0)
+    const id: Int = routes.find("GET", "/")      // error: type-mismatch
+    print(id)
+}

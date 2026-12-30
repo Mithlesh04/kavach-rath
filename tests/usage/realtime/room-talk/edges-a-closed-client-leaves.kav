@@ -1,0 +1,61 @@
+// Item: realtime.room.talk
+// Category: edges
+// About: When a client closes its socket, talk takes its member out of the room.
+// Spec: readme realtime
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: realtime.socket, realtime.room.new_room, realtime.room.Room.send, realtime.room.Room.size, std.http.serve, std.http.websocket_connect
+// Needs: net, clock
+// expect output: 2
+// expect output: 1
+
+use std.http
+use std.json
+use std.net
+use std.time
+use realtime
+use realtime.room
+
+type Shout {
+    text: String
+}
+
+type Heard {
+    text: String
+}
+
+fn heard(ws: WebSocket) -> String uses Net {
+    match (ws.receive() catch e => panic(`{e}`)) ?? panic("closed") {
+        WsMessage.Text(text) => text,
+        WsMessage.Binary(_) => panic("binary"),
+    }
+}
+
+fn joined(ws: WebSocket) uses Net {
+    ws.send_text(json.stringify(json.of(Shout(text: "here")), 0)) catch e => panic(`{e}`)
+    const _echo = heard(ws)
+}
+
+fn main() {
+    const hall = room.new_room<Heard>()
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const url = `ws://{listener.address()}/hall`
+    const _server = spawn http.serve(listener, r => realtime.socket<Shout, Heard>(r, ws => try room.talk(hall, ws, m => {
+        const _reached = hall.send(Heard(text: m.text))
+    })))
+    const stays = http.websocket_connect(url) catch e => panic(`{e}`)
+    joined(stays)
+    const goes = http.websocket_connect(url) catch e => panic(`{e}`)
+    joined(goes)
+    print(hall.size())
+    goes.close()
+    // Waiting only until the member has left; the output doesn't depend on how long.
+    let waited = 0
+    while hall.size() > 1 and waited < 500 {
+        time.sleep_ms(10)
+        waited += 1
+    }
+    print(hall.size())
+    stays.close()
+}

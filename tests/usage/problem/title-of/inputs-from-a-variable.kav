@@ -1,0 +1,18 @@
+// Item: problem.title_of
+// Category: inputs
+// About: The status comes from a variable, one answer after another.
+// Spec: readme problem, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: for
+// expect output: 401 Unauthorized
+// expect output: 503 Service Unavailable
+
+use problem
+
+fn main() {
+    for status in [401, 503] {
+        print(`{status} {problem.title_of(status)}`)
+    }
+}

@@ -1,0 +1,35 @@
+schema = 1
+item = "auth.apikey.new_key"
+category = "misuse"
+about = "The prefix [{prefix}] breaks new_key's require: it must be non-empty and have no space."
+spec = "contract, kavach 7.4"
+since = "0.1.0"
+source = "ai"
+template = '''
+use auth.apikey
+
+fn prefix() -> String {
+    "{prefix}"
+}
+
+fn main() {
+    print(apikey.new_key(prefix()).id)
+}
+'''
+fix = '''
+use auth.apikey
+
+fn prefix() -> String {
+    "shop_live"
+}
+
+fn main() {
+    print(apikey.new_key(prefix()).id.starts_with("shop_live_"))
+}
+'''
+expect_panic = "contract failed: require not prefix.is_empty() and not prefix.contains(\" \")"
+columns = ["case", "prefix"]
+rows = [
+  ["empty",      ""],
+  ["with-a-space", "shop live"],
+]

@@ -1,0 +1,35 @@
+// Item: rath.Status
+// Category: misuse
+// About: Adding a variant without a status is a compile error: the match in status() must cover every variant.
+// Spec: guide 3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     extend OrderError: Status {
+//         fn status(self) -> Int {
+//             match self {
+//                 OrderError.NotFound => 404,
+//                 OrderError.OutOfStock(_) => 409,
+//                 OrderError.AlreadyCancelled => 409,
+//             }
+//         }
+//     }
+// expect compile error
+
+use rath.{Status}
+
+type OrderError = NotFound | OutOfStock(item: String) | AlreadyCancelled
+
+extend OrderError: Status {
+    fn status(self) -> Int {
+        match self {        // error: not-covered
+            OrderError.NotFound => 404,
+            OrderError.OutOfStock(_) => 409,
+        }
+    }
+}
+
+fn main() {
+    print(OrderError.NotFound.status())
+}

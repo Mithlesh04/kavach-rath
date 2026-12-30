@@ -1,0 +1,17 @@
+// Item: rath.App.limits
+// Category: misuse
+// About: limits takes a whole ServeLimits value, not one number.
+// Spec: readme rath, kavach 14.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const app = rath.new().limits(ServeLimits(max_body_bytes: 1_000_000)).ready() catch e => panic(`{e}`)
+// expect compile error
+
+use rath
+
+fn main() {
+    const app = rath.new().limits(1_000_000).ready() catch e => panic(`{e}`)      // error: type-mismatch
+    print(app.handle(rath.request("GET", "/")).status)
+}

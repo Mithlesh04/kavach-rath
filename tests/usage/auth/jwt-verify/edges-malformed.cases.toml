@@ -1,0 +1,31 @@
+schema = 1
+item = "auth.jwt.verify"
+category = "edges"
+about = "The text {token} is no token: jwt.verify answers {shown}."
+spec = "readme auth, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use std.crypto
+use auth.jwt
+
+fn main() {
+    const key = jwt.ed25519_key("k1", crypto.ed25519_secret()) catch e => panic(`{{e}}`)
+    const check = jwt.Check(issuer: "https://id.example.com", audience: "orders", now: 1_500)
+    const _claims = jwt.verify("{token}", [key], check) catch e => {
+        print(e)
+        return
+    }
+    print("accepted")
+}
+'''
+expect_output = ["{shown}"]
+columns = ["case", "token", "shown"]
+rows = [
+  ["empty",              "",            'Malformed(reason: "a token has three parts")'],
+  ["two-parts",          "a.b",         'Malformed(reason: "a token has three parts")'],
+  ["four-parts",         "a.b.c.d",     'Malformed(reason: "a token has three parts")'],
+  ["header-not-base64",  "!!.e30.e30",  'Malformed(reason: "a part is not base64url")'],
+  ["header-not-json",    "bm8.e30.e30", 'Malformed(reason: "a part is not JSON")'],
+  ["header-json-string", "IjEi.e30.e30", 'Malformed(reason: "a part is not a JSON object")'],
+]

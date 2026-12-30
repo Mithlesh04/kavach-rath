@@ -1,0 +1,22 @@
+// Item: problem.Problem
+// Category: fails
+// About: Made with catch, a Problem whose status from outside breaks the invariant is an error to handle, not a panic.
+// Spec: readme problem, contract, kavach 7.3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 418
+// expect output: refused 204
+
+use problem.{Problem}
+
+fn main() {
+    for text in ["418", "204"] {
+        const status = Int(text) catch _ => 0
+        const p = Problem(status: status, title: "Upstream", code: "Upstream") catch _ => {
+            print(`refused {status}`)
+            continue
+        }
+        print(p.status)
+    }
+}

@@ -1,0 +1,30 @@
+schema = 1
+item = "auth.session.set_cookie"
+category = "inputs"
+about = "A cookie set with SameSite={site}, HttpOnly {http_only.name}, Secure {secure.name} and path {path} gives exactly those attributes."
+spec = "readme auth, contract"
+since = "0.1.0"
+source = "ai"
+uses = "auth.session.SameSite"
+strength = "full"
+template = '''
+use auth.session
+use auth.session.{SameSite}
+
+fn main() {
+    print(session.set_cookie("theme", "dark", 60, same_site: SameSite.{site}, http_only: {http_only.value}, secure: {secure.value}, path: "{path}"))
+}
+'''
+expect_output = ["theme=dark; Path={path}; Max-Age=60; SameSite={site}{http_only.text}{secure.text}"]
+
+[axes]
+site = ["Strict", "Lax"]
+http_only = [
+  { name = "on",  value = "true",  text = "; HttpOnly" },
+  { name = "off", value = "false", text = "" },
+]
+secure = [
+  { name = "on",  value = "true",  text = "; Secure" },
+  { name = "off", value = "false", text = "" },
+]
+path = ["/", "/app"]

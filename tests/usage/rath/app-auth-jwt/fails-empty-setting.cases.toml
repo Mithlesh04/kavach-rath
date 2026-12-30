@@ -1,0 +1,31 @@
+schema = 1
+item = "rath.App.auth_jwt"
+category = "fails"
+about = "auth_jwt with {what} breaks its require and panics, so a wrong setup stops the program at start."
+spec = "contract, kavach 7.4"
+since = "0.1.0"
+source = "ai"
+uses = "auth.jwt.ed25519_key"
+template = '''
+use std.crypto
+use auth.jwt
+use rath
+
+fn given(text: String) -> String {
+    text
+}
+
+fn main() {
+    const key = jwt.ed25519_key("k1", crypto.ed25519_secret()) catch e => panic(`{{e}}`)
+    const keys = {keys}
+    const app = rath.new().auth_jwt(keys, given({issuer}), given({audience})).ready() catch e => panic(`{{e}}`)
+    print(app.handle(rath.request("GET", "/")).status)
+}
+'''
+expect_panic = "contract failed: require not keys.is_empty() and not issuer.is_empty() and not audience.is_empty()"
+columns = ["case", "what", "keys", "issuer", "audience"]
+rows = [
+  ["no-keys",        "no keys",        "[key][1:]", "\"https://id.example.com\"", "\"shop\""],
+  ["empty-issuer",   "an empty issuer", "[key]",    "\"\"",                       "\"shop\""],
+  ["empty-audience", "an empty audience", "[key]",  "\"https://id.example.com\"", "\"\""],
+]

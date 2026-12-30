@@ -1,0 +1,17 @@
+// Item: cors.Policy
+// Category: misuse
+// About: origins has no default: a policy always names the sites it lets in.
+// Spec: readme cors, guide 5, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const policy = cors.Policy(origins: ["https://shop.example"])
+// expect compile error
+
+use cors
+
+fn main() {
+    const policy = cors.Policy(credentials: true)      // error: arguments
+    print(policy)
+}

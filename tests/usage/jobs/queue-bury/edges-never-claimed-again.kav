@@ -1,0 +1,21 @@
+// Item: jobs.Queue.bury
+// Category: edges
+// About: A buried job is not claimed however late the claim, and whatever lease it had.
+// Spec: decision 0013
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Queue.claim
+// expect output: 0
+// expect output: 0
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const id = queue.add("mail", "{}", 0, "", 0) catch e => panic(`{e}`)
+    const _got = queue.claim(0, 10, 1, ["mail"], {:}) catch e => panic(`{e}`)
+    queue.bury(id, "broken") catch e => panic(`{e}`)
+    print((queue.claim(11, 10, 1, ["mail"], {:}) catch e => panic(`{e}`)).len())
+    print((queue.claim(253_402_300_799_999, 10, 1, ["mail"], {:}) catch e => panic(`{e}`)).len())
+}

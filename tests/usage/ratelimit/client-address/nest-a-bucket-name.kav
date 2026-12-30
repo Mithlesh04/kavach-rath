@@ -1,0 +1,14 @@
+// Item: ratelimit.client_address
+// Category: nest
+// About: The client's address is put inside a bucket name, as Rath names buckets per address.
+// Spec: readme ratelimit, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: a:198.51.100.9
+
+use ratelimit
+
+fn main() {
+    print("a:" + ratelimit.client_address("10.0.0.1:443", "198.51.100.9", ["10.0.0.1"]))
+}

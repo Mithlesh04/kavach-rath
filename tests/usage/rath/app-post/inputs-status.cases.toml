@@ -1,0 +1,35 @@
+schema = 1
+item = "rath.App.post"
+category = "inputs"
+about = "A POST route given {how} answers a good body with status {code}."
+spec = "readme rath, guide 2"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.App.ready, rath.App.handle, rath.request"
+template = '''
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type Note {
+    text: String
+}
+
+fn save(input: Note, _: Ctx<NoState>) -> Note ! ApiError {
+    input
+}
+{decl}
+fn main() {
+    {setup}const app = rath.new().post("/notes", save, public: true{args}).ready() catch e => panic(`{{e}}`)
+    print(app.handle(rath.request("POST", "/notes", body: `\{"text":"hi"}`)).status)
+}
+'''
+expect_output = ["{code}"]
+columns = ["how", "decl", "setup", "args", "code"]
+rows = [
+  ["no-status",            "",                                       "",                          "",                    "200"],
+  ["a-literal",            "",                                       "",                          ", status: 201",       "201"],
+  ["a-const",              "",                                       "const accepted = 202\n    ", ", status: accepted",  "202"],
+  ["a-call-result",        "\nfn created() -> Int {\n    201\n}\n",  "",                          ", status: created()", "201"],
+  ["an-expression",        "",                                       "",                          ", status: 200 + 1",   "201"],
+  ["with-empty-roles",     "",                                       "",                          ", status: 201, roles: []", "201"],
+]

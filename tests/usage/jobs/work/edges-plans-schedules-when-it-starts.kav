@@ -1,0 +1,30 @@
+// Item: jobs.work
+// Category: edges
+// About: As it starts, the worker adds each schedule's one job, so a schedule needs no separate plan call.
+// Spec: readme jobs, guide 10
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, spawn, jobs.Handlers.every, jobs.Policy, Task.cancel
+// expect test pass
+
+use std.time
+use jobs
+use jobs.{Policy}
+use jobs.memory
+
+type ReportError = Down
+
+test "the nightly job is planned" uses Net, Clock, Random {
+    const queue = memory.new()
+    const work = jobs.handlers().every<ReportError>("report", 86_400_000, _ => {})
+    const worker = spawn jobs.work(queue, work, Policy(idle_ms: 10))
+    let waited = 0
+    while queue.size() == 0 and waited < 500 {
+        time.sleep_ms(10)
+        waited += 1
+    }
+    worker.cancel()
+    assert queue.size() == 1
+}

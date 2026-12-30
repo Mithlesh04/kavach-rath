@@ -1,0 +1,16 @@
+// Item: auth.oidc.start
+// Category: edges
+// About: Two sign-ins started the same way get a new state, nonce and verifier each.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: true true true
+
+use auth.oidc
+
+fn main() {
+    const a = oidc.start("https://id.example.com/authorize", "shop", "https://shop.example.com/back")
+    const b = oidc.start("https://id.example.com/authorize", "shop", "https://shop.example.com/back")
+    print(`{a.state != b.state} {a.nonce != b.nonce} {a.verifier != b.verifier}`)
+}

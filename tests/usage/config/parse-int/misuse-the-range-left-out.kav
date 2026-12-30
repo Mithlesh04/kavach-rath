@@ -1,0 +1,16 @@
+// Item: config.parse.int
+// Category: misuse
+// About: parse.int takes the range every time; unlike Reader.int, min and max have no defaults.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(parse.int("PORT", "80", 1, 65_535) catch p => panic(p.problem))
+// expect compile error
+
+use config.parse
+
+fn main() {
+    print(parse.int("PORT", "80") catch p => panic(p.problem))     // error: arguments
+}

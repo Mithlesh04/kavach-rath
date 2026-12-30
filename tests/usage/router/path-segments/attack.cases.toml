@@ -1,0 +1,38 @@
+schema = 1
+item = "router.path.segments"
+category = "attack"
+about = "{says}"
+spec = "readme router, design security-model, decision 0003"
+since = "0.1.0"
+source = "ai"
+template = '''
+use router.path.{segments}
+
+fn main() {
+    const pieces = segments("{path}") catch e => {
+        print(e)
+        return
+    }
+    print(pieces)
+}
+'''
+expect_output = ["{out}"]
+columns = ["case", "path", "out", "says"]
+rows = [
+  ["lower-encoded-slash", "/a%2fb",            "EncodedSlash",                         "%2f in lowercase is an encoded slash too."],
+  ["encoded-dot",         "/a/%2E/b",          "DotSegment",                           "An escaped single dot is a dot segment."],
+  ["single-dot",          "/a/./b",            "DotSegment",                           "A single dot is refused, not removed."],
+  ["upper-dot-dot",       "/a/%2E%2E/b",       "DotSegment",                           "Escaped dots in capitals are a dot segment."],
+  ["raw-backslash",       '/a\b',              "Backslash",                            "A backslash, which some systems read as a slash, is refused."],
+  ["lower-backslash",     "/a%5cb",            "Backslash",                            "%5c in lowercase is a backslash."],
+  ["escaped-nul",         "/a%00b",            "BadEscape(error: NulByte)",            "A byte 0 is refused."],
+  ["overlong-slash",      "/a%C0%AFb",         "BadEscape(error: NotText)",            "An overlong UTF-8 slash is not text."],
+  ["bad-escape",          "/a%zz",             "BadEscape(error: BadEscape(at: 1))",   "A bad escape is refused, with its place in the piece."],
+  ["lone-percent",        "/files/%",          "BadEscape(error: BadEscape(at: 0))",   "A lone % is a bad escape."],
+  ["trailing-slash",      "/orders/7/",        "EmptySegment",                         "A trailing slash makes an empty piece."],
+  ["inner-empty",         "/a//b",             "EmptySegment",                         "Two slashes side by side make an empty piece."],
+  ["not-absolute",        "a/b",               "NotAbsolute",                          "A path not starting with / is refused."],
+  ["empty",               "",                  "NotAbsolute",                          "An empty path is not absolute."],
+  ["asterisk",            "*",                 "NotAbsolute",                          "The target * has no path to route."],
+  ["absolute-url",        "http://evil.example/a", "NotAbsolute",                      "A full URL is not a path."],
+]

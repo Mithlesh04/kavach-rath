@@ -1,0 +1,27 @@
+schema = 1
+item = "rath.context"
+category = "inputs"
+about = "rath.context with {case} gives a context whose state, user and request id are {shown}."
+spec = "guide 8, readme rath"
+since = "0.1.0"
+source = "ai"
+template = '''
+use rath
+use rath.{User}
+
+fn main() {
+    const ctx = rath.context({args})
+    print(`{{ctx.state}} {{ctx.user.id}} {{ctx.request_id}}`)
+}
+'''
+expect_output = ["{shown}"]
+columns = ["case", "args", "shown"]
+rows = [
+  ["a-number-state",           '7, User(id: "anna")',                                 "7 anna test-request"],
+  ["a-text-state",             '"corner", User(id: "anna")',                           "corner anna test-request"],
+  ["a-list-state",             '[1, 2], User(id: "anna")',                             "[1, 2] anna test-request"],
+  ["a-request-id-given",       '7, User(id: "anna"), request_id: "job-42"',            "7 anna job-42"],
+  ["named-arguments",          'state: 7, user: User(id: "liam")',                     "7 liam test-request"],
+  ["nobody-signed-in",         '7, User(id: "")',                                      "7  test-request"],
+  ["user-from-a-call",         '7, User(id: "ANNA".lower())',                          "7 anna test-request"],
+]

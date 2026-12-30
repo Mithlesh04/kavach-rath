@@ -1,0 +1,29 @@
+// Item: rath.context
+// Category: basic
+// About: rath.context makes the context to call a handler directly, with no server.
+// Spec: guide 8, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.User
+// expect output: corner: anna
+
+use rath
+use rath.{ApiError, Ctx, NoInput, User}
+
+type Shop {
+    name: String
+}
+
+type Line {
+    text: String
+}
+
+fn whoami(_: NoInput, ctx: Ctx<Shop>) -> Line ! ApiError {
+    Line(text: `{ctx.state.name}: {ctx.user.id}`)
+}
+
+fn main() {
+    const said = whoami(NoInput(), rath.context(Shop(name: "corner"), User(id: "anna"))) catch e => panic(`{e}`)
+    print(said.text)
+}

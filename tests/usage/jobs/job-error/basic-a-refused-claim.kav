@@ -1,0 +1,23 @@
+// Item: jobs.JobError
+// Category: basic
+// About: A claim that asks for no jobs is refused with JobError.Invalid.
+// Spec: decision 0013, readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.memory.new, jobs.Queue.claim, match
+// expect output: invalid
+
+use jobs.{JobError}
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const _got = queue.claim(0, 1_000, 0, ["mail"], {:}) catch e => {
+        match e {
+            JobError.Invalid(_) => print("invalid"),
+            JobError.Unavailable(_) => print("unavailable"),
+        }
+        []
+    }
+}

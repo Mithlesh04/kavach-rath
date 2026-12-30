@@ -1,0 +1,29 @@
+// Item: router.RouteError
+// Category: misuse
+// About: A match on RouteError must handle BadMethod too.
+// Spec: readme router, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     match e {
+//         RouteError.BadPattern(_) => "pattern",
+//         RouteError.Taken(_, _) => "taken",
+//         RouteError.NameClash(_, _, _) => "clash",
+//         RouteError.BadMethod(_) => "method",
+//     }
+// expect compile error
+
+use router.{RouteError}
+
+fn kind(e: RouteError) -> String {
+    match e {      // error: not-covered
+        RouteError.BadPattern(_) => "pattern",
+        RouteError.Taken(_, _) => "taken",
+        RouteError.NameClash(_, _, _) => "clash",
+    }
+}
+
+fn main() {
+    print(kind(RouteError.BadMethod(method: "get")))
+}

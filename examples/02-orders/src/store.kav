@@ -1,0 +1,42 @@
+// Orders kept in memory, shared by every request on every core. A real
+// service keeps them in a database; the handlers wouldn't change.
+
+use std.crypto
+use orders.{Order, OrderStatus}
+
+/// The app's shared state: the orders, by id.
+pub type Store {
+    orders: Shared<{String: Order}>
+
+    /// A new order for `owner`, saved. Its id is random (132 bits), so
+    /// ids can't be guessed or counted by a client.
+    pub fn place(self, owner: String, item: String, qty: Int) -> Order {
+        const id = crypto.token()[:22]
+        self.save(Order(id: id, item: item, qty: qty, owner: owner, status: OrderStatus.Placed))
+    }
+
+    /// The order `id`, if there is one.
+    pub fn find(self, id: String) -> Order? {
+        self.orders.get().get(id)
+    }
+
+    /// Every order of `owner`, newest first.
+    pub fn of_owner(self, owner: String) -> [Order] {
+        self.orders.get().values().filter(o => o.owner == owner)[::-1]
+    }
+
+    /// `order` saved, replacing the one with its id.
+    pub fn save(self, order: Order) -> Order {
+        self.orders.update(all => {
+            let changed = all
+            changed[order.id] = order
+            changed
+        })
+        order
+    }
+}
+
+/// An empty store.
+pub fn new() -> Store {
+    Store(orders: Shared({:}))
+}

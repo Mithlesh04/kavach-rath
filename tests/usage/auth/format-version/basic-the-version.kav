@@ -1,0 +1,14 @@
+// Item: auth.format_version
+// Category: basic
+// About: auth.format_version is the version of the package's token and cookie formats: 1.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 1
+
+use auth
+
+fn main() {
+    print(auth.format_version)
+}

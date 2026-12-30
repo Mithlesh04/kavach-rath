@@ -1,0 +1,56 @@
+// Real time with typed messages: a chat over WebSockets whose clients
+// share a room (what anyone says reaches everyone), and a feed of
+// server-sent events that hears it too. Every message kind is a variant,
+// so `match` covers them all; a message that isn't one of them is skipped,
+// not crashed on.
+// Run: kavach run --native src/main.kav, then connect to ws://127.0.0.1:8095/chat
+
+use rath
+use realtime
+use realtime.{Events, Socket}
+use realtime.room
+use realtime.room.{Room}
+
+/// What a chat client may send.
+pub type ChatIn = Say(text: String) | Leave
+
+/// What the chat server sends back.
+pub type ChatOut = Heard(text: String) | Bye
+
+/// What the feed sends.
+pub type Feed = Hello(server: String) | Tick(n: Int) | Said(text: String)
+
+/// One client's chat, in the hall: what it says reaches everyone there
+/// and every feed, until it leaves. `who` is the client's address: one
+/// address holds at most 4 seats in a room.
+fn chat(ws: Socket<ChatIn, ChatOut>, hall: Room<ChatOut>, news: Room<Feed>, who: String) ! NetError uses Net {
+    try room.talk(hall, ws, message => match message {
+        ChatIn.Say(text) => {
+            const _heard = hall.send(ChatOut.Heard(text: text))
+            const _readers = news.send(Feed.Said(text: text))
+        },
+        ChatIn.Leave => {
+            try ws.send(ChatOut.Bye)
+            ws.close()
+        },
+    }, key: who)
+}
+
+/// A feed: a greeting and three ticks, then whatever the chat says.
+fn feed(out: Events<Feed>, news: Room<Feed>, who: String) ! NetError uses Net {
+    try out.send(Feed.Hello(server: "rath"))
+    for n in 1..4 {
+        try out.send(Feed.Tick(n: n), id: `{n}`)
+    }
+    try room.follow(news, out, key: who)
+}
+
+fn main() ! Error uses Net, Env {
+    const port = try Int(reveal(env("PORT") catch "8095"))
+    const hall = room.new_room<ChatOut>()
+    const news = room.new_room<Feed>()
+    try rath.new()
+        .raw("GET", "/chat", (r, _, _) => realtime.socket<ChatIn, ChatOut>(r, ws => try chat(ws, hall, news, realtime.address_of(r))), public: true)
+        .raw("GET", "/feed", (r, _, _) => realtime.events<Feed>(r, out => try feed(out, news, realtime.address_of(r))), public: true)
+        .run(`127.0.0.1:{port}`)
+}

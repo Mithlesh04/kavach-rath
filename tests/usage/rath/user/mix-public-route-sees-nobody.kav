@@ -1,0 +1,42 @@
+// Item: rath.User
+// Category: mix
+// About: A handler on a public route sees User(id: ""), even when the request carries a good token; a signed-in route sees the user auth found.
+// Spec: readme rath, decision 0012, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.auth, rath.App.get, rath.Ctx, rath.bearer, rath.request
+// expect output: {"id":"","signed_in":false}
+// expect output: {"id":"anna","signed_in":true}
+
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+
+/// Who the handler saw.
+type Who {
+    id: String
+    signed_in: Bool
+}
+
+fn who(_: NoInput, ctx: Ctx<NoState>) -> Who ! ApiError {
+    Who(id: ctx.user.id, signed_in: ctx.user.signed_in())
+}
+
+/// A fake sign-in: one known token.
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    if token != "t-anna" {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "anna", roles: ["buyer"])
+}
+
+fn main() {
+    const app = rath.new()
+        .auth(sign_in)
+        .get("/open", who, public: true)
+        .get("/mine", who)
+        .ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/open", token: "t-anna")).body.text() ?? "")
+    print(app.handle(rath.request("GET", "/mine", token: "t-anna")).body.text() ?? "")
+}

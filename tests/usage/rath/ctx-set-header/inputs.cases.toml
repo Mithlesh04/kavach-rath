@@ -1,0 +1,36 @@
+schema = 1
+item = "rath.Ctx.set_header"
+category = "inputs"
+about = "ctx.set_header({name}, …) with a value {how} reaches the answer as {name}: {value}."
+spec = "readme rath, guide 2"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.App.get, rath.App.handle, rath.request"
+template = '''
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Done {
+    ok: Bool
+}
+
+fn act(_: NoInput, ctx: Ctx<NoState>) -> Done ! ApiError {
+    ctx.set_header("{name}", {code})
+    Done(ok: true)
+}
+
+fn main() {
+    const app = rath.new().get("/act", act, public: true).ready() catch e => panic(`{{e}}`)
+    const answer = app.handle(rath.request("GET", "/act"))
+    print(answer.header("{name}") ?? "none")
+}
+'''
+expect_output = ["{value}"]
+columns = ["case", "name", "how", "code", "value"]
+rows = [
+  ["literal-cache-control",   "cache-control",  "written out",            '"no-store, no-transform"',          "no-store, no-transform"],
+  ["template-location",       "location",       "made from a template",   '`/orders/{{7 + 1}}`',               "/orders/8"],
+  ["call-result-total",       "x-total-count",  "from a call",            '`{{[1, 2, 3].len()}}`',             "3"],
+  ["expression-etag",         "etag",           "joined from parts",      '"W/" + "v7"',                       "W/v7"],
+  ["set-cookie",              "set-cookie",     "for a cookie",           '"theme=dark; Path=/; Secure"',      "theme=dark; Path=/; Secure"],
+]

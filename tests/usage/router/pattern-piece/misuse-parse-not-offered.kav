@@ -1,0 +1,16 @@
+// Item: router.pattern.Piece
+// Category: misuse
+// About: The router's pattern parser is pub, not pub(out), so another package can't call it; route checks patterns.
+// Spec: readme router, kavach 10.1, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const routes = try router.new().route("GET", "/orders/:id", 1)
+// expect compile error
+
+use router.pattern
+
+fn main() {
+    print(pattern.parse("/orders/:id"))      // error: private
+}

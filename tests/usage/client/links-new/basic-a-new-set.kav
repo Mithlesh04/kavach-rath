@@ -1,0 +1,16 @@
+// Item: client.links.new
+// Category: basic
+// About: links.new makes an empty set of kept connections, to keep in the app's state and pass to every call.
+// Spec: readme client, guide 7
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.links.Links.size
+// expect output: 0
+
+use client.links
+
+fn main() {
+    const service_links = links.new()
+    print(service_links.size())
+}

@@ -1,0 +1,19 @@
+// Item: paging.max_size
+// Category: edges
+// About: A page size asked at max_size is kept; one more is cut back to it; one less is kept.
+// Spec: readme paging, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: paging.size
+// expect output: 100
+// expect output: 100
+// expect output: 99
+
+use paging
+
+fn main() {
+    print(paging.size(paging.max_size))
+    print(paging.size(paging.max_size + 1))
+    print(paging.size(paging.max_size - 1))
+}

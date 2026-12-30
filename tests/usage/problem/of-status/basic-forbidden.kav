@@ -1,0 +1,19 @@
+// Item: problem.of_status
+// Category: basic
+// About: of_status makes a problem from a status alone: its title, and the title without spaces as its code.
+// Spec: readme problem, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 403
+// expect output: Forbidden
+// expect output: Forbidden
+
+use problem
+
+fn main() {
+    const p = problem.of_status(403)
+    print(p.status)
+    print(p.title)
+    print(p.code)
+}

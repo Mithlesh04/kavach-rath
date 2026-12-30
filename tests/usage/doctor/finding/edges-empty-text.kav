@@ -1,0 +1,16 @@
+// Item: doctor.Finding
+// Category: edges
+// About: A Finding with an empty name and found still makes one report line.
+// Spec: readme doctor, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: doctor.report
+// expect output: true
+
+use doctor
+use doctor.{Finding, Level}
+
+fn main() {
+    print(doctor.report([Finding(name: "", level: Level.Unknown, found: "")]) == `unknown  : \n`)
+}

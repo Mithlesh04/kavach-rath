@@ -1,0 +1,17 @@
+// Item: rath.audit.Target
+// Category: misuse
+// About: A target must say whether its route is public: `public` has no default.
+// Spec: readme rath, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const t = audit.Target(method: "GET", pattern: "/orders", public: false)
+// expect compile error
+
+use rath.audit
+
+fn main() {
+    const t = audit.Target(method: "GET", pattern: "/orders")        // error: arguments
+    print(t.pattern)
+}

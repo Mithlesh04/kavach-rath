@@ -1,0 +1,17 @@
+// Item: rath.audit.Finding
+// Category: misuse
+// About: A finding has no severity field.
+// Spec: readme rath, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const found = audit.Finding(route: "GET /a", problem: "open")
+// expect compile error
+
+use rath.audit
+
+fn main() {
+    const found = audit.Finding(route: "GET /a", problem: "open", severity: 3)        // error: arguments
+    print(found.route)
+}

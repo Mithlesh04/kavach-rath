@@ -1,0 +1,44 @@
+// Item: jobs.revive
+// Category: places
+// About: An operator's route revives a buried job by its id, answering 200, and 404 when no buried job has that id, as examples/06-orders-pg does.
+// Spec: guide 10, guide 3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, rath.app, rath.App.post, rath.App.ready, rath.App.handle, rath.request, rath.ApiError, std.time.freeze
+// expect test pass
+
+use std.time
+use rath
+use rath.{ApiError, Ctx}
+use jobs
+use jobs.memory
+use jobs.memory.{MemoryQueue}
+
+type Ops {
+    queue: MemoryQueue
+}
+
+pub type JobRef {
+    pub id: String
+}
+
+fn revive_job(input: JobRef, ctx: Ctx<Ops>) -> JobRef ! ApiError uses Net, Clock {
+    const found = jobs.revive(ctx.state.queue, input.id) catch _ => fail ApiError.Unavailable
+    if not found {
+        fail ApiError.NotFound
+    }
+    input
+}
+
+test "revived, then not found" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const queue = memory.new()
+    const id = queue.add("mail", "{}", 0, "", 0) catch e => panic(`{e}`)
+    queue.bury(id, "broken") catch e => panic(`{e}`)
+    const app = rath.app(Ops(queue: queue)).post("/jobs/revive", revive_job, public: true).ready() catch e => panic(`{e}`)
+    const body = `\{"id":"{id}"}`
+    assert app.handle(rath.request("POST", "/jobs/revive", body: body)).status == 200
+    assert app.handle(rath.request("POST", "/jobs/revive", body: body)).status == 404
+}

@@ -1,0 +1,25 @@
+schema = 1
+item = "auth.oidc.start"
+category = "inputs"
+about = "A sign-in URL for {case} carries {piece}, percent-encoded."
+spec = "readme auth, contract"
+since = "0.1.0"
+source = "ai"
+uses = "url.encode, string.contains"
+template = '''
+use auth.oidc
+
+fn main() {
+    const s = {call}
+    print(s.url.contains("{piece}"))
+}
+'''
+expect_output = ["true"]
+columns = ["case", "call", "piece"]
+rows = [
+  ["the-default-scope",     'oidc.start("https://id.example.com/authorize", "shop", "https://shop.example.com/back")',                          "scope=openid%20email"],
+  ["a-scope-given",         'oidc.start("https://id.example.com/authorize", "shop", "https://shop.example.com/back", scope: "openid profile")', "scope=openid%20profile"],
+  ["the-redirect",          'oidc.start("https://id.example.com/authorize", "shop", "https://shop.example.com/back")',                          "redirect_uri=https%3A%2F%2Fshop.example.com%2Fback"],
+  ["a-client-id-with-a-slash", 'oidc.start("https://id.example.com/authorize", "apps/shop", "https://shop.example.com/back")',                 "client_id=apps%2Fshop"],
+  ["named-arguments",       'oidc.start(authorize_endpoint: "https://id.example.com/authorize", client_id: "shop", redirect_uri: "https://shop.example.com/back")', "client_id=shop"],
+]

@@ -1,0 +1,22 @@
+// Item: jobs.cron
+// Category: stages
+// About: A cron literal is checked when the program is compiled, so a bad one stops check even in a function nothing calls.
+// Spec: guide 10, kavach 10.15, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Cron
+// expect compile error
+
+use jobs
+use jobs.{Cron, cron}
+
+fn never_used() -> Cron {
+    cron"0 25 * * *"            // error: literal
+}
+
+type TickError = Down
+
+fn main() {
+    print(jobs.handlers().cron<TickError>("tick", cron"0 23 * * *", _ => {}).kinds())
+}

@@ -1,0 +1,20 @@
+// Item: config.from_map
+// Category: edges
+// About: With an empty map, every setting read without a default is noted as not set, in the order read.
+// Spec: readme config, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.Reader.int, config.Reader.text, config.Reader.done, config.describe
+// expect output: settings are not right:
+// expect output:   PORT is not set
+// expect output:   DB_ADDRESS is not set
+
+use config
+
+fn main() {
+    const c = config.from_map({:})
+    const _port = c.int("PORT")
+    const _address = c.text("DB_ADDRESS")
+    c.done() catch e => print(config.describe(e))
+}

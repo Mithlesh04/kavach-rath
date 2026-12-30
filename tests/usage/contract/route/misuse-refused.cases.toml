@@ -1,0 +1,45 @@
+schema = 1
+item = "contract.route"
+category = "misuse"
+about = "contract.route(\"{method}\", \"{pattern}\") breaks a require: {says}."
+spec = "readme contract, contract, kavach 7.4"
+since = "0.1.0"
+source = "ai"
+template = '''
+use contract
+
+type Thing {
+    id: String
+}
+
+type ThingError = NotFound
+
+fn main() {
+    const r = contract.route<Thing, Thing, ThingError>("{method}", "{pattern}")
+    print(r.pattern)
+}
+'''
+fix = '''
+use contract
+
+type Thing {
+    id: String
+}
+
+type ThingError = NotFound
+
+fn main() {
+    const r = contract.route<Thing, Thing, ThingError>("{good_method}", "{good_pattern}")
+    print(r.pattern)
+}
+'''
+expect_panic = "contract failed: require"
+columns = ["case", "method", "pattern", "good_method", "good_pattern", "says"]
+rows = [
+  ["lowercase-method", "get",     "/things",  "GET",    "/things",  "a method is one of GET, POST, PUT, PATCH, DELETE, in capitals"],
+  ["head",             "HEAD",    "/things",  "GET",    "/things",  "HEAD is not one of the five methods a contract takes"],
+  ["options",          "OPTIONS", "/things",  "GET",    "/things",  "OPTIONS is not one of the five methods a contract takes"],
+  ["empty-method",     "",        "/things",  "GET",    "/things",  "a route has a method"],
+  ["no-leading-slash", "GET",     "things",   "GET",    "/things",  "a pattern starts with /"],
+  ["empty-pattern",    "POST",    "",         "POST",   "/",        "an empty pattern has no leading /"],
+]

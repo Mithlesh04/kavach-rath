@@ -1,0 +1,25 @@
+// Item: problem.response
+// Category: attack
+// About: The answer for a 500 made from an error holding SQL and a file name carries only the code.
+// Spec: readme problem, guide 3, decision 0003, design security-model
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: problem.of_error, std.json.of, string.contains
+// expect output: 500
+// expect output: {"type":"about:blank","title":"Internal Server Error","status":500,"code":"QueryFailed"}
+// expect output: false
+
+use problem
+use std.json
+
+type DbError = QueryFailed(sql: String, file: String)
+
+fn main() {
+    const e = DbError.QueryFailed(sql: "select password from users", file: "/srv/shop/db.kav")
+    const answer = problem.response(problem.of_error(500, json.of(e)))
+    const body = answer.body.text() ?? ""
+    print(answer.status)
+    print(body)
+    print(body.contains("password"))
+}

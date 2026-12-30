@@ -1,0 +1,21 @@
+// Item: auth.oidc.check_id_token
+// Category: edges
+// About: An email the provider hasn't verified never reaches the app: the claims' email is empty.
+// Spec: readme auth, guide 5, decision 0011
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.jwt.es256_key, auth.jwt.sign
+// expect output: user-7 [] false
+
+use std.crypto
+use auth.jwt
+use auth.oidc
+
+fn main() {
+    const provider = jwt.es256_key("p-1", crypto.p256_secret()) catch e => panic(`{e}`)
+    const claims = jwt.Claims(sub: "user-7", iss: "https://id.example.com", aud: ["shop"], exp: 2_000, nonce: "n-123", email: "ceo@example.com", email_verified: false)
+    const id_token = jwt.sign(claims, provider) catch e => panic(`{e}`)
+    const got = oidc.check_id_token(id_token, [provider], "https://id.example.com", "shop", "n-123", 1_500) catch e => panic(`{e}`)
+    print(`{got.sub} [{got.email}] {got.email_verified}`)
+}

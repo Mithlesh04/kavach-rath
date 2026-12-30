@@ -1,0 +1,18 @@
+// Item: jobs.Queue.finish
+// Category: misuse
+// About: finish can fail with a JobError, so a call without try or catch is refused.
+// Spec: decision 0013, kavach 5, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     queue.finish(id) catch e => panic(`{e}`)
+// expect compile error
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const id = queue.add("mail", "{}", 0, "", 0) catch e => panic(`{e}`)
+    queue.finish(id)        // error: can-fail
+}

@@ -1,0 +1,21 @@
+schema = 1
+item = "rath.cookie_ok"
+category = "edges"
+about = "rath.cookie_ok of {case} is {want}."
+spec = "contract, guide 5"
+since = "0.1.0"
+source = "ai"
+template = '''
+use rath
+
+fn main() {
+    print(rath.cookie_ok({name}))
+}
+'''
+expect_output = ["{want}"]
+columns = ["case", "name", "want"]
+rows = [
+  ["the-prefix-and-one-letter",  '"__Host-s"',                      "true"],
+  ["the-prefix-alone",           '"__Host-"',                       "false"],
+  ["a-name-built-from-parts",    '"__Host-" + "sid"',               "true"],
+]

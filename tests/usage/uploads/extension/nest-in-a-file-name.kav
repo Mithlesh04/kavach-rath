@@ -1,0 +1,14 @@
+// Item: uploads.extension
+// Category: nest
+// About: extension is called inside the name a program gives a file it stores.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: photo-17.jpg
+
+use uploads
+
+fn main() {
+    print(`photo-17.{uploads.extension(uploads.Kind.Jpeg)}`)
+}

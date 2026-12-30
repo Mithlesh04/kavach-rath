@@ -1,0 +1,14 @@
+// Item: ratelimit.latest
+// Category: basic
+// About: latest is the last moment buckets handle: the end of the year 9999, in milliseconds since 1970.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 253402300799999
+
+use ratelimit
+
+fn main() {
+    print(ratelimit.latest)
+}

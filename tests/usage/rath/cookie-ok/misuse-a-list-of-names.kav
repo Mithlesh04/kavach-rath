@@ -1,0 +1,16 @@
+// Item: rath.cookie_ok
+// Category: misuse
+// About: cookie_ok checks one name; check several with all.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(["__Host-sid", "__Host-shop"].all(name => rath.cookie_ok(name)))
+// expect compile error
+
+use rath
+
+fn main() {
+    print(rath.cookie_ok(["__Host-sid", "__Host-shop"]))        // error: type-mismatch
+}

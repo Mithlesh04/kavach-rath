@@ -1,0 +1,27 @@
+// Item: rath.signon.Sso
+// Category: misuse
+// About: on_sign_in gives the app's User or an AuthError, not text.
+// Spec: decision 0011, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     fn find_user(claims: Claims, _: NoState) -> User ! AuthError {
+//         User(id: claims.sub)
+//     }
+// expect compile error
+
+use auth.jwt.{Claims}
+use rath.{NoState}
+use rath.signon
+use rath.sso
+
+fn find_user(claims: Claims, _: NoState) -> String {
+    claims.sub
+}
+
+fn main() {
+    const idp = sso.connect("https://id.example.com", 1_700_000_000_000) catch e => panic(`{e}`)
+    const c = signon.Sso(idp: idp, client_id: "shop", client_secret: "s3cret", redirect: "https://shop.example.com/auth/callback", after: "/", on_sign_in: find_user, seconds: 3_600)        // error: type-mismatch
+    print(c.client_id)
+}

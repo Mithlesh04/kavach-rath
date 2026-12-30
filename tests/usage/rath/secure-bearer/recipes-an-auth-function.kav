@@ -1,0 +1,38 @@
+// Item: rath.secure.bearer
+// Category: recipes
+// About: An app's sign-in check reads the bearer token and knows one user.
+// Spec: guide 5, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.auth, rath.App.get, rath.App.handle, rath.request
+// expect output: 200
+// expect output: 401
+// expect output: 401
+
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+use rath.secure
+
+type Me {
+    id: String
+}
+
+fn me(_: NoInput, ctx: Ctx<NoState>) -> Me ! ApiError {
+    Me(id: ctx.user.id)
+}
+
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    const token = secure.bearer(r) ?? fail AuthError.Missing
+    if token != "t-anna" {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "anna")
+}
+
+fn main() {
+    const app = rath.new().auth(sign_in).get("/me", me).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/me", token: "t-anna")).status)
+    print(app.handle(rath.request("GET", "/me", token: "t-nobody")).status)
+    print(app.handle(rath.request("GET", "/me")).status)
+}

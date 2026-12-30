@@ -1,0 +1,15 @@
+// Item: client.Built
+// Category: forms
+// About: A Built can be written as a literal, such as an empty request a test sends; build makes the others.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 0 0
+
+use client.{Built}
+
+fn main() {
+    const empty = Built(headers: [], body: Bytes([]))
+    print(`{empty.headers.len()} {empty.body.len()}`)
+}

@@ -1,0 +1,181 @@
+// Orders kept in PostgreSQL, shared by every request on every core through
+// a pool. Each function runs its query with `pool.using`, which takes a
+// connection and gives it back whatever happens; it waits at most two
+// seconds for one, then fails with `PgError.Busy`, so a busy database
+// answers 503 instead of keeping requests waiting. Queries are `sql"…"`
+// literals, checked when the program is compiled and, by `check`, against
+// the database's schema at start; values travel apart as `$1`, `$2`, …, so
+// no input can change a query. Placing an order also adds the job that
+// sends its receipt, in the same transaction (queue.kav).
+
+use std.crypto
+use std.json
+use pg
+use pg.{Client, PgError, Query, script, sql}
+use pg.migrations.{Migration}
+use jobs.{Job}
+use orders.{Order, Receipt}
+use queue
+use queue.{NoRows}
+
+/// The schema, one migration at a time. Never change one that has run:
+/// add the next.
+pub fn migrations() -> [Migration] {
+    [
+        Migration(version: 1, name: "orders", sql: script`
+            create table orders (
+                id text primary key,
+                owner text not null,
+                item text not null,
+                qty int not null check (qty between 1 and 100),
+                status text not null default 'Placed',
+                placed_at timestamptz not null default now()
+            )`),
+        Migration(version: 2, name: "orders by owner", sql: script"create index orders_owner on orders (owner, placed_at desc)"),
+        // Every change to an order, told to every listening instance when
+        // it commits (live.kav), whoever makes it.
+        Migration(version: 3, name: "order changes", sql: script`
+            create function order_changed() returns trigger language plpgsql as $$
+            begin
+                perform pg_notify('order_changes', json_build_object('id', new.id, 'owner', new.owner, 'status', new.status)::text);
+                return new;
+            end $$;
+            create trigger order_changed after insert or update of status on orders
+                for each row execute function order_changed()`),
+        queue.table(),
+        Migration(version: 5, name: "receipts", sql: script`
+            create table receipts (
+                order_id text primary key references orders (id),
+                owner text not null,
+                sent_at timestamptz not null default now()
+            )`),
+        queue.keys(),
+        queue.priorities(),
+    ]
+}
+
+/// The queries, each written once: the store runs them, and `check`
+/// checks them. Each gives rows of `Order`.
+fn placing() -> Query {
+    sql"insert into orders (id, owner, item, qty) values ($1, $2, $3, $4) returning id, owner, item, qty, status, placed_at"
+}
+
+fn finding() -> Query {
+    sql"select id, owner, item, qty, status, placed_at from orders where id = $1 and owner = $2"
+}
+
+fn listing() -> Query {
+    sql`
+        select id, owner, item, qty, status, placed_at from orders
+        where owner = $1 and ($2 = '' or status = $2)
+        order by placed_at desc limit 100`
+}
+
+/// One statement, so two requests at once can't both cancel an order.
+fn cancelling() -> Query {
+    sql`
+        update orders set status = 'Cancelled'
+        where id = $1 and owner = $2 and status = 'Placed'
+        returning id, owner, item, qty, status, placed_at`
+}
+
+/// A receipt's job sends one, once, whatever the number of tries:
+/// `on conflict do nothing` makes a second try harmless.
+fn sending() -> Query {
+    sql"insert into receipts (order_id, owner) values ($1, $2) on conflict (order_id) do nothing"
+}
+
+fn receipt_of() -> Query {
+    sql"select order_id, sent_at from receipts where order_id = $1 and owner = $2"
+}
+
+/// Saves an order and the job that sends its receipt, on `tx`, a
+/// transaction: both are kept, or neither is (the outbox pattern).
+fn place_on(tx: Client, params: [Json], job: String) -> [Order] ! PgError uses Net {
+    const placed = try tx.query<Order>(placing(), params)
+    const _job = try queue.add_on(tx, "receipt", job, 0)
+    placed
+}
+
+/// The payload of a `receipt` job: the order to send a receipt for.
+pub type ReceiptJob {
+    pub order_id: String
+    pub owner: String
+}
+
+/// The app's state: the pool.
+pub type Store {
+    pool: pg.Pool
+
+    /// A new order for `owner`, saved. Its id is random (132 bits), so
+    /// ids can't be guessed or counted by a client.
+    pub fn place(self, owner: String, item: String, qty: Int) -> Order ! PgError uses Net {
+        const id = crypto.token()[:22]
+        const params = [json.of(id), json.of(owner), json.of(item), json.of(qty)]
+        const job = json.stringify(json.of(ReceiptJob(order_id: id, owner: owner)), 0)
+        const rows = try self.pool.using(db => try pg.transaction(db, tx => try place_on(tx, params, job)), within: 2.seconds)
+        rows[0]
+    }
+
+    /// Sends the receipt of a `receipt` job. Here it is kept in the
+    /// database; a real service would also send an email.
+    pub fn send_receipt(self, r: ReceiptJob, _: Job) ! PgError uses Net {
+        const _ = try self.pool.using(db => try db.exec(sending(), [json.of(r.order_id), json.of(r.owner)]), within: 2.seconds)
+    }
+
+    /// The receipt of order `id` of `owner`, once it has been sent.
+    pub fn receipt(self, id: String, owner: String) -> Receipt? ! PgError uses Net {
+        const rows = try self.pool.using(db => try db.query<Receipt>(receipt_of(), [json.of(id), json.of(owner)]), within: 2.seconds)
+        if rows.is_empty() { none } else { rows[0] }
+    }
+
+    /// The order `id` of `owner`, if there is one.
+    pub fn find(self, id: String, owner: String) -> Order? ! PgError uses Net {
+        const rows = try self.pool.using(db => try db.query<Order>(finding(), [json.of(id), json.of(owner)]), within: 2.seconds)
+        if rows.is_empty() { none } else { rows[0] }
+    }
+
+    /// The orders of `owner`, newest first; only those in `status` unless
+    /// it is empty. At most 100.
+    pub fn of_owner(self, owner: String, status: String) -> [Order] ! PgError uses Net {
+        try self.pool.using(db => try db.query<Order>(listing(), [json.of(owner), json.of(status)]), within: 2.seconds)
+    }
+
+    /// The order `id` of `owner` cancelled; none if it isn't there or was
+    /// already cancelled.
+    pub fn cancel(self, id: String, owner: String) -> Order? ! PgError uses Net {
+        const rows = try self.pool.using(db => try db.query<Order>(cancelling(), [json.of(id), json.of(owner)]), within: 2.seconds)
+        if rows.is_empty() { none } else { rows[0] }
+    }
+
+    /// Every query checked against the database's schema and its row type
+    /// (`queue.problems`): a query that doesn't fit stops the deploy.
+    pub fn check(self) -> ([String], Bool) ! PgError uses Net {
+        const (orders, orders_bad) = try queue.problems<Order>(self.pool, [placing(), finding(), listing(), cancelling()])
+        const (receipts, receipts_bad) = try queue.problems<Receipt>(self.pool, [receipt_of()])
+        const (sends, sends_bad) = try queue.problems<NoRows>(self.pool, [sending()])
+        let found = orders
+        for p in receipts {
+            found.push(p)
+        }
+        for p in sends {
+            found.push(p)
+        }
+        (found, orders_bad or receipts_bad or sends_bad)
+    }
+
+    /// The background jobs kept in this database.
+    pub fn jobs(self) -> queue.PgQueue {
+        queue.new(self.pool)
+    }
+
+    /// Whether the database answers within a second.
+    pub fn ready(self) ! PgError uses Net {
+        try self.pool.ping(within: 1.seconds)
+    }
+}
+
+/// A store over `pool`.
+pub fn new(pool: pg.Pool) -> Store {
+    Store(pool: pool)
+}

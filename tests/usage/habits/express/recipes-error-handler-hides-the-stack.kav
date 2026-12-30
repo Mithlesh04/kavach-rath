@@ -1,0 +1,42 @@
+// Item: rath.Status
+// Category: recipes
+// About: Express's default error handler sends the error's stack while developing, and many apps send `err.message` with a 500; Rath answers a server error with its code and the request id only, never the error's fields.
+// Spec: guide 3, decision 0003, design security-model
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.get, rath.App.handle, rath.request, std.json.parse
+// expect output: 500
+// expect output: DatabaseDown
+// expect output: false
+
+use std.json
+use rath
+use rath.{Ctx, NoInput, NoState, Status}
+
+/// Why the stock can't be read.
+type StockError = DatabaseDown(host: String)
+
+extend StockError: Status {
+    fn status(self) -> Int {
+        500
+    }
+}
+
+type Stock {
+    count: Int
+}
+
+fn stock(_: NoInput, _: Ctx<NoState>) -> Stock ! StockError {
+    fail StockError.DatabaseDown(host: "db.internal")
+}
+
+fn main() {
+    const app = rath.new().get("/stock", stock, public: true).ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("GET", "/stock"))
+    const body = answer.body.text() ?? ""
+    const problem = json.parse(body) catch _ => json.of(0)
+    print(answer.status)
+    print(problem["code"].text() ?? "")
+    print(body.contains("db.internal"))
+}

@@ -1,0 +1,31 @@
+schema = 1
+item = "jobs.Queue.add"
+category = "edges"
+about = "A second add {name}: same id {same}, {size} kept."
+spec = "decision 0013, readme jobs"
+since = "0.1.0"
+source = "ai"
+uses = "jobs.memory.new, jobs.Queue.claim, jobs.Queue.bury, jobs.Queue.finish, jobs.memory.MemoryQueue.size"
+template = '''
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const first = queue.add("sync", "1", 0, "{first_key}", 0) catch e => panic(`{{e}}`)
+    {between}
+    const second = queue.add("sync", "2", 0, "{second_key}", 0) catch e => panic(`{{e}}`)
+    print(second == first)
+    print(queue.size())
+}
+'''
+expect_output = ["{same}", "{size}"]
+columns = ["name", "first_key", "second_key", "between", "same", "size"]
+rows = [
+  ["with-no-key-adds-again", "", "", "", "false", "2"],
+  ["with-the-same-key-while-waiting-adds-nothing", "customer-7", "customer-7", "", "true", "1"],
+  ["with-another-key-adds-again", "customer-7", "customer-9", "", "false", "2"],
+  ["with-the-same-key-while-running-adds-nothing", "customer-7", "customer-7", "const _got = queue.claim(0, 1_000, 10, [\"sync\"], {:}) catch e => panic(`{e}`)", "true", "1"],
+  ["with-the-same-key-while-buried-adds-nothing", "customer-7", "customer-7", "queue.bury(first, \"broken\") catch e => panic(`{e}`)", "true", "0"],
+  ["with-the-same-key-after-finishing-adds-again", "customer-7", "customer-7", "queue.finish(first) catch e => panic(`{e}`)", "false", "1"],
+  ["with-no-key-after-a-keyed-one-adds-again", "customer-7", "", "", "false", "2"],
+]

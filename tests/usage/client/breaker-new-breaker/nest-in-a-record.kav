@@ -1,0 +1,22 @@
+// Item: client.breaker.new_breaker
+// Category: nest
+// About: Breakers are made inside the state record, one per service the app calls.
+// Spec: readme client
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: record
+// expect output: false false
+
+use client.breaker
+use client.breaker.{Breaker}
+
+type Store {
+    orders: Breaker
+    payments: Breaker
+}
+
+fn main() {
+    const store = Store(orders: breaker.new_breaker(), payments: breaker.new_breaker(failures: 3, open_ms: 30_000))
+    print(`{store.orders.is_open()} {store.payments.is_open()}`)
+}

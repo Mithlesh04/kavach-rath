@@ -1,0 +1,27 @@
+// Item: rath.Entry
+// Category: edges
+// About: An Entry written by hand without callers or documented gets their defaults: no callers, and documented.
+// Spec: readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.openapi.Operation, std.http.text, std.json.of
+// expect output: [] true []
+
+use std.http
+use std.json
+use rath.openapi.{Operation}
+use rath.{Entry, NoState}
+
+fn main() {
+    const op = Operation(method: "GET", pattern: "/", public: true, status: 200, input: json.of(0), output: json.of(0), error: json.of(0))
+    const home: Entry<NoState> = Entry(
+        method: "GET",
+        pattern: "/",
+        public: true,
+        roles: [],
+        run: (_, _, _) => http.text(200, "home"),
+        op: op,
+    )
+    print(`{home.callers} {home.documented} {home.roles}`)
+}

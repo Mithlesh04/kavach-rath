@@ -1,0 +1,22 @@
+// Item: config.Reader
+// Category: basic
+// About: A Reader reads each setting by name, and done says whether all were right.
+// Spec: readme config, guide 9
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map, config.Reader.int, config.Reader.text, config.Reader.done
+// expect output: 9000 shop
+// expect output: all right
+
+use config
+
+fn main() {
+    const c = config.from_map({"PORT": "9000", "NAME": "shop"})
+    print(`{c.int("PORT")} {c.text("NAME")}`)
+    c.done() catch e => {
+        print(config.describe(e))
+        return
+    }
+    print("all right")
+}

@@ -1,0 +1,22 @@
+// Item: jobs.Queue.bury
+// Category: basic
+// About: bury stops trying a job: it is listed with why, no claim gives it, and size leaves it out.
+// Spec: decision 0013, readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.memory.new, jobs.Queue.add, jobs.Queue.buried, jobs.Queue.claim, jobs.memory.MemoryQueue.size
+// expect output: ["card declined"]
+// expect output: 0
+// expect output: 0
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const id = queue.add("charge", "{}", 0, "", 0) catch e => panic(`{e}`)
+    queue.bury(id, "card declined") catch e => panic(`{e}`)
+    print((queue.buried(10) catch e => panic(`{e}`)).map(b => b.error))
+    print((queue.claim(0, 1_000, 10, ["charge"], {:}) catch e => panic(`{e}`)).len())
+    print(queue.size())
+}

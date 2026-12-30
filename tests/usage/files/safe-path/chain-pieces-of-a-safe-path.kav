@@ -1,0 +1,15 @@
+// Item: files.safe_path
+// Category: chain
+// About: The safe path is split into its pieces, as serve walks them one folder at a time.
+// Spec: readme files, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: string.split
+// expect output: 3
+
+use files
+
+fn main() {
+    print((files.safe_path("assets/css/site.css") ?? "").split("/").len())
+}

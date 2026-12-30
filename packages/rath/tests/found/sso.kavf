@@ -1,0 +1,2 @@
+// Found by `kavach test` (spec 11.4). Generated: commit it, never edit it.
+keys_of(Provider(issuer: "", authorization_endpoint: "", token_endpoint: "", jwks_uri: ""), -9223372036854715809)

@@ -1,0 +1,20 @@
+// Item: jobs.schedule.every
+// Category: nest
+// About: schedule.every is called as the value a match looks at.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.schedule.Schedule, match
+// expect output: every
+
+use jobs.schedule
+use jobs.schedule.{Schedule}
+
+fn main() {
+    const said = match schedule.every(3_600_000, 0) {
+        Schedule.Every(_) => "every",
+        Schedule.At(_, _) => "at",
+    }
+    print(said)
+}

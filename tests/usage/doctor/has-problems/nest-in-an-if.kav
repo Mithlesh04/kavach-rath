@@ -1,0 +1,17 @@
+// Item: doctor.has_problems
+// Category: nest
+// About: has_problems is the condition that chooses the exit code.
+// Spec: readme doctor
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: doctor.check
+// Fixture: doctor_machines
+// expect output: exit 1
+
+use doctor
+use doctor_machines
+
+fn main() {
+    print(`exit {if doctor.has_problems(doctor.check(doctor_machines.untuned())) { 1 } else { 0 }}`)
+}

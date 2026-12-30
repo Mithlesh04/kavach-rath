@@ -1,0 +1,26 @@
+schema = 1
+item = "rath.cookie_ok"
+category = "inputs"
+about = "rath.cookie_ok of {case}, \"{name}\", is {want}: a sign-in cookie's name must start with __Host- and have more after it."
+spec = "contract, guide 5"
+since = "0.1.0"
+source = "ai"
+template = '''
+use rath
+
+fn main() {
+    print(rath.cookie_ok("{name}"))
+}
+'''
+expect_output = ["{want}"]
+columns = ["case", "name", "want"]
+rows = [
+  ["the-default",          "__Host-sid",     "true"],
+  ["another-host-name",    "__Host-shop",    "true"],
+  ["no-prefix",            "sid",            "false"],
+  ["the-prefix-alone",     "__Host-",        "false"],
+  ["with-a-space",         "__Host-a b",     "false"],
+  ["the-secure-prefix",    "__Secure-sid",   "false"],
+  ["the-prefix-lowercase", "__host-sid",     "false"],
+  ["empty",                "",               "false"],
+]

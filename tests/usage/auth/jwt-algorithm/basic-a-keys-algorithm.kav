@@ -1,0 +1,17 @@
+// Item: auth.jwt.Algorithm
+// Category: basic
+// About: A key made by ed25519_key has the algorithm Algorithm.EdDSA.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.jwt.ed25519_key
+// expect output: true
+
+use std.crypto
+use auth.jwt
+
+fn main() {
+    const key = jwt.ed25519_key("k1", crypto.ed25519_secret()) catch e => panic(`{e}`)
+    print(key.alg == jwt.Algorithm.EdDSA)
+}

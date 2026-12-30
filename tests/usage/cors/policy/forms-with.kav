@@ -1,0 +1,16 @@
+// Item: cors.Policy
+// Category: forms
+// About: with makes a changed copy: the same sites, now with cookies.
+// Spec: readme cors, kavach 2.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: false true
+
+use cors
+
+fn main() {
+    const base = cors.Policy(origins: ["https://shop.example"])
+    const signed_in = base with { credentials: true }
+    print(`{base.credentials} {signed_in.credentials}`)
+}

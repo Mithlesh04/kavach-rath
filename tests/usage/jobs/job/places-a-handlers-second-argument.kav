@@ -1,0 +1,42 @@
+// Item: jobs.Job
+// Category: places
+// About: A typed handler gets the Job beside its payload, and uses its id as an idempotency key on every try.
+// Spec: readme jobs, guide 10
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.handlers, jobs.Handlers.on, jobs.add, jobs.step, jobs.Policy, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.{Job, Policy}
+use jobs.memory
+
+pub type Receipt {
+    pub order: String
+}
+
+type MailError = Down
+
+test "each try sends the same idempotency key" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const keys: Shared<[String]> = Shared([])
+    const tries: Shared<[Int]> = Shared([])
+    const work = jobs.handlers().on<Receipt, MailError>("receipt", (r, job) => {
+        const _k = keys.update(all => all + [`{r.order}/{job.id}`])
+        const _t = tries.update(all => all + [job.attempt])
+        if job.attempt == 1 {
+            fail MailError.Down
+        }
+    })
+    const queue = memory.new()
+    const id = jobs.add(queue, "receipt", Receipt(order: "o-1")) catch e => panic(`{e}`)
+    const policy = Policy(base_ms: 1, most_ms: 2)
+    const _one = jobs.step(queue, work, policy) catch e => panic(`{e}`)
+    time.sleep_ms(3)
+    const _two = jobs.step(queue, work, policy) catch e => panic(`{e}`)
+    assert tries.get() == [1, 2]
+    assert keys.get() == [`o-1/{id}`, `o-1/{id}`]
+}

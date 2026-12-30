@@ -1,0 +1,28 @@
+// Item: uploads.save
+// Category: attack
+// About: A thousand plain fields of one name count one by one, so the form is refused as TooMany and nothing is kept.
+// Spec: readme uploads, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: uploads.status
+// Needs: files
+// Fixture: uploads_form
+// File: uploads/
+// expect output: TooMany 413
+
+use uploads
+use uploads_form
+use uploads_form.{FormItem}
+
+fn main() {
+    let items: [FormItem] = []
+    for _ in 0..1_000 {
+        items.push(FormItem(name: "a", data: "x".bytes()))
+    }
+    const got = uploads.save(uploads_form.form_request(items), "uploads") catch e => {
+        print(`{e} {uploads.status(e)}`)
+        return
+    }
+    print(got.fields.len())
+}

@@ -1,0 +1,20 @@
+// Item: jobs.memory.new
+// Category: edges
+// About: Each call to memory.new() gives a queue of its own: a job added to one is not in the other.
+// Spec: readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Queue.add, jobs.memory.MemoryQueue.size
+// expect output: 1
+// expect output: 0
+
+use jobs.memory
+
+fn main() {
+    const mail = memory.new()
+    const reports = memory.new()
+    const _id = mail.add("mail", "{}", 0, "", 0) catch e => panic(`{e}`)
+    print(mail.size())
+    print(reports.size())
+}

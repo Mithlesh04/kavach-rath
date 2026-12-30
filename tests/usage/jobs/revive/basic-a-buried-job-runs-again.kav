@@ -1,0 +1,29 @@
+// Item: jobs.revive
+// Category: basic
+// About: revive gives true for a buried job, which is due at once and counts its tries from 1 again.
+// Spec: guide 10, readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.Queue.add, jobs.Queue.claim, jobs.Queue.bury, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.memory
+
+test "revived, due now, on try 1" uses Net, Clock, Random {
+    const now = 1_767_225_600_000
+    time.freeze(now)
+    const queue = memory.new()
+    const id = queue.add("charge", "{}", 0, "", 0) catch e => panic(`{e}`)
+    for at in [0, 1_000, 2_000] {
+        const _tried = queue.claim(at, 1_000, 1, ["charge"], {:}) catch e => panic(`{e}`)
+    }
+    queue.bury(id, "provider down") catch e => panic(`{e}`)
+    assert jobs.revive(queue, id) catch e => panic(`{e}`)
+    const back = queue.claim(now, 1_000, 1, ["charge"], {:}) catch e => panic(`{e}`)
+    assert back.len() == 1
+    assert back[0].attempt == 1
+}

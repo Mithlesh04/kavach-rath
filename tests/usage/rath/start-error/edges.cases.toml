@@ -1,0 +1,26 @@
+schema = 1
+item = "rath.StartError"
+category = "edges"
+about = "StartError.NoAuth with {case} keeps the pattern as given, and equals only the same value."
+spec = "readme rath, kavach 1.11"
+since = "0.1.0"
+source = "ai"
+template = '''
+use rath.{StartError}
+
+fn main() {
+    const reason = StartError.NoAuth(pattern: {pattern})
+    print(reason)
+    print(reason == StartError.NoAuth(pattern: {pattern}))
+    print(reason == StartError.PublicWithRoles(pattern: {pattern}))
+}
+'''
+expect_output = ["{shown}", "true", "false"]
+columns = ["case", "pattern", "shown"]
+rows = [
+  ["an-empty-pattern",       '""',               'NoAuth(pattern: "")'],
+  ["the-root",               '"/"',              'NoAuth(pattern: "/")'],
+  ["japanese",             '"/日本語/:id"',       'NoAuth(pattern: "/日本語/:id")'],
+  ["a-quote-inside",         '`/a"b`',           'NoAuth(pattern: "/a\"b")'],
+  ["a-rest-piece",           '"/files/*path"',   'NoAuth(pattern: "/files/*path")'],
+]

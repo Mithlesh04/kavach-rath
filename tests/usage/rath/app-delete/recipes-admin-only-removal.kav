@@ -1,0 +1,39 @@
+// Item: rath.App.delete
+// Category: recipes
+// About: Only admins may remove a product: an admin gets 200, a buyer 403, and nobody signed in 401.
+// Spec: guide 5, guide 3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.auth, rath.bearer, rath.App.ready, rath.App.handle, rath.request
+// expect output: 200
+// expect output: 403
+// expect output: 401
+
+use rath
+use rath.{ApiError, AuthError, Ctx, NoState, User}
+
+type ProductRef {
+    id: String
+}
+
+/// Removes a product from the catalogue.
+fn remove(input: ProductRef, _: Ctx<NoState>) -> ProductRef ! ApiError {
+    input
+}
+
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    match token {
+        "t-anna" => User(id: "anna", roles: ["admin"]),
+        "t-liam" => User(id: "liam", roles: ["buyer"]),
+        _ => fail AuthError.Invalid(reason: "unknown token"),
+    }
+}
+
+fn main() {
+    const app = rath.new().auth(sign_in).delete("/products/:id", remove, roles: ["admin"]).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("DELETE", "/products/pen", token: "t-anna")).status)
+    print(app.handle(rath.request("DELETE", "/products/pen", token: "t-liam")).status)
+    print(app.handle(rath.request("DELETE", "/products/pen")).status)
+}

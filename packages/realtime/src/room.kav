@@ -1,0 +1,169 @@
+// Rooms: one message sent to every member at once, each member reading
+// from its own mailbox (a channel) on its own task. Sending never waits
+// (`try_put`): a member whose mailbox is full is too slow to keep up, so
+// it is dropped and its stream ends, and the client reconnects and catches
+// up. One slow client never holds up the rest. A member whose task ended
+// (its client went away) holds its mailbox no more, so `try_put` fails and
+// it is dropped at the next send. Shared by every task and
+// core. Rooms live in one process: across instances, a broker carries the
+// messages (see the package README).
+//
+//   const news = new_room<Feed>()
+//   app.raw("GET", "/news", (r, _, _) => realtime.events<Feed>(r, out => try follow(news, out)))
+//   news.send(Feed.Shipped(id: 7))
+//
+// A WebSocket joins with `talk`: the room's messages go out on it, and
+// what the client sends goes to a function of the app's.
+
+use std.net
+use realtime.{Events, Socket, SocketError}
+
+/// A member's end of a room: its id and the messages sent to it.
+pub(out) type Member<O> {
+    pub id: Int
+    pub inbox: Receiver<O>
+}
+
+/// The room's end of a member, and whose it is (`""`: the app's own).
+type Seat<O> {
+    id: Int
+    to: Sender<O>
+    key: String = ""
+}
+
+/// A group of members that each get every message sent to the room.
+pub(out) type Room<O> {
+    seats: Shared<[Seat<O>]>
+    ids: Shared<Int>
+    most: Int
+    per_key: Int = 4
+
+    invariant most >= 1 and most <= 1_000_000
+    invariant per_key >= 1 and per_key <= 1_000_000
+
+    /// A new member, whose mailbox holds up to `capacity` messages. `key`
+    /// says whose it is (the user's id, or the client's address): a room
+    /// keeps at most `per_key` members with one key, so a fifth drops that
+    /// key's own oldest member, never someone else's (decision 0015). A
+    /// full room makes space by dropping its oldest member. A dropped
+    /// member reconnects.
+    pub fn join(self, capacity: Int = 64, key: String = "") -> Member<O>
+        require capacity >= 1 and capacity <= 65_536
+    {
+        const (to, inbox) = Channel<O>(capacity: capacity)
+        const id = self.ids.update(n => n + 1)
+        const most = self.most
+        const per_key = self.per_key
+        const dropped = self.seats.update_with(all => {
+            let gone: [Seat<O>] = []
+            let rest = all
+            if not key.is_empty() and all.count(s => s.key == key) >= per_key {
+                const first = all.find_index(s => s.key == key) ?? 0
+                gone.push(all[first])
+                rest = all[:first] + all[first + 1:]
+            }
+            const over = (rest.len() + 1 - most).max(0)
+            let kept: [Seat<O>] = []
+            for (i, s) in rest.enumerate() {
+                if i < over { gone.push(s) } else { kept.push(s) }
+            }
+            kept.push(Seat(id: id, to: to, key: key))
+            (kept, gone)
+        })
+        for s in dropped {
+            s.to.close()
+        }
+        Member(id: id, inbox: inbox)
+    }
+
+    /// Takes member `id` out and ends its mailbox. Leaving twice is fine.
+    pub fn leave(self, id: Int) {
+        const gone = self.seats.update_with(all => (all.filter(s => s.id != id), all.filter(s => s.id == id)))
+        for s in gone {
+            s.to.close()
+        }
+    }
+
+    /// Sends `message` to every member, and gives how many got it. A
+    /// member whose mailbox is full, or whose task ended, is dropped.
+    pub fn send(self, message: O) -> Int {
+        let slow: [Int] = []
+        let sent = 0
+        for s in self.seats.get() {
+            if s.to.try_put(message) {
+                sent += 1
+            } else {
+                slow.push(s.id)
+            }
+        }
+        for id in slow {
+            self.leave(id)
+        }
+        sent
+    }
+
+    /// How many members the room has.
+    pub fn size(self) -> Int {
+        self.seats.get().len()
+    }
+}
+
+/// An empty room of at most `most` members, and at most `per_key` with
+/// one key.
+pub(out) fn new_room<O>(most: Int = 10_000, per_key: Int = 4) -> Room<O>
+    require most >= 1 and most <= 1_000_000
+    require per_key >= 1 and per_key <= 1_000_000
+{
+    const none_yet: [Seat<O>] = []
+    Room(seats: Shared(none_yet), ids: Shared(0), most: most, per_key: per_key)
+}
+
+/// Joins `room` as `key` (the user's id, or `realtime.address_of(r)`) and
+/// sends each of its messages on `out` until the room drops this member or
+/// the client goes away.
+pub(out) fn follow<O>(room: Room<O>, out: Events<O>, capacity: Int = 64, key: String = "") ! NetError uses Net
+    require capacity >= 1 and capacity <= 65_536
+{
+    const me = room.join(capacity: capacity, key: key)
+    for message in me.inbox {
+        out.send(message) catch e => {
+            room.leave(me.id)
+            fail e
+        }
+    }
+    room.leave(me.id)
+}
+
+/// Joins `room` with the WebSocket `ws` until the client closes or goes
+/// away: every message sent to the room goes out on `ws`, and `each` gets
+/// every message the client sends (to answer it, or to send it on to the
+/// room). A message that isn't an `I` is skipped. When the room drops this
+/// member (its mailbox was full), the socket is closed, and the client
+/// reconnects.
+pub(out) fn talk<I, O>(room: Room<O>, ws: Socket<I, O>, each: fn(I) ! NetError, capacity: Int = 64, key: String = "") ! NetError uses Net
+    require capacity >= 1 and capacity <= 65_536
+{
+    const me = room.join(capacity: capacity, key: key)
+    // Sends take turns with the reader below (Kavach spec 14.11); the
+    // writer is cancelled when this function returns.
+    const _writer = spawn {
+        for message in me.inbox {
+            ws.send(message) catch _ => break
+        }
+        ws.close()
+    }
+    while true {
+        const message = ws.next() catch e => match e {
+            SocketError.Network(error) => {
+                room.leave(me.id)
+                fail error
+            },
+            _ => continue,
+        }
+        each(message ?? break) catch e => {
+            room.leave(me.id)
+            fail e
+        }
+    }
+    room.leave(me.id)
+}

@@ -1,0 +1,32 @@
+// Item: rath.audit.run
+// Category: attack
+// About: A public typed POST route refuses the audit's is_admin body, so the audit finds nothing.
+// Spec: guide 8, decision 0003, design security-model
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.audit.Target, rath.App.post, rath.App.handle, std.json.schema
+// expect output: 0
+
+use std.json
+use rath
+use rath.{ApiError, Ctx, NoState}
+use rath.audit
+
+type SignUp {
+    email: String
+}
+
+type Welcome {
+    email: String
+}
+
+fn sign_up(input: SignUp, _: Ctx<NoState>) -> Welcome ! ApiError {
+    Welcome(email: input.email)
+}
+
+fn main() {
+    const app = rath.new().post("/sign-up", sign_up, public: true, status: 201).ready() catch e => panic(`{e}`)
+    const target = audit.Target(method: "POST", pattern: "/sign-up", public: true, input: json.schema<SignUp>())
+    print(audit.run([target], r => app.handle(r)).len())
+}

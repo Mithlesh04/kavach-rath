@@ -1,0 +1,18 @@
+// Item: client.breaker.Breaker.record
+// Category: misuse
+// About: record takes whether the call went well, not the answer's status.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     b.record(503 < 500, 1_000)
+// expect compile error
+
+use client.breaker
+
+fn main() {
+    const b = breaker.new_breaker()
+    b.record(503, 1_000)     // error: type-mismatch
+    print(b.is_open())
+}

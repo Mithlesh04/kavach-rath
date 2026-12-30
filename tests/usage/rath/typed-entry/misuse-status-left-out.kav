@@ -1,0 +1,27 @@
+// Item: rath.typed.entry
+// Category: misuse
+// About: typed.entry has no defaults for public and status, so a call that leaves the status out is refused.
+// Spec: readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.Entry
+// Fix:
+//     const e = typed.entry<Note, Note, ApiError, NoState>("POST", "/notes", save, false, 201)
+// expect compile error
+
+use rath.typed
+use rath.{ApiError, Ctx, NoState}
+
+type Note {
+    text: String
+}
+
+fn save(input: Note, _: Ctx<NoState>) -> Note ! ApiError {
+    input
+}
+
+fn main() {
+    const e = typed.entry<Note, Note, ApiError, NoState>("POST", "/notes", save, false)      // error: arguments
+    print(e.pattern)
+}

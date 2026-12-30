@@ -1,0 +1,48 @@
+// Item: rath.App.raw
+// Category: recipes
+// About: Signed-in users download their own reports from a raw route; Rath checks sign-in first, so a request with no token never reaches it.
+// Spec: guide 2, guide 5, guide 3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.http.text, rath.app, rath.App.auth, rath.bearer, rath.App.ready, rath.App.handle, rath.request
+// expect output: 200
+// expect output: anna's sales for May
+// expect output: 404
+// expect output: 401
+
+use std.http
+use rath
+use rath.{AuthError, Ctx, User}
+
+/// The reports, by owner and name.
+type Reports {
+    files: {String: String}
+}
+
+fn sign_in(r: Request, _: Reports) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    if token != "t-anna" {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "anna")
+}
+
+/// One of the signed-in user's reports, as text.
+fn download(_: Request, pieces: {String: String}, ctx: Ctx<Reports>) -> Response {
+    const key = `{ctx.user.id}/{pieces["name"] ?? ""}`
+    if let text = ctx.state.files.get(key) {
+        return http.text(200, text)
+    }
+    http.text(404, "no such report")
+}
+
+fn main() {
+    const reports = Reports(files: {"anna/may.txt": "anna's sales for May", "liam/may.txt": "liam's sales for May"})
+    const app = rath.app(reports).auth(sign_in).raw("GET", "/reports/:name", download).ready() catch e => panic(`{e}`)
+    const mine = app.handle(rath.request("GET", "/reports/may.txt", token: "t-anna"))
+    print(mine.status)
+    print(mine.body.text() ?? "")
+    print(app.handle(rath.request("GET", "/reports/june.txt", token: "t-anna")).status)
+    print(app.handle(rath.request("GET", "/reports/may.txt")).status)
+}

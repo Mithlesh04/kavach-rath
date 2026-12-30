@@ -1,0 +1,12 @@
+[package]
+name = "orders_mesh"
+version = "0.1.0"
+edition = "2026"
+
+[dependencies]
+rath = { path = "../../packages/rath", can = ["Net"] }
+config = { path = "../../packages/config", can = ["Env"] }
+contract = { path = "../../packages/contract" }
+client = { path = "../../packages/client", can = ["Net", "Clock", "Random"] }
+auth = { path = "../../packages/auth" }
+pg = { git = "https://github.com/Mithlesh04/kavach-postgres", tag = "v1.0.0", can = ["Net"] }

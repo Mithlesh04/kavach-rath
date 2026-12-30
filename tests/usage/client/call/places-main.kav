@@ -1,0 +1,23 @@
+// Item: client.call
+// Category: places
+// About: main has every capability, so it calls a service with no uses clause.
+// Spec: readme client, kavach 8.1
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fixture: client_routes
+// expect output: TimedOut
+
+use client
+use client.{Target}
+use client_routes
+use client_routes.{Ask}
+
+fn main() {
+    const orders = Target(address: "orders.internal:8443")
+    const _seen = client.call(orders, client_routes.seen_at("/seen"), Ask(n: 1), deadline_ms: 0) catch e => {
+        print(e)
+        return
+    }
+    print("answered")
+}

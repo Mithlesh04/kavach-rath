@@ -1,0 +1,17 @@
+// Item: problem.of_error
+// Category: misuse
+// About: of_error with a status below 400 always breaks its require.
+// Spec: readme problem, contract, kavach 7.7, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const p = problem.of_error(404, "NotFound")
+// expect compile error
+
+use problem
+
+fn main() {
+    const p = problem.of_error(200, "NotFound")      // error: always-fails
+    print(p.code)
+}

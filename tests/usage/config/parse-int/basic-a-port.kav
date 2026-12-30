@@ -1,0 +1,14 @@
+// Item: config.parse.int
+// Category: basic
+// About: parse.int trims the text and reads a whole number in the range.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 8080
+
+use config.parse
+
+fn main() {
+    print(parse.int("PORT", " 8080 ", 1, 65_535) catch p => panic(p.problem))
+}

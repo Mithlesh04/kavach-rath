@@ -1,0 +1,21 @@
+// Item: config.from_env
+// Category: places
+// About: A spawned task reads a setting from the environment; its value comes out of the task's wait.
+// Spec: readme config, kavach 9.2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: spawn, config.Reader.int
+// Env: SHOP_WORKERS=4
+// expect output: 4
+
+use config
+
+fn workers() -> Int uses Env {
+    config.from_env().int("SHOP_WORKERS", default: 1, min: 1, max: 64)
+}
+
+fn main() {
+    const task = spawn workers()
+    print(task.wait() catch e => panic(`{e}`))
+}

@@ -1,0 +1,26 @@
+schema = 1
+item = "paging.size"
+category = "edges"
+about = "Asked for {asked}, size gives {size}: {says}."
+spec = "readme paging, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use paging
+
+fn main() {
+    print(paging.size({asked}))
+}
+'''
+expect_output = ["{size}"]
+columns = ["asked", "size", "says"]
+rows = [
+  ["1",                          "1",   "the smallest page is one item"],
+  ["2",                          "2",   "a small size is kept"],
+  ["99",                         "99",  "one under the cap is kept"],
+  ["100",                        "100", "the cap itself is kept"],
+  ["101",                        "100", "one past the cap is cut back"],
+  ["-1",                         "20",  "a negative size gets the default"],
+  ["-1_000_000",                 "20",  "a large negative size gets the default"],
+  ["9_223_372_036_854_775_807",  "100", "the largest Int is cut back to the cap"],
+]

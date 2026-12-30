@@ -1,0 +1,38 @@
+schema = 1
+item = "rath.throttle.By"
+category = "edges"
+about = "Limited {by}, a request with {missing} isn't limited: three in a row past a burst of one are all answered."
+spec = "readme rath, guide 5"
+since = "0.1.0"
+source = "ai"
+uses = "rath.App.rate_limit, rath.App.get, rath.App.handle, ratelimit.Limit"
+template = '''
+use ratelimit
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.throttle
+
+type Hello {
+    text: String
+}
+
+fn hello(_: NoInput, _: Ctx<NoState>) -> Hello ! ApiError {
+    Hello(text: "hello")
+}
+
+fn main() {
+    const app = rath.new()
+        .get("/hello", hello, public: true)
+        .rate_limit(ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 1), by: {code})
+        .ready() catch e => panic(`{{e}}`)
+    const r = Request(method: "GET", path: "/hello", headers: [], body: Bytes([]))
+    print(`{{app.handle(r).status}} {{app.handle(r).status}} {{app.handle(r).status}}`)
+}
+'''
+expect_output = ["200 200 200"]
+columns = ["case", "by", "code", "missing"]
+rows = [
+  ["per-user-on-a-public-route",   "per user",     "throttle.By.User",                          "nobody signed in"],
+  ["per-key-without-the-header",   "per API key",  'throttle.By.Header(name: "x-api-key")',     "no x-api-key header"],
+  ["per-address-made-by-hand",     "per address",  'throttle.By.Address(proxies: [])',          "no address, as a request made by hand has"],
+]

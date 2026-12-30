@@ -1,0 +1,24 @@
+schema = 1
+item = "ratelimit.Limit"
+category = "edges"
+about = "A Limit at {name} is made and keeps its numbers."
+spec = "contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use ratelimit
+
+fn main() {
+    const limit = ratelimit.Limit(requests: {requests}, window_ms: {window}, burst: {burst})
+    print(`{{limit.requests}} {{limit.window_ms}} {{limit.burst}}`)
+}
+'''
+expect_output = ["{requests} {window} {burst}"]
+columns = ["name", "requests", "window", "burst"]
+rows = [
+  ["its smallest values",                 "1",       "1",        "1"],
+  ["its largest values",                  "1000000", "86400000", "1000000"],
+  ["one request a day",                   "1",       "86400000", "1"],
+  ["one under each largest value",        "999999",  "86399999", "999999"],
+  ["a burst larger than the rate",        "1",       "1000",     "1000000"],
+]

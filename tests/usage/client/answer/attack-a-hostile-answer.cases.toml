@@ -1,0 +1,38 @@
+schema = 1
+item = "client.answer"
+category = "attack"
+about = "A service that answers {case} is not trusted: answer gives {shown}, never a made-up value."
+spec = "readme client, design security-model"
+since = "0.1.0"
+source = "ai"
+template = '''
+use client
+use client.{CallError}
+
+type Order {
+    pub id: String
+    pub qty: Int
+}
+
+type OrderError = NotFound
+
+fn main() {
+    const order = client.answer<Order, OrderError>({status}, `{body}`.bytes()) catch e => {
+        print(match e {
+            CallError.Failed(err) => `Failed {{err}}`,
+            CallError.Refused(status, code) => `Refused {{status}} {{code}}`,
+            CallError.BadAnswer(_) => "BadAnswer",
+            other => `{{other}}`,
+        })
+        return
+    }
+    print(`ok {{order.id}} {{order.qty}}`)
+}
+'''
+expect_output = ["{shown}"]
+columns = ["case", "status", "body", "shown"]
+rows = [
+  ["a-quantity-as-text",               "200", '\{"id":"o-1","qty":"lots"}',          "BadAnswer"],
+  ["a-list-for-a-record",              "200", '[\{"id":"o-1","qty":1}]',             "BadAnswer"],
+  ["another-routes-error-code",        "409", '\{"code":"PaymentDeclined"}',         "Refused 409 PaymentDeclined"],
+]

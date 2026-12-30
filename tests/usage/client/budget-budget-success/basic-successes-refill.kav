@@ -1,0 +1,23 @@
+// Item: client.budget.Budget.success
+// Category: basic
+// About: success counts a successful call: after an outage spent the budget, ten successes bring a retry back.
+// Spec: readme client, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.budget.new_budget, client.budget.Budget.take_retry
+// expect output: false true
+
+use client.budget
+
+fn main() {
+    const b = budget.new_budget()
+    for _ in 0..10 {
+        const _taken = b.take_retry()
+    }
+    const during = b.take_retry()
+    for _ in 0..10 {
+        b.success()
+    }
+    print(`{during} {b.take_retry()}`)
+}

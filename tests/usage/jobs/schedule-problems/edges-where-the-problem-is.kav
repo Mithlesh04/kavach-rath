@@ -1,0 +1,16 @@
+// Item: jobs.schedule.problems
+// Category: edges
+// About: A problem points at the field that is wrong: in 0 24 * * *, the hour starts at character 2 and is 2 long.
+// Spec: contract, kavach 10.15
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: LiteralProblem
+// expect output: at 2, length 2: hour is 0 to 23
+
+use jobs.schedule
+
+fn main() {
+    const p = schedule.problems("0 24 * * *")[0]
+    print(`at {p.at}, length {p.length}: {p.message}`)
+}

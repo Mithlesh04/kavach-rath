@@ -1,0 +1,27 @@
+// A reader of server-sent event streams, for the usage cases of realtime's
+// event streams (realtime.Events.send, realtime.room.follow). It prints one
+// line per event, so the order of the lines inside one event, which
+// Kavach's spec doesn't fix, never changes what is printed.
+
+/// Prints each event of `stream` as its name (`message` when it has none)
+/// and its data, and ` id=` with its id when it has one.
+pub fn show_events(stream: String) {
+    let name = ""
+    let data = ""
+    let id = ""
+    for line in stream.lines() {
+        if line.starts_with("event:") {
+            name = line[6:].trim()
+        } else if line.starts_with("data:") {
+            data = line[5:].trim()
+        } else if line.starts_with("id:") {
+            id = line[3:].trim()
+        } else if line.is_empty() and not data.is_empty() {
+            const shown = if name.is_empty() { "message" } else { name }
+            print(if id.is_empty() { `{shown} {data}` } else { `{shown} {data} id={id}` })
+            name = ""
+            data = ""
+            id = ""
+        }
+    }
+}

@@ -1,0 +1,101 @@
+// Uploads through a form: a photo saved under a random name, and every
+// trick refused with nothing left on disk. On the real disk, in the
+// git-ignored build folder, removed after each story.
+
+/// One part of a form: a plain field, or a file when `filename` is given.
+type Item {
+    name: String
+    filename: String? = none
+    data: Bytes
+}
+
+fn crlf() -> String {
+    `\u{D}\n`
+}
+
+/// A request carrying `items` as `multipart/form-data`.
+fn form_request(items: [Item]) -> Request {
+    let body = Bytes([])
+    for item in items {
+        let disposition = `form-data; name="{item.name}"`
+        if let f = item.filename {
+            disposition = `{disposition}; filename="{f}"`
+        }
+        body = body + `--XyZ{crlf()}content-disposition: {disposition}{crlf()}{crlf()}`.bytes() + item.data + crlf().bytes()
+    }
+    body = body + `--XyZ--{crlf()}`.bytes()
+    Request(method: "POST", path: "/upload", headers: [Header(name: "content-type", value: "multipart/form-data; boundary=XyZ")], body: body)
+}
+
+fn png() -> Bytes {
+    Bytes([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82])
+}
+
+fn refused(r: Request, dir: String, rules: Rules = Rules()) -> UploadError? uses Net, Fs {
+    const _got = save(r, dir, rules) catch e => return e
+    none
+}
+
+test "a photo is saved under a random name, with the fields beside it" uses Net, Fs {
+    const dir = ".kavach/upload-test/ok"
+    try fs.create_dir(dir)
+    const got = save(form_request([
+        Item(name: "caption", data: "my cat".bytes()),
+        Item(name: "photo", filename: "../../cat.png", data: png()),
+    ]), dir) catch e => panic(`{e}`)
+    assert got.fields["caption"] == "my cat"
+    assert got.files.len() == 1
+    const f = got.files[0]
+    assert f.kind == Kind.Png and f.size == 16 and f.shown_name == "cat.png"
+    assert f.path.starts_with(`{dir}/`) and f.path.ends_with(".png") and not f.path.contains("cat")
+    assert (try fs.read_bytes(f.path)) == png()
+    // Larger than a writer gathers at once (64 KB): written in pieces.
+    const big = png() + "kavach".repeat(50_000).bytes()
+    const large = save(form_request([Item(name: "photo", filename: "big.png", data: big)]), dir) catch e => panic(`{e}`)
+    assert large.files[0].size == big.len()
+    assert (try fs.read_bytes(large.files[0].path)) == big
+    try fs.remove_all(".kavach/upload-test")
+}
+
+test "a script dressed as an image, too much data, or too many files saves nothing" uses Net, Fs {
+    const dir = ".kavach/upload-test/bad"
+    try fs.create_dir(dir)
+    const svg = Item(name: "photo", filename: "cat.png", data: "<svg onload=alert(1)>".bytes())
+    assert refused(form_request([svg]), dir) == UploadError.NotAllowed(field: "photo")
+    const two = [Item(name: "a", filename: "a.png", data: png()), Item(name: "b", filename: "b.png", data: png())]
+    assert refused(form_request(two), dir, Rules(max_bytes: 20)) == UploadError.TooLarge
+    assert refused(form_request(two), dir, Rules(max_files: 1)) == UploadError.TooMany
+    assert refused(form_request([Item(name: "doc", filename: "a.pdf", data: "%PDF-1.7".bytes())]), dir) == UploadError.NotAllowed(field: "doc")
+    assert (try fs.list(dir)).is_empty()
+    const not_form = Request(method: "POST", path: "/upload", headers: [], body: "x".bytes())
+    assert refused(not_form, dir) == UploadError.NotAForm
+    try fs.remove_all(".kavach/upload-test")
+}
+
+test "many fields of one name, or a field too large, are refused" uses Net, Fs {
+    const dir = ".kavach/upload-test/fields"
+    try fs.create_dir(dir)
+    let same: [Item] = []
+    for _ in 0..60 {
+        same.push(Item(name: "a", data: "x".bytes()))
+    }
+    assert refused(form_request(same), dir, Rules(max_fields: 50)) == UploadError.TooMany
+    const big = Item(name: "note", data: "y".repeat(100).bytes())
+    assert refused(form_request([big]), dir, Rules(max_field_bytes: 99)) == UploadError.TooLarge
+    assert refused(form_request([big]), dir, Rules(max_bytes: 99)) == UploadError.TooLarge
+    try fs.remove_all(".kavach/upload-test")
+}
+
+test "a saved form leaves no part files; sweep removes old ones left by cut-off uploads" uses Net, Fs {
+    const dir = ".kavach/upload-test/sweep"
+    try fs.create_dir(dir)
+    const _got = save(form_request([Item(name: "photo", filename: "a.png", data: png())]), dir) catch e => panic(`{e}`)
+    const names = try fs.list(dir)
+    assert names.len() == 1 and not names[0].starts_with(".part-")
+    try fs.write_bytes(`{dir}/.part-left.png`, png())
+    assert (try sweep(dir, 0)) == 0
+    const later = (try fs.info(`{dir}/.part-left.png`)).modified_ms + 1
+    assert (try sweep(dir, later)) == 1
+    assert (try fs.list(dir)).len() == 1
+    try fs.remove_all(".kavach/upload-test")
+}

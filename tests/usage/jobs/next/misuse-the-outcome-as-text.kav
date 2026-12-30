@@ -1,0 +1,18 @@
+// Item: jobs.next
+// Category: misuse
+// About: next takes an Outcome, not the error text alone.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(jobs.next(Policy(), 1, Outcome.Failed(error: "busy")))
+// expect compile error
+
+use jobs
+use jobs.{Outcome, Policy}
+
+fn main() {
+    print(jobs.next(Policy(), 1, "busy"))     // error: type-mismatch
+    print(Outcome.Done)
+}

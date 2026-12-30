@@ -1,0 +1,33 @@
+// Orders over HTTP. Rath has already checked who is asking; each handler
+// checks who owns what.
+
+use rath.{Ctx, NoInput}
+use app.{Shop}
+use orders.types.{NewOrder, Order, OrderError, OrderRef}
+
+/// Places an order for the signed-in user.
+pub fn place(input: NewOrder, ctx: Ctx<Shop>) -> Order ! OrderError {
+    ctx.state.orders.place(ctx.user.id, input.item, input.qty)
+}
+
+/// The signed-in user's orders.
+pub fn mine(_: NoInput, ctx: Ctx<Shop>) -> [Order] ! OrderError {
+    ctx.state.orders.of_owner(ctx.user.id)
+}
+
+/// Cancels one of the signed-in user's orders.
+pub fn cancel(input: OrderRef, ctx: Ctx<Shop>) -> Order ! OrderError {
+    const order = ctx.state.orders.find(input.id) ?? fail OrderError.NotFound
+    if order.owner != ctx.user.id {
+        fail OrderError.NotFound
+    }
+    if order.cancelled {
+        fail OrderError.AlreadyCancelled
+    }
+    ctx.state.orders.save(order with { cancelled: true })
+}
+
+/// Every order, for admins (the route says `roles: ["admin"]`).
+pub fn every(_: NoInput, ctx: Ctx<Shop>) -> [Order] ! OrderError {
+    ctx.state.orders.every()
+}

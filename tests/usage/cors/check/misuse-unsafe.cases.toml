@@ -1,0 +1,41 @@
+schema = 1
+item = "cors.check"
+category = "misuse"
+about = "{says}"
+spec = "readme cors, contract, guide 5, decision 0003"
+since = "0.1.0"
+source = "ai"
+template = '''
+use cors
+
+fn main() {
+    const policy = cors.check(cors.Policy(origins: [{origins}], credentials: {credentials}, max_age: {max_age})) catch e => {
+        print(e)
+        return
+    }
+    print(policy.origins)
+}
+'''
+fix = '''
+use cors
+
+fn main() {
+    const policy = cors.check(cors.Policy(origins: [{good}], credentials: {credentials}, max_age: {good_age})) catch e => {
+        print(e)
+        return
+    }
+    print(policy.origins)
+}
+'''
+expect_output = ["{out}"]
+columns = ["case", "origins", "credentials", "max_age", "good", "good_age", "out", "says"]
+rows = [
+  ["star-among-sites",  '"https://a.example", "*"',     "true",  "7200",  '"https://a.example"',     "7200", 'AnyOriginWithCredentials', "* with credentials is refused even next to exact sites."],
+  ["null-in-list",      '"https://a.example", "null"',  "false", "7200",  '"https://a.example"',     "7200", 'BadOrigin(origin: "null", reason: "the origin null is never allowed: sandboxed pages and files send it")', "The origin null is refused in any list."],
+  ["with-path",         '"https://a.example/app"',      "false", "7200",  '"https://a.example"',     "7200", 'BadOrigin(origin: "https://a.example/app", reason: "an origin has no path")', "An origin with a path is refused."],
+  ["trailing-slash",    '"https://shop.example/"',      "true",  "7200",  '"https://shop.example"',  "7200", 'BadOrigin(origin: "https://shop.example/", reason: "an origin has no path")', "A trailing slash is a path."],
+  ["no-scheme",         '"shop.example"',               "false", "7200",  '"https://shop.example"',  "7200", 'BadOrigin(origin: "shop.example", reason: "an origin starts with https:// or http://")', "An origin names its scheme."],
+  ["other-scheme",      '"ftp://shop.example"',         "false", "7200",  '"https://shop.example"',  "7200", 'BadOrigin(origin: "ftp://shop.example", reason: "an origin starts with https:// or http://")', "Only https:// and http:// origins."],
+  ["max-age-past",      '"https://shop.example"',       "false", "-1",    '"https://shop.example"',  "0",    'BadMaxAge(seconds: -1)', "max_age -1, one past the limit, is refused."],
+  ["max-age-negative",  '"https://shop.example"',       "false", "-7200", '"https://shop.example"',  "7200", 'BadMaxAge(seconds: -7200)', "A negative max_age is refused."],
+]

@@ -1,0 +1,20 @@
+// Item: url.encode
+// Category: recipes
+// About: Build a query string from names and values, each encoded so no value can break it.
+// Spec: readme url, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: list.join, for
+// expect output: q=green%20tea&sort=price%26up
+
+use url
+
+fn main() {
+    const fields = [("q", "green tea"), ("sort", "price&up")]
+    let pieces: [String] = []
+    for (name, value) in fields {
+        pieces.push(`{url.encode(name)}={url.encode(value)}`)
+    }
+    print(pieces.join("&"))
+}

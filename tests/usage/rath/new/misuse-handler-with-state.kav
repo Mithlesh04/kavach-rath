@@ -1,0 +1,31 @@
+// Item: rath.new
+// Category: misuse
+// About: A handler that reads a state of its own can't serve rath.new(), whose handlers take Ctx<NoState>.
+// Spec: readme rath, guide 2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.get, rath.App.ready, rath.App.handle, rath.request
+// Fix:
+//     const app = rath.app(Shop(name: "corner")).get("/health", health, public: true).ready() catch e => panic(`{e}`)
+// expect compile error
+
+use rath
+use rath.{ApiError, Ctx, NoInput}
+
+type Shop {
+    name: String
+}
+
+type Health {
+    status: String
+}
+
+fn health(_: NoInput, ctx: Ctx<Shop>) -> Health ! ApiError {
+    Health(status: `ok at {ctx.state.name}`)
+}
+
+fn main() {
+    const app = rath.new().get("/health", health, public: true).ready() catch e => panic(`{e}`)      // error: type-mismatch
+    print(app.handle(rath.request("GET", "/health")).status)
+}

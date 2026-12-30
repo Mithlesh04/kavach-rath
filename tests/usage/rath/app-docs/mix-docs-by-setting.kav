@@ -1,0 +1,30 @@
+// Item: rath.App.docs
+// Category: mix
+// About: Public docs in development and signed-in docs in production, chosen from a setting with if, as guide 4 shows.
+// Spec: guide 4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.auth, rath.request
+// expect output: 200
+// expect output: 401
+
+use rath
+use rath.{App, AuthError, NoState, User}
+
+fn sign_in(_: Request, _: NoState) -> User ! AuthError {
+    fail AuthError.Missing
+}
+
+/// The app, with docs open to all only in development.
+fn build(dev: Bool) -> App<NoState> {
+    const app = rath.new().auth(sign_in)
+    const with_docs = if dev { app.docs("/docs", public: true) } else { app.docs("/docs") }
+    with_docs.ready() catch e => panic(`{e}`)
+}
+
+fn main() {
+    for dev in [true, false] {
+        print(build(dev).handle(rath.request("GET", "/docs/openapi.json")).status)
+    }
+}

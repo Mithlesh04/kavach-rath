@@ -1,0 +1,18 @@
+// Item: client.breaker.Breaker
+// Category: misuse
+// About: A Breaker's fields are private, so other code makes one with new_breaker.
+// Spec: contract, kavach 10.1, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const orders = breaker.new_breaker(failures: 5, open_ms: 10_000)
+// expect compile error
+
+use client.breaker
+use client.breaker.{Breaker, State}
+
+fn main() {
+    const orders = Breaker(state: Shared(State(failures: 0, opened_at: -1, trial: false)), failures: 5, open_ms: 10_000)     // error: private
+    print(orders.is_open())
+}

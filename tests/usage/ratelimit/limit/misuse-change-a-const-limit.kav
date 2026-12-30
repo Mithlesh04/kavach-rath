@@ -1,0 +1,24 @@
+// Item: ratelimit.Limit
+// Category: misuse
+// About: A limit held in a const can't be changed in place; make a new one with `with`.
+// Spec: kavach 1.4, kavach 2.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use ratelimit
+//
+//     fn main() {
+//         const limit = ratelimit.Limit(requests: 100, window_ms: 60_000, burst: 20)
+//         const faster = limit with { requests: 200 }
+//         print(faster.requests)
+//     }
+// expect compile error
+
+use ratelimit
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 100, window_ms: 60_000, burst: 20)
+    limit.requests = 200     // error: cannot-change
+    print(limit.requests)
+}

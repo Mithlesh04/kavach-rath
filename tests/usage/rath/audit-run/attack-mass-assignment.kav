@@ -1,0 +1,23 @@
+// Item: rath.audit.run
+// Category: attack
+// About: On a public route that takes a body, a handler that accepts a field its input doesn't have (is_admin) is reported.
+// Spec: guide 8, readme rath, design security-model
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.audit.Target, std.json.schema, std.http.json_response
+// expect output: true
+
+use std.http
+use std.json
+use rath.audit
+
+type SignUp {
+    email: String
+}
+
+fn main() {
+    const loose = (_: Request) => http.json_response(201, json.of({"ok": true}))
+    const found = audit.run([audit.Target(method: "POST", pattern: "/sign-up", public: true, input: json.schema<SignUp>())], loose)
+    print(found.any(f => f.problem.contains("is_admin")))
+}

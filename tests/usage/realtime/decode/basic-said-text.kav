@@ -1,0 +1,22 @@
+// Item: realtime.decode
+// Category: basic
+// About: decode reads a text message as the socket's incoming type, here the Say variant of a chat union.
+// Spec: readme realtime, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: match
+// expect output: said hi
+
+use std.http
+use realtime
+
+type ChatIn = Say(text: String) | Leave
+
+fn main() {
+    const message = realtime.decode<ChatIn>(WsMessage.Text(text: `\{"Say":\{"text":"hi"}}`)) catch e => panic(`{e}`)
+    match message {
+        ChatIn.Say(text) => print(`said {text}`),
+        ChatIn.Leave => print("left"),
+    }
+}

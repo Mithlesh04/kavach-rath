@@ -1,0 +1,21 @@
+// Item: doctor.check
+// Category: attack
+// About: A switch that turns a fix off is found among many options, after tabs, and the fix says to remove it.
+// Spec: readme doctor, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: doctor.Facts
+// expect output: Problem off (nopti)
+// expect output: remove nopti from the kernel command line
+
+use doctor
+use doctor.{Facts, Level}
+
+fn main() {
+    const facts = Facts(os: "linux", cmdline: `BOOT_IMAGE=/vmlinuz root=/dev/sda1 ro\tquiet\tsplash nopti loglevel=3`)
+    for f in doctor.check(facts).filter(f => f.level != Level.Unknown) {
+        print(`{f.level} {f.found}`)
+        print(f.fix)
+    }
+}

@@ -1,0 +1,25 @@
+// Item: client.breaker.Breaker.allow
+// Category: basic
+// About: allow lets calls through while closed, refuses them while open, then lets one trial through, and only one.
+// Spec: readme client, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.breaker.new_breaker, client.breaker.Breaker.record
+// expect output: true true true
+// expect output: false
+// expect output: true false
+
+use client.breaker
+
+fn main() {
+    const b = breaker.new_breaker(failures: 3, open_ms: 10_000)
+    let first: [Bool] = []
+    for t in [1_000, 2_000, 3_000] {
+        first.push(b.allow(t))
+        b.record(false, t)
+    }
+    print(first.map(a => `{a}`).join(" "))
+    print(b.allow(5_000))
+    print(`{b.allow(13_000)} {b.allow(13_001)}`)
+}

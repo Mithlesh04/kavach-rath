@@ -1,0 +1,22 @@
+// Item: auth.jwt.rsa_key
+// Category: inputs
+// About: The n and e of a provider's JWK, decoded from base64url, make the key that checks the provider's RS256 token.
+// Spec: readme auth, kavach 14.19
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.base64.decode, auth.jwt.verify
+// expect output: r1 anna
+
+use std.base64
+use auth.jwt
+
+fn main() {
+    const n = base64.decode("0FXzddBZFx9hNWMCJz_4QvxOfQmMphoD7546yiKqdSGiZ_LxqoYEXcXV8THlzcgUjVFxJtOKDXp5c_CxUOvFPJF06erTkQ-HflJysQ0XM6Hi2bGNTzTgSaVOGECAQLyk0vckwA033njuRIA6j7uIlEx0vpuK8qsfw2rrCb0xzOTXhrRvUl3101WDxWexGHfrxgHsBDPTmfrhLjTReIcUUW-jPVCUgLPDYwraIfI8Gu6Q41EA2e2PzE6mLz9OqKeUUazUzH08vKjiQZntadnWxe3W_K2F0mXK8bf7Ml5ujyEtJOzuHJPrBbup-ifKkG3dhD2hUWtacSBZOh9WRLPYow", url: true) catch e => panic(`{e}`)
+    const e = base64.decode("AQAB", url: true) catch err => panic(`{err}`)
+    const key = jwt.rsa_key("r1", jwt.Algorithm.RS256, n, e)
+    const token = "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InIxIn0.eyJzdWIiOiJhbm5hIiwiaXNzIjoiaHR0cHM6Ly9pZC5leGFtcGxlLmNvbSIsImF1ZCI6Im9yZGVycyIsImV4cCI6MjAwMCwiaWF0IjoxMDAwfQ.BO2ngYlU4y2SpSMOFzjaSo2abCrciH3XXdq7IK-yxIVcbmC_zQUiz6JZ1XMaNaanQZxWy0Qlt_ViGV0RHfMxo5am2g0n7LY_2Q7Ka3EXYKRAu7-BpoYpA3ohgPYSciGMrLE4LkZ9G-BMyKdPM7-tRmBwvq-5yQto-5S2VYvfXIluJ0f9Pkg9GIlAAnCCj7RcOUPoHdJUL9JTTqiiqtb_eBp4AZA49-pmZUl-5HLVIElyXAYlkOhby8BVx-3XTbLEvntcw6m_L03jKuvlNSIZZ2kbkotHVPZb3q-_ShC4K_2Ve5Gj6XWowlvOMI-p4a_nGnC9ssRPs_YyWblFzGrOrQ"
+    const check = jwt.Check(issuer: "https://id.example.com", audience: "orders", now: 1_500)
+    const got = jwt.verify(token, [key], check) catch err => panic(`{err}`)
+    print(`{got.signed_by} {got.sub}`)
+}

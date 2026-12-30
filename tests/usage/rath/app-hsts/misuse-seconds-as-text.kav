@@ -1,0 +1,17 @@
+// Item: rath.App.hsts
+// Category: misuse
+// About: seconds is a whole number, not text such as "1y".
+// Spec: readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const app = rath.new().hsts(seconds: 31_536_000).ready() catch e => panic(`{e}`)
+// expect compile error
+
+use rath
+
+fn main() {
+    const app = rath.new().hsts(seconds: "1y").ready() catch e => panic(`{e}`)      // error: type-mismatch
+    print(app.handle(rath.request("GET", "/")).status)
+}

@@ -1,0 +1,29 @@
+// Item: rath.logs.failed
+// Category: inputs
+// About: The request id comes from a handler's context, and the error from a value's printed form.
+// Spec: design security-model, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.context, rath.User, rath.ApiError
+// File: kavach.toml
+//     [package]
+//     name = "usage_case"
+//     version = "0.1.0"
+//     edition = "2026"
+//
+//     [dependencies]
+//     rath = { path = "{repo}/packages/rath", can = ["Net"] }
+//
+//     [log]
+//     console = true
+// expect output: ERROR HandlerFailed(route: "/orders", request_id: "job-42-retry", trace_id: "", error: "Unavailable")
+
+use rath
+use rath.{ApiError, NoState, User}
+use rath.logs
+
+fn main() {
+    const ctx = rath.context(NoState(), User(id: "anna"), request_id: "job-42-retry")
+    logs.failed("/orders", ctx.request_id, "", `{ApiError.Unavailable}`)
+}

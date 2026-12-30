@@ -1,0 +1,39 @@
+schema = 1
+item = "rath.App.cors"
+category = "attack"
+about = "A preflight for POST /orders from the {name} origin {origin} is refused with 403 and no allow headers."
+spec = "guide 3, guide 5, design architecture, readme cors"
+since = "0.1.0"
+source = "ai"
+uses = "cors.Policy, rath.App.post, rath.request"
+rows_from = "values"
+where = { family = "origin", name = ["other-site", "null", "suffix-trick", "prefix-trick", "plain-http"] }
+template = '''
+use cors
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Done {
+    ok: Bool
+}
+
+fn place(_: NoInput, _: Ctx<NoState>) -> Done ! ApiError {
+    Done(ok: true)
+}
+
+fn main() {
+    const app = rath.new()
+        .cors(cors.Policy(origins: ["https://shop.example"], credentials: true))
+        .post("/orders", place, public: true)
+        .ready() catch e => panic(`{{e}}`)
+    const headers = [
+        Header(name: "origin", value: "{origin}"),
+        Header(name: "access-control-request-method", value: "POST"),
+    ]
+    const answer = app.handle(rath.request("OPTIONS", "/orders", headers: headers))
+    print(answer.status)
+    print(answer.header("access-control-allow-origin") ?? "none")
+    print(answer.header("access-control-allow-methods") ?? "none")
+}
+'''
+expect_output = ["403", "none", "none"]

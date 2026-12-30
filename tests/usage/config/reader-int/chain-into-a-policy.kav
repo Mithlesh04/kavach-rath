@@ -1,0 +1,18 @@
+// Item: config.Reader.int
+// Category: chain
+// About: Numbers read with int go straight into a jobs Policy.
+// Spec: readme config, readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map, jobs.Policy
+// expect output: 3 2
+
+use config
+use jobs.{Policy}
+
+fn main() {
+    const c = config.from_map({"JOB_ATTEMPTS": "3", "JOB_BATCH": "2"})
+    const p = Policy(attempts: c.int("JOB_ATTEMPTS", default: 5, min: 1, max: 100), batch: c.int("JOB_BATCH", default: 8, min: 1, max: 1_000))
+    print(`{p.attempts} {p.batch}`)
+}

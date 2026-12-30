@@ -1,0 +1,33 @@
+// Item: jobs.Handlers.on
+// Category: basic
+// About: on adds a typed handler: the job's JSON payload reaches it as a Receipt.
+// Spec: readme jobs, guide 10
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.handlers, jobs.add, jobs.step, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.memory
+
+pub type Receipt {
+    pub order: String
+}
+
+type MailError = Down
+
+test "the receipt reaches its handler" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const sent: Shared<[String]> = Shared([])
+    const work = jobs.handlers().on<Receipt, MailError>("receipt", (r, _) => {
+        const _all = sent.update(all => all + [r.order])
+    })
+    const queue = memory.new()
+    const _id = jobs.add(queue, "receipt", Receipt(order: "o-1")) catch e => panic(`{e}`)
+    assert (jobs.step(queue, work) catch e => panic(`{e}`)) == 1
+    assert sent.get() == ["o-1"]
+    assert queue.size() == 0
+}

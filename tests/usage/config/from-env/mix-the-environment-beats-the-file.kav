@@ -1,0 +1,18 @@
+// Item: config.from_env
+// Category: mix
+// About: A variable set in the real environment wins over the same name in .env, so the place a program runs has the last word.
+// Spec: readme config, kavach 10.13
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.Reader.int
+// File: .env
+//     SHOP_PORT=7000
+// Env: SHOP_PORT=9000
+// expect output: 9000
+
+use config
+
+fn main() {
+    print(config.from_env().int("SHOP_PORT", default: 8080))
+}

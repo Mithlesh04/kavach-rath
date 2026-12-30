@@ -1,0 +1,19 @@
+// Item: client.breaker.Breaker.is_open
+// Category: edges
+// About: A failed trial call opens the breaker again, so it is still open after it.
+// Spec: readme client, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.breaker.Breaker.allow, client.breaker.Breaker.record
+// expect output: true
+
+use client.breaker
+
+fn main() {
+    const b = breaker.new_breaker(failures: 1, open_ms: 10_000)
+    b.record(false, 0)
+    const _trial = b.allow(10_000)
+    b.record(false, 10_100)
+    print(b.is_open())
+}

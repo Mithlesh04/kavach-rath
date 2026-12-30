@@ -1,0 +1,33 @@
+// Item: uploads.UploadError
+// Category: edges
+// About: A match naming all six variants covers UploadError, as a handler's own messages need.
+// Spec: readme uploads, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: match
+// expect output: send a form
+// expect output: too large
+// expect output: too many parts
+// expect output: photo: not an allowed kind
+// expect output: the form was cut off
+// expect output: try again later
+
+use uploads.{UploadError}
+
+fn message(e: UploadError) -> String {
+    match e {
+        UploadError.NotAForm => "send a form",
+        UploadError.TooLarge => "too large",
+        UploadError.TooMany => "too many parts",
+        UploadError.NotAllowed(field) => `{field}: not an allowed kind`,
+        UploadError.CutOff => "the form was cut off",
+        UploadError.CantSave => "try again later",
+    }
+}
+
+fn main() {
+    for e in [UploadError.NotAForm, UploadError.TooLarge, UploadError.TooMany, UploadError.NotAllowed(field: "photo"), UploadError.CutOff, UploadError.CantSave] {
+        print(message(e))
+    }
+}

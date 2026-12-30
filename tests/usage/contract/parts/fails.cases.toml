@@ -1,0 +1,30 @@
+schema = 1
+item = "contract.parts"
+category = "fails"
+about = "{says}"
+spec = "readme contract, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use contract
+
+fn main() {
+    const p = contract.parts("{method}", "{pattern}", {input}) catch e => {
+        print(e)
+        return
+    }
+    print(p.path)
+}
+'''
+expect_output = ["{out}"]
+columns = ["case", "method", "pattern", "input", "out", "says"]
+rows = [
+  ["piece-not-given",  "GET",    "/orders/:id",    '{"order": "o-1"}',      'MissingPiece(name: "id")',     "An input without a field for a named piece can't be sent."],
+  ["piece-is-null",    "DELETE", "/orders/:id",    '{"id": none}',          'MissingPiece(name: "id")',     "A null is no value for a named piece."],
+  ["rest-not-given",   "GET",    "/files/*path",   '{"name": "a.txt"}',     'MissingPiece(name: "path")',   "A rest piece needs a value too."],
+  ["second-piece",     "PUT",    "/shops/:shop/orders/:id", '{"shop": "s1"}', 'MissingPiece(name: "id")', "Every named piece needs a value, not only the first."],
+  ["object-in-query",  "GET",    "/orders",        '{"filter": {"status": "Paid"}}', 'NotInQuery(name: "filter")', "An object can't go in a query string."],
+  ["list-of-lists",    "GET",    "/orders",        '{"tags": [["a"]]}',     'NotInQuery(name: "tags")',     "A list of lists can't go in a query string."],
+  ["list-input",       "POST",   "/orders",        '[1, 2]',                'NotARecord',                   "An input that is a list is not a record."],
+  ["text-input",       "GET",    "/orders/:id",    '"o-1"',                 'NotARecord',                   "An input that is text is not a record."],
+]

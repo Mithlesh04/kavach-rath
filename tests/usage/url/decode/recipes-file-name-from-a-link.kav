@@ -1,0 +1,21 @@
+// Item: url.decode
+// Category: recipes
+// About: Read the file name at the end of a download link, with its spaces back.
+// Spec: readme url, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: string.split
+// expect output: annual report 2026.pdf
+
+use url
+use url.{UrlError}
+
+fn file_name(link: String) -> String ! UrlError {
+    const parts = link.split("/")
+    try url.decode(parts[parts.len() - 1])
+}
+
+fn main() ! UrlError {
+    print(try file_name("/downloads/annual%20report%202026.pdf"))
+}

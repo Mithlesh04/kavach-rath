@@ -1,0 +1,49 @@
+// Item: rath.App.ready
+// Category: basic
+// About: An app whose routes are sound and whose signed-in routes have an auth check is ready, and answers through handle.
+// Spec: design architecture, guide 8
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.auth, rath.App.get, rath.App.handle, rath.request, rath.bearer
+// expect output: ready
+// expect output: 200
+// expect output: 401
+
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+
+type Health {
+    ok: Bool
+}
+
+type OrderRef {
+    id: Int
+}
+
+fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+fn order(input: OrderRef, _: Ctx<NoState>) -> OrderRef ! ApiError {
+    input
+}
+
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    if token != "t-anna" {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "anna")
+}
+
+fn main() {
+    const app = rath.new()
+        .auth(sign_in)
+        .get("/health", health, public: true)
+        .get("/orders/:id", order)
+        .ready() catch e => panic(`{e}`)
+    print("ready")
+    print(app.handle(rath.request("GET", "/health")).status)
+    print(app.handle(rath.request("GET", "/orders/7")).status)
+}

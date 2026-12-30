@@ -1,0 +1,15 @@
+// Item: rath.swagger.setup
+// Category: inputs
+// About: The script points Swagger UI at the OpenAPI document's path, built from a variable.
+// Spec: contract, decision 0005, guide 4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: true
+
+use rath.swagger
+
+fn main() {
+    const at = "/api-docs"
+    print((swagger.setup(`{at}/openapi.json`).body.text() ?? "").contains(`"/api-docs/openapi.json"`))
+}

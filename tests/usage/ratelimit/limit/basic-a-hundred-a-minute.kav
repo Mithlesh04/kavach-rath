@@ -1,0 +1,15 @@
+// Item: ratelimit.Limit
+// Category: basic
+// About: A Limit of 100 requests a minute with bursts of 20 keeps the three numbers it was made with.
+// Spec: readme ratelimit
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 100 60000 20
+
+use ratelimit
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 100, window_ms: 60_000, burst: 20)
+    print(`{limit.requests} {limit.window_ms} {limit.burst}`)
+}

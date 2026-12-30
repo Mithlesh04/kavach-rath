@@ -1,0 +1,18 @@
+// Item: auth.jwt.Key
+// Category: misuse
+// About: A key's signing bytes are private to the jwt module, so other code can't read them.
+// Spec: readme auth, kavach 10.1, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(key.checking.len())
+// expect compile error
+
+use std.crypto
+use auth.jwt
+
+fn main() {
+    const key = jwt.public_key("p1", jwt.Algorithm.EdDSA, crypto.random_bytes(32))
+    print(key.signing.len())     // error: private
+}

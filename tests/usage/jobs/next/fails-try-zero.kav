@@ -1,0 +1,17 @@
+// Item: jobs.next
+// Category: fails
+// About: Tries count from 1; a try number of 0 worked out while running breaks next's require and panics.
+// Spec: contract, kavach 7.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Policy, jobs.Outcome
+// expect panic: contract failed
+
+use jobs
+use jobs.{Outcome, Policy}
+
+fn main() {
+    const tries = [0, 1, 2]
+    print(jobs.next(Policy(), tries[0], Outcome.Done))
+}

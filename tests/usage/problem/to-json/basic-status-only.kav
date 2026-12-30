@@ -1,0 +1,15 @@
+// Item: problem.to_json
+// Category: basic
+// About: to_json writes a problem with the members RFC 9457 names plus Rath's code.
+// Spec: readme problem, contract, guide 3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: problem.of_status
+// expect output: {"type":"about:blank","title":"Gone","status":410,"code":"Gone"}
+
+use problem
+
+fn main() {
+    print(problem.to_json(problem.of_status(410)))
+}

@@ -1,0 +1,17 @@
+// Item: uploads.UploadError
+// Category: basic
+// About: An UploadError says why a form was refused, and status turns it into the answer's status.
+// Spec: readme uploads, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: uploads.status
+// expect output: TooLarge 413
+
+use uploads
+use uploads.{UploadError}
+
+fn main() {
+    const e = UploadError.TooLarge
+    print(`{e} {uploads.status(e)}`)
+}

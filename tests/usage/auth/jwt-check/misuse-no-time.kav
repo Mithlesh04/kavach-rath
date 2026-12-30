@@ -1,0 +1,17 @@
+// Item: auth.jwt.Check
+// Category: misuse
+// About: A Check needs the time to check expiry against; it has no default.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const check = jwt.Check(issuer: "https://id.example.com", audience: "orders", now: 1_500)
+// expect compile error
+
+use auth.jwt
+
+fn main() {
+    const check = jwt.Check(issuer: "https://id.example.com", audience: "orders")     // error: arguments
+    print(check.leeway)
+}

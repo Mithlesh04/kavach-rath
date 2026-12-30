@@ -1,0 +1,28 @@
+// Item: rath.app
+// Category: edges
+// About: rath.app(NoState()) is the same app as rath.new(): handlers take Ctx<NoState>.
+// Spec: readme rath, guide 2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.NoState, rath.new, rath.App.get, rath.App.ready, rath.App.handle, rath.request
+// expect output: {"ok":true}
+// expect output: {"ok":true}
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Health {
+    ok: Bool
+}
+
+fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+fn main() {
+    const made = rath.app(NoState()).get("/health", health, public: true).ready() catch e => panic(`{e}`)
+    const plain = rath.new().get("/health", health, public: true).ready() catch e => panic(`{e}`)
+    print(made.handle(rath.request("GET", "/health")).body.text() ?? "")
+    print(plain.handle(rath.request("GET", "/health")).body.text() ?? "")
+}

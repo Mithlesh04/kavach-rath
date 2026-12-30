@@ -1,0 +1,20 @@
+// Item: rath.signin.max_session
+// Category: nest
+// About: An app's own function states its limit with max_session in a require.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 2592000
+
+use rath.signin
+
+fn session_seconds(days: Int) -> Int
+    require days > 0 and days * 86_400 <= signin.max_session
+{
+    days * 86_400
+}
+
+fn main() {
+    print(session_seconds(30))
+}

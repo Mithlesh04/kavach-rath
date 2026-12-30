@@ -1,0 +1,14 @@
+// Item: doctor.Level
+// Category: forms
+// About: The four Level variants are written with their type's name and print as their names.
+// Spec: readme doctor, kavach 1.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: [Fine, Advice, Problem, Unknown]
+
+use doctor.{Level}
+
+fn main() {
+    print([Level.Fine, Level.Advice, Level.Problem, Level.Unknown])
+}

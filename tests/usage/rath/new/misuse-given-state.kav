@@ -1,0 +1,22 @@
+// Item: rath.new
+// Category: misuse
+// About: rath.new takes no state; an app with state is made by rath.app(state).
+// Spec: readme rath, guide 2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.ready
+// Fix:
+//     const app = rath.app(Shop(name: "corner")).ready() catch e => panic(`{e}`)
+// expect compile error
+
+use rath
+
+type Shop {
+    name: String
+}
+
+fn main() {
+    const app = rath.new(Shop(name: "corner")).ready() catch e => panic(`{e}`)      // error: arguments
+    print(app.handle(rath.request("GET", "/")).status)
+}

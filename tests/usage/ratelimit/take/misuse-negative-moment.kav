@@ -1,0 +1,23 @@
+// Item: ratelimit.take
+// Category: misuse
+// About: A negative moment written out always breaks take's require, so the call is refused while compiling.
+// Spec: contract, kavach 7.7, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: ratelimit.full
+// Fix:
+//     use ratelimit
+//
+//     fn main() {
+//         const limit = ratelimit.Limit(requests: 1, window_ms: 1_000, burst: 1)
+//         print(ratelimit.take(limit, ratelimit.full(limit, 0), 0).allowed)
+//     }
+// expect compile error
+
+use ratelimit
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 1, window_ms: 1_000, burst: 1)
+    print(ratelimit.take(limit, ratelimit.full(limit, 0), -5).allowed)     // error: always-fails
+}

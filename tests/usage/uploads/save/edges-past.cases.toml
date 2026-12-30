@@ -1,0 +1,51 @@
+schema = 1
+item = "uploads.save"
+category = "edges"
+about = "A form with {file_count} files of {file_size} bytes and {field_count} fields of {field_size} bytes, under Rules({rules}), is refused as {want}, {name}, and leaves nothing behind."
+spec = "readme uploads, contract"
+since = "0.1.0"
+source = "ai"
+uses = "uploads.status, std.fs.list"
+needs = "files"
+fixtures = ["uploads_form"]
+files = { "uploads/" = "" }
+template = '''
+use std.fs
+use uploads
+use uploads_form
+use uploads_form.{FormItem}
+
+fn form_of(file_count: Int, file_size: Int, field_count: Int, field_size: Int) -> [FormItem] {
+    const png = Bytes([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82])
+    let items: [FormItem] = []
+    for i in 0..file_count {
+        items.push(FormItem(name: `photo{{i}}`, filename: `p{{i}}.png`, data: png + "x".repeat(file_size - png.len()).bytes()))
+    }
+    for i in 0..field_count {
+        items.push(FormItem(name: `note{{i}}`, data: "y".repeat(field_size).bytes()))
+    }
+    items
+}
+
+fn main() {
+    const r = uploads_form.form_request(form_of({file_count}, {file_size}, {field_count}, {field_size}))
+    const got = uploads.save(r, "uploads", uploads.Rules({rules})) catch e => {
+        print(`refused {{e}} {{uploads.status(e)}}`)
+        print(`left {{(fs.list("uploads") catch _ => []).len()}}`)
+        return
+    }
+    print(`saved {{got.files.len()}}`)
+}
+'''
+expect_output = ["refused {want}", "left 0"]
+columns = ["name", "file_count", "file_size", "field_count", "field_size", "rules", "want"]
+rows = [
+  ["a file one byte past max_bytes",                  "1",  "64", "0",  "0",  "max_bytes: 63",          "TooLarge 413"],
+  ["one file past max_files",                         "3",  "16", "0",  "0",  "max_files: 2",           "TooMany 413"],
+  ["one field past max_fields",                       "0",  "16", "4",  "5",  "max_fields: 3",          "TooMany 413"],
+  ["a field one byte past max_field_bytes",           "0",  "16", "1",  "11", "max_field_bytes: 10",    "TooLarge 413"],
+  ["a field pushing the form past max_bytes",         "1",  "54", "1",  "11", "max_bytes: 64",          "TooLarge 413"],
+  ["a field where none are allowed",                  "1",  "16", "1",  "5",  "max_fields: 0",          "TooMany 413"],
+  ["one field past the default 50",                   "0",  "16", "51", "1",  "",                       "TooMany 413"],
+  ["one file past the default 10",                    "11", "16", "0",  "0",  "",                       "TooMany 413"],
+]

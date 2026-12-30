@@ -1,0 +1,33 @@
+// Item: router.path.PathError
+// Category: basic
+// About: A match on PathError turns a refused path into a reason a person can read.
+// Spec: readme router, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: router.path.segments, match
+// expect output: the path climbs with . or ..
+// expect output: the path hides a / in an escape
+
+use router.path.{PathError, segments}
+
+fn reason(e: PathError) -> String {
+    match e {
+        PathError.NotAbsolute => "the path doesn't start with /",
+        PathError.EmptySegment => "the path has an empty piece",
+        PathError.DotSegment => "the path climbs with . or ..",
+        PathError.EncodedSlash => "the path hides a / in an escape",
+        PathError.Backslash => "the path holds a backslash",
+        PathError.BadEscape(_) => "the path has a bad escape",
+    }
+}
+
+fn main() {
+    for target in ["/a/../b", "/a%2Fb"] {
+        const pieces = segments(target) catch e => {
+            print(reason(e))
+            continue
+        }
+        print(pieces)
+    }
+}

@@ -1,0 +1,30 @@
+// Item: realtime.room.Room.join
+// Category: edges
+// About: Joining a full room drops its oldest member, whose inbox ends, and the newest member gets the room's messages.
+// Spec: readme realtime
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: realtime.room.new_room, realtime.room.Room.send, realtime.room.Room.size
+// expect output: 2
+// expect output: closed
+// expect output: 2
+// expect output: Closed
+
+use realtime.room
+
+type News = Shipped(id: Int) | Closed
+
+fn main() {
+    const news = room.new_room<News>(most: 2)
+    const first = news.join()
+    const _second = news.join()
+    const third = news.join()
+    print(news.size())
+    print(if first.inbox.take() == Taken.Closed { "closed" } else { "open" })
+    print(news.send(News.Closed))
+    match third.inbox.take() {
+        Taken.Item(value) => print(value),
+        Taken.Closed => print("closed"),
+    }
+}

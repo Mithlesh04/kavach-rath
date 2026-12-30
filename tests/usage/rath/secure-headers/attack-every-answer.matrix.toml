@@ -1,0 +1,65 @@
+schema = 1
+item = "rath.secure.headers"
+category = "attack"
+about = "The answer to {request.name} still carries {header.name}: {header.value}."
+spec = "design security-model, decision 0003, guide 5"
+since = "0.1.0"
+source = "ai"
+uses = "rath.App.handle, rath.request, rath.App.get, rath.App.auth, rath.bearer, rath.ApiError"
+strength = "full"
+template = '''
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+
+type Hello {
+    text: String
+}
+
+fn hello(_: NoInput, _: Ctx<NoState>) -> Hello ! ApiError {
+    Hello(text: "hello")
+}
+
+fn gone(_: NoInput, _: Ctx<NoState>) -> Hello ! ApiError {
+    fail ApiError.NotFound
+}
+
+fn check(r: Request, _: NoState) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    if token != "t-anna" {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "anna")
+}
+
+fn main() {
+    const app = rath.new()
+        .auth(check)
+        .get("/hello", hello, public: true)
+        .get("/me", hello)
+        .get("/gone", gone)
+        .ready() catch e => panic(`{{e}}`)
+    const answer = app.handle(rath.request("{request.method}", "{request.path}", token: "{request.token}"))
+    print(answer.status)
+    print(answer.header("{header.name}") ?? "missing")
+}
+'''
+expect_output = ["{request.status}", "{header.value}"]
+
+[axes]
+request = [
+  { name = "a-public-route",             method = "GET",    path = "/hello",         token = "",        status = "200" },
+  { name = "a-signed-in-route",          method = "GET",    path = "/me",            token = "t-anna",  status = "200" },
+  { name = "a-request-without-a-token",  method = "GET",    path = "/me",            token = "",        status = "401" },
+  { name = "a-request-with-a-bad-token", method = "GET",    path = "/me",            token = "t-nobody", status = "401" },
+  { name = "a-handler-error",            method = "GET",    path = "/gone",          token = "t-anna",  status = "404" },
+  { name = "an-unknown-path",            method = "GET",    path = "/nowhere",       token = "",        status = "404" },
+  { name = "a-wrong-method",             method = "DELETE", path = "/hello",         token = "",        status = "405" },
+  { name = "a-path-trick",               method = "GET",    path = "/hello/..%2F..", token = "",        status = "400" },
+]
+header = [
+  { name = "x-content-type-options",       value = "nosniff" },
+  { name = "x-frame-options",              value = "DENY" },
+  { name = "referrer-policy",              value = "no-referrer" },
+  { name = "content-security-policy",      value = "default-src 'none'; frame-ancestors 'none'" },
+  { name = "cross-origin-resource-policy", value = "same-origin" },
+]

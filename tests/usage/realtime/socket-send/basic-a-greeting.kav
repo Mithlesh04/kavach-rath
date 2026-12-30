@@ -1,0 +1,38 @@
+// Item: realtime.Socket.send
+// Category: basic
+// About: A session sends a typed message, and the client gets it as JSON text.
+// Spec: readme realtime, kavach 14.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: realtime.socket, std.http.serve, std.http.websocket_connect
+// Needs: net
+// expect output: {"text":"welcome"}
+
+use std.http
+use std.net
+use realtime
+use realtime.{Socket}
+
+type Heard {
+    text: String
+}
+
+fn greet(ws: Socket<String, Heard>) ! NetError uses Net {
+    try ws.send(Heard(text: "welcome"))
+}
+
+fn heard(ws: WebSocket) -> String uses Net {
+    match (ws.receive() catch e => panic(`{e}`)) ?? panic("closed") {
+        WsMessage.Text(text) => text,
+        WsMessage.Binary(_) => panic("binary"),
+    }
+}
+
+fn main() {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const _server = spawn http.serve(listener, r => realtime.socket<String, Heard>(r, ws => try greet(ws)))
+    const client = http.websocket_connect(`ws://{listener.address()}/chat`) catch e => panic(`{e}`)
+    print(heard(client))
+    client.close()
+}

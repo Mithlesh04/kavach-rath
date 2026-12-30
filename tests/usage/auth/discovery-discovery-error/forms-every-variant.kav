@@ -1,0 +1,21 @@
+// Item: auth.discovery.DiscoveryError
+// Category: forms
+// About: Every DiscoveryError variant, made and printed.
+// Spec: contract, kavach 2.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: NotJson
+// expect output: Missing(field: "issuer")
+// expect output: WrongIssuer
+// expect output: NotHttps(field: "jwks_uri")
+// expect output: NoCodeFlow
+// expect output: NoPkce
+
+use auth.discovery.{DiscoveryError}
+
+fn main() {
+    for e in [DiscoveryError.NotJson, DiscoveryError.Missing(field: "issuer"), DiscoveryError.WrongIssuer, DiscoveryError.NotHttps(field: "jwks_uri"), DiscoveryError.NoCodeFlow, DiscoveryError.NoPkce] {
+        print(e)
+    }
+}

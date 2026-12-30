@@ -1,0 +1,22 @@
+// Item: paging.Page
+// Category: forms
+// About: A page of records is written to JSON as a route's result is: its items, and next as null on the last page.
+// Spec: readme paging, guide 2, kavach 2.12
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.json.of
+// expect output: {"items":[{"id":1,"body":"buy tea"},{"id":2,"body":"call Liam"}],"next":null}
+
+use paging.{Page}
+use std.json
+
+type Note {
+    id: Int
+    body: String
+}
+
+fn main() {
+    const page = Page(items: [Note(id: 1, body: "buy tea"), Note(id: 2, body: "call Liam")], next: none)
+    print(json.of(page))
+}

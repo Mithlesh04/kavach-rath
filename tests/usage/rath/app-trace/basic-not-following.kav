@@ -1,0 +1,25 @@
+// Item: rath.App.trace
+// Category: basic
+// About: trace(follow: false), for an app the internet reaches directly, is taken, and the app answers as before.
+// Spec: guide 7, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.get, rath.request
+// expect output: 200
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Health {
+    ok: Bool
+}
+
+fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+fn main() {
+    const app = rath.new().trace(follow: false).get("/health", health, public: true).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/health")).status)
+}

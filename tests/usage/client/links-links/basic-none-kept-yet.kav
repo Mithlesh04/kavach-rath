@@ -1,0 +1,16 @@
+// Item: client.links.Links
+// Category: basic
+// About: A new Links keeps no connection yet: each is made when a call first needs it.
+// Spec: readme client, guide 7
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.links.new, client.links.Links.size, client.links.Links.find
+// expect output: 0 true
+
+use client.links
+
+fn main() {
+    const kept = links.new()
+    print(`{kept.size()} {kept.find("orders") == none}`)
+}

@@ -1,0 +1,161 @@
+// WebSockets and server-sent events with typed messages, on std.http
+// (Kavach decision 0092). Incoming messages are JSON decoded into `I`,
+// usually a union, so a `match` covers every kind a client may send;
+// outgoing ones are `O` values. A browser's upgrade from another site is
+// refused (cross-site WebSocket hijacking): CORS doesn't cover WebSockets.
+//
+//   app.raw("GET", "/chat", (r, _, ctx) => realtime.socket(r, ws => chat(ws, ctx)))
+
+use std.http
+use std.json
+use std.net
+use cors
+
+/// Why a socket's next message can't be read: the network, a message that
+/// isn't JSON text of an `I` (every problem listed), or a binary message.
+pub(out) type SocketError = Network(error: NetError) | BadMessage(error: JsonError) | NotText
+
+/// A WebSocket whose messages are `I` coming in and `O` going out.
+pub(out) type Socket<I, O> {
+    ws: WebSocket
+
+    /// The next message, or `none` once the client closed.
+    pub fn next(self) -> I? ! SocketError uses Net {
+        const m = (self.ws.receive() catch e => fail SocketError.Network(error: e)) ?? return none
+        try decode<I>(m)
+    }
+
+    /// Sends `message` as JSON text.
+    pub fn send(self, message: O) ! NetError uses Net {
+        try self.ws.send_text(json.stringify(json.of(message), 0))
+    }
+
+    /// Says goodbye and closes the socket.
+    pub fn close(self) uses Net {
+        self.ws.close()
+    }
+}
+
+/// A message as an `I`.
+pub(out) fn decode<I>(m: WsMessage) -> I ! SocketError {
+    match m {
+        WsMessage.Text(text) => json.decode<I>(text, unknown: JsonUnknown.Refuse) catch e => fail SocketError.BadMessage(error: e),
+        WsMessage.Binary(_) => fail SocketError.NotText,
+    }
+}
+
+/// Whether a browser at `origin` may open a socket to a server at `host`:
+/// a page over HTTPS on the same host (plain HTTP only on this machine,
+/// for development), or one of `trusted` (exact origins or
+/// `https://*.domain` patterns, as `cors` matches them). A request with no
+/// `origin` isn't from a browser, so it carries no cookie the user didn't
+/// mean to send.
+pub(out) fn origin_ok(origin: String?, host: String, trusted: [String]) -> Bool
+    example origin_ok(none, "chat.example.com", [])
+    example origin_ok("https://chat.example.com", "chat.example.com", [])
+    example not origin_ok("https://evil.example", "chat.example.com", [])
+    example origin_ok("https://app.example.com", "api.example.com", ["https://app.example.com"])
+    example not origin_ok("null", "chat.example.com", ["*"])
+    example not origin_ok("http://chat.example.com", "chat.example.com", [])
+    example origin_ok("http://127.0.0.1:8080", "127.0.0.1:8080", [])
+    example origin_ok("http://localhost:8080", "localhost:8080", [])
+{
+    const o = origin ?? return true
+    const at = o.index_of("://") ?? return false
+    const scheme = o[:at].lower()
+    const at_host = o[at + 3:].lower()
+    if at_host == host.lower() and (scheme == "https" or (scheme == "http" and loopback(at_host))) {
+        return true
+    }
+    cors.allows(cors.Policy(origins: trusted), o)
+}
+
+/// Whether `host` (with its port, if any) is this machine.
+fn loopback(host: String) -> Bool
+    example loopback("localhost:8080")
+    example loopback("127.0.0.1")
+    example loopback("[::1]:8080")
+    example not loopback("localhost.example.com")
+{
+    const name = if host.starts_with("[") { host[:(host.index_of("]") ?? (host.len() - 1)) + 1] } else { host[:host.index_of(":") ?? host.len()] }
+    name == "localhost" or name == "127.0.0.1" or name == "[::1]"
+}
+
+/// The client's address without its port, as a room's member key for an
+/// app without sign-in. Behind a proxy it is the proxy's: key members by
+/// the user's id there.
+pub(out) fn address_of(r: Request) -> String
+    example address_of(Request(method: "GET", path: "/", headers: [], body: Bytes([]), peer: "203.0.113.7:5000")) == "203.0.113.7"
+    example address_of(Request(method: "GET", path: "/", headers: [], body: Bytes([]), peer: "[2001:db8::1]:443")) == "2001:db8::1"
+    example address_of(Request(method: "GET", path: "/", headers: [], body: Bytes([]), peer: "")) == ""
+{
+    const p = r.peer
+    if p.starts_with("[") {
+        return p[1:p.index_of("]") ?? p.len()]
+    }
+    if p.chars().count(c => c == ':') == 1 { p[:p.index_of(":") ?? p.len()] } else { p }
+}
+
+/// Accepts a WebSocket for `session`, after checking the browser's origin
+/// against the request's host and `trusted`. 403 for a refused origin;
+/// 400 for a request that isn't a WebSocket.
+pub(out) fn socket<I, O>(r: Request, session: fn(Socket<I, O>) ! NetError, trusted: [String] = []) -> Response {
+    if not origin_ok(r.header("origin"), r.header("host") ?? "", trusted) {
+        return http.text(403, "this site may not open a socket here")
+    }
+    http.websocket(r, ws => try session(Socket(ws: ws)))
+}
+
+/// A stream of server-sent events of `O`s.
+pub(out) type Events<O> {
+    out: EventStream
+
+    /// Sends `value`: a union's variant name as the event's name and its
+    /// fields as the data (`OrderShipped` with `{"id": 7}`), anything else
+    /// as a `message` event with the value's JSON.
+    pub fn send(self, value: O, id: String = "") ! NetError uses Net {
+        const e = event_of(json.of(value))
+        try self.out.send(json.stringify(e.data, 0), event: e.name, id: id)
+    }
+}
+
+/// An event's name and data.
+pub type Event {
+    pub name: String
+    pub data: Json
+}
+
+/// The event for a value's JSON: `{"Shipped": {"id": 7}}` is `Shipped`
+/// with `{"id": 7}`, `"Closed"` is `Closed` with `null`, and anything else
+/// is `message` with the value.
+pub fn event_of(doc: Json) -> Event
+    example event_of(json.of({"Shipped": {"id": 7}})).name == "Shipped"
+    example event_of(json.of({"Shipped": {"id": 7}})).data == json.of({"id": 7})
+    example event_of(json.of("Closed")).name == "Closed"
+    example event_of(json.of({"a": 1, "b": 2})).name == "message"
+{
+    if let name = doc.text() {
+        const nothing: String? = none
+        return Event(name: name, data: json.of(nothing))
+    }
+    if let fields = doc.object() {
+        const keys = fields.keys()
+        if keys.len() == 1 and is_variant_name(keys[0]) {
+            return Event(name: keys[0], data: fields.values()[0])
+        }
+    }
+    Event(name: "message", data: doc)
+}
+
+/// Whether `name` looks like a union variant: a capital letter first.
+fn is_variant_name(name: String) -> Bool
+    example is_variant_name("Shipped")
+    example not is_variant_name("id")
+{
+    not name.is_empty() and name[:1].upper() == name[:1] and name[:1].lower() != name[:1]
+}
+
+/// Starts a server-sent event stream for `feed`.
+pub(out) fn events<O>(r: Request, feed: fn(Events<O>) ! NetError) -> Response {
+    http.events(r, out => try feed(Events(out: out)))
+}

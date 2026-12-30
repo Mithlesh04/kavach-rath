@@ -1,0 +1,14 @@
+// Item: realtime.origin_ok
+// Category: basic
+// About: A page served by the chat's own host may open a socket to it.
+// Spec: readme realtime, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: true
+
+use realtime
+
+fn main() {
+    print(realtime.origin_ok("https://chat.example.com", "chat.example.com", []))
+}

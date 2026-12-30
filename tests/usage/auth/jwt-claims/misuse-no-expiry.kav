@@ -1,0 +1,17 @@
+// Item: auth.jwt.Claims
+// Category: misuse
+// About: Every token expires, so Claims can't be made without exp.
+// Spec: readme auth, contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const claims = jwt.Claims(sub: "anna", iss: "https://id.example.com", aud: ["orders"], exp: 2_000)
+// expect compile error
+
+use auth.jwt
+
+fn main() {
+    const claims = jwt.Claims(sub: "anna", iss: "https://id.example.com", aud: ["orders"])     // error: arguments
+    print(claims.sub)
+}

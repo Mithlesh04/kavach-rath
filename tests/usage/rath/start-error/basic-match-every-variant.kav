@@ -1,0 +1,41 @@
+// Item: rath.StartError
+// Category: basic
+// About: A match over StartError names every reason an app can't start; ready's NoSuchField takes its arm.
+// Spec: readme rath, design architecture, guide 2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.get, rath.App.ready
+// expect output: /items/:item_id names item_id, which the input has no field for
+
+use rath
+use rath.{ApiError, Ctx, NoState, StartError}
+
+type ItemRef {
+    id: Int
+}
+
+fn show(input: ItemRef, _: Ctx<NoState>) -> ItemRef ! ApiError {
+    input
+}
+
+fn explain(e: StartError) -> String {
+    match e {
+        StartError.BadRoute(error) => `a bad route: {error}`,
+        StartError.NoSuchField(pattern, name) => `{pattern} names {name}, which the input has no field for`,
+        StartError.NoAuth(pattern) => `{pattern} needs sign-in, and the app has no auth`,
+        StartError.PublicWithRoles(pattern) => `{pattern} is public and names roles`,
+        StartError.PublicWithCallers(pattern) => `{pattern} is public and names callers`,
+        StartError.BadCors(error) => `an unsafe CORS policy: {error}`,
+        StartError.Listen(error) => `can't listen: {error}`,
+        StartError.Serve(error) => `stopped serving: {error}`,
+    }
+}
+
+fn main() {
+    const _app = rath.new().get("/items/:item_id", show, public: true).ready() catch e => {
+        print(explain(e))
+        return
+    }
+    print("ready")
+}

@@ -1,0 +1,47 @@
+// Item: rath.User.signed_in
+// Category: misuse
+// About: A Django habit: `if request.user.is_authenticated`; a Rath `User` has no such field, and `ctx.user.signed_in()` says whether someone is signed in (on a public route nobody need be).
+// Spec: contract, decision 0012, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.Ctx, rath.User, rath.App.get, rath.request
+// Fix:
+//     use rath
+//     use rath.{ApiError, Ctx, NoInput, NoState}
+//
+//     type Greeting {
+//         text: String
+//     }
+//
+//     fn greet(_: NoInput, ctx: Ctx<NoState>) -> Greeting ! ApiError {
+//         if ctx.user.signed_in() {
+//             return Greeting(text: `hello, {ctx.user.id}`)
+//         }
+//         Greeting(text: "hello, guest")
+//     }
+//
+//     fn main() {
+//         const app = rath.new().get("/greeting", greet, public: true).ready() catch e => panic(`{e}`)
+//         print(app.handle(rath.request("GET", "/greeting")).body.text() ?? "")
+//     }
+// expect compile error
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Greeting {
+    text: String
+}
+
+fn greet(_: NoInput, ctx: Ctx<NoState>) -> Greeting ! ApiError {
+    if ctx.user.is_authenticated {          // error: no-field
+        return Greeting(text: `hello, {ctx.user.id}`)
+    }
+    Greeting(text: "hello, guest")
+}
+
+fn main() {
+    const app = rath.new().get("/greeting", greet, public: true).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/greeting")).body.text() ?? "")
+}

@@ -1,0 +1,16 @@
+// Item: auth.session.SameSite
+// Category: basic
+// About: set_cookie uses SameSite.Lax unless told otherwise.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.session.set_cookie
+// expect output: true
+
+use auth.session
+use auth.session.{SameSite}
+
+fn main() {
+    print(session.set_cookie("sid", "abc", 60) == session.set_cookie("sid", "abc", 60, same_site: SameSite.Lax))
+}

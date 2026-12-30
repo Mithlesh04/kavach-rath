@@ -1,0 +1,19 @@
+// Item: doctor.Facts
+// Category: forms
+// About: with copies Facts and changes one reading: the tuned server with swappiness 60 has one setting to change.
+// Spec: readme doctor, kavach 2.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: doctor.check, doctor.Level
+// Fixture: doctor_machines
+// expect output: ["swappiness (vm.swappiness)"]
+
+use doctor
+use doctor.{Level}
+use doctor_machines
+
+fn main() {
+    const swapping = doctor_machines.tuned() with { swappiness: "60" }
+    print(doctor.check(swapping, latency: true).filter(f => f.level == Level.Advice).map(f => f.name))
+}

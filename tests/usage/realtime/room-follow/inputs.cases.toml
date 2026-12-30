@@ -1,0 +1,46 @@
+schema = 1
+item = "realtime.room.follow"
+category = "inputs"
+about = "follow takes its inbox's capacity as {name}."
+spec = "readme realtime, contract"
+since = "0.1.0"
+source = "ai"
+uses = "realtime.events, realtime.room.new_room, realtime.room.Room.send, realtime.room.Room.join, std.http.serve, std.http.get, spawn"
+fixtures = ["realtime_events"]
+needs = "net, clock"
+template = '''
+use std.http
+use std.net
+use std.time
+use realtime
+use realtime_events
+use realtime.room
+
+type News = Shipped(id: Int) | Closed
+
+fn main() {
+    const news = room.new_room<News>(most: 1)
+    {setup}
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{{e}}`)
+    const _server = spawn http.serve(listener, r => realtime.events<News>(r, out => try room.follow(news, out{capacity})))
+    const reader = spawn http.get(`http://{{listener.address()}}/news`)
+    let waited = 0
+    while news.size() == 0 and waited < 500 {
+        time.sleep_ms(10)
+        waited += 1
+    }
+    const _first = news.send(News.Shipped(id: 1))
+    const _second = news.send(News.Shipped(id: 2))
+    const _last = news.join()
+    const answer = reader.wait() catch e => panic(`{{e}}`)
+    realtime_events.show_events(answer.body.text() ?? "")
+}
+'''
+expect_output = ['Shipped {"id":1}', 'Shipped {"id":2}']
+columns = ["name", "setup", "capacity"]
+rows = [
+  ["the default, 64",                      "// capacity is left out",   ""],
+  ["exactly the two messages sent",        "// capacity is written out", ", capacity: 2"],
+  ["a variable",                           "const backlog = 16",         ", capacity: backlog"],
+  ["the largest",                          "// capacity is written out", ", capacity: 65_536"],
+]

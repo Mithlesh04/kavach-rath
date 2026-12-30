@@ -1,0 +1,17 @@
+// Item: auth.discovery.Provider
+// Category: edges
+// About: A Provider literal has no invariant: plain http is checked by read_provider and oidc.start, not by the type.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.discovery.secure_url
+// expect output: false
+
+use auth.discovery
+use auth.discovery.{Provider}
+
+fn main() {
+    const idp = Provider(issuer: "http://id.example.com", authorization_endpoint: "http://id.example.com/authorize", token_endpoint: "http://id.example.com/token", jwks_uri: "http://id.example.com/keys")
+    print(discovery.secure_url(idp.token_endpoint))
+}

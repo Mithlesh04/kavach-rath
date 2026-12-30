@@ -1,0 +1,27 @@
+// Item: realtime.events
+// Category: basic
+// About: events answers 200 with text/event-stream; the feed runs once a real connection is handed over.
+// Spec: readme realtime, kavach 14.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: realtime.Events.send, Response.header
+// expect output: 200
+// expect output: true
+
+use std.http
+use realtime
+use realtime.{Events}
+
+type Order = Placed(id: Int) | Cancelled
+
+fn feed(out: Events<Order>) ! NetError uses Net {
+    try out.send(Order.Placed(id: 7))
+}
+
+fn main() {
+    const r = Request(method: "GET", path: "/feed", headers: [], body: Bytes([]))
+    const answer = realtime.events<Order>(r, out => try feed(out))
+    print(answer.status)
+    print((answer.header("content-type") ?? "").starts_with("text/event-stream"))
+}

@@ -1,0 +1,14 @@
+// Item: rath.User.has
+// Category: basic
+// About: A user with the admin role has it.
+// Spec: contract, readme rath, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: true
+
+use rath.{User}
+
+fn main() {
+    print(User(id: "u1", roles: ["admin"]).has("admin"))
+}

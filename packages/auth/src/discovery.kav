@@ -1,0 +1,88 @@
+// OpenID Connect discovery (OpenID Connect Discovery 1.0): a provider's
+// settings, read from `<issuer>/.well-known/openid-configuration`. Pure:
+// the caller fetches the document; this reads and checks it. The issuer
+// in the document must be the one asked for, character for character, so
+// one provider can't pose as another (the "mix-up" attack).
+
+use std.json
+
+/// What a sign-in needs to know about a provider.
+pub(out) type Provider {
+    pub issuer: String
+    pub authorization_endpoint: String
+    pub token_endpoint: String
+    pub jwks_uri: String
+}
+
+/// Why a provider's document can't be used.
+pub(out) type DiscoveryError =
+    NotJson |
+    Missing(field: String) |
+    WrongIssuer |
+    NotHttps(field: String) |
+    NoCodeFlow |
+    NoPkce
+
+/// Where `issuer` publishes its settings.
+pub(out) fn well_known(issuer: String) -> String
+    example well_known("https://accounts.google.com") == "https://accounts.google.com/.well-known/openid-configuration"
+    example well_known("https://id.example.com/realms/shop/") == "https://id.example.com/realms/shop/.well-known/openid-configuration"
+{
+    const base = if issuer.ends_with("/") { issuer[:#1] } else { issuer }
+    `{base}/.well-known/openid-configuration`
+}
+
+/// Whether `address` is https, or plain http to this machine (for tests
+/// and development).
+pub(out) fn secure_url(address: String) -> Bool
+    example secure_url("https://id.example.com/token")
+    example secure_url("http://localhost:8080/token")
+    example secure_url("http://127.0.0.1:8080/token")
+    example not secure_url("http://id.example.com/token")
+    example not secure_url("http://localhost.evil.example/token")
+{
+    if address.starts_with("https://") {
+        return true
+    }
+    for local in ["http://localhost", "http://127.0.0.1"] {
+        if address.starts_with(local) {
+            const rest = address[local.len():]
+            if rest.is_empty() or rest.starts_with(":") or rest.starts_with("/") {
+                return true
+            }
+        }
+    }
+    false
+}
+
+/// The provider a discovery document describes, when it is the issuer
+/// asked for, its endpoints are https, and it offers the code flow (and
+/// PKCE with S256, when it lists the methods it takes).
+pub(out) fn read_provider(text: String, issuer: String) -> Provider ! DiscoveryError
+    example read_provider("[]", "https://id.example.com") fails DiscoveryError.Missing(field: "issuer")
+{
+    const doc = json.parse(text) catch _ => fail DiscoveryError.NotJson
+    const given = doc["issuer"].text() ?? fail DiscoveryError.Missing(field: "issuer")
+    if given != issuer {
+        fail DiscoveryError.WrongIssuer
+    }
+    let urls: [String] = []
+    for field in ["authorization_endpoint", "token_endpoint", "jwks_uri"] {
+        const u = doc[field].text() ?? fail DiscoveryError.Missing(field: field)
+        if not secure_url(u) {
+            fail DiscoveryError.NotHttps(field: field)
+        }
+        urls.push(u)
+    }
+    if let kinds = doc["response_types_supported"].list() {
+        if not kinds.any(k => k.text() == "code") {
+            fail DiscoveryError.NoCodeFlow
+        }
+    }
+    if let methods = doc["code_challenge_methods_supported"].list() {
+        if not methods.any(m => m.text() == "S256") {
+            fail DiscoveryError.NoPkce
+        }
+    }
+    Provider(issuer: given, authorization_endpoint: urls[0], token_endpoint: urls[1], jwks_uri: urls[2])
+}

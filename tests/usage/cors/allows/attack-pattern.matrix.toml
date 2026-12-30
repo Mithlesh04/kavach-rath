@@ -1,0 +1,32 @@
+schema = 1
+item = "cors.allows"
+category = "attack"
+about = "A policy with the pattern https://*.shop.example, with credentials {credentials}, answers {origin.want} for the {origin.name} origin {origin.value}."
+spec = "readme cors, contract, guide 5, decision 0003"
+since = "0.1.0"
+source = "ai"
+strength = "full"
+template = '''
+use cors
+
+fn main() {
+    const policy = cors.Policy(origins: ["https://*.shop.example"], credentials: {credentials})
+    print(cors.allows(policy, "{origin.value}"))
+}
+'''
+expect_output = ["{origin.want}"]
+
+[axes]
+credentials = ["true", "false"]
+origin = [
+  { name = "subdomain",       value = "https://a.shop.example",            want = "true" },
+  { name = "capitals",        value = "HTTPS://A.SHOP.EXAMPLE",            want = "true" },
+  { name = "deep",            value = "https://a.b.shop.example",          want = "true" },
+  { name = "bare-domain",     value = "https://shop.example",              want = "false" },
+  { name = "prefix-trick",    value = "https://evilshop.example",          want = "false" },
+  { name = "suffix-trick",    value = "https://a.shop.example.evil.example", want = "false" },
+  { name = "plain-http",      value = "http://a.shop.example",             want = "false" },
+  { name = "port",            value = "https://a.shop.example:8443",       want = "false" },
+  { name = "empty-label",     value = "https://.shop.example",             want = "false" },
+  { name = "null",            value = "null",                              want = "false" },
+]

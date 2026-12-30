@@ -1,0 +1,16 @@
+// Item: url.decode
+// Category: chain
+// About: The decoded text is split at the commas the escapes stood for.
+// Spec: readme url, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: string.split
+// expect output: ["red", "green", "blue"]
+
+use url
+use url.{UrlError}
+
+fn main() ! UrlError {
+    print((try url.decode("red%2Cgreen%2Cblue")).split(","))
+}

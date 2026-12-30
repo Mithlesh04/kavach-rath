@@ -1,0 +1,35 @@
+// Item: rath.App.auth
+// Category: edges
+// About: An answer to a signed-in user carries cache-control no-store; a public answer carries none.
+// Spec: guide 5, decision 0003, design security-model
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.get, rath.App.ready, rath.App.handle, rath.request
+// expect output: no-store
+// expect output: none
+
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+
+type Me {
+    id: String
+}
+
+fn me(_: NoInput, ctx: Ctx<NoState>) -> Me ! ApiError {
+    Me(id: ctx.user.id)
+}
+
+fn sign_in(_: Request, _: NoState) -> User ! AuthError {
+    User(id: "anna")
+}
+
+fn main() {
+    const app = rath.new()
+        .auth(sign_in)
+        .get("/me", me)
+        .get("/open", me, public: true)
+        .ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/me", token: "t-anna")).header("cache-control") ?? "none")
+    print(app.handle(rath.request("GET", "/open")).header("cache-control") ?? "none")
+}

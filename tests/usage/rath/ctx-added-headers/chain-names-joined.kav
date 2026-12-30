@@ -1,0 +1,34 @@
+// Item: rath.Ctx.added_headers
+// Category: chain
+// About: A test calls a handler with rath.context, then maps the added headers to their names and joins them.
+// Spec: contract, readme rath, guide 8
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.context, rath.Ctx.set_header, list.map, list.join
+// expect output: 8
+// expect output: location,cache-control
+
+use rath
+use rath.{ApiError, Ctx, NoState, User}
+
+type NewOrder {
+    item: String
+}
+
+type Placed {
+    id: Int
+}
+
+fn place(_: NewOrder, ctx: Ctx<NoState>) -> Placed ! ApiError {
+    ctx.set_header("location", "/orders/8")
+    ctx.set_header("cache-control", "no-store")
+    Placed(id: 8)
+}
+
+fn main() {
+    const ctx = rath.context(NoState(), User(id: "anna"))
+    const placed = place(NewOrder(item: "pen"), ctx) catch e => panic(`{e}`)
+    print(placed.id)
+    print(ctx.added_headers().map(h => h.name).join(","))
+}

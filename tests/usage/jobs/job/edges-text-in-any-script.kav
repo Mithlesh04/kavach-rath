@@ -1,0 +1,20 @@
+// Item: jobs.Job
+// Category: edges
+// About: A job's kind and payload keep any text: Japanese and emoji come back as they went in.
+// Spec: readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Queue.add, jobs.Queue.claim
+// expect output: 受領通知
+// expect output: {"note":"誠にありがとう 🙏"}
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const _id = queue.add("受領通知", `\{"note":"誠にありがとう 🙏"}`, 0, "", 0) catch e => panic(`{e}`)
+    const job = (queue.claim(0, 1_000, 1, ["受領通知"], {:}) catch e => panic(`{e}`))[0]
+    print(job.kind)
+    print(job.payload)
+}

@@ -1,0 +1,28 @@
+// Item: realtime.room.Room.send
+// Category: basic
+// About: send gives one message to every member and says how many got it.
+// Spec: readme realtime
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: realtime.room.new_room, realtime.room.Room.join
+// expect output: 2
+// expect output: Shipped(id: 7)
+// expect output: Shipped(id: 7)
+
+use realtime.room
+
+type News = Shipped(id: Int) | Closed
+
+fn main() {
+    const news = room.new_room<News>()
+    const anna = news.join()
+    const liam = news.join()
+    print(news.send(News.Shipped(id: 7)))
+    for member in [anna, liam] {
+        match member.inbox.take() {
+            Taken.Item(value) => print(value),
+            Taken.Closed => print("closed"),
+        }
+    }
+}

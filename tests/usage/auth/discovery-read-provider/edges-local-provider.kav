@@ -1,0 +1,17 @@
+// Item: auth.discovery.read_provider
+// Category: edges
+// About: A provider on this machine, at plain http to localhost, is read, for tests and development.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.discovery.secure_url
+// expect output: http://localhost:9000/token
+
+use auth.discovery
+
+fn main() {
+    const text = `\{"issuer":"http://localhost:9000","authorization_endpoint":"http://localhost:9000/authorize","token_endpoint":"http://localhost:9000/token","jwks_uri":"http://localhost:9000/keys"}`
+    const p = discovery.read_provider(text, "http://localhost:9000") catch e => panic(`{e}`)
+    print(p.token_endpoint)
+}

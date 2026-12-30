@@ -1,0 +1,25 @@
+schema = 1
+item = "rath.devpage.answer"
+category = "edges"
+about = "The page for a {status} problem answers with status {status}, as the problem would."
+spec = "contract, readme problem"
+since = "0.1.0"
+source = "ai"
+uses = "problem.of_status"
+template = '''
+use problem
+use rath.devpage
+
+fn main() {
+    const browser = Request(method: "GET", path: "/", headers: [Header(name: "accept", value: "text/html")], body: Bytes([]))
+    print(devpage.answer(browser, problem.of_status({status}, detail: "x")).status)
+}
+'''
+expect_output = ["{status}"]
+columns = ["status"]
+rows = [
+  ["400"],
+  ["500"],
+  ["503"],
+  ["599"],
+]

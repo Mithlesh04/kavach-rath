@@ -1,0 +1,19 @@
+// Item: config.Reader.int
+// Category: inputs
+// About: The range and the default come from module constants, and the value from the reader's map.
+// Spec: readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map
+// expect output: 10
+
+use config
+
+const smallest_pool = 1
+const largest_pool = 100
+const usual_pool = 10
+
+fn main() {
+    print(config.from_map({:}).int("DB_POOL", default: usual_pool, min: smallest_pool, max: largest_pool))
+}

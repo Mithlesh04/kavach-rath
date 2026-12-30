@@ -1,0 +1,31 @@
+// Item: realtime.socket
+// Category: places
+// About: In a Rath raw route, socket refuses another site's page with 403 and a request that isn't an upgrade with 400.
+// Spec: readme realtime, guide 8, kavach 14.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.raw, rath.App.handle, rath.request, realtime.Socket.send
+// expect output: 403
+// expect output: 400
+
+use rath
+use realtime
+use realtime.{Socket}
+
+type Heard {
+    text: String
+}
+
+fn greet(ws: Socket<String, Heard>) ! NetError uses Net {
+    try ws.send(Heard(text: "welcome"))
+}
+
+fn main() {
+    const app = rath.new()
+        .raw("GET", "/chat", (r, _, _) => realtime.socket<String, Heard>(r, ws => try greet(ws)), public: true)
+        .ready() catch e => panic(`{e}`)
+    const host = Header(name: "host", value: "shop.example")
+    print(app.handle(rath.request("GET", "/chat", headers: [host, Header(name: "origin", value: "https://evil.example")])).status)
+    print(app.handle(rath.request("GET", "/chat", headers: [host, Header(name: "origin", value: "https://shop.example")])).status)
+}

@@ -1,0 +1,16 @@
+// Item: config.Reader.int
+// Category: nest
+// About: int is called inside an interpolation.
+// Spec: readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map
+// expect output: listening on 8096
+
+use config
+
+fn main() {
+    const c = config.from_map({:})
+    print(`listening on {c.int("PORT", default: 8096, min: 1, max: 65_535)}`)
+}

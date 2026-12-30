@@ -1,0 +1,17 @@
+// Item: client.breaker.State
+// Category: edges
+// About: A breaker opened at time 0 is open: only -1 means closed.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.breaker.after
+// expect output: 0
+
+use client.breaker
+use client.breaker.{State}
+
+fn main() {
+    const opened = breaker.after(State(failures: 0, opened_at: -1, trial: false), false, 0, 1)
+    print(opened.opened_at)
+}

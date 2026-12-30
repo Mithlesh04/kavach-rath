@@ -1,0 +1,14 @@
+// Item: rath.bearer
+// Category: edges
+// About: A request with no authorization header has no token.
+// Spec: readme rath, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: none
+
+use rath
+
+fn main() {
+    print(reveal(rath.bearer(rath.request("GET", "/")) ?? "none"))
+}

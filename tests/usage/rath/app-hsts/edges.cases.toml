@@ -1,0 +1,24 @@
+schema = 1
+item = "rath.App.hsts"
+category = "edges"
+about = "hsts(seconds: {seconds}), {case}, is kept and sent as max-age={age}."
+spec = "contract, readme rath"
+since = "0.1.0"
+source = "ai"
+uses = "rath.App.raw, rath.request, std.http.text"
+template = '''
+use std.http
+use rath
+
+fn main() {
+    const app = rath.new().hsts(seconds: {seconds}).raw("GET", "/health", (_, _, _) => http.text(200, "ok"), public: true).ready() catch e => panic(`{{e}}`)
+    print(app.handle(rath.request("GET", "/health")).header("strict-transport-security") ?? "none")
+}
+'''
+expect_output = ["max-age={age}; includeSubDomains"]
+columns = ["case", "seconds", "age"]
+rows = [
+  ["the-smallest-allowed",  "1",                         "1"],
+  ["one-day",               "86_400",                    "86400"],
+  ["the-largest-int",       "9_223_372_036_854_775_807", "9223372036854775807"],
+]

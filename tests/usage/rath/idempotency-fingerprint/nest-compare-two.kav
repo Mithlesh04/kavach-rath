@@ -1,0 +1,22 @@
+// Item: rath.idempotency.fingerprint
+// Category: nest
+// About: Two fingerprints are compared inside a condition, as a check for a reused key would.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.request
+// expect output: another request under the same key
+
+use rath
+use rath.idempotency
+
+fn main() {
+    const first = rath.request("POST", "/charges", body: `\{"amount":500}`)
+    const retry = rath.request("POST", "/charges", body: `\{"amount":900}`)
+    if idempotency.fingerprint(first) != idempotency.fingerprint(retry) {
+        print("another request under the same key")
+    } else {
+        print("the same request")
+    }
+}

@@ -1,0 +1,20 @@
+// Item: rath.secure.headers
+// Category: inputs
+// About: Whether the answer is private is worked out from a user, not written as a literal.
+// Spec: contract, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.User.signed_in
+// expect output: 6
+// expect output: 5
+
+use rath.{User}
+use rath.secure
+
+fn main() {
+    const anna = User(id: "anna")
+    const nobody = User(id: "")
+    print(secure.headers(anna.signed_in()).len())
+    print(secure.headers(nobody.signed_in()).len())
+}

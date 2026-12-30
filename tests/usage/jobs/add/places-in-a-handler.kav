@@ -1,0 +1,44 @@
+// Item: jobs.add
+// Category: places
+// About: A request handler adds a receipt job to the queue in the app's state and answers 202 without waiting for it.
+// Spec: readme jobs, guide 10, guide 1
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, rath.app, rath.App.post, rath.App.ready, rath.App.handle, rath.request, std.time.freeze
+// expect test pass
+
+use std.time
+use rath
+use rath.{ApiError, Ctx, NoInput}
+use jobs
+use jobs.memory
+use jobs.memory.{MemoryQueue}
+
+pub type Receipt {
+    pub order: String
+}
+
+type Shop {
+    queue: MemoryQueue
+}
+
+type Queued {
+    queued: Bool
+}
+
+fn send_receipt_later(_: NoInput, ctx: Ctx<Shop>) -> Queued ! ApiError uses Net, Clock {
+    const _id = jobs.add(ctx.state.queue, "receipt", Receipt(order: "o-1")) catch _ => fail ApiError.Unavailable
+    Queued(queued: true)
+}
+
+test "the handler answers before the job runs" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const queue = memory.new()
+    const app = rath.app(Shop(queue: queue)).post("/receipts", send_receipt_later, public: true, status: 202).ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("POST", "/receipts"))
+    assert answer.status == 202
+    assert (answer.body.text() ?? "") == `\{"queued":true}`
+    assert queue.size() == 1
+}

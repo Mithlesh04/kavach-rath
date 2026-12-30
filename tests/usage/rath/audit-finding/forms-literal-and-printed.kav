@@ -1,0 +1,18 @@
+// Item: rath.audit.Finding
+// Category: forms
+// About: A finding made with its fields in either order is the same value, and prints as a record.
+// Spec: readme rath, kavach 1.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: true
+// expect output: Finding(route: "GET /a", problem: "open")
+
+use rath.audit
+
+fn main() {
+    const one = audit.Finding(route: "GET /a", problem: "open")
+    const two = audit.Finding(problem: "open", route: "GET /a")
+    print(one == two)
+    print(one)
+}

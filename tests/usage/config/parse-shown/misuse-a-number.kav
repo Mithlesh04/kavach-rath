@@ -1,0 +1,16 @@
+// Item: config.parse.shown
+// Category: misuse
+// About: shown takes text; a number is refused.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(parse.shown("80"))
+// expect compile error
+
+use config.parse
+
+fn main() {
+    print(parse.shown(80))     // error: type-mismatch
+}

@@ -1,0 +1,78 @@
+// Item: rath.Status
+// Category: misuse
+// About: A Spring habit: an exception class marked `@ResponseStatus(HttpStatus.NOT_FOUND)`; a Rath error type is a union that says each variant's status by implementing `Status`, and a handler whose error type doesn't is refused where its route is added.
+// Spec: guide 3, decision 0002, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.get, rath.Ctx, rath.request
+// Fix:
+//     use rath
+//     use rath.{Ctx, NoState, Status}
+//
+//     /// The `:id` piece of the path.
+//     type BookRef {
+//         id: Int
+//     }
+//
+//     type Book {
+//         id: Int
+//         title: String
+//     }
+//
+//     /// Why a book can't be given.
+//     type BookError = NotFound | OnLoan(until: String)
+//
+//     extend BookError: Status {
+//         fn status(self) -> Int {
+//             match self {
+//                 BookError.NotFound => 404,
+//                 BookError.OnLoan(_) => 409,
+//             }
+//         }
+//     }
+//
+//     fn get_book(input: BookRef, _: Ctx<NoState>) -> Book ! BookError {
+//         if input.id != 1 {
+//             fail BookError.NotFound
+//         }
+//         Book(id: 1, title: "Kavach in Practice")
+//     }
+//
+//     fn main() {
+//         const app = rath.new()
+//             .get("/books/:id", get_book, public: true)
+//             .ready() catch e => panic(`{e}`)
+//         print(app.handle(rath.request("GET", "/books/2")).status)
+//     }
+// expect compile error
+
+use rath
+use rath.{Ctx, NoState}
+
+/// The `:id` piece of the path.
+type BookRef {
+    id: Int
+}
+
+type Book {
+    id: Int
+    title: String
+}
+
+/// Why a book can't be given.
+type BookError = NotFound | OnLoan(until: String)
+
+fn get_book(input: BookRef, _: Ctx<NoState>) -> Book ! BookError {
+    if input.id != 1 {
+        fail BookError.NotFound
+    }
+    Book(id: 1, title: "Kavach in Practice")
+}
+
+fn main() {
+    const app = rath.new()
+        .get("/books/:id", get_book, public: true)          // error: type-mismatch
+        .ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/books/2")).status)
+}

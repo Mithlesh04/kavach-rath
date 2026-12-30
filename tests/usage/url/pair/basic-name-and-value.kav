@@ -1,0 +1,19 @@
+// Item: url.Pair
+// Category: basic
+// About: A Pair from a query string holds its decoded name and value.
+// Spec: readme url, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: url.query
+// expect output: city
+// expect output: New York
+
+use url
+use url.{UrlError}
+
+fn main() ! UrlError {
+    const pair = (try url.query("city=New+York"))[0]
+    print(pair.name)
+    print(pair.value)
+}

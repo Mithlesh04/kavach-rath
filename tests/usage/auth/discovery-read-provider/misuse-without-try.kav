@@ -1,0 +1,18 @@
+// Item: auth.discovery.read_provider
+// Category: misuse
+// About: read_provider can refuse the document, so its error must be handled.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const p = discovery.read_provider(text, "https://id.example.com") catch e => panic(`{e}`)
+// expect compile error
+
+use auth.discovery
+
+fn main() {
+    const text = `\{"issuer":"https://id.example.com"}`
+    const p = discovery.read_provider(text, "https://id.example.com")     // error: can-fail
+    print(p.issuer)
+}

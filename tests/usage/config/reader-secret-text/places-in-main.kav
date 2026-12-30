@@ -1,0 +1,28 @@
+// Item: config.Reader.secret_text
+// Category: places
+// About: main reads the session key at start; when it is missing, it prints the problems and stops with exit code 2.
+// Spec: readme config, guide 9
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_env, config.Reader.done, config.describe, std.cli.exit
+// expect output: settings are not right:
+// expect output:   SHOP_UNSET_SESSION_KEY is not set
+// expect exit: 2
+
+use std.cli
+use config
+
+type Keys {
+    secret session_key: String
+}
+
+fn main() {
+    const c = config.from_env()
+    const keys = Keys(session_key: c.secret_text("SHOP_UNSET_SESSION_KEY"))
+    c.done() catch e => {
+        print(config.describe(e))
+        cli.exit(2)
+    }
+    print(keys)
+}

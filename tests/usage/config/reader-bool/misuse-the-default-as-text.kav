@@ -1,0 +1,16 @@
+// Item: config.Reader.bool
+// Category: misuse
+// About: bool's default is a Bool; the text "false" is refused.
+// Spec: readme config, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(config.from_map({:}).bool("DEBUG", default: false))
+// expect compile error
+
+use config
+
+fn main() {
+    print(config.from_map({:}).bool("DEBUG", default: "false"))     // error: type-mismatch
+}

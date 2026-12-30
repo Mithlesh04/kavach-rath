@@ -1,0 +1,27 @@
+// Item: cors.PolicyError
+// Category: edges
+// About: BadOrigin carries the origin as written and a reason a developer can act on.
+// Spec: readme cors, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: cors.check, match
+// expect output: https://shop.example/app
+// expect output: an origin has no path
+
+use cors
+use cors.{PolicyError}
+
+fn main() {
+    const policy = cors.check(cors.Policy(origins: ["https://shop.example/app"])) catch e => {
+        match e {
+            PolicyError.BadOrigin(origin, reason) => {
+                print(origin)
+                print(reason)
+            },
+            other => print(other),
+        }
+        return
+    }
+    print(policy.origins)
+}

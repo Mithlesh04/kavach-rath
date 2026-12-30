@@ -1,0 +1,27 @@
+// Item: rath.throttle.By
+// Category: misuse
+// About: A match on By must cover every way, Address too.
+// Spec: readme rath, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     match by {
+//         throttle.By.User => "per user",
+//         throttle.By.Header(name) => `per {name}`,
+//         throttle.By.Address(_) => "per address",
+//     }
+// expect compile error
+
+use rath.throttle
+
+fn describe(by: throttle.By) -> String {
+    match by {                                   // error: not-covered
+        throttle.By.User => "per user",
+        throttle.By.Header(name) => `per {name}`,
+    }
+}
+
+fn main() {
+    print(describe(throttle.By.User))
+}

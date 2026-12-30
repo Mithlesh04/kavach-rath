@@ -1,0 +1,15 @@
+// Item: auth.jwt.Check
+// Category: basic
+// About: A Check names the issuer, the audience and the time; its leeway is 30 seconds unless given.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: https://id.example.com orders 1500 30
+
+use auth.jwt
+
+fn main() {
+    const check = jwt.Check(issuer: "https://id.example.com", audience: "orders", now: 1_500)
+    print(`{check.issuer} {check.audience} {check.now} {check.leeway}`)
+}

@@ -1,0 +1,17 @@
+// Item: auth.oidc.same_state
+// Category: inputs
+// About: The state kept from start is compared with the state given on the way back.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.oidc.start
+// expect output: true
+
+use auth.oidc
+
+fn main() {
+    const s = oidc.start("https://id.example.com/authorize", "shop", "https://shop.example.com/back")
+    const given = s.state
+    print(oidc.same_state(s.state, given))
+}

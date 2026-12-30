@@ -1,0 +1,25 @@
+// Item: auth.oidc.check_id_token
+// Category: basic
+// About: An ID token from the provider, for this client and this sign-in's nonce, gives its claims.
+// Spec: readme auth, contract, decision 0011
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fixture: auth_ec_provider
+// Uses: auth.jwk.read_set, auth.jwt.es256_key, auth.jwt.sign
+// expect output: user-7 anna@example.com true
+
+use std.crypto
+use auth.jwt
+use auth.jwk
+use auth.oidc
+use auth_ec_provider
+
+fn main() {
+    const provider = jwt.es256_key("p-1", crypto.p256_secret()) catch e => panic(`{e}`)
+    const claims = jwt.Claims(sub: "user-7", iss: "https://id.example.com", aud: ["shop"], exp: 2_000, nonce: "n-123", email: "anna@example.com", email_verified: true)
+    const id_token = jwt.sign(claims, provider) catch e => panic(`{e}`)
+    const keys = (jwk.read_set(auth_ec_provider.jwks_of(provider)) catch e => panic(`{e}`)).keys
+    const got = oidc.check_id_token(id_token, keys, "https://id.example.com", "shop", "n-123", 1_500) catch e => panic(`{e}`)
+    print(`{got.sub} {got.email} {got.email_verified}`)
+}

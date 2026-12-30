@@ -1,0 +1,15 @@
+// Item: rath.audit.Target
+// Category: basic
+// About: A target describes a route to the audit: its method, pattern and whether it is public.
+// Spec: readme rath, guide 8
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: GET /orders/:id false
+
+use rath.audit
+
+fn main() {
+    const t = audit.Target(method: "GET", pattern: "/orders/:id", public: false)
+    print(`{t.method} {t.pattern} {t.public}`)
+}

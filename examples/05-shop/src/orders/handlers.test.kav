@@ -1,0 +1,42 @@
+// Order stories: owners see and change only their own orders.
+
+use rath
+use rath.{User}
+use users.store as user_store
+use orders.store
+
+fn shop() -> Shop {
+    Shop(users: user_store.new_users(), orders: store.new_orders(), session_key: Bytes([0]), admins: [])
+}
+
+fn as_user(s: Shop, id: String) -> Ctx<Shop> {
+    rath.context(s, User(id: id))
+}
+
+test "an order is placed, listed for its owner only, and cancelled once" {
+    const s = shop()
+    const made = place(NewOrder(item: "pen", qty: 2), as_user(s, "anna")) catch e => panic(`{e}`)
+    const asha_sees = mine(NoInput(), as_user(s, "anna")) catch e => panic(`{e}`)
+    const ravi_sees = mine(NoInput(), as_user(s, "liam")) catch e => panic(`{e}`)
+    assert asha_sees.len() == 1
+    assert ravi_sees.is_empty()
+    const gone = cancel(OrderRef(id: made.id), as_user(s, "anna")) catch e => panic(`{e}`)
+    assert gone.cancelled
+    let again = ""
+    const _x = cancel(OrderRef(id: made.id), as_user(s, "anna")) catch e => {
+        again = `{e}`
+        gone
+    }
+    assert again == "AlreadyCancelled"
+}
+
+test "another user's order can't be cancelled, and looks missing" {
+    const s = shop()
+    const made = place(NewOrder(item: "ink", qty: 1), as_user(s, "anna")) catch e => panic(`{e}`)
+    let seen = ""
+    const _x = cancel(OrderRef(id: made.id), as_user(s, "liam")) catch e => {
+        seen = `{e}`
+        made
+    }
+    assert seen == "NotFound"
+}

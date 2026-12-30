@@ -1,0 +1,18 @@
+// Item: paging.next_cursor
+// Category: nest
+// About: next_cursor is called inside the Page a route gives, its failure turned into no cursor.
+// Spec: readme paging, guide 2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: paging.Page
+// expect output: true
+
+use paging
+use paging.{Page}
+
+fn main() {
+    const key = "k".repeat(32).bytes()
+    const page = Page(items: ["a", "b"], next: paging.next_cursor(key, "letters", "b", 1_000) catch _ => none)
+    print(page.next != none)
+}

@@ -1,0 +1,17 @@
+// Item: auth.discovery.DiscoveryError
+// Category: misuse
+// About: NotHttps carries the field that isn't https; it can't be made without it.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const e = DiscoveryError.NotHttps(field: "token_endpoint")
+// expect compile error
+
+use auth.discovery.{DiscoveryError}
+
+fn main() {
+    const e = DiscoveryError.NotHttps()     // error: arguments
+    print(e)
+}

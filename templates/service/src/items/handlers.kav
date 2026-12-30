@@ -1,0 +1,25 @@
+// Items over HTTP. Rath has checked who is asking; each handler checks
+// who owns what.
+
+use rath.{Ctx, NoInput}
+use state.{State}
+use items.types.{Item, ItemError, ItemRef, NewItem}
+
+/// Adds an item for the signed-in user.
+pub fn add(input: NewItem, ctx: Ctx<State>) -> Item ! ItemError {
+    ctx.state.items.add_item(ctx.user.id, input.name)
+}
+
+/// The signed-in user's items.
+pub fn mine(_: NoInput, ctx: Ctx<State>) -> [Item] ! ItemError {
+    ctx.state.items.of_owner(ctx.user.id)
+}
+
+/// One of the signed-in user's items.
+pub fn one(input: ItemRef, ctx: Ctx<State>) -> Item ! ItemError {
+    const item = ctx.state.items.find(input.id) ?? fail ItemError.NotFound
+    if item.owner != ctx.user.id {
+        fail ItemError.NotFound
+    }
+    item
+}

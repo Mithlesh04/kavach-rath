@@ -1,0 +1,4 @@
+// Found by `kavach test` (spec 11.4). Generated: commit it, never edit it.
+next("", -31000000000000001, none)
+values(Field(text: "", at: 0), "", 0, 9223372036854775807, [])
+values(Field(text: "", at: 9223372036854775807), "", 0, 0, [])

@@ -1,0 +1,16 @@
+// Item: rath.Ctx.dev_errors
+// Category: edges
+// About: A context made with rath.context is not in an app, so it never shows server errors: dev_errors() is false.
+// Spec: readme rath, guide 8
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.context
+// expect output: false
+
+use rath
+use rath.{User}
+
+fn main() {
+    print(rath.context(0, User(id: "anna")).dev_errors())
+}

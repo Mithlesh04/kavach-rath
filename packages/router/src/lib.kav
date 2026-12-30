@@ -1,0 +1,245 @@
+// Routes: which handler answers a method and a path. A tree of path
+// segments, built once when the program starts and only read after, so
+// every core reads it at once with no lock. Pure: no capabilities.
+
+use pattern.{Piece, PatternError, parse}
+use path.{PathError, segments}
+
+/// Why a route can't be added: a bad pattern, a method and pattern
+/// already taken, a parameter named differently from one at the same
+/// place (`/users/:id` and `/users/:name/x`), or a method that is not a
+/// word of capital letters.
+pub(out) type RouteError =
+    BadPattern(error: PatternError) |
+    Taken(method: String, pattern: String) |
+    NameClash(pattern: String, name: String, other: String) |
+    BadMethod(method: String)
+
+/// What a request's method and path lead to: a route with the path's
+/// named pieces, a path whose routes take other methods (405, with the
+/// methods they take), no route at all (404), or a path refused as unsafe.
+pub(out) type Found =
+    Matched(route: Int, params: {String: String}) |
+    NotAllowed(allowed: [String]) |
+    NotFound |
+    BadPath(error: PathError)
+
+/// One segment of the tree.
+type Node {
+    /// Children reached by fixed text.
+    statics: {String: Int}
+    /// The child reached by a named piece, and its name.
+    param: Int?
+    param_name: String
+    /// The name of a rest piece here (`""` for none) and its routes.
+    rest_name: String
+    rest_routes: {String: Int}
+    /// The routes ending here, by method.
+    routes: {String: Int}
+}
+
+fn empty_node() -> Node
+    example empty_node().routes.is_empty()
+{
+    Node(statics: {:}, param: none, param_name: "", rest_name: "", rest_routes: {:}, routes: {:})
+}
+
+/// A match found while walking the tree, before its method is checked.
+type Hit {
+    node: Int
+    rest: Bool
+    params: {String: String}
+}
+
+/// Routes by method and path pattern.
+pub(out) type Router {
+    nodes: [Node]
+
+    invariant well_formed(nodes)
+
+    /// This router with `method` and `pattern` leading to `id` (a number
+    /// the caller chooses, such as an index into its own list).
+    pub fn route(self, method: String, pattern: String, id: Int) -> Router ! RouteError {
+        if not is_method(method) {
+            fail RouteError.BadMethod(method: method)
+        }
+        const pieces = parse(pattern) catch e => fail RouteError.BadPattern(error: e)
+        let nodes = self.nodes
+        let at = 0
+        for piece in pieces {
+            let node = nodes[at]
+            match piece {
+                Piece.Static(text) => {
+                    if let next = node.statics.get(text) {
+                        at = next
+                    } else {
+                        nodes.push(empty_node())
+                        node.statics[text] = nodes.len() - 1
+                        nodes[at] = node
+                        at = nodes.len() - 1
+                    }
+                },
+                Piece.Param(name) => {
+                    if let next = node.param {
+                        if node.param_name != name {
+                            fail RouteError.NameClash(pattern: pattern, name: name, other: node.param_name)
+                        }
+                        at = next
+                    } else {
+                        nodes.push(empty_node())
+                        node.param = nodes.len() - 1
+                        node.param_name = name
+                        nodes[at] = node
+                        at = nodes.len() - 1
+                    }
+                },
+                Piece.Rest(name) => {
+                    if node.rest_name != "" and node.rest_name != name {
+                        fail RouteError.NameClash(pattern: pattern, name: name, other: node.rest_name)
+                    }
+                    if node.rest_routes.contains_key(method) {
+                        fail RouteError.Taken(method: method, pattern: pattern)
+                    }
+                    node.rest_name = name
+                    node.rest_routes[method] = id
+                    nodes[at] = node
+                    return Router(nodes: nodes)
+                },
+            }
+        }
+        let end = nodes[at]
+        if end.routes.contains_key(method) {
+            fail RouteError.Taken(method: method, pattern: pattern)
+        }
+        end.routes[method] = id
+        nodes[at] = end
+        Router(nodes: nodes)
+    }
+
+    /// The route for `method` and the request path `path`. A `HEAD` request
+    /// with no `HEAD` route takes the `GET` one, as HTTP says it may.
+    pub fn find(self, method: String, path: String) -> Found {
+        const segs = segments(path) catch e => return Found.BadPath(error: e)
+        if let hit = self.walk(0, segs, 0, method) {
+            return Found.Matched(route: self.routes_of(hit).get(method) ?? 0, params: hit.params)
+        }
+        if method == "HEAD" {
+            if let hit = self.walk(0, segs, 0, "GET") {
+                return Found.Matched(route: self.routes_of(hit).get("GET") ?? 0, params: hit.params)
+            }
+        }
+        if let hit = self.walk(0, segs, 0, "") {
+            return Found.NotAllowed(allowed: self.routes_of(hit).keys())
+        }
+        Found.NotFound
+    }
+
+    /// The routes of the node a hit ended at.
+    fn routes_of(self, hit: Hit) -> {String: Int}
+        require hit.node >= 0 and hit.node < self.nodes.len()
+    {
+        if hit.rest {
+            self.nodes[hit.node].rest_routes
+        } else {
+            self.nodes[hit.node].routes
+        }
+    }
+
+    /// The first node, trying fixed text before named pieces before rest
+    /// pieces, where `segs` from `i` on end at a route taking `method`
+    /// (any method when it is `""`).
+    fn walk(self, at: Int, segs: [String], i: Int, method: String) -> Hit?
+        require at >= 0 and at < self.nodes.len()
+        require i >= 0 and i <= segs.len()
+    {
+        const node = self.nodes[at]
+        if i == segs.len() {
+            if takes(node.routes, method) {
+                return Hit(node: at, rest: false, params: {:})
+            }
+            return none
+        }
+        const seg = segs[i]
+        if let next = node.statics.get(seg) {
+            if let hit = self.walk(next, segs, i + 1, method) {
+                return hit
+            }
+        }
+        if let next = node.param {
+            if let hit = self.walk(next, segs, i + 1, method) {
+                let params = hit.params
+                params[node.param_name] = seg
+                return hit with { params: params }
+            }
+        }
+        if node.rest_name != "" and takes(node.rest_routes, method) {
+            return Hit(node: at, rest: true, params: {[node.rest_name]: segs[i:].join("/")})
+        }
+        none
+    }
+}
+
+/// Whether `method` is a word of capital letters, `A` to `Z`.
+fn is_method(method: String) -> Bool
+    example is_method("GET")
+    example not is_method("")
+    example not is_method("M-SEARCH")
+{
+    not method.is_empty() and method.bytes().to_list().all(b => Int(b) >= 65 and Int(b) <= 90)
+}
+
+/// Whether every child a node names is a node of `nodes`, and there is
+/// a first node to start from.
+fn well_formed(nodes: [Node]) -> Bool
+    example well_formed([empty_node()])
+    example not well_formed([])
+    example not well_formed([empty_node() with { param: 3 }])
+{
+    if nodes.is_empty() {
+        return false
+    }
+    const n = nodes.len()
+    nodes.all(node => node.statics.values().all(c => inside(c, n)) and inside_or_none(node.param, n))
+}
+
+/// Whether `child` is a node after the first of `n` nodes.
+fn inside(child: Int, n: Int) -> Bool
+    example inside(1, 2)
+    example not inside(0, 2)
+    example not inside(2, 2)
+{
+    child > 0 and child < n
+}
+
+/// Whether `child` is none, or a node after the first of `n` nodes.
+fn inside_or_none(child: Int?, n: Int) -> Bool
+    example inside_or_none(none, 1)
+    example not inside_or_none(5, 1)
+{
+    if let c = child {
+        inside(c, n)
+    } else {
+        true
+    }
+}
+
+/// Whether `routes` has one for `method`, or any when it is `""`.
+fn takes(routes: {String: Int}, method: String) -> Bool
+    example takes({"GET": 1}, "GET")
+    example takes({"GET": 1}, "")
+    example not takes({:}, "")
+    example not takes({"GET": 1}, "POST")
+{
+    if method == "" {
+        not routes.is_empty()
+    } else {
+        routes.contains_key(method)
+    }
+}
+
+/// A router with no routes.
+pub(out) fn new() -> Router
+    example new().find("GET", "/") == Found.NotFound
+{
+    Router(nodes: [empty_node()])
+}

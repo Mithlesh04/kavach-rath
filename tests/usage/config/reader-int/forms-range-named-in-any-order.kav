@@ -1,0 +1,19 @@
+// Item: config.Reader.int
+// Category: forms
+// About: int's default, min and max are named in any order, or left out for no default and the whole Int range.
+// Spec: readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map
+// expect output: 9000 9000 -40
+
+use config
+
+fn main() {
+    const c = config.from_map({"PORT": "9000", "OFFSET": "-40"})
+    const a = c.int("PORT", max: 65_535, min: 1, default: 8080)
+    const b = c.int("PORT", default: 8080, min: 1, max: 65_535)
+    const d = c.int("OFFSET")
+    print(`{a} {b} {d}`)
+}

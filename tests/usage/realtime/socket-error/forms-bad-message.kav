@@ -1,0 +1,26 @@
+// Item: realtime.SocketError
+// Category: forms
+// About: BadMessage is made from the JsonError a failed decode gave, and matched with its error.
+// Spec: readme realtime, contract, kavach 2.12
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.json.decode
+// expect output: BadMessage
+
+use std.json
+use realtime
+use realtime.{SocketError}
+
+fn as_socket_error(text: String) -> SocketError? {
+    const _count = json.decode<Int>(text) catch e => return SocketError.BadMessage(error: e)
+    none
+}
+
+fn main() {
+    const e = as_socket_error("not json") ?? panic("it decoded")
+    match e {
+        SocketError.BadMessage(_) => print("BadMessage"),
+        _ => print("another"),
+    }
+}

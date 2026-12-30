@@ -1,0 +1,14 @@
+// Item: config.parse.choice
+// Category: basic
+// About: parse.choice matches in any case and gives the choice as the list writes it.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: info
+
+use config.parse
+
+fn main() {
+    print(parse.choice("LEVEL", "Info", ["debug", "info"]) catch p => panic(p.problem))
+}

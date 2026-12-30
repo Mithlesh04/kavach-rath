@@ -1,0 +1,38 @@
+// Item: realtime.events
+// Category: misuse
+// About: The feed must take Events of the type the stream was opened with.
+// Spec: readme realtime, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use std.http
+//     use realtime
+//     use realtime.{Events}
+//
+//     type Order = Placed(id: Int) | Cancelled
+//
+//     fn feed(out: Events<Order>) ! NetError uses Net {
+//         try out.send(Order.Cancelled)
+//     }
+//
+//     fn main() {
+//         const r = Request(method: "GET", path: "/feed", headers: [], body: Bytes([]))
+//         print(realtime.events<Order>(r, out => try feed(out)).status)
+//     }
+// expect compile error
+
+use std.http
+use realtime
+use realtime.{Events}
+
+type Order = Placed(id: Int) | Cancelled
+
+fn feed(out: Events<String>) ! NetError uses Net {
+    try out.send("cancelled")
+}
+
+fn main() {
+    const r = Request(method: "GET", path: "/feed", headers: [], body: Bytes([]))
+    print(realtime.events<Order>(r, out => try feed(out)).status)     // error: type-mismatch
+}

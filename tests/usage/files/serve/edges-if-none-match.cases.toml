@@ -1,0 +1,36 @@
+schema = 1
+item = "files.serve"
+category = "edges"
+about = "A client sending if-none-match of {name} gets {status}, with the file's tag."
+spec = "readme files, contract"
+since = "0.1.0"
+source = "ai"
+uses = "Response.header"
+needs = "files"
+files = { "public/app.js" = '''
+go()
+''' }
+template = '''
+use std.http
+use files
+
+fn get(headers: [Header]) -> Request {
+    Request(method: "GET", path: "/assets/app.js", headers: headers, body: Bytes([]))
+}
+
+fn main() {
+    const first = files.serve(get([]), "public", "app.js")
+    const tag = first.header("etag") ?? panic("no etag")
+    const again = files.serve(get([Header(name: "if-none-match", value: {sent})]), "public", "app.js")
+    print(again.status)
+    print(again.header("etag") == tag)
+}
+'''
+expect_output = ["{status}", "true"]
+columns = ["name", "sent", "status"]
+rows = [
+  ["the file's own tag",          "tag",               "304"],
+  ["a star",                      '"*"',               "304"],
+  ["a list holding the tag",      '`"0-0", {tag}`',    "304"],
+  ["another tag",                 '`W/"0-0"`',         "200"],
+]

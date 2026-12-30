@@ -1,0 +1,30 @@
+schema = 1
+item = "uploads.save"
+category = "inputs"
+about = "save takes {name}."
+spec = "readme uploads, contract"
+since = "0.1.0"
+source = "ai"
+needs = "files"
+fixtures = ["uploads_form"]
+files = { "uploads/" = "" }
+template = '''
+use uploads
+use uploads_form
+use uploads_form.{FormItem}
+
+fn main() {
+    const r = uploads_form.form_request([FormItem(name: "photo", filename: "a.gif", data: "GIF89a-picture".bytes())])
+    {setup}
+    const got = uploads.save(r, {args}) catch e => panic(`{{e}}`)
+    print(`{{got.files.len()}} {{got.files[0].kind}}`)
+}
+'''
+expect_output = ["1 Gif"]
+columns = ["name", "setup", "args"]
+rows = [
+  ["the folder and the default rules",     "// rules are left out",                                   '"uploads"'],
+  ["rules written out",                    "// rules are written out",                                '"uploads", uploads.Rules(max_bytes: 2_000_000, max_files: 1)'],
+  ["rules by name",                        "// rules are named",                                      '"uploads", rules: uploads.Rules(max_files: 1)'],
+  ["the folder and rules in variables",    'const dir = "uploads"\n    const photo_rules = uploads.Rules(max_bytes: 100)', "dir, photo_rules"],
+]

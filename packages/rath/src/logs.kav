@@ -1,0 +1,83 @@
+// What Rath writes to the log, as typed events (std.log, Kavach spec
+// 14.12). A request is logged by its route pattern (`/orders/:id`), never
+// its path or query: those carry ids, names and sometimes tokens. Levels
+// are the program owner's choice, in kavach.toml:
+//
+//   [log.levels]
+//   RequestDone = "warn"       # only problems
+//   HandlerFailed = "error"
+
+use std.log
+
+/// A request was answered.
+pub(out) type RequestDone: LogEvent {
+    pub method: String
+    pub route: String
+    pub status: Int
+    pub ms: Int
+    pub request_id: String
+    pub trace_id: String
+    pub user: String
+}
+
+/// A handler failed with a server error (5xx): the error, for the people
+/// running the service, while the client gets only its code. Secret fields
+/// print as `<secret>`.
+pub(out) type HandlerFailed: LogEvent {
+    pub route: String
+    pub request_id: String
+    pub trace_id: String
+    pub error: String
+}
+
+/// Logs an answered request: server errors as `error`, others as `info`.
+/// It also adds it to the histogram sent with `[log.otlp]`, under
+/// OpenTelemetry's own name and unit, so ready-made HTTP dashboards read
+/// it: `http.server.request.duration`, in seconds, with OpenTelemetry's
+/// bounds. One series per method, route and status, so its counts are the
+/// request counts too.
+pub(out) fn request(method: String, route: String, status: Int, ms: Int, request_id: String, trace_id: String, user: String) {
+    const event = RequestDone(method: method, route: if route.is_empty() { "-" } else { route }, status: status, ms: ms, request_id: request_id, trace_id: trace_id, user: user)
+    log.histogram("http.server.request.duration", Float(ms) / 1000.0, attributes: attributes(method, route, status), bounds: seconds())
+    if status >= 500 {
+        log.error(event)
+    } else {
+        log.info(event)
+    }
+}
+
+/// OpenTelemetry's bucket bounds for `http.server.request.duration`, in
+/// seconds: 5 ms to 10 s.
+fn seconds() -> [Float] {
+    [0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.25, 0.5, 0.75, 1.0, 2.5, 5.0, 7.5, 10.0]
+}
+
+/// A request's metric attributes. Only values with few choices: the route
+/// pattern (none when no route matched), the method when it is a standard
+/// one, else `_OTHER` (a client can send any word as a method), the status.
+fn attributes(method: String, route: String, status: Int) -> {String: String}
+    example attributes("GET", "/orders/:id", 200) == {"http.request.method": "GET", "http.route": "/orders/:id", "http.response.status_code": "200"}
+    example attributes("BREW", "", 405) == {"http.request.method": "_OTHER", "http.response.status_code": "405"}
+{
+    const known = ["GET", "HEAD", "POST", "PUT", "DELETE", "CONNECT", "OPTIONS", "TRACE", "PATCH"]
+    let all = {"http.request.method": if known.contains(method) { method } else { "_OTHER" }, "http.response.status_code": `{status}`}
+    if not route.is_empty() {
+        all["http.route"] = route
+    }
+    all
+}
+
+/// A single sign-on that failed, and why (the browser sees only 401).
+pub(out) type SignInFailed: LogEvent {
+    pub reason: String
+}
+
+/// Logs a failed single sign-on.
+pub fn sign_in_failed(reason: String) {
+    log.warn(SignInFailed(reason: reason))
+}
+
+/// Logs a handler's server error.
+pub(out) fn failed(route: String, request_id: String, trace_id: String, error: String) {
+    log.error(HandlerFailed(route: route, request_id: request_id, trace_id: trace_id, error: error))
+}

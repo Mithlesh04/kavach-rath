@@ -1,0 +1,21 @@
+// Item: doctor.check
+// Category: edges
+// About: On a tuned server every finding is fine, with no why and no fix.
+// Spec: readme doctor
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: doctor.Level
+// Fixture: doctor_machines
+// expect output: 11 of 11 fine
+// expect output: true
+
+use doctor
+use doctor.{Level}
+use doctor_machines
+
+fn main() {
+    const findings = doctor.check(doctor_machines.tuned(), latency: true)
+    print(`{findings.filter(f => f.level == Level.Fine).len()} of {findings.len()} fine`)
+    print(findings.all(f => f.why.is_empty() and f.fix.is_empty()))
+}

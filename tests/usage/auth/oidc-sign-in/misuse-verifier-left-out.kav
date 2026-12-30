@@ -1,0 +1,17 @@
+// Item: auth.oidc.SignIn
+// Category: misuse
+// About: A SignIn literal names all four fields.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const s = SignIn(url: "https://id.example.com/authorize", state: "s-1", nonce: "n-1", verifier: "v-1")
+// expect compile error
+
+use auth.oidc.{SignIn}
+
+fn main() {
+    const s = SignIn(url: "https://id.example.com/authorize", state: "s-1", nonce: "n-1")     // error: arguments
+    print(s.state)
+}

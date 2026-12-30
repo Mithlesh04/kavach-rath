@@ -1,0 +1,29 @@
+// Item: jobs.plan
+// Category: edges
+// About: A schedule's job that someone buried still holds the key every:<kind>, so plan adds no second job for it.
+// Spec: decision 0013, readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.Queue.claim, jobs.Queue.bury, jobs.Queue.buried, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.memory
+
+type TickError = Down
+
+test "a buried schedule is not planned again" uses Net, Clock, Random {
+    const midnight = 1_767_225_600_000
+    time.freeze(midnight)
+    const work = jobs.handlers().every<TickError>("tick", 60_000, _ => {})
+    const queue = memory.new()
+    jobs.plan(queue, work) catch e => panic(`{e}`)
+    const job = (queue.claim(midnight + 60_000, 1_000, 1, ["tick"], {:}) catch e => panic(`{e}`))[0]
+    queue.bury(job.id, "stopped by hand") catch e => panic(`{e}`)
+    jobs.plan(queue, work) catch e => panic(`{e}`)
+    assert queue.size() == 0
+    assert (queue.buried(10) catch e => panic(`{e}`)).len() == 1
+}

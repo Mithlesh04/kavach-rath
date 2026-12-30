@@ -1,0 +1,18 @@
+// Item: paging.read
+// Category: nest
+// About: read's result is turned into the id to resume after, as the notes example does.
+// Spec: readme paging, guide 2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: paging.next_cursor
+// expect output: 42
+
+use paging
+
+fn main() {
+    const key = "k".repeat(32).bytes()
+    const cursor = paging.next_cursor(key, "notes", "41", 1_000) catch e => panic(`{e}`)
+    const after = Int(paging.read(cursor, key, "notes", 1_000) catch _ => "0") catch _ => 0
+    print(after + 1)
+}

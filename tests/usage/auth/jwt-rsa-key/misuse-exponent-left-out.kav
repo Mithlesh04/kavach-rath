@@ -1,0 +1,19 @@
+// Item: auth.jwt.rsa_key
+// Category: misuse
+// About: An RSA key needs both its modulus and its exponent.
+// Spec: readme auth, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const key = jwt.rsa_key("r1", jwt.Algorithm.RS256, modulus, Bytes([1, 0, 1]))
+// expect compile error
+
+use std.crypto
+use auth.jwt
+
+fn main() {
+    const modulus = crypto.random_bytes(256)
+    const key = jwt.rsa_key("r1", jwt.Algorithm.RS256, modulus)     // error: arguments
+    print(key.kid)
+}

@@ -1,0 +1,24 @@
+// Item: jobs.Queue.again
+// Category: inputs
+// About: The time a job is due again can come from next_slot: an hourly job that ran at 10:20 is due at 11:00.
+// Spec: decision 0013, readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.next_slot, jobs.Queue.claim
+// expect output: 1 due at 39600000
+
+use jobs
+use jobs.memory
+
+fn main() {
+    const hour = 3_600_000
+    const ran_at = 10 * hour + 20 * 60_000
+    const queue = memory.new()
+    const id = queue.add("tick", "{}", 0, "every:tick", 0) catch e => panic(`{e}`)
+    const _ran = queue.claim(ran_at, 1_000, 1, ["tick"], {:}) catch e => panic(`{e}`)
+    const next = jobs.next_slot(ran_at, hour)
+    queue.again(id, next) catch e => panic(`{e}`)
+    const later = queue.claim(next, 1_000, 1, ["tick"], {:}) catch e => panic(`{e}`)
+    print(`{later.len()} due at {next}`)
+}

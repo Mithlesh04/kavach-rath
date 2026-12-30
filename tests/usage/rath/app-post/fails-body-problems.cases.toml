@@ -1,0 +1,42 @@
+schema = 1
+item = "rath.App.post"
+category = "fails"
+about = "A POST route whose input is NewOrder answers {how} with {status}, before the handler runs."
+spec = "guide 2, guide 3"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.App.ready, rath.App.handle"
+template = '''
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type NewOrder {
+    item: String
+    qty: Int
+
+    invariant qty >= 1 and qty <= 100
+}
+
+fn create(input: NewOrder, _: Ctx<NoState>) -> NewOrder ! ApiError {
+    print("the handler ran")
+    input
+}
+
+fn main() {
+    const app = rath.new().post("/orders", create, public: true, status: 201).ready() catch e => panic(`{{e}}`)
+    const r = Request(method: "POST", path: "/orders", headers: [Header(name: "content-type", value: "{type}")], body: `{body}`.bytes())
+    print(app.handle(r).status)
+}
+'''
+expect_output = ["{status}"]
+columns = ["case", "how", "type", "body", "status"]
+rows = [
+  ["form-content-type",  "a body sent as a form",                  "application/x-www-form-urlencoded", 'item=pen&qty=2',             "415"],
+  ["text-content-type",  "JSON sent as text/plain",                "text/plain",                        '\{"item":"pen","qty":2}',    "415"],
+  ["a-list",             "a JSON list",                            "application/json",                  '[1, 2]',                     "422"],
+  ["a-number",           "a JSON number",                          "application/json",                  '7',                          "422"],
+  ["broken-json",        "JSON cut short",                         "application/json",                  '\{"item":"pen",',            "400"],
+  ["invariant-low",      "qty 0, breaking the invariant",          "application/json",                  '\{"item":"pen","qty":0}',    "422"],
+  ["invariant-high",     "qty 101, breaking the invariant",        "application/json",                  '\{"item":"pen","qty":101}',  "422"],
+  ["null-field",         "null for a field that is no optional",   "application/json",                  '\{"item":null,"qty":2}',     "422"],
+]

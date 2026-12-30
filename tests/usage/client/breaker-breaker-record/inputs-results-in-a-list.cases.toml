@@ -1,0 +1,30 @@
+schema = 1
+item = "client.breaker.Breaker.record"
+category = "inputs"
+about = "A breaker that opens after 3 failures in a row, given the results {results}, is open: {shown}."
+spec = "readme client, contract"
+since = "0.1.0"
+source = "ai"
+uses = "client.breaker.new_breaker, client.breaker.Breaker.is_open, for"
+template = '''
+use client.breaker
+
+fn main() {
+    const b = breaker.new_breaker(failures: 3)
+    let t = 1_000
+    for ok in [{results}] {
+        b.record(ok, t)
+        t += 1_000
+    }
+    print(b.is_open())
+}
+'''
+expect_output = ["{shown}"]
+columns = ["case", "results", "shown"]
+rows = [
+  ["three-failures",                    "false, false, false",              "true"],
+  ["two-failures-then-a-success",       "false, false, true",               "false"],
+  ["a-success-between-failures",        "false, false, true, false, false", "false"],
+  ["three-after-a-success",             "true, false, false, false",        "true"],
+  ["only-successes",                    "true, true, true, true",           "false"],
+]

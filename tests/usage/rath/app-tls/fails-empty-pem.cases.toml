@@ -1,0 +1,26 @@
+schema = 1
+item = "rath.App.tls"
+category = "fails"
+about = "tls with {what} breaks its require and panics at start."
+spec = "contract, kavach 7.4"
+since = "0.1.0"
+source = "ai"
+template = '''
+use rath
+
+fn given(text: String) -> String {
+    text
+}
+
+fn main() {
+    const app = rath.new().tls(given({cert}), given({key})).ready() catch e => panic(`{{e}}`)
+    print(app.handle(rath.request("GET", "/")).status)
+}
+'''
+expect_panic = "contract failed: require not cert.is_empty() and not key.is_empty()"
+columns = ["case", "what", "cert", "key"]
+rows = [
+  ["empty-cert",  "an empty certificate", "\"\"",                              "\"-----BEGIN PRIVATE KEY-----\""],
+  ["empty-key",   "an empty key",         "\"-----BEGIN CERTIFICATE-----\"",   "\"\""],
+  ["both-empty",  "both empty",           "\"\"",                              "\"\""],
+]

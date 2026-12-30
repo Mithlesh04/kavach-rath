@@ -1,0 +1,22 @@
+// Item: ratelimit.policy_header
+// Category: misuse
+// About: policy_header takes the name first and the limit second.
+// Spec: readme ratelimit, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use ratelimit
+//
+//     fn main() {
+//         const limit = ratelimit.Limit(requests: 100, window_ms: 60_000, burst: 20)
+//         print(ratelimit.policy_header("api", limit))
+//     }
+// expect compile error
+
+use ratelimit
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 100, window_ms: 60_000, burst: 20)
+    print(ratelimit.policy_header(limit, "api"))     // error: type-mismatch
+}

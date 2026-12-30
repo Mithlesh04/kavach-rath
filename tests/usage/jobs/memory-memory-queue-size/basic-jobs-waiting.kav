@@ -1,0 +1,18 @@
+// Item: jobs.memory.MemoryQueue.size
+// Category: basic
+// About: size() counts the jobs a memory queue holds.
+// Spec: readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.memory.new, jobs.Queue.add
+// expect output: 2
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const _a = queue.add("mail", "{}", 0, "", 0) catch e => panic(`{e}`)
+    const _b = queue.add("resize", "{}", 0, "", 0) catch e => panic(`{e}`)
+    print(queue.size())
+}

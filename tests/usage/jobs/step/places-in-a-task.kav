@@ -1,0 +1,29 @@
+// Item: jobs.step
+// Category: places
+// About: A round of step runs in a spawned task, and its count comes out of the task's wait.
+// Spec: readme jobs, kavach 9.2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, spawn, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.memory
+
+pub type Ping {
+    pub n: Int
+}
+
+type PingError = Down
+
+test "a round in a task" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const queue = memory.new()
+    const _id = jobs.add(queue, "ping", Ping(n: 1)) catch e => panic(`{e}`)
+    const work = jobs.handlers().on<Ping, PingError>("ping", (_, _) => {})
+    const round = spawn jobs.step(queue, work)
+    assert (round.wait() catch e => panic(`{e}`)) == 1
+}

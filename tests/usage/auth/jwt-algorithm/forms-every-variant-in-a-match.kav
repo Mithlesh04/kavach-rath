@@ -1,0 +1,32 @@
+// Item: auth.jwt.Algorithm
+// Category: forms
+// About: Each of the five algorithms, matched by name, says whether a service may sign its own tokens with it.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: match, use
+// expect output: EdDSA signs
+// expect output: ES256 signs
+// expect output: HS256 signs
+// expect output: RS256 only checks
+// expect output: PS256 only checks
+
+use auth.jwt
+use auth.jwt.{Algorithm}
+
+fn role(a: Algorithm) -> String {
+    match a {
+        Algorithm.EdDSA => "signs",
+        Algorithm.ES256 => "signs",
+        Algorithm.HS256 => "signs",
+        Algorithm.RS256 => "only checks",
+        Algorithm.PS256 => "only checks",
+    }
+}
+
+fn main() {
+    for a in [Algorithm.EdDSA, Algorithm.ES256, jwt.Algorithm.HS256, Algorithm.RS256, Algorithm.PS256] {
+        print(`{a} {role(a)}`)
+    }
+}

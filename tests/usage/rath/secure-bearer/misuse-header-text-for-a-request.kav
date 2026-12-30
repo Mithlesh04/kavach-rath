@@ -1,0 +1,17 @@
+// Item: rath.secure.bearer
+// Category: misuse
+// About: bearer reads a whole Request, not the header's text.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const r = Request(method: "GET", path: "/", headers: [Header(name: "authorization", value: "Bearer abc")], body: Bytes([]))
+//     print(secure.bearer(r) ?? "none")
+// expect compile error
+
+use rath.secure
+
+fn main() {
+    print(secure.bearer("Bearer abc") ?? "none")        // error: type-mismatch
+}

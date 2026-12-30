@@ -1,0 +1,22 @@
+// Item: realtime.room.Room.size
+// Category: nest
+// About: size is read inside an if, to skip sending to an empty room.
+// Spec: readme realtime
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: realtime.room.new_room, realtime.room.Room.send
+// expect output: no one to tell
+
+use realtime.room
+
+type News = Shipped(id: Int) | Closed
+
+fn main() {
+    const news = room.new_room<News>()
+    if news.size() == 0 {
+        print("no one to tell")
+    } else {
+        print(news.send(News.Closed))
+    }
+}

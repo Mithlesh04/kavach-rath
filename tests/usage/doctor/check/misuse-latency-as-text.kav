@@ -1,0 +1,17 @@
+// Item: doctor.check
+// Category: misuse
+// About: latency is a Bool; the text "yes" is refused.
+// Spec: readme doctor, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(doctor.check(Facts(os: "linux"), latency: true).len())
+// expect compile error
+
+use doctor
+use doctor.{Facts}
+
+fn main() {
+    print(doctor.check(Facts(os: "linux"), latency: "yes").len())     // error: type-mismatch
+}

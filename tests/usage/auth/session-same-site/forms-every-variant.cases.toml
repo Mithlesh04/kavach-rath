@@ -1,0 +1,23 @@
+schema = 1
+item = "auth.session.SameSite"
+category = "forms"
+about = "SameSite.{variant} writes SameSite={variant} into the set-cookie text."
+spec = "readme auth, contract"
+since = "0.1.0"
+source = "ai"
+uses = "auth.session.set_cookie"
+template = '''
+use auth.session
+use auth.session.{SameSite}
+
+fn main() {
+    print(session.set_cookie("sid", "abc", 60, same_site: SameSite.{variant}))
+}
+'''
+expect_output = ["sid=abc; Path=/; Max-Age=60; SameSite={variant}; HttpOnly; Secure"]
+columns = ["variant"]
+rows = [
+  ["Strict"],
+  ["Lax"],
+  ["None"],
+]

@@ -1,0 +1,28 @@
+// Item: rath.App.hsts
+// Category: recipes
+// About: ASP.NET Core adds `app.UseHsts()`, 30 days by default; in Rath an app behind a TLS-ending load balancer says `.hsts()`, two years by default, and an app served with `.tls(…)` sends the header without it.
+// Spec: guide 5, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.handle, rath.request, rath.new
+// expect output: max-age=63072000; includeSubDomains
+// expect output: none
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Health {
+    ok: Bool
+}
+
+fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+fn main() {
+    const behind_proxy = rath.new().get("/health", health, public: true).hsts().ready() catch e => panic(`{e}`)
+    print(behind_proxy.handle(rath.request("GET", "/health")).header("strict-transport-security") ?? "none")
+    const plain = rath.new().get("/health", health, public: true).ready() catch e => panic(`{e}`)
+    print(plain.handle(rath.request("GET", "/health")).header("strict-transport-security") ?? "none")
+}

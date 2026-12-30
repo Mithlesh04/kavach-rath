@@ -1,0 +1,22 @@
+// Item: rath.session_cookie
+// Category: basic
+// About: rath.session_cookie gives the set-cookie value that signs a user in: the __Host-sid cookie, for the seconds given, HttpOnly and Secure.
+// Spec: contract, guide 5, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.User
+// expect output: true
+// expect output: true
+// expect output: true
+
+use rath
+use rath.{User}
+
+fn main() {
+    const key = Bytes([7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7])
+    const cookie = rath.session_cookie(key, User(id: "anna", roles: ["buyer"]), 60) catch e => panic(`{e}`)
+    print(cookie.starts_with("__Host-sid="))
+    print(cookie.contains("; Max-Age=60;"))
+    print(cookie.contains("HttpOnly; Secure"))
+}

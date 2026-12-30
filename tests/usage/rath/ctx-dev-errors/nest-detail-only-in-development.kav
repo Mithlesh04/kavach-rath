@@ -1,0 +1,42 @@
+// Item: rath.Ctx.dev_errors
+// Category: nest
+// About: Inside an if, dev_errors() lets a handler add a hint to a client error only while developing.
+// Spec: readme rath, guide 3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.dev_errors, rath.App.get, rath.ApiError, rath.App.handle, rath.request, std.json.parse
+// expect output: name is empty
+// expect output: bad name
+
+use std.json
+use rath
+use rath.{ApiError, App, Ctx, NoState}
+
+type Greet {
+    name: String
+}
+
+type Hello {
+    message: String
+}
+
+fn greet(input: Greet, ctx: Ctx<NoState>) -> Hello ! ApiError {
+    if input.name.is_empty() {
+        fail ApiError.BadRequest(reason: if ctx.dev_errors() { "name is empty" } else { "bad name" })
+    }
+    Hello(message: `hello, {input.name}`)
+}
+
+fn reason(app: App<NoState>) -> String {
+    const answer = app.handle(rath.request("GET", "/greet?name="))
+    const body = json.parse(answer.body.text() ?? "") catch _ => json.of(0)
+    body["data"]["reason"].text() ?? "none"
+}
+
+fn main() {
+    const dev = rath.new().dev_errors().get("/greet", greet, public: true).ready() catch e => panic(`{e}`)
+    const live = rath.new().get("/greet", greet, public: true).ready() catch e => panic(`{e}`)
+    print(reason(dev))
+    print(reason(live))
+}

@@ -1,0 +1,22 @@
+// Item: router.new
+// Category: nest
+// About: router.new() is the default value of a record's field, as a framework keeps its routes.
+// Spec: readme router, kavach 2.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: router.Router.find
+// expect output: true
+
+use router
+use router.{Found, Router}
+
+type Site {
+    name: String
+    routes: Router = router.new()
+}
+
+fn main() {
+    const site = Site(name: "shop")
+    print(site.routes.find("POST", "/cart") == Found.NotFound)
+}

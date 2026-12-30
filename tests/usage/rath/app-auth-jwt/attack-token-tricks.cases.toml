@@ -1,0 +1,41 @@
+schema = 1
+item = "rath.App.auth_jwt"
+category = "attack"
+about = "A token {how} is refused with 401, and the handler never runs."
+spec = "guide 5, readme auth, design security-model"
+since = "0.1.0"
+source = "ai"
+uses = "auth.jwt.ed25519_key, auth.jwt.Claims, auth.jwt.sign, rath.App.get, rath.request"
+template = '''
+use std.crypto
+use auth.jwt
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Me {
+    id: String
+}
+
+fn me(_: NoInput, ctx: Ctx<NoState>) -> Me ! ApiError {
+    print("the handler ran")
+    Me(id: ctx.user.id)
+}
+
+fn main() {
+    const key = jwt.ed25519_key("k1", crypto.ed25519_secret()) catch e => panic(`{{e}}`)
+    const app = rath.new().auth_jwt([key], "https://id.example.com", "shop").get("/me", me).ready() catch e => panic(`{{e}}`)
+    const good = jwt.Claims(sub: "anna", iss: "https://id.example.com", aud: ["shop"], exp: 4_102_444_800)
+    const token = jwt.sign({claims}, {signer}) catch e => panic(`{{e}}`)
+    print(app.handle(rath.request("GET", "/me", token: {sent})).status)
+}
+'''
+expect_output = ["401"]
+columns = ["case", "how", "claims", "signer", "sent"]
+rows = [
+  ["expired",          "that expired in 2001",                        "good with { exp: 1_000_000_000 }",             "key", "token"],
+  ["other-audience",   "made for another audience",                   "good with { aud: [\"billing\"] }",             "key", "token"],
+  ["other-issuer",     "from another issuer",                         "good with { iss: \"https://evil.example\" }",  "key", "token"],
+  ["forged-same-kid",  "signed by a stranger's key with our key id",  "good", "(jwt.ed25519_key(\"k1\", crypto.ed25519_secret()) catch e => panic(`{e}`))", "token"],
+  ["changed-payload",  "whose last character was changed",            "good",                                         "key", "token[:#1] + (if token.ends_with(\"A\") { \"B\" } else { \"A\" })"],
+  ["dots-taken-out",   "whose dots were taken out, so it is no JWT",  "good",                                         "key", "token.replace(\".\", \"\")"],
+]

@@ -1,0 +1,24 @@
+schema = 1
+item = "config.parse.int"
+category = "edges"
+about = "parse.int reads \"{raw}\" from {min} to {max} ({name}) as {want}."
+spec = "contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use config.parse
+
+fn main() {
+    print(parse.int("N", "{raw}", {min}, {max}) catch p => panic(p.problem))
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "raw", "min", "max", "want"]
+rows = [
+  ["spaces-around", " 8080 ", "1", "65_535", "8080"],
+  ["digits-grouped", "10_000", "1", "65_535", "10000"],
+  ["the-smallest-allowed", "1", "1", "65_535", "1"],
+  ["the-largest-allowed", "65535", "1", "65_535", "65535"],
+  ["below-zero", "-3", "-10", "10", "-3"],
+  ["a-range-of-one", "5", "5", "5", "5"],
+]

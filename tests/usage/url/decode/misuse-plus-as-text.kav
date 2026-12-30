@@ -1,0 +1,17 @@
+// Item: url.decode
+// Category: misuse
+// About: plus is a Bool, not text such as "yes".
+// Spec: readme url, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(try url.decode("a+b", plus: true))
+// expect compile error
+
+use url
+use url.{UrlError}
+
+fn main() ! UrlError {
+    print(try url.decode("a+b", plus: "yes"))      // error: type-mismatch
+}

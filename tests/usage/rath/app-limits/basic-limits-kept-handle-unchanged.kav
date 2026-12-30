@@ -1,0 +1,31 @@
+// Item: rath.App.limits
+// Category: basic
+// About: limits gives the app Kavach's ServeLimits for its server; a ready app with them still answers through handle as before.
+// Spec: readme rath, guide 5, kavach 14.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.get, rath.request
+// expect output: 200
+// expect output: {"ok":true}
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Health {
+    ok: Bool
+}
+
+fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+fn main() {
+    const app = rath.new()
+        .limits(ServeLimits(max_header_bytes: 8_192, max_body_bytes: 100_000))
+        .get("/health", health, public: true)
+        .ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("GET", "/health"))
+    print(answer.status)
+    print(answer.body.text() ?? "")
+}

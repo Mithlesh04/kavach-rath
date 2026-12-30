@@ -1,0 +1,24 @@
+schema = 1
+item = "ratelimit.refill"
+category = "inputs"
+about = "refill takes the bucket as {name}."
+spec = "readme ratelimit, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use ratelimit
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 10, window_ms: 1_000, burst: 5)
+    {setup}
+    print(ratelimit.refill(limit, {bucket}, 200).milli)
+}
+'''
+expect_output = ["2000"]
+columns = ["name", "setup", "bucket"]
+rows = [
+  ["a literal",                 "// the bucket is written out",              "ratelimit.Bucket(milli: 0, at_ms: 0)"],
+  ["a variable",                "const bucket = ratelimit.Bucket(milli: 0, at_ms: 0)", "bucket"],
+  ["a function's result",       "const stored = () => ratelimit.Bucket(milli: 0, at_ms: 0)", "stored()"],
+  ["an emptied bucket by `with`", "const kept = ratelimit.full(limit, 0)",   "kept with { milli: 0 }"],
+]

@@ -1,0 +1,16 @@
+// Item: config.Reader.duration
+// Category: misuse
+// About: duration's default is a Duration; a number of seconds is refused.
+// Spec: readme config, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(config.from_map({:}).duration("TIMEOUT", default: 30.seconds).ms)
+// expect compile error
+
+use config
+
+fn main() {
+    print(config.from_map({:}).duration("TIMEOUT", default: 30).ms)     // error: type-mismatch
+}

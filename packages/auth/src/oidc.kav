@@ -1,0 +1,97 @@
+// Single sign-on with OpenID Connect (the authorization code flow with
+// PKCE, RFC 7636): the URL that sends a user to the identity provider, and
+// the checks on the ID token that comes back. Fetching the provider's keys
+// and exchanging the code are calls to the provider, made by the caller.
+//
+//   1. `start(…)`: send the user to `sign_in.url`; keep `state`, `nonce` and
+//      `verifier` in a sealed cookie (auth.session).
+//   2. The provider sends the user back with `code` and `state`: check the
+//      state with `same_state`, exchange the code (with `verifier`) at the
+//      token endpoint, and check the ID token with `check_id_token`.
+
+use std.crypto
+use std.base64
+use url
+use discovery
+use jwt
+use jwt.{Claims, Key, JwtError}
+
+/// What a sign-in needs to remember until the provider sends the user back.
+pub(out) type SignIn {
+    pub url: String
+    pub state: String
+    pub nonce: String
+    pub verifier: String
+}
+
+/// Why an ID token is refused: a bad token, or one not made for this sign-in.
+pub(out) type OidcError = Token(error: JwtError) | WrongNonce
+
+/// The PKCE challenge for `verifier`: base64url of its SHA-256, no padding.
+pub(out) fn challenge_of(verifier: String) -> String
+    example challenge_of("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk") == "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
+{
+    base64.encode(crypto.sha256(verifier.bytes()), url: true, pad: false)
+}
+
+/// A new sign-in: random state, nonce and PKCE verifier, and the URL of the
+/// provider's `authorize_endpoint` that starts it. The endpoint must be
+/// https (or plain http to this machine, for tests and development).
+pub(out) fn start(authorize_endpoint: String, client_id: String, redirect_uri: String, scope: String = "openid email") -> SignIn
+    require discovery.secure_url(authorize_endpoint)
+    example start("https://id.example.com/authorize", "shop", "https://shop.example.com/back").url.starts_with("https://id.example.com/authorize?response_type=code&")
+{
+    const state = crypto.token()
+    const nonce = crypto.token()
+    const verifier = crypto.token()
+    const query = [
+        "response_type=code",
+        `client_id={url.encode(client_id)}`,
+        `redirect_uri={url.encode(redirect_uri)}`,
+        `scope={url.encode(scope)}`,
+        `state={state}`,
+        `nonce={nonce}`,
+        `code_challenge={challenge_of(verifier)}`,
+        "code_challenge_method=S256",
+    ].join("&")
+    const join = if authorize_endpoint.contains("?") { "&" } else { "?" }
+    SignIn(url: `{authorize_endpoint}{join}{query}`, state: state, nonce: nonce, verifier: verifier)
+}
+
+/// Whether the `state` the provider sent back is the one this sign-in made,
+/// compared in constant time.
+pub(out) fn same_state(expected: String, given: String) -> Bool
+    example same_state("abc", "abc")
+    example not same_state("abc", "abd")
+{
+    crypto.equal(expected.bytes(), given.bytes())
+}
+
+/// The body of the token request that exchanges `code` (form-encoded, for
+/// `content-type: application/x-www-form-urlencoded`). A confidential
+/// client also authenticates, as its provider asks.
+pub(out) fn token_form(code: String, redirect_uri: String, client_id: String, verifier: String) -> String
+    example token_form("c1", "https://a.example/back", "shop", "v").starts_with("grant_type=authorization_code&code=c1&")
+{
+    [
+        "grant_type=authorization_code",
+        `code={url.encode(code)}`,
+        `redirect_uri={url.encode(redirect_uri)}`,
+        `client_id={url.encode(client_id)}`,
+        `code_verifier={url.encode(verifier)}`,
+    ].join("&")
+}
+
+/// The claims of an ID token from `issuer` for `client_id`, signed by one
+/// of `keys` (from `jwk.read_set`), made for this sign-in's `nonce`.
+/// `now` is seconds since 1970.
+pub(out) fn check_id_token(token: String, keys: [Key], issuer: String, client_id: String, nonce: String, now: Int) -> Claims ! OidcError
+    require not issuer.is_empty() and not client_id.is_empty()
+{
+    const check = jwt.Check(issuer: issuer, audience: client_id, now: now)
+    const claims = jwt.verify(token, keys, check) catch e => fail OidcError.Token(error: e)
+    if not crypto.equal(claims.nonce.bytes(), nonce.bytes()) or nonce.is_empty() {
+        fail OidcError.WrongNonce
+    }
+    claims
+}

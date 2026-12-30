@@ -1,0 +1,39 @@
+schema = 1
+item = "{type.item}"
+category = "mix"
+about = "{type.item} of a setting that is {presence.name}, read from {source.name}, gives {presence.says}."
+spec = "readme config, guide 9, contract"
+since = "0.1.0"
+source = "ai"
+strength = "3-wise"
+env = { SHOP_SETTING = "{presence.raw}" }
+template = '''
+use config
+
+fn main() {
+    const c = {source.reader}
+    const value = c.{type.call}("{presence.read}"{type.extra}{presence.default})
+    print({type.show})
+    c.done() catch e => print(config.describe(e))
+}
+'''
+expect_output = ["{presence.out}"]
+
+[axes]
+type = [
+  { name = "int", item = "config.Reader.int", call = "int", extra = ", min: 1, max: 65_535", show = "value", good = "8080", good_shown = "8080", bad = "80a", bad_problem = 'must be a whole number, not "80a"', default_code = "3000", default_shown = "3000", stand_in = "0" },
+  { name = "bool", item = "config.Reader.bool", call = "bool", extra = "", show = "value", good = "yes", good_shown = "true", bad = "maybe", bad_problem = 'must be true or false, not "maybe"', default_code = "true", default_shown = "true", stand_in = "false" },
+  { name = "choice", item = "config.Reader.choice", call = "choice", extra = ', ["debug", "info", "warn"]', show = "value", good = "WARN", good_shown = "warn", bad = "loud", bad_problem = 'must be one of debug, info, warn, not "loud"', default_code = '"info"', default_shown = "info", stand_in = "" },
+  { name = "duration", item = "config.Reader.duration", call = "duration", extra = "", show = "value.ms", good = "30s", good_shown = "30000", bad = "soon", bad_problem = 'must be a time such as 250ms, 30s, 5m or 2h, not "soon"', default_code = "5.seconds", default_shown = "5000", stand_in = "0" },
+]
+source = [
+  { name = "a-map", reader = 'config.from_map({{"SHOP_SETTING": "{presence.raw}"}})' },
+  { name = "the-environment", reader = "config.from_env()" },
+]
+presence = [
+  { name = "set-and-good", says = "its value", raw = "{type.good}", read = "SHOP_SETTING", default = ", default: {type.default_code}", out = "{type.good_shown}" },
+  { name = "set-but-bad-with-a-default", says = "the default and a problem", raw = "{type.bad}", read = "SHOP_SETTING", default = ", default: {type.default_code}", out = "{type.default_shown}\nsettings are not right:\n  SHOP_SETTING {type.bad_problem}" },
+  { name = "set-but-bad-with-no-default", says = "a stand-in and a problem", raw = "{type.bad}", read = "SHOP_SETTING", default = "", out = "{type.stand_in}\nsettings are not right:\n  SHOP_SETTING {type.bad_problem}" },
+  { name = "missing-with-a-default", says = "the default", raw = "{type.good}", read = "SHOP_OTHER_SETTING", default = ", default: {type.default_code}", out = "{type.default_shown}" },
+  { name = "missing-with-no-default", says = "a stand-in and is not set", raw = "{type.good}", read = "SHOP_OTHER_SETTING", default = "", out = "{type.stand_in}\nsettings are not right:\n  SHOP_OTHER_SETTING is not set" },
+]

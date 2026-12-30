@@ -1,0 +1,33 @@
+# The exact source of each dependency (spec 10.12). Written by kavach: commit it, don't edit it.
+
+[[package]]
+name = "auth"
+path = "../../../packages/auth"
+
+[[package]]
+name = "contract"
+path = "../../../packages/contract"
+
+[[package]]
+name = "cors"
+path = "../../../packages/cors"
+
+[[package]]
+name = "problem"
+path = "../../../packages/problem"
+
+[[package]]
+name = "ratelimit"
+path = "../../../packages/ratelimit"
+
+[[package]]
+name = "rath"
+path = "../../../packages/rath"
+
+[[package]]
+name = "router"
+path = "../../../packages/router"
+
+[[package]]
+name = "url"
+path = "../../../packages/url"

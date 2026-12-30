@@ -1,0 +1,16 @@
+// Item: auth.jwk.read_set
+// Category: chain
+// About: The keys read from a set are mapped to their ids and joined in one chain.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: list.map, list.join
+// expect output: a1,a2
+
+use auth.jwk
+
+fn main() {
+    const text = `\{"keys":[\{"kty":"OKP","crv":"Ed25519","kid":"a1","x":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},\{"kty":"OKP","crv":"Ed25519","kid":"a2","x":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}]}`
+    print((jwk.read_set(text) catch e => panic(`{e}`)).keys.map(k => k.kid).join(","))
+}

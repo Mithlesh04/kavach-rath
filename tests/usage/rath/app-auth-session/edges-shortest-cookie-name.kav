@@ -1,0 +1,30 @@
+// Item: rath.App.auth_session
+// Category: edges
+// About: __Host- with one character after it is the shortest cookie name allowed, and it signs requests in.
+// Spec: contract, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.cookie_ok, rath.session_cookie, rath.App.get, rath.request
+// expect output: true
+// expect output: 200
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState, User}
+
+type Me {
+    id: String
+}
+
+fn me(_: NoInput, ctx: Ctx<NoState>) -> Me ! ApiError {
+    Me(id: ctx.user.id)
+}
+
+fn main() {
+    const key = "k".repeat(32).bytes()
+    print(rath.cookie_ok("__Host-a"))
+    const app = rath.new().auth_session(key, cookie: "__Host-a").get("/me", me).ready() catch e => panic(`{e}`)
+    const set = rath.session_cookie(key, User(id: "anna"), 60, cookie: "__Host-a") catch e => panic(`{e}`)
+    const cookie = set[:set.index_of(";") ?? set.len()]
+    print(app.handle(rath.request("GET", "/me", headers: [Header(name: "cookie", value: cookie)])).status)
+}

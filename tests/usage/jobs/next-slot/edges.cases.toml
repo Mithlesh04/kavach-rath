@@ -1,0 +1,26 @@
+schema = 1
+item = "jobs.next_slot"
+category = "edges"
+about = "next_slot({now}, {every}, offset {offset}) is {want}: {name}."
+spec = "contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use jobs
+
+fn main() {
+    print(jobs.next_slot({now}, {every}, offset_ms: {offset}))
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "now", "every", "offset", "want"]
+rows = [
+  ["between-two-slots", "1_500", "1_000", "0", "2000"],
+  ["exactly-on-a-slot-gives-the-next", "2_000", "1_000", "0", "3000"],
+  ["daily-at-two-before-two", "90_000_000", "86_400_000", "7_200_000", "93600000"],
+  ["daily-at-two-exactly-at-two", "93_600_000", "86_400_000", "7_200_000", "180000000"],
+  ["now-equal-to-the-offset", "7_200_000", "86_400_000", "7_200_000", "93600000"],
+  ["the-smallest-period", "41", "1", "0", "42"],
+  ["the-largest-period", "0", "1_000_000_000_000", "0", "1000000000000"],
+  ["the-latest-now", "1_000_000_000_000_000", "1_000", "999", "1000000000000999"],
+]

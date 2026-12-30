@@ -1,0 +1,16 @@
+// Item: jobs.schedule.next
+// Category: nest
+// About: next's result is read straight away as a UTC date and time.
+// Spec: contract, kavach 14.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.time.utc
+// expect output: 1970-01-05T00:00:00
+
+use std.time
+use jobs.schedule
+
+fn main() {
+    print(time.utc(schedule.next("0 0 * * MON", 0)).iso())
+}

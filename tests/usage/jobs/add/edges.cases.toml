@@ -1,0 +1,36 @@
+schema = 1
+item = "jobs.add"
+category = "edges"
+about = "jobs.add with {name} is allowed and adds one job."
+spec = "contract, readme jobs"
+since = "0.1.0"
+source = "ai"
+needs = "clock"
+uses = "test, std.time.freeze, string.repeat"
+template = '''
+use std.time
+use jobs
+use jobs.memory
+
+pub type Ping {
+    pub n: Int
+}
+
+test "allowed at its limit" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const queue = memory.new()
+    const id = jobs.add(queue, {kind}, Ping(n: 1){options}) catch e => panic(`{{e}}`)
+    assert not id.is_empty()
+    assert queue.size() == 1
+}
+'''
+expect_test = "pass"
+columns = ["name", "kind", "options"]
+rows = [
+  ["a-kind-of-100-characters", '"k".repeat(100)', ""],
+  ["after-a-whole-year", '"ping"', ", after_ms: 31_536_000_000"],
+  ["a-key-of-200-characters", '"ping"', ', key: "k".repeat(200)'],
+  ["the-lowest-priority", '"ping"', ", priority: -1_000"],
+  ["the-highest-priority", '"ping"', ", priority: 1_000"],
+  ["every-option-at-zero-or-empty", '"ping"', ', after_ms: 0, key: "", priority: 0'],
+]

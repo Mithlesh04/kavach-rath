@@ -1,0 +1,50 @@
+// The service: settings, sign-in, every route, run.
+// Run: cp .env.example .env (fill it in), then kavach run --native src/main.kav
+
+use std.base64
+use std.cli
+use config
+use cors
+use rath
+use rath.{ApiError, App, Ctx, NoInput}
+use auth.jwt
+use auth.jwt.{Key}
+use settings
+use settings.{Settings}
+use state.{State}
+use items.handlers as items
+use items.store
+
+/// What `/health` says.
+type Health {
+    ok: Bool
+}
+
+/// Whether the service is up; for load balancers.
+fn health(_: NoInput, ctx: Ctx<State>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+/// The service, from its settings and its sign-in key; `main` runs it,
+/// and `main.test.kav` checks it with Rath's security audit.
+fn service(s: Settings, key: Key) -> App<State>
+    require not s.issuer.is_empty() and not s.audience.is_empty()
+{
+    rath.app(State(items: store.new_items()))
+        .auth_jwt([key], s.issuer, s.audience)
+        .cors(cors.Policy(origins: s.origins))
+        .get("/health", health, public: true)
+        .post("/items", items.add, status: 201)
+        .get("/items", items.mine)
+        .get("/items/:id", items.one)
+        .docs("/docs", public: s.docs_public, title: "Service")
+}
+
+fn main() ! Error uses Net, Env, Console {
+    const s = settings.load() catch e => {
+        print(config.describe(e))
+        cli.exit(2)
+    }
+    const key = jwt.public_key("issuer", jwt.Algorithm.EdDSA, try base64.decode(s.public_key))
+    try service(s, key).run(`0.0.0.0:{s.port}`)
+}

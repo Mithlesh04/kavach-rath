@@ -1,0 +1,14 @@
+// Item: rath.logs.RequestDone
+// Category: edges
+// About: Empty texts and zero numbers are a valid event.
+// Spec: design security-model, kavach 1.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: RequestDone(method: "", route: "", status: 0, ms: 0, request_id: "", trace_id: "", user: "")
+
+use rath.logs
+
+fn main() {
+    print(logs.RequestDone(method: "", route: "", status: 0, ms: 0, request_id: "", trace_id: "", user: ""))
+}

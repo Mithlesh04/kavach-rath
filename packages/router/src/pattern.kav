@@ -1,0 +1,94 @@
+// Route patterns such as `/orders/:id` and `/files/*path`. The `:` and
+// `*` forms (as Express and Gin write them) need no escaping inside a
+// Kavach string, where `{…}` would be interpolation.
+
+/// One piece of a route pattern, between two `/`: fixed text, a named
+/// piece of the path (`:id`), or the rest of the path (`*path`, last).
+pub(out) type Piece = Static(text: String) | Param(name: String) | Rest(name: String)
+
+/// Why a route pattern can't be used. `BadName` is also a name written as
+/// other frameworks do, `{id}` or `<id>`: here it is `:id`.
+pub(out) type PatternError =
+    NoLeadingSlash(pattern: String) |
+    EmptyPiece(pattern: String) |
+    BadName(pattern: String, name: String) |
+    RestNotLast(pattern: String) |
+    SameNameTwice(pattern: String, name: String)
+
+/// Whether `name` can name a path piece: lowercase letters, digits and
+/// `_`, not starting with a digit, so it matches a record field's name.
+pub fn is_name(name: String) -> Bool
+    example is_name("order_id")
+    example not is_name("Id")
+    example not is_name("2nd")
+    example not is_name("")
+{
+    if name.is_empty() {
+        return false
+    }
+    const first = "abcdefghijklmnopqrstuvwxyz_"
+    const rest = "abcdefghijklmnopqrstuvwxyz_0123456789"
+    for (i, c) in name.chars().enumerate() {
+        const allowed = if i == 0 { first } else { rest }
+        if not allowed.contains(`{c}`) {
+            return false
+        }
+    }
+    true
+}
+
+/// The pieces of `pattern`. Patterns start with `/` and have no empty
+/// piece, so `/orders/` and `/a//b` are refused rather than guessed at.
+pub fn parse(pattern: String) -> [Piece] ! PatternError
+    example parse("/") == []
+    example parse("/orders/:id") == [Piece.Static(text: "orders"), Piece.Param(name: "id")]
+    example parse("/files/*path") == [Piece.Static(text: "files"), Piece.Rest(name: "path")]
+    example parse("orders") fails PatternError.NoLeadingSlash(pattern: "orders")
+    example parse("/orders/") fails PatternError.EmptyPiece(pattern: "/orders/")
+    example parse("/*a/b") fails PatternError.RestNotLast(pattern: "/*a/b")
+    example parse("/:id/:id") fails PatternError.SameNameTwice(pattern: "/:id/:id", name: "id")
+    example parse("/:Id") fails PatternError.BadName(pattern: "/:Id", name: "Id")
+    example parse("/orders/{order}") fails PatternError.BadName(pattern: "/orders/{order}", name: "{order}")
+    example parse("/orders/<int:order>") fails PatternError.BadName(pattern: "/orders/<int:order>", name: "<int:order>")
+{
+    if not pattern.starts_with("/") {
+        fail PatternError.NoLeadingSlash(pattern: pattern)
+    }
+    if pattern == "/" {
+        return []
+    }
+    let pieces: [Piece] = []
+    let names: [String] = []
+    const parts = pattern[1:].split("/")
+    for (i, part) in parts.enumerate() {
+        if part.is_empty() {
+            fail PatternError.EmptyPiece(pattern: pattern)
+        }
+        const named = part.starts_with(":")
+        const rest = part.starts_with("*")
+        if not named and not rest {
+            if (part.starts_with("{") and part.ends_with("}")) or (part.starts_with("<") and part.ends_with(">")) {
+                fail PatternError.BadName(pattern: pattern, name: part)
+            }
+            pieces.push(Piece.Static(text: part))
+            continue
+        }
+        const name = part[1:]
+        if not is_name(name) {
+            fail PatternError.BadName(pattern: pattern, name: name)
+        }
+        if names.contains(name) {
+            fail PatternError.SameNameTwice(pattern: pattern, name: name)
+        }
+        names.push(name)
+        if rest {
+            if i != parts.len() - 1 {
+                fail PatternError.RestNotLast(pattern: pattern)
+            }
+            pieces.push(Piece.Rest(name: name))
+        } else {
+            pieces.push(Piece.Param(name: name))
+        }
+    }
+    pieces
+}

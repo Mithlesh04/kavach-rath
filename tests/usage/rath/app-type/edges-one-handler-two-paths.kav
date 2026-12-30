@@ -1,0 +1,32 @@
+// Item: rath.App
+// Category: edges
+// About: One handler may answer two paths and two methods of an app.
+// Spec: readme rath, guide 2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.get, rath.App.post, rath.App.ready, rath.App.handle, rath.request
+// expect output: 200 200 200
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Health {
+    ok: Bool
+}
+
+fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+fn main() {
+    const app = rath.new()
+        .get("/health", health, public: true)
+        .get("/ready", health, public: true)
+        .post("/health", health, public: true)
+        .ready() catch e => panic(`{e}`)
+    const a = app.handle(rath.request("GET", "/health")).status
+    const b = app.handle(rath.request("GET", "/ready")).status
+    const c = app.handle(rath.request("POST", "/health")).status
+    print(`{a} {b} {c}`)
+}

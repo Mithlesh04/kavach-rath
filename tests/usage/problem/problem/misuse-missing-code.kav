@@ -1,0 +1,17 @@
+// Item: problem.Problem
+// Category: misuse
+// About: code has no default: every problem names its error for programs.
+// Spec: readme problem, guide 3, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const p = Problem(status: 404, title: "Not Found", code: "NotFound")
+// expect compile error
+
+use problem.{Problem}
+
+fn main() {
+    const p = Problem(status: 404, title: "Not Found")      // error: arguments
+    print(p.status)
+}

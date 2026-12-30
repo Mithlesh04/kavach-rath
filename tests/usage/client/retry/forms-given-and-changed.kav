@@ -1,0 +1,22 @@
+// Item: client.Retry
+// Category: forms
+// About: A Retry is written with only the attempts, with every field, or changed from another with `with`.
+// Spec: readme client, kavach 2.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: record.with
+// expect output: 3 50 2000
+// expect output: 5 100 1000
+// expect output: 5 100 4000
+
+use client.{Retry}
+
+fn main() {
+    const three = Retry(attempts: 3)
+    print(`{three.attempts} {three.base_ms} {three.max_ms}`)
+    const tuned = Retry(attempts: 5, base_ms: 100, max_ms: 1_000)
+    print(`{tuned.attempts} {tuned.base_ms} {tuned.max_ms}`)
+    const longer = tuned with { max_ms: 4_000 }
+    print(`{longer.attempts} {longer.base_ms} {longer.max_ms}`)
+}

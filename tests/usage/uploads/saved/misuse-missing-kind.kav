@@ -1,0 +1,22 @@
+// Item: uploads.Saved
+// Category: misuse
+// About: A Saved made by hand needs every field; the kind has no default.
+// Spec: readme uploads, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use uploads
+//
+//     fn main() {
+//         const file = uploads.Saved(field: "photo", shown_name: "cat.png", kind: uploads.Kind.Png, path: "uploads/a1.png", size: 16)
+//         print(file.size)
+//     }
+// expect compile error
+
+use uploads
+
+fn main() {
+    const file = uploads.Saved(field: "photo", shown_name: "cat.png", path: "uploads/a1.png", size: 16)     // error: arguments
+    print(file.size)
+}

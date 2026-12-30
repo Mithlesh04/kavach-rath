@@ -1,0 +1,22 @@
+schema = 1
+item = "realtime.origin_ok"
+category = "edges"
+about = "origin_ok allows {name}."
+spec = "readme realtime, contract, guide 5"
+since = "0.1.0"
+source = "ai"
+template = '''
+use realtime
+
+fn main() {
+    print(realtime.origin_ok("{origin}", "{host}", {trusted}))
+}
+'''
+expect_output = ["true"]
+columns = ["name", "origin", "host", "trusted"]
+rows = [
+  ["a listed origin on another host",             "https://app.example.com",  "api.example.com",  '["https://app.example.com"]'],
+  ["a subdomain matched by a listed pattern",     "https://app.example.com",  "api.example.com",  '["https://*.example.com"]'],
+  ["the same host with a port",                   "http://127.0.0.1:8095",    "127.0.0.1:8095",   "[]"],
+  ["one of several listed origins",               "https://b.example",        "api.example.com",  '["https://a.example", "https://b.example"]'],
+]

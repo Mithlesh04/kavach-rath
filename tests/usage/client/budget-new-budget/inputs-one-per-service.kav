@@ -1,0 +1,19 @@
+// Item: client.budget.new_budget
+// Category: inputs
+// About: Each service gets a budget of its own: spending one leaves the other full.
+// Spec: readme client
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.budget.Budget.take_retry
+// expect output: false true
+
+use client.budget
+
+fn main() {
+    const orders = budget.new_budget()
+    const payments = budget.new_budget()
+    while orders.take_retry() {
+    }
+    print(`{orders.take_retry()} {payments.take_retry()}`)
+}

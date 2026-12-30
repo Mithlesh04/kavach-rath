@@ -1,0 +1,21 @@
+// Item: jobs.Cron
+// Category: forms
+// About: A Cron is made by the cron literal, with its type written out or inferred.
+// Spec: guide 10, kavach 10.15
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.cron, jobs.Handlers.cron, jobs.Handlers.kinds
+// expect output: 2
+
+use jobs
+use jobs.{Cron, cron}
+
+type TickError = Down
+
+fn main() {
+    const written: Cron = cron"@hourly"
+    const inferred = cron"@daily"
+    const work = jobs.handlers().cron<TickError>("hourly", written, _ => {}).cron<TickError>("daily", inferred, _ => {})
+    print(work.kinds().len())
+}

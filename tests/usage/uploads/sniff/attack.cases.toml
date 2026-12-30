@@ -1,0 +1,26 @@
+schema = 1
+item = "uploads.sniff"
+category = "attack"
+about = "sniff tells no kind from {name}, so it can never pass as an image."
+spec = "readme uploads, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use uploads
+
+fn main() {
+    print(uploads.sniff({head}) == none)
+}
+'''
+expect_output = ["true"]
+columns = ["name", "head"]
+rows = [
+  ["an SVG with a script",                  '"<svg onload=alert(1)>".bytes()'],
+  ["an SVG with an XML declaration",        '`<?xml version="1.0"?><svg>`.bytes()'],
+  ["an HTML page",                          '"<!DOCTYPE html><script>alert(1)</script>".bytes()'],
+  ["a PHP script",                          '"<?php system($_GET[1]); ?>".bytes()'],
+  ["a Windows program",                     '"MZ".bytes() + Bytes([144, 0, 3, 0])'],
+  ["a shell script",                        '"#!/bin/sh".bytes()'],
+  ["a PNG's name as text",                  '"PNG".bytes()'],
+  ["spaces before a PNG signature",         "Bytes([32, 137, 80, 78, 71, 13, 10, 26, 10])"],
+]

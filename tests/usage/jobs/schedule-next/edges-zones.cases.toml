@@ -1,0 +1,24 @@
+schema = 1
+item = "jobs.schedule.next"
+category = "edges"
+about = "next(\"{text}\") after {now} on the clocks of {zone} is {want}: {name}."
+spec = "contract, guide 10, decision 0013, kavach 14.4"
+since = "0.1.0"
+source = "ai"
+uses = "std.time.zone"
+template = '''
+use std.time
+use jobs.schedule
+
+fn main() {
+    const zone = time.zone("{zone}") catch e => panic(`{{e}}`)
+    print(schedule.next("{text}", {now}, zone: zone))
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "zone", "text", "now", "want"]
+rows = [
+  ["nine-in-india", "Asia/Kolkata", "0 9 * * *", "0", "12600000"],
+  ["a-time-the-clocks-skip-runs-the-gap-later", "America/New_York", "30 2 * * *", "1_772_928_000_000", "1772955000000"],
+  ["a-time-the-clocks-repeat-runs-the-first-time", "America/New_York", "30 1 * * *", "1_793_511_000_000", "1793601000000"],
+]

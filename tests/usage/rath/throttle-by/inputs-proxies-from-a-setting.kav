@@ -1,0 +1,40 @@
+// Item: rath.throttle.By
+// Category: inputs
+// About: The trusted proxies come from a setting's text, split into a list, not written as a literal.
+// Spec: readme rath, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.rate_limit, rath.App.get, rath.App.handle, ratelimit.Limit
+// expect output: 200
+// expect output: 200
+// expect output: 429
+
+use ratelimit
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.throttle
+
+type Hello {
+    text: String
+}
+
+fn hello(_: NoInput, _: Ctx<NoState>) -> Hello ! ApiError {
+    Hello(text: "hello")
+}
+
+fn via_proxy(client: String) -> Request {
+    Request(method: "GET", path: "/hello", headers: [Header(name: "x-forwarded-for", value: client)], body: Bytes([]), peer: "10.0.0.2:443")
+}
+
+fn main() {
+    const setting = "10.0.0.1, 10.0.0.2"
+    const proxies = setting.split(",").map(p => p.trim())
+    const app = rath.new()
+        .get("/hello", hello, public: true)
+        .rate_limit(ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 1), by: throttle.By.Address(proxies: proxies))
+        .ready() catch e => panic(`{e}`)
+    print(app.handle(via_proxy("198.51.100.9")).status)
+    print(app.handle(via_proxy("198.51.100.10")).status)
+    print(app.handle(via_proxy("198.51.100.9")).status)
+}

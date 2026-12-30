@@ -1,0 +1,23 @@
+// Item: router.Router
+// Category: forms
+// About: A Router held in a let is replaced by each route call, in a loop over a list of routes.
+// Spec: readme router, kavach 1.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: router.new, router.Router.route, router.Router.find, for
+// expect output: Matched(route: 1, params: {:})
+// expect output: Matched(route: 2, params: {:})
+
+use router
+use router.{RouteError}
+
+fn main() ! RouteError {
+    const table = [("GET", "/cart", 1), ("POST", "/cart", 2)]
+    let routes = router.new()
+    for (method, pattern, id) in table {
+        routes = try routes.route(method, pattern, id)
+    }
+    print(routes.find("GET", "/cart"))
+    print(routes.find("POST", "/cart"))
+}

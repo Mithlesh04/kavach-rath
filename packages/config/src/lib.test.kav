@@ -1,0 +1,72 @@
+// Reading a service's settings, from fixed values. The tests say `uses
+// Env` because `secret_text` may read the environment; with a reader from
+// `from_map`, it never does.
+
+type Settings {
+    port: Int
+    debug: Bool
+    origins: [String]
+    level: String
+    timeout: Duration
+    secret database_url: String
+}
+
+fn read(c: Reader) -> Settings ! ConfigError {
+    const s = Settings(
+        port: c.int("PORT", default: 8080, min: 1, max: 65_535),
+        debug: c.bool("DEBUG", default: false),
+        origins: c.list("CORS_ORIGINS", default: []),
+        level: c.choice("LOG_LEVEL", ["debug", "info", "warn"], default: "info"),
+        timeout: c.duration("TIMEOUT", default: 30.seconds),
+        database_url: c.secret_text("DATABASE_URL"),
+    )
+    try c.done()
+    s
+}
+
+test "good settings, with defaults for what is left out" uses Env {
+    const s = read(from_map({"PORT": "9000", "CORS_ORIGINS": "https://a.com, https://b.com", "DATABASE_URL": "postgres://db"})) catch e => panic(describe(e))
+    assert s.port == 9000
+    assert s.debug == false
+    assert s.origins == ["https://a.com", "https://b.com"]
+    assert s.level == "info"
+    assert s.timeout == 30.seconds
+}
+
+test "every problem is reported at once, and a secret's value never is" uses Env {
+    const values = {"PORT": "80a", "DEBUG": "maybe", "LOG_LEVEL": "loud", "TIMEOUT": "soon"}
+    const result = read(from_map(values)) catch e => {
+        const text = describe(e)
+        assert text.contains(`PORT must be a whole number, not "80a"`)
+        assert text.contains("DEBUG must be true or false")
+        assert text.contains("LOG_LEVEL must be one of debug, info, warn")
+        assert text.contains("TIMEOUT must be a time")
+        assert text.contains("DATABASE_URL is not set")
+        const count = match e {
+            ConfigError.Invalid(problems) => problems.len(),
+        }
+        assert count == 5
+        Settings(port: 0, debug: false, origins: [], level: "", timeout: 0.seconds, database_url: "")
+    }
+    assert result.port == 0
+}
+
+test "an empty secret is refused" uses Env {
+    const c = from_map({"TOKEN": ""})
+    const _token = c.secret_text("TOKEN")
+    let said = ""
+    c.done() catch e => {
+        said = describe(e)
+    }
+    assert said == `settings are not right:\n  TOKEN is set but empty`
+}
+
+test "a setting with no default must be set" {
+    const c = from_map({:})
+    const _port = c.int("PORT")
+    let said = ""
+    c.done() catch e => {
+        said = describe(e)
+    }
+    assert said == `settings are not right:\n  PORT is not set`
+}

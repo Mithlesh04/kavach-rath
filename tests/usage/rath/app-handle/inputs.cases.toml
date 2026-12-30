@@ -1,0 +1,53 @@
+schema = 1
+item = "rath.App.handle"
+category = "inputs"
+about = "handle answers a request made as {how} for a signed-in POST route, with 201 and the order."
+spec = "guide 8, readme rath, guide 2"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.App.auth, rath.App.post, rath.App.ready, rath.request, rath.bearer"
+template = '''
+use rath
+use rath.{ApiError, AuthError, Ctx, NoState, User}
+
+type NewOrder {
+    item: String
+    qty: Int
+}
+
+type Order {
+    item: String
+    qty: Int
+    owner: String
+}
+
+fn create(input: NewOrder, ctx: Ctx<NoState>) -> Order ! ApiError {
+    Order(item: input.item, qty: input.qty, owner: ctx.user.id)
+}
+
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    if token != "t-anna" {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "anna")
+}
+
+fn main() {
+    const app = rath.new().auth(sign_in).post("/orders", create, status: 201).ready() catch e => panic(`{{e}}`)
+    const placing = {request}
+    const answer = app.handle(placing)
+    print(answer.status)
+    print(answer.body.text() ?? "")
+}
+'''
+expect_output = ["201", '{"item":"pen","qty":2,"owner":"anna"}']
+columns = ["how", "request"]
+rows = [
+  ["rath-request-with-body-and-token", 'rath.request("POST", "/orders", body: `\{"item":"pen","qty":2}`, token: "t-anna")'],
+  ["rath-request-token-as-a-header",   'rath.request("POST", "/orders", body: `\{"item":"pen","qty":2}`, headers: [Header(name: "authorization", value: "Bearer t-anna")])'],
+  ["a-request-record",                 'Request(method: "POST", path: "/orders", headers: [Header(name: "authorization", value: "Bearer t-anna"), Header(name: "content-type", value: "application/json")], body: `\{"item":"pen","qty":2}`.bytes())'],
+  ["a-request-changed-with-with",      'rath.request("POST", "/drafts", body: `\{"item":"pen","qty":2}`, token: "t-anna") with { path: "/orders" }'],
+  ["content-type-with-a-charset",      'Request(method: "POST", path: "/orders", headers: [Header(name: "authorization", value: "Bearer t-anna"), Header(name: "content-type", value: "application/json; charset=utf-8")], body: `\{"item":"pen","qty":2}`.bytes())'],
+  ["body-with-spaces-and-lines",       'rath.request("POST", "/orders", body: `\{ "item": "pen",\n  "qty": 2 }`, token: "t-anna")'],
+]

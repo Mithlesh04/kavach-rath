@@ -1,0 +1,17 @@
+// Item: auth.oidc.start
+// Category: misuse
+// About: A sign-in needs the address the provider sends the user back to.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const s = oidc.start("https://id.example.com/authorize", "shop", "https://shop.example.com/back")
+// expect compile error
+
+use auth.oidc
+
+fn main() {
+    const s = oidc.start("https://id.example.com/authorize", "shop")     // error: arguments
+    print(s.url)
+}

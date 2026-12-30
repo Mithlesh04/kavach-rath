@@ -1,0 +1,17 @@
+// Item: doctor.Facts
+// Category: misuse
+// About: os has no default: Facts without the system's name is refused.
+// Spec: readme doctor, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const f = Facts(os: "linux", swappiness: "60")
+// expect compile error
+
+use doctor.{Facts}
+
+fn main() {
+    const f = Facts(swappiness: "60")     // error: arguments
+    print(f.os)
+}

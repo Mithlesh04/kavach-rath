@@ -1,0 +1,57 @@
+// Item: realtime.Socket.next
+// Category: edges
+// About: Once the client closes, next gives none, and the session ends.
+// Spec: readme realtime, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: realtime.socket, realtime.Socket.send, std.http.serve, std.http.websocket_connect, Channel
+// Needs: net
+// expect output: {"text":"hi"}
+// expect output: none: the client closed
+
+use std.http
+use std.net
+use realtime
+use realtime.{Socket}
+
+type ChatIn = Say(text: String) | Leave
+
+type Heard {
+    text: String
+}
+
+fn chat(ws: Socket<ChatIn, Heard>, done: Sender<String>) ! NetError uses Net {
+    while true {
+        const message = (ws.next() catch _ => break) ?? {
+            done.put("none: the client closed")
+            return
+        }
+        match message {
+            ChatIn.Say(text) => try ws.send(Heard(text: text)),
+            ChatIn.Leave => break,
+        }
+    }
+    done.put("ended another way")
+}
+
+fn heard(ws: WebSocket) -> String uses Net {
+    match (ws.receive() catch e => panic(`{e}`)) ?? panic("closed") {
+        WsMessage.Text(text) => text,
+        WsMessage.Binary(_) => panic("binary"),
+    }
+}
+
+fn main() {
+    const (done, finished) = Channel<String>(capacity: 1)
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const _server = spawn http.serve(listener, r => realtime.socket<ChatIn, Heard>(r, ws => try chat(ws, done)))
+    const client = http.websocket_connect(`ws://{listener.address()}/chat`) catch e => panic(`{e}`)
+    client.send_text(`\{"Say":\{"text":"hi"}}`) catch e => panic(`{e}`)
+    print(heard(client))
+    client.close()
+    match finished.take() {
+        Taken.Item(value) => print(value),
+        Taken.Closed => print("closed"),
+    }
+}

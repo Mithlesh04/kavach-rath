@@ -1,0 +1,36 @@
+schema = 1
+item = "auth.jwt.public_key"
+category = "misuse"
+about = "public_key is for EdDSA and ES256 only; a {alg} key breaks its require."
+spec = "contract, kavach 7.4"
+since = "0.1.0"
+source = "ai"
+template = '''
+use std.crypto
+use auth.jwt
+
+fn algorithm(name: String) -> jwt.Algorithm {
+    if name == "RS256" { jwt.Algorithm.RS256 } else if name == "PS256" { jwt.Algorithm.PS256 } else { jwt.Algorithm.HS256 }
+}
+
+fn main() {
+    const key = jwt.public_key("p1", algorithm("{alg}"), crypto.random_bytes(32))
+    print(key.kid)
+}
+'''
+fix = '''
+use std.crypto
+use auth.jwt
+
+fn main() {
+    const key = jwt.public_key("p1", jwt.Algorithm.EdDSA, crypto.ed25519_public(crypto.ed25519_secret()) catch e => panic(`{{e}}`))
+    print(key.kid)
+}
+'''
+expect_panic = "contract failed: require alg == Algorithm.EdDSA or alg == Algorithm.ES256"
+columns = ["alg"]
+rows = [
+  ["RS256"],
+  ["PS256"],
+  ["HS256"],
+]

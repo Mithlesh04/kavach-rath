@@ -1,0 +1,31 @@
+schema = 1
+item = "jobs.cron"
+category = "edges"
+about = "cron\"{text}\" ({name}) compiles."
+spec = "guide 10, decision 0013, contract"
+since = "0.1.0"
+source = "ai"
+uses = "jobs.Handlers.cron, jobs.Handlers.kinds"
+template = '''
+use jobs
+use jobs.{cron}
+
+type TickError = Down
+
+fn main() {
+    const work = jobs.handlers().cron<TickError>("tick", cron"{text}", _ => {{}})
+    print(work.kinds())
+}
+'''
+expect_output = ['["tick"]']
+columns = ["name", "text"]
+rows = [
+  ["every-field-at-its-largest", "59 23 31 12 7"],
+  ["every-field-at-its-smallest", "0 0 1 1 0"],
+  ["february-29", "0 0 29 2 *"],
+  ["the-31st-of-months-that-have-it", "0 0 31 * *"],
+  ["a-day-and-a-weekday-both-given", "0 0 1,15 * MON"],
+  ["february-30-on-mondays-runs-on-mondays", "0 0 30 2 MON"],
+  ["sunday-as-7-and-as-0", "0 0 * * 0,7"],
+  ["extra-spaces-between-fields", "0  3  *  *  *"],
+]

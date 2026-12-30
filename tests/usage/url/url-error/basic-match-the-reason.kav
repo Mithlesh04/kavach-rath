@@ -1,0 +1,32 @@
+// Item: url.UrlError
+// Category: basic
+// About: A match on UrlError says why a piece of a URL can't be decoded.
+// Spec: readme url, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: url.decode, match
+// expect output: a bad escape at 4
+// expect output: not UTF-8 text
+// expect output: a byte 0
+
+use url
+use url.{UrlError}
+
+fn why(e: UrlError) -> String {
+    match e {
+        UrlError.BadEscape(at) => `a bad escape at {at}`,
+        UrlError.NotText => "not UTF-8 text",
+        UrlError.NulByte => "a byte 0",
+    }
+}
+
+fn main() {
+    for raw in ["tea-%G1", "%FE", "x%00"] {
+        const text = url.decode(raw) catch e => {
+            print(why(e))
+            continue
+        }
+        print(text)
+    }
+}

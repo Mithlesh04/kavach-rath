@@ -1,0 +1,21 @@
+// Item: auth.oidc.token_form
+// Category: attack
+// About: A code sent back with & and = in it stays one encoded field: it can't add a field or change the client id.
+// Spec: contract, readme url
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: url.encode
+// expect output: 5
+// expect output: true
+// expect output: client_id=shop
+
+use auth.oidc
+
+fn main() {
+    const form = oidc.token_form("c1&client_id=evil", "https://a.example/back", "shop", "v")
+    const fields = form.split("&")
+    print(fields.len())
+    print(fields.contains("code=c1%26client_id%3Devil"))
+    print(fields.filter(f => f.starts_with("client_id=")).join("|"))
+}

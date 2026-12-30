@@ -1,0 +1,16 @@
+// Item: url.encode
+// Category: attack
+// About: A value holding & and = can't add a query pair, and one holding ../ can't add a path segment.
+// Spec: readme url, contract, decision 0003
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: /search?q=tea%26admin%3D1
+// expect output: /files/..%2Fsecret
+
+use url
+
+fn main() {
+    print("/search?q=" + url.encode("tea&admin=1"))
+    print("/files/" + url.encode("../secret"))
+}

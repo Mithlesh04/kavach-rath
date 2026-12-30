@@ -1,0 +1,17 @@
+// Item: cors.preflight
+// Category: nest
+// About: A refused preflight is none, compared inside a print.
+// Spec: readme cors, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: false
+// expect output: true
+
+use cors
+
+fn main() {
+    const policy = cors.Policy(origins: ["https://shop.example"])
+    print(cors.preflight(policy, "https://shop.example", "GET", [], ["GET"]) == none)
+    print(cors.preflight(policy, "https://other.example", "GET", [], ["GET"]) == none)
+}

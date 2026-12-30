@@ -1,0 +1,25 @@
+schema = 1
+item = "uploads.Rules"
+category = "forms"
+about = "Rules are made {name}."
+spec = "readme uploads, contract, kavach 2.4"
+since = "0.1.0"
+source = "ai"
+template = '''
+{imports}
+
+fn main() {
+    const rules = {make}
+    print(`{{rules.max_bytes}} {{rules.max_files}} {{rules.max_fields}} {{rules.max_field_bytes}} {{rules.kinds.len()}}`)
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "imports", "make", "want"]
+rows = [
+  ["with every default",                   "use uploads",              "uploads.Rules()",                                                              "10000000 10 50 65536 4"],
+  ["with one field named",                 "use uploads",              "uploads.Rules(max_bytes: 2_000_000)",                                          "2000000 10 50 65536 4"],
+  ["as the shop example has them",         "use uploads",              "uploads.Rules(max_bytes: 2_000_000, max_files: 1)",                            "2000000 1 50 65536 4"],
+  ["by its own name, imported",            "use uploads.{Rules, Kind}", "Rules(kinds: [Kind.Pdf], max_files: 3)",                                       "10000000 3 50 65536 1"],
+  ["from the defaults with `with`",        "use uploads",              "uploads.Rules() with { max_fields: 0 }",                                       "10000000 10 0 65536 4"],
+  ["with every field named",               "use uploads",              "uploads.Rules(max_bytes: 1, max_files: 1, max_fields: 0, max_field_bytes: 1, kinds: [])", "1 1 0 1 0"],
+]

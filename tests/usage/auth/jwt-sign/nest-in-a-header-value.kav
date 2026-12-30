@@ -1,0 +1,18 @@
+// Item: auth.jwt.sign
+// Category: nest
+// About: A signed token is checked inside another call, without a name of its own.
+// Spec: readme auth
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: string.starts_with
+// expect output: true
+
+use std.crypto
+use auth.jwt
+
+fn main() {
+    const key = jwt.hs256_key("h1", crypto.random_bytes(32))
+    const claims = jwt.Claims(sub: "anna", iss: "https://id.example.com", aud: ["orders"], exp: 2_000)
+    print((jwt.sign(claims, key) catch _ => "").starts_with("ey"))
+}

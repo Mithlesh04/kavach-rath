@@ -1,0 +1,38 @@
+// Item: rath.App.get
+// Category: misuse
+// About: A handler's error type must implement Status, so every error knows its HTTP status; one that doesn't is refused.
+// Spec: guide 3, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.Status, rath.new, rath.App.ready, rath.App.handle, rath.request
+// Fix:
+//     extend OrderError: Status {
+//         fn status(self) -> Int {
+//             match self {
+//                 OrderError.NotFound => 404,
+//             }
+//         }
+//     }
+// expect compile error
+
+use rath
+use rath.{Ctx, NoState, Status}
+
+type OrderRef {
+    id: Int
+}
+
+type OrderError = NotFound
+
+fn show(input: OrderRef, _: Ctx<NoState>) -> OrderRef ! OrderError {
+    if input.id != 7 {
+        fail OrderError.NotFound
+    }
+    input
+}
+
+fn main() {
+    const app = rath.new().get("/orders/:id", show, public: true).ready() catch e => panic(`{e}`)      // error: type-mismatch
+    print(app.handle(rath.request("GET", "/orders/7")).status)
+}

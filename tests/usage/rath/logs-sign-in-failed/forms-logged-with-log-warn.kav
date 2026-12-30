@@ -1,0 +1,27 @@
+// Item: rath.logs.SignInFailed
+// Category: forms
+// About: A program logs it with log.warn, as Rath does: one WARN line.
+// Spec: decision 0011, guide 5, kavach 14.12
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.log.warn
+// File: kavach.toml
+//     [package]
+//     name = "usage_case"
+//     version = "0.1.0"
+//     edition = "2026"
+//
+//     [dependencies]
+//     rath = { path = "{repo}/packages/rath", can = ["Net"] }
+//
+//     [log]
+//     console = true
+// expect output: WARN SignInFailed(reason: "no sign-in under way")
+
+use std.log
+use rath.logs
+
+fn main() {
+    log.warn(logs.SignInFailed(reason: "no sign-in under way"))
+}

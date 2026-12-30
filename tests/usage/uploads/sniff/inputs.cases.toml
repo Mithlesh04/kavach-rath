@@ -1,0 +1,23 @@
+schema = 1
+item = "uploads.sniff"
+category = "inputs"
+about = "sniff takes the first bytes as {name}."
+spec = "readme uploads, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use uploads
+
+fn main() {
+    {setup}
+    print(uploads.sniff({head}) == uploads.Kind.Gif)
+}
+'''
+expect_output = ["true"]
+columns = ["name", "setup", "head"]
+rows = [
+  ["text turned into bytes",            "// the bytes are written as text",          '"GIF89a...".bytes()'],
+  ["a Bytes literal",                   "// the bytes are written out",              "Bytes([71, 73, 70, 56, 57, 97])"],
+  ["a variable",                        'const head = "GIF87a".bytes()',             "head"],
+  ["the first bytes of a longer file",  'const file = "GIF89a".bytes() + Bytes([0, 1, 2, 3])', "file[:6]"],
+]

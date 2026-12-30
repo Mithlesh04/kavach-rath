@@ -1,0 +1,30 @@
+// Item: jobs.ScheduledRunFailed
+// Category: edges
+// About: When a scheduled run fails its last try, the worker logs ScheduledRunFailed instead of burying the job, so the schedule's one job still waits.
+// Spec: guide 10, decision 0013
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.Handlers.every, jobs.plan, jobs.step, jobs.Policy, std.time.freeze, std.time.sleep_ms
+// expect test pass
+
+use std.time
+use jobs
+use jobs.{Policy}
+use jobs.memory
+
+type ReportError = Down
+
+test "logged, not buried" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const failing = jobs.handlers().every<ReportError>("report", 60_000, _ => {
+        fail ReportError.Down
+    })
+    const queue = memory.new()
+    jobs.plan(queue, failing) catch e => panic(`{e}`)
+    time.sleep_ms(60_000)
+    assert (jobs.step(queue, failing, Policy(attempts: 1)) catch e => panic(`{e}`)) == 1
+    assert (queue.buried(10) catch e => panic(`{e}`)).is_empty()
+    assert queue.size() == 1
+}

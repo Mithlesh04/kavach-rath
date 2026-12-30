@@ -1,0 +1,30 @@
+// Item: jobs.Handlers.cron
+// Category: misuse
+// About: The zone is a Zone from time.zone, not its name as text.
+// Spec: guide 10, kavach 14.4, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use std.time
+//     use jobs
+//     use jobs.{cron}
+//
+//     type ReportError = Down
+//
+//     fn main() {
+//         const india = time.zone("Asia/Kolkata") catch e => panic(`{e}`)
+//         const work = jobs.handlers().cron<ReportError>("report", cron"0 9 * * *", _ => {}, zone: india)
+//         print(work.kinds())
+//     }
+// expect compile error
+
+use jobs
+use jobs.{cron}
+
+type ReportError = Down
+
+fn main() {
+    const work = jobs.handlers().cron<ReportError>("report", cron"0 9 * * *", _ => {}, zone: "Asia/Kolkata")     // error: type-mismatch
+    print(work.kinds())
+}

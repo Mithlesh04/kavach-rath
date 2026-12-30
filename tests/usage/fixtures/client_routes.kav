@@ -1,0 +1,24 @@
+// A route for the usage cases of client.call that are about how a call
+// fails: the service is asked for a number and answers with text, and has
+// no error of its own.
+
+use contract
+use contract.{Route}
+
+/// What a call sends.
+pub type Ask {
+    pub n: Int
+}
+
+/// What the service answers.
+pub type Seen {
+    pub text: String
+}
+
+/// The route's error; no case's service sends it.
+pub type Never = Nope
+
+/// `GET` on `pattern`.
+pub fn seen_at(pattern: String) -> Route<Ask, Seen, Never> {
+    contract.route("GET", pattern)
+}

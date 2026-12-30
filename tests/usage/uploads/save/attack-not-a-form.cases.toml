@@ -1,0 +1,34 @@
+schema = 1
+item = "uploads.save"
+category = "attack"
+about = "A POST with {name} isn't a form with files, so save refuses it with 400 and saves nothing."
+spec = "readme uploads, contract, kavach 14.11"
+since = "0.1.0"
+source = "ai"
+uses = "uploads.status, std.fs.list"
+needs = "files"
+files = { "uploads/" = "" }
+template = '''
+use std.fs
+use std.http
+use uploads
+
+fn main() {
+    const r = Request(method: "POST", path: "/upload", headers: {headers}, body: `{body}`.bytes())
+    const got = uploads.save(r, "uploads") catch e => {
+        print(uploads.status(e))
+        print((fs.list("uploads") catch _ => []).len())
+        return
+    }
+    print(got.files.len())
+}
+'''
+expect_output = ["400", "0"]
+columns = ["name", "headers", "body"]
+rows = [
+  ["no content type",                   "[]",                                                                             "photo"],
+  ["a JSON body",                       '[Header(name: "content-type", value: "application/json")]',                    '\{"photo":"iVBORw0KGgo="}'],
+  ["plain text",                        '[Header(name: "content-type", value: "text/plain")]',                          "photo"],
+  ["a form without its boundary",       '[Header(name: "content-type", value: "multipart/form-data")]',                 '--XyZ\r\ncontent-disposition: form-data; name="a"\r\n\r\nb\r\n--XyZ--\r\n'],
+  ["a URL-encoded form",                '[Header(name: "content-type", value: "application/x-www-form-urlencoded")]',   "caption=my+cat"],
+]

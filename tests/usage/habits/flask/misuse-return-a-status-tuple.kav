@@ -1,0 +1,49 @@
+// Item: rath.App.post
+// Category: misuse
+// About: A Flask habit: `return note, 201` from the view; a Rath handler returns only its result, and the route says its success status with `status: 201`.
+// Spec: guide 2, decision 0002, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.Ctx, rath.App.handle, rath.request
+// Fix:
+//     use rath
+//     use rath.{ApiError, Ctx, NoState}
+//
+//     type NewFeedback {
+//         text: String
+//     }
+//
+//     type Feedback {
+//         text: String
+//     }
+//
+//     fn add_feedback(input: NewFeedback, _: Ctx<NoState>) -> Feedback ! ApiError {
+//         Feedback(text: input.text)
+//     }
+//
+//     fn main() {
+//         const app = rath.new().post("/feedback", add_feedback, public: true, status: 201).ready() catch e => panic(`{e}`)
+//         print(app.handle(rath.request("POST", "/feedback", body: `\{"text":"great pens"}`)).status)
+//     }
+// expect compile error
+
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type NewFeedback {
+    text: String
+}
+
+type Feedback {
+    text: String
+}
+
+fn add_feedback(input: NewFeedback, _: Ctx<NoState>) -> Feedback ! ApiError {
+    (Feedback(text: input.text), 201)       // error: type-mismatch
+}
+
+fn main() {
+    const app = rath.new().post("/feedback", add_feedback, public: true).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("POST", "/feedback", body: `\{"text":"great pens"}`)).status)
+}

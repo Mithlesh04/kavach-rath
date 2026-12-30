@@ -1,0 +1,32 @@
+// Item: rath.secure.request_id
+// Category: mix
+// About: A caller's safe id comes back in the x-request-id header and as the problem's instance.
+// Spec: guide 3, decision 0003, design architecture
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.handle, rath.request, rath.App.get, std.json.parse
+// expect output: 404
+// expect output: gateway-7f3a9c
+// expect output: gateway-7f3a9c
+
+use std.json
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Hello {
+    text: String
+}
+
+fn hello(_: NoInput, _: Ctx<NoState>) -> Hello ! ApiError {
+    Hello(text: "hello")
+}
+
+fn main() {
+    const app = rath.new().get("/hello", hello, public: true).ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("GET", "/nowhere", headers: [Header(name: "x-request-id", value: "gateway-7f3a9c")]))
+    const doc = json.parse(answer.body.text() ?? "") catch _ => json.of(0)
+    print(answer.status)
+    print(answer.header("x-request-id") ?? "")
+    print(doc["instance"].text() ?? "")
+}

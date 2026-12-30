@@ -1,0 +1,34 @@
+schema = 1
+item = "rath.App.compress"
+category = "edges"
+about = "With compress(min_bytes: {min}), a JSON answer of {size} bytes ({case}) goes out with content-encoding {want}."
+spec = "readme rath, guide 2"
+since = "0.1.0"
+source = "ai"
+uses = "rath.App.raw, rath.request, std.http.json_response, std.json.of"
+template = '''
+use std.http
+use std.json
+use rath
+
+fn main() {
+    // The JSON text of {chars} letters a is {size} bytes: the letters and two quotes.
+    const app = rath.new()
+        .raw("GET", "/text", (_, _, _) => http.json_response(200, json.of("a".repeat({chars}))), public: true)
+        .compress(min_bytes: {min})
+        .ready() catch e => panic(`{{e}}`)
+    const answer = app.handle(rath.request("GET", "/text", headers: [Header(name: "accept-encoding", value: "br")]))
+    print(answer.header("content-encoding") ?? "none")
+}
+'''
+expect_output = ["{want}"]
+columns = ["case", "min", "size", "chars", "want"]
+rows = [
+  ["one-under",            "100",       "99",        "97",        "none"],
+  ["at-the-size",          "100",       "100",       "98",        "br"],
+  ["one-past",             "100",       "101",       "99",        "br"],
+  ["default-one-under",    "1_024",     "1_023",     "1_021",     "none"],
+  ["default-at",           "1_024",     "1_024",     "1_022",     "br"],
+  ["largest-min-under",    "1_048_576", "1_048_575", "1_048_573", "none"],
+  ["largest-min-at",       "1_048_576", "1_048_576", "1_048_574", "br"],
+]

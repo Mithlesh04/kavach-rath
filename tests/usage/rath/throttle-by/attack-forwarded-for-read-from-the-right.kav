@@ -1,0 +1,36 @@
+// Item: rath.throttle.By
+// Category: attack
+// About: Behind a listed proxy, a client that puts a fake address first in x-forwarded-for still takes from its own bucket: the header is read from the right.
+// Spec: readme rath, guide 5, readme ratelimit
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.rate_limit, rath.App.get, rath.App.handle, ratelimit.Limit
+// expect output: 200
+// expect output: 429
+
+use ratelimit
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.throttle
+
+type Hello {
+    text: String
+}
+
+fn hello(_: NoInput, _: Ctx<NoState>) -> Hello ! ApiError {
+    Hello(text: "hello")
+}
+
+fn via_proxy(forwarded: String) -> Request {
+    Request(method: "GET", path: "/hello", headers: [Header(name: "x-forwarded-for", value: forwarded)], body: Bytes([]), peer: "10.0.0.1:443")
+}
+
+fn main() {
+    const app = rath.new()
+        .get("/hello", hello, public: true)
+        .rate_limit(ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 1), by: throttle.By.Address(proxies: ["10.0.0.1"]))
+        .ready() catch e => panic(`{e}`)
+    print(app.handle(via_proxy("1.1.1.1, 198.51.100.9")).status)
+    print(app.handle(via_proxy("2.2.2.2, 198.51.100.9")).status)
+}

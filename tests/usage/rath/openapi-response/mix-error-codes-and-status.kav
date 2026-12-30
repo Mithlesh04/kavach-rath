@@ -1,0 +1,30 @@
+// Item: rath.openapi.response
+// Category: mix
+// About: The success answer is listed under the route's status, and the problem answer lists the codes the error type can carry.
+// Spec: guide 4, decision 0005
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.openapi.Operation, std.json.schema, std.json.parse
+// expect output: true
+// expect output: true
+// expect output: true
+
+use std.json
+use rath.openapi
+
+type Order {
+    id: Int
+}
+
+type OrderError = NotFound | OutOfStock(item: String)
+
+fn main() {
+    const op = openapi.Operation(method: "POST", pattern: "/orders", public: false, status: 201, input: json.of(0), output: json.schema<Order>(), error: json.schema<OrderError>())
+    const doc = json.parse(openapi.response("Shop", "1.0.0", [op]).body.text() ?? "") catch _ => json.of(0)
+    const answers = doc["paths"]["/orders"]["post"]["responses"]
+    const problem = answers["default"]["description"].text() ?? ""
+    print(answers["201"] != none)
+    print(problem.contains("NotFound"))
+    print(problem.contains("OutOfStock"))
+}

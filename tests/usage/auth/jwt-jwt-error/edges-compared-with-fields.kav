@@ -1,0 +1,17 @@
+// Item: auth.jwt.JwtError
+// Category: edges
+// About: Two JwtErrors are equal only when their variant and their fields are.
+// Spec: contract, kavach 2.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: true false false
+
+use auth.jwt.{JwtError}
+
+fn main() {
+    const same = JwtError.Unsupported(header: "jku") == JwtError.Unsupported(header: "jku")
+    const other_header = JwtError.Unsupported(header: "jku") == JwtError.Unsupported(header: "x5u")
+    const other_variant = JwtError.Expired == JwtError.NotYet
+    print(`{same} {other_header} {other_variant}`)
+}

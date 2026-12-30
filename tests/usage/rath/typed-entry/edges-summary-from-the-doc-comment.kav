@@ -1,0 +1,38 @@
+// Item: rath.typed.entry
+// Category: edges
+// About: The entry's operation takes its summary from the handler's doc comment, its first sentence; a handler with no comment, or a lambda, has none.
+// Spec: guide 4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.Entry
+// expect output: Places an order.
+// expect output: Places an order. Gold is always out of stock.
+// expect output: []
+// expect output: []
+
+use rath.typed
+use rath.{ApiError, Ctx, NoState}
+
+type Note {
+    text: String
+}
+
+/// Places an order. Gold is always out of stock.
+fn documented(input: Note, _: Ctx<NoState>) -> Note ! ApiError {
+    input
+}
+
+fn bare(input: Note, _: Ctx<NoState>) -> Note ! ApiError {
+    input
+}
+
+fn main() {
+    const named = typed.entry<Note, Note, ApiError, NoState>("POST", "/orders", documented, false, 201)
+    print(named.op.summary)
+    print(named.op.description)
+    const plain = typed.entry<Note, Note, ApiError, NoState>("POST", "/notes", bare, false, 201)
+    print(`[{plain.op.summary}]`)
+    const lambda = typed.entry<Note, Note, ApiError, NoState>("POST", "/drafts", (input: Note, _: Ctx<NoState>) => input, false, 201)
+    print(`[{lambda.op.summary}]`)
+}

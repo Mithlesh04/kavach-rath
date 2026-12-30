@@ -1,0 +1,15 @@
+// Item: jobs.Handlers.kinds
+// Category: edges
+// About: Handlers with no kind added give an empty list, as handlers()'s example says.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.handlers
+// expect output: true
+
+use jobs
+
+fn main() {
+    print(jobs.handlers().kinds().is_empty())
+}

@@ -1,0 +1,17 @@
+// Item: client.breaker.Breaker.allow
+// Category: stages
+// About: A time written as -1 always breaks require now_ms >= 0, so it is refused while compiling.
+// Spec: contract, kavach 7.7
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(b.allow(0))
+// expect compile error
+
+use client.breaker
+
+fn main() {
+    const b = breaker.new_breaker()
+    print(b.allow(-1))     // error: always-fails
+}

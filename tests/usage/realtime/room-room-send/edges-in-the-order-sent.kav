@@ -1,0 +1,32 @@
+// Item: realtime.room.Room.send
+// Category: edges
+// About: Each member gets every message in the order the room was sent them.
+// Spec: readme realtime
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: realtime.room.new_room, realtime.room.Room.join
+// expect output: Shipped(id: 1) Closed
+// expect output: Shipped(id: 1) Closed
+
+use realtime.room
+
+type News = Shipped(id: Int) | Closed
+
+fn main() {
+    const news = room.new_room<News>()
+    const anna = news.join()
+    const liam = news.join()
+    const _first = news.send(News.Shipped(id: 1))
+    const _second = news.send(News.Closed)
+    for member in [anna, liam] {
+        let got: [String] = []
+        for _ in 0..2 {
+            match member.inbox.take() {
+                Taken.Item(value) => got.push(`{value}`),
+                Taken.Closed => got.push("closed"),
+            }
+        }
+        print(got.join(" "))
+    }
+}

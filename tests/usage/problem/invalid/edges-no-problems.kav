@@ -1,0 +1,19 @@
+// Item: problem.invalid
+// Category: edges
+// About: An Invalid error with no problems still gives a 422, written without an errors member.
+// Spec: readme problem, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: problem.to_json
+// expect output: 0
+// expect output: true
+
+use problem
+use std.json
+
+fn main() {
+    const p = problem.invalid(JsonError.Invalid(problems: []))
+    print(p.errors.len())
+    print(problem.to_json(p)["errors"].is_null())
+}

@@ -1,0 +1,106 @@
+// Key sets (JWKS, RFC 7517): the public keys an identity provider publishes
+// at its `jwks_uri`, turned into keys `jwt.verify` can check tokens with.
+// RSA (RS256, PS256), EC P-256 (ES256) and OKP Ed25519 (EdDSA) keys are
+// read; others are skipped and named, so an empty set says why.
+
+use std.json
+use std.base64
+use jwt
+use jwt.{Algorithm, Key}
+
+/// Why a key set can't be used: not JSON, or no key in it can check tokens.
+pub(out) type JwkError = NotJson | NoUsableKeys(skipped: [String])
+
+/// The keys read, and what was skipped and why.
+pub(out) type KeySet {
+    pub keys: [Key]
+    pub skipped: [String]
+}
+
+/// The bytes of a base64url field of a key.
+fn field(k: Json, name: String) -> Bytes?
+    example field(json.of({"e": json.of("AQAB")}), "e") == Bytes([1, 0, 1])
+    example field(json.of({"e": json.of("AQAB")}), "n") == none
+    example field(json.of({"e": json.of("A+/=")}), "e") == none
+{
+    base64.decode(k[name].text() ?? return none, url: true) catch _ => return none
+}
+
+/// One key of a set, or why it is skipped.
+fn read_key(k: Json) -> Key ! String
+    example read_key(json.of({"kid": json.of("k1"), "use": json.of("enc")})) fails "k1: not for signatures"
+    example read_key(json.of({"kid": json.of("k2"), "kty": json.of("OKP"), "crv": json.of("Ed25519"), "x": json.of("AQAB")})) fails "k2: an Ed25519 key has 32 bytes"
+    example read_key(json.of({"kid": json.of("k3"), "kty": json.of("RSA"), "n": json.of("AQAB"), "e": json.of("AQAB")})) fails "k3: RSA keys of 2048 to 8192 bits are taken"
+    example (read_key(json.of({"kid": json.of("k4"), "kty": json.of("OKP"), "crv": json.of("Ed25519"), "x": json.of("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")})) catch _ => jwt.public_key("", Algorithm.ES256, Bytes([]))).alg == Algorithm.EdDSA
+{
+    const kid = k["kid"].text() ?? ""
+    const usage = k["use"].text() ?? "sig"
+    if usage != "sig" {
+        fail `{kid}: not for signatures`
+    }
+    const kty = k["kty"].text() ?? ""
+    const crv = k["crv"].text() ?? ""
+    const alg = k["alg"].text() ?? ""
+    if kty == "EC" and crv == "P-256" and (alg == "" or alg == "ES256") {
+        const x = field(k, "x") ?? fail `{kid}: no x`
+        const y = field(k, "y") ?? fail `{kid}: no y`
+        if x.len() != 32 or y.len() != 32 {
+            fail `{kid}: a P-256 point has 32-byte coordinates`
+        }
+        return jwt.public_key(kid, Algorithm.ES256, Bytes([4]) + x + y)
+    }
+    if kty == "OKP" and crv == "Ed25519" and (alg == "" or alg == "EdDSA") {
+        const x = field(k, "x") ?? fail `{kid}: no x`
+        if x.len() != 32 {
+            fail `{kid}: an Ed25519 key has 32 bytes`
+        }
+        return jwt.public_key(kid, Algorithm.EdDSA, x)
+    }
+    if kty == "RSA" and (alg == "" or alg == "RS256" or alg == "PS256") {
+        const n = without_leading_zeros(field(k, "n") ?? fail `{kid}: no n`)
+        const e = field(k, "e") ?? fail `{kid}: no e`
+        if n.len() < 256 or n.len() > 1_024 {
+            fail `{kid}: RSA keys of 2048 to 8192 bits are taken`
+        }
+        if e.is_empty() or e.len() > 8 {
+            fail `{kid}: a bad exponent`
+        }
+        // No `alg` means RS256, the algorithm OpenID Connect requires.
+        return jwt.rsa_key(kid, if alg == "PS256" { Algorithm.PS256 } else { Algorithm.RS256 }, n, e)
+    }
+    fail `{kid}: {kty} {crv} {alg} keys aren't supported`
+}
+
+/// `b` without the zero bytes at its start (a modulus written with a sign
+/// byte).
+fn without_leading_zeros(b: Bytes) -> Bytes
+    example without_leading_zeros(Bytes([0, 0, 7, 0])) == Bytes([7, 0])
+    example without_leading_zeros(Bytes([])) == Bytes([])
+{
+    let i = 0
+    while i < b.len() and b[i] == 0 {
+        i += 1
+    }
+    b[i:]
+}
+
+/// The keys of a JWK Set document that can check tokens.
+pub(out) fn read_set(text: String) -> KeySet ! JwkError
+    example read_set("not json") fails JwkError.NotJson
+    example read_set(`\{"keys": []}`) fails JwkError.NoUsableKeys(skipped: [])
+{
+    const doc = json.parse(text) catch _ => fail JwkError.NotJson
+    let keys: [Key] = []
+    let skipped: [String] = []
+    for k in doc["keys"].list() ?? [] {
+        const key = read_key(k) catch why => {
+            skipped.push(why)
+            continue
+        }
+        keys.push(key)
+    }
+    if keys.is_empty() {
+        fail JwkError.NoUsableKeys(skipped: skipped)
+    }
+    KeySet(keys: keys, skipped: skipped)
+}

@@ -1,0 +1,18 @@
+// Item: auth.jwt.ed25519_key
+// Category: misuse
+// About: jwt.ed25519_key can fail with a CryptoError, so the error must be handled.
+// Spec: readme auth, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const key = jwt.ed25519_key("k1", crypto.ed25519_secret()) catch e => panic(`{e}`)
+// expect compile error
+
+use std.crypto
+use auth.jwt
+
+fn main() {
+    const key = jwt.ed25519_key("k1", crypto.ed25519_secret())     // error: can-fail
+    print(key.kid)
+}

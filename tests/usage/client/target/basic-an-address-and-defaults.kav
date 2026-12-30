@@ -1,0 +1,15 @@
+// Item: client.Target
+// Category: basic
+// About: A Target needs only its address; TLS is on by default, with no roots, certificate or token.
+// Spec: readme client
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: orders.internal:8443 true true true
+
+use client.{Target}
+
+fn main() {
+    const orders = Target(address: "orders.internal:8443")
+    print(`{orders.address} {orders.tls} {orders.roots.is_empty()} {orders.cert.is_empty()}`)
+}

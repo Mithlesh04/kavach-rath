@@ -1,0 +1,41 @@
+schema = 1
+item = "rath.App.patch"
+category = "edges"
+about = "A PATCH route whose optional field is {kind} takes {how}."
+spec = "guide 2, kavach 2.12"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.App.ready, rath.App.handle, rath.request"
+template = '''
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type Change {
+    id: Int
+    value: {kind}? = none
+}
+
+type Changed {
+    given: Bool
+}
+
+fn change(input: Change, _: Ctx<NoState>) -> Changed ! ApiError {
+    Changed(given: input.value != none)
+}
+
+fn main() {
+    const app = rath.new().patch("/things/:id", change, public: true).ready() catch e => panic(`{{e}}`)
+    const answer = app.handle(rath.request("PATCH", "/things/7", body: `\{"value":{value}}`))
+    print(answer.status)
+    print(answer.body.text() ?? "")
+}
+'''
+expect_output = ["200", '{"given":true}']
+columns = ["how", "kind", "value"]
+rows = [
+  ["zero",              "Int",     "0"],
+  ["empty-text",        "String",  '""'],
+  ["false",             "Bool",    "false"],
+  ["an-empty-list",     "[Int]",   "[]"],
+  ["the-largest-int",   "Int",     "9223372036854775807"],
+]

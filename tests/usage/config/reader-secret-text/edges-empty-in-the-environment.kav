@@ -1,0 +1,20 @@
+// Item: config.Reader.secret_text
+// Category: edges
+// About: A variable set to nothing in the environment is most likely one nobody filled in: is set but empty.
+// Spec: readme config, kavach 10.13
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_env, config.Reader.done, config.describe
+// File: .env
+//     SHOP_TOKEN=
+// expect output: settings are not right:
+// expect output:   SHOP_TOKEN is set but empty
+
+use config
+
+fn main() {
+    const c = config.from_env()
+    const _token = c.secret_text("SHOP_TOKEN")
+    c.done() catch e => print(config.describe(e))
+}

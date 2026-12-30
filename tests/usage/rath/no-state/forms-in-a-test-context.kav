@@ -1,0 +1,25 @@
+// Item: rath.NoState
+// Category: forms
+// About: A test calls a NoState handler with rath.context(NoState(), user).
+// Spec: guide 8, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.context, rath.User
+// expect output: hello, anna
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState, User}
+
+type Hello {
+    message: String
+}
+
+fn hello(_: NoInput, ctx: Ctx<NoState>) -> Hello ! ApiError {
+    Hello(message: `hello, {ctx.user.id}`)
+}
+
+fn main() {
+    const said = hello(NoInput(), rath.context(NoState(), User(id: "anna"))) catch e => panic(`{e}`)
+    print(said.message)
+}

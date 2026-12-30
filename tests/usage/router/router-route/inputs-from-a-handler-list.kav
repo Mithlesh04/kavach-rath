@@ -1,0 +1,36 @@
+// Item: router.Router.route
+// Category: inputs
+// About: The id passed to route is the index of the handler in the caller's own list.
+// Spec: readme router, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: router.new, router.Router.find, list.enumerate, for, match
+// expect output: list orders
+// expect output: one order
+
+use router
+use router.{Found, RouteError}
+
+type Entry {
+    method: String
+    pattern: String
+    name: String
+}
+
+fn main() ! RouteError {
+    const entries = [
+        Entry(method: "GET", pattern: "/orders", name: "list orders"),
+        Entry(method: "GET", pattern: "/orders/:id", name: "one order"),
+    ]
+    let routes = router.new()
+    for (i, entry) in entries.enumerate() {
+        routes = try routes.route(entry.method, entry.pattern, i)
+    }
+    for path in ["/orders", "/orders/9"] {
+        match routes.find("GET", path) {
+            Found.Matched(route, _) => print(entries[route].name),
+            _ => print("no route"),
+        }
+    }
+}

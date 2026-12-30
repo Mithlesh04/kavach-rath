@@ -1,0 +1,14 @@
+// Item: rath.swagger.setup
+// Category: chain
+// About: The script's body is read as text and checked in one chain.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: true
+
+use rath.swagger
+
+fn main() {
+    print((swagger.setup("/docs/openapi.json").body.text() ?? "").trim().ends_with(";"))
+}

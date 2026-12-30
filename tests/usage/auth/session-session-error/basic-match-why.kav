@@ -1,0 +1,26 @@
+// Item: auth.session.SessionError
+// Category: basic
+// About: A SessionError is matched to sign the user in again when the session expired, and refuse anything else.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.session.seal, auth.session.open, match
+// expect output: sign in again
+
+use std.crypto
+use auth.session
+use auth.session.{SessionError}
+
+fn main() {
+    const key = crypto.aes_key()
+    const text = session.seal(key, "__Host-sid", "u-7".bytes(), 2_000) catch e => panic(`{e}`)
+    const _value = session.open(key, "__Host-sid", text, 3_000) catch e => {
+        print(match e {
+            SessionError.Expired => "sign in again",
+            _ => "refused",
+        })
+        return
+    }
+    print("signed in")
+}

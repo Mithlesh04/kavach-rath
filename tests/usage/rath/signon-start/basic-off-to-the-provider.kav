@@ -1,0 +1,41 @@
+// Item: rath.signon.start
+// Category: basic
+// About: Sign-in answers 302 to the provider and keeps the flow in a sealed ten-minute cookie of its own.
+// Spec: decision 0011, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.sso.connect, rath.signon.Sso
+// Needs: net
+// Fixture: rath_provider
+// expect output: 302
+// expect output: true
+// expect output: __Host-oidc
+// expect output: true
+
+use std.http
+use std.net
+use auth.jwt.{Claims}
+use rath.{AuthError, NoState, User}
+use rath.signon
+use rath.sso
+use rath_provider
+
+fn find_user(claims: Claims, _: NoState) -> User ! AuthError {
+    User(id: claims.sub)
+}
+
+fn main() {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const base = `http://{listener.address()}`
+    const published = Shared([rath_provider.new_key("k-1")])
+    const _server = spawn http.serve(listener, r => rath_provider.answer(r, base, base, published))
+    const idp = sso.connect(base, 1_700_000_000_000) catch e => panic(`{e}`)
+    const c = signon.Sso(idp: idp, client_id: "shop", client_secret: "s3cret", redirect: "http://localhost/auth/callback", after: "/orders", on_sign_in: find_user, seconds: 3_600)
+    const started = signon.start(c, "k".repeat(32).bytes(), 1_700_000_000_000)
+    const flow = started.header("set-cookie") ?? ""
+    print(started.status)
+    print((started.header("location") ?? "").starts_with(`{base}/authorize?response_type=code&`))
+    print(flow.split("=")[0])
+    print(flow.ends_with("; Path=/; Max-Age=600; SameSite=Lax; HttpOnly; Secure"))
+}

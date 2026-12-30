@@ -1,0 +1,17 @@
+// Item: cors.allows
+// Category: misuse
+// About: The policy comes first and the origin second.
+// Spec: readme cors, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(cors.allows(policy, "https://shop.example"))
+// expect compile error
+
+use cors
+
+fn main() {
+    const policy = cors.Policy(origins: ["https://shop.example"])
+    print(cors.allows("https://shop.example", policy))      // error: type-mismatch
+}

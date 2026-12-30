@@ -1,0 +1,18 @@
+// Item: rath.openapi.Operation
+// Category: edges
+// About: The root pattern, with empty schemas, is a valid operation and appears at "/" in the document.
+// Spec: decision 0005, guide 4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.openapi.response, std.json.of, std.json.parse
+// expect output: true
+
+use std.json
+use rath.openapi
+
+fn main() {
+    const op = openapi.Operation(method: "GET", pattern: "/", public: true, status: 200, input: json.of(0), output: json.of(0), error: json.of(0))
+    const doc = json.parse(openapi.response("Shop", "1.0.0", [op]).body.text() ?? "") catch _ => json.of(0)
+    print(doc["paths"]["/"]["get"] != none)
+}

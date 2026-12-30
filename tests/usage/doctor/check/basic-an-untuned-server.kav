@@ -1,0 +1,25 @@
+// Item: doctor.check
+// Category: basic
+// About: An untuned server checked with latency has two problems and three fine settings, and a fix for everything not fine.
+// Spec: readme doctor, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: doctor.Level, doctor.Finding
+// Fixture: doctor_machines
+// expect output: 11 findings
+// expect output: 2 problems
+// expect output: 3 fine
+// expect output: every other has a fix: true
+
+use doctor
+use doctor.{Level}
+use doctor_machines
+
+fn main() {
+    const findings = doctor.check(doctor_machines.untuned(), latency: true)
+    print(`{findings.len()} findings`)
+    print(`{findings.filter(f => f.level == Level.Problem).len()} problems`)
+    print(`{findings.filter(f => f.level == Level.Fine).len()} fine`)
+    print(`every other has a fix: {findings.filter(f => f.level != Level.Fine).all(f => not f.fix.is_empty())}`)
+}

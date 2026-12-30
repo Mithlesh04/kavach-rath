@@ -1,0 +1,21 @@
+// Item: cors.Policy
+// Category: forms
+// About: Every field of a policy given by name.
+// Spec: readme cors, contract, kavach 1.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: Policy(origins: ["https://shop.example"], credentials: true, headers: ["content-type", "x-api-key"], expose: ["x-request-id"], max_age: 600)
+
+use cors.{Policy}
+
+fn main() {
+    const policy = Policy(
+        origins: ["https://shop.example"],
+        credentials: true,
+        headers: ["content-type", "x-api-key"],
+        expose: ["x-request-id"],
+        max_age: 600,
+    )
+    print(policy)
+}

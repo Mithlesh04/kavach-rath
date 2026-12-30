@@ -1,0 +1,18 @@
+// Item: rath.sso.Keys
+// Category: misuse
+// About: Keys are made by sso.connect; their fields are private to Rath.
+// Spec: decision 0011, kavach 10.1, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const idp = sso.connect("https://id.example.com", 1_700_000_000_000) catch e => panic(`{e}`)
+//     print(idp.keys.current().len())
+// expect compile error
+
+use rath.sso
+
+fn main() {
+    const keys = sso.Keys(jwks_uri: "https://id.example.com/keys", keys: Shared([]), fetched_ms: Shared(0))        // error: private
+    print(keys.current().len())
+}

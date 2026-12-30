@@ -1,0 +1,25 @@
+// Item: jobs.JobError
+// Category: misuse
+// About: A match on a JobError must cover both variants; leaving out Invalid is refused.
+// Spec: readme jobs, kavach 4, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     match e {
+//         JobError.Unavailable(_) => "try later",
+//         JobError.Invalid(_) => "fix the code",
+//     }
+// expect compile error
+
+use jobs.{JobError}
+
+fn advice(e: JobError) -> String {
+    match e {           // error: not-covered
+        JobError.Unavailable(_) => "try later",
+    }
+}
+
+fn main() {
+    print(advice(JobError.Invalid(reason: "kind is empty")))
+}

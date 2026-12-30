@@ -1,0 +1,25 @@
+schema = 1
+item = "files.safe_path"
+category = "edges"
+about = "safe_path keeps {name}."
+spec = "readme files, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use files
+
+fn main() {
+    print(files.safe_path("{path}") ?? "none")
+}
+'''
+expect_output = ["{path}"]
+columns = ["name", "path"]
+rows = [
+  ["several folders deep",                     "a/b/c/d.txt"],
+  ["a space inside a name",                    "my file.txt"],
+  ["a name with several dots",                 "app.3f9a1c.min.js"],
+  ["a name only starting like a device",       "console.txt"],
+  ["null, which is not nul",                   "null.txt"],
+  ["com10, which Windows doesn't keep",        "com10.txt"],
+  ["a name without an extension",              "LICENSE"],
+]

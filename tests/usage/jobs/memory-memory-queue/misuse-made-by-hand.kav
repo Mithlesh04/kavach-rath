@@ -1,0 +1,17 @@
+// Item: jobs.memory.MemoryQueue
+// Category: misuse
+// About: A MemoryQueue's fields are private to the jobs package, so it can't be made by name; memory.new() makes one.
+// Spec: readme jobs, kavach 10.1, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const queue = memory.new()
+// expect compile error
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.MemoryQueue(entries: Shared([]), ids: Shared(0))     // error: private
+    print(queue.size())
+}

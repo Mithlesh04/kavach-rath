@@ -1,0 +1,30 @@
+schema = 1
+item = "uploads.Rules"
+category = "edges"
+about = "Rules with {field} at {value}, {name} and worked out while running, break an invariant and panic."
+spec = "readme uploads, contract, kavach 7.3, kavach 7.4"
+since = "0.1.0"
+source = "ai"
+template = '''
+use uploads
+
+fn rules_with(value: Int) -> uploads.Rules {
+    uploads.Rules({field}: value)
+}
+
+fn main() {
+    print(rules_with({value}).{field})
+}
+'''
+expect_panic = "contract failed: invariant {field} >= {low}"
+columns = ["name", "field", "value", "low"]
+rows = [
+  ["nothing allowed",                     "max_bytes",        "0",          "1"],
+  ["one past a gigabyte",                 "max_bytes",        "1000000001", "1"],
+  ["no files",                            "max_files",        "0",          "1"],
+  ["one past the open files a form keeps", "max_files",       "101",        "1"],
+  ["a negative count",                    "max_fields",       "-1",         "0"],
+  ["one past the most fields",            "max_fields",       "1001",       "0"],
+  ["fields of no bytes",                  "max_field_bytes",  "0",          "1"],
+  ["one past a megabyte a field",         "max_field_bytes",  "1000001",    "1"],
+]

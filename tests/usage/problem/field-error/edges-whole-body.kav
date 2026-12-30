@@ -1,0 +1,16 @@
+// Item: problem.FieldError
+// Category: edges
+// About: The path "" means the whole body; written to JSON it is an empty string.
+// Spec: readme problem, contract, kavach 2.12
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.json.of
+// expect output: {"path":"","problem":"expected an object"}
+
+use problem.{FieldError}
+use std.json
+
+fn main() {
+    print(json.of(FieldError(path: "", problem: "expected an object")))
+}

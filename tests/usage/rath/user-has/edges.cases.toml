@@ -1,0 +1,24 @@
+schema = 1
+item = "rath.User.has"
+category = "edges"
+about = "has finds {case} among the user's roles."
+spec = "contract, readme rath"
+since = "0.1.0"
+source = "ai"
+template = '''
+use rath.{User}
+
+fn main() {
+    const user = User(id: "u1", roles: ["buyer", "{role}"])
+    print(user.has("{role}"))
+}
+'''
+expect_output = ["true"]
+columns = ["case", "role"]
+rows = [
+  ["a-one-letter-role",      "a"],
+  ["a-japanese-role",      "管理者"],
+  ["a-role-with-a-colon",    "orders:write"],
+  ["a-role-with-a-space",    "store manager"],
+  ["a-spiffe-like-role",     "spiffe://shop.example/ns/prod/sa/billing"],
+]

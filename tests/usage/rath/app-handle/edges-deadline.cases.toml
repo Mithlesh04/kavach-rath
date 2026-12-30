@@ -1,0 +1,34 @@
+schema = 1
+item = "rath.App.handle"
+category = "edges"
+about = "A request whose x-timeout-ms is {value} is answered {status}: {why}."
+spec = "readme rath, design architecture, guide 7, contract"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.App.get, rath.App.ready, rath.request"
+template = '''
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Done {
+    ok: Bool
+}
+
+fn work(_: NoInput, _: Ctx<NoState>) -> Done ! ApiError {
+    Done(ok: true)
+}
+
+fn main() {
+    const app = rath.new().get("/work", work, public: true).ready() catch e => panic(`{{e}}`)
+    const answer = app.handle(rath.request("GET", "/work", headers: [Header(name: "x-timeout-ms", value: "{value}")]))
+    print(answer.status)
+}
+'''
+expect_output = ["{status}"]
+columns = ["case", "value", "status", "why"]
+rows = [
+  ["zero",           "0",         "504", "a deadline already spent"],
+  ["plenty",         "800",       "200", "time is left"],
+  ["past-the-cap",   "999999999", "200", "a deadline is capped at five minutes, still time left"],
+  ["not-a-number",   "soon",      "200", "text that isn't a number is no deadline"],
+]

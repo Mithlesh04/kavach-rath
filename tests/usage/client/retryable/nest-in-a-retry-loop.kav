@@ -1,0 +1,20 @@
+// Item: client.retryable
+// Category: nest
+// About: retryable decides, inside a loop's condition, whether a hand-written retry loop goes on.
+// Spec: readme client, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: while
+// expect output: 3 tries
+
+use client
+
+fn main() {
+    const answers = [503, 502, 200]
+    let tries = 1
+    while tries < answers.len() and client.retryable("GET", answers[tries - 1], false) {
+        tries += 1
+    }
+    print(`{tries} tries`)
+}

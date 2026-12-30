@@ -1,0 +1,29 @@
+schema = 1
+item = "auth.discovery.secure_url"
+category = "edges"
+about = "The address {address} ({case}) is {shown} to secure_url: https, or plain http to this machine."
+spec = "readme auth, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use auth.discovery
+
+fn main() {
+    print(discovery.secure_url("{address}"))
+}
+'''
+expect_output = ["{shown}"]
+columns = ["case", "address", "shown"]
+rows = [
+  ["https",                 "https://id.example.com/token",          "true"],
+  ["localhost-with-port",   "http://localhost:8080/token",           "true"],
+  ["loopback-with-port",    "http://127.0.0.1:8080/token",           "true"],
+  ["localhost-alone",       "http://localhost",                      "true"],
+  ["localhost-with-path",   "http://localhost/token",                "true"],
+  ["plain-http",            "http://id.example.com/token",           "false"],
+  ["localhost-lookalike",   "http://localhost.evil.example/token",   "false"],
+  ["localhost-prefix",      "http://localhostevil.example/token",    "false"],
+  ["loopback-lookalike",    "http://127.0.0.1.evil.example/token",   "false"],
+  ["no-scheme",             "id.example.com/token",                  "false"],
+  ["empty",                 "",                                      "false"],
+]

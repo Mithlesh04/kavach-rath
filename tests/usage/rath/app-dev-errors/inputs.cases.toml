@@ -1,0 +1,45 @@
+schema = 1
+item = "rath.App.dev_errors"
+category = "inputs"
+about = "dev_errors({arg}) {result}: a 500's detail is {detail}, and its code is always Down."
+spec = "guide 3, readme rath"
+since = "0.1.0"
+source = "ai"
+uses = "rath.Status, rath.App.get, rath.request, std.json.parse"
+template = '''
+use std.json
+use rath
+use rath.{Ctx, NoInput, NoState, Status}
+
+type Broke = Down(reason: String)
+
+extend Broke: Status {
+    fn status(self) -> Int {
+        500
+    }
+}
+
+type Orders {
+    count: Int
+}
+
+fn orders(_: NoInput, _: Ctx<NoState>) -> Orders ! Broke {
+    fail Broke.Down(reason: "disk full")
+}
+
+fn main() {
+    {setup}const app = rath.new().get("/orders", orders, public: true).dev_errors({arg}).ready() catch e => panic(`{{e}}`)
+    const doc = json.parse(app.handle(rath.request("GET", "/orders")).body.text() ?? "") catch _ => json.of(0)
+    print(doc["code"].text() ?? "")
+    print(doc["detail"].text() ?? "no detail")
+}
+'''
+expect_output = ["Down", "{detail}"]
+columns = ["case", "arg", "setup", "result", "detail"]
+rows = [
+  ["default-on",       "",                "",                                   "turns it on",                   "Down(reason: \"disk full\")"],
+  ["explicitly-on",    "on: true",        "",                                   "turns it on",                   "Down(reason: \"disk full\")"],
+  ["explicitly-off",   "on: false",       "",                                   "leaves it off",                 "no detail"],
+  ["from-a-true-variable",  "on: dev",    "const dev = true\n    ",            "follows a variable that is true",  "Down(reason: \"disk full\")"],
+  ["from-a-false-variable", "on: dev",    "const dev = false\n    ",           "follows a variable that is false", "no detail"],
+]

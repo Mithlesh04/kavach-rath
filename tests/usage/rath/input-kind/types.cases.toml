@@ -1,0 +1,38 @@
+schema = 1
+item = "rath.input.kind"
+category = "types"
+about = "input.kind of a field of type {type} is {kind}, from the schema Kavach makes for it."
+spec = "contract, kavach 2.12"
+since = "0.1.0"
+source = "ai"
+uses = "std.json.schema, rath.input.fields"
+template = '''
+use std.json
+use rath.input
+
+type Holder {
+    value: {type}
+}
+
+fn main() {
+    const fields = input.fields(json.schema<Holder>())
+    print(input.kind(fields.get("value") ?? json.of(0)))
+}
+'''
+expect_output = ["{kind}"]
+columns = ["type", "kind"]
+rows = [
+  ["Int",               "integer"],
+  ["Int8",              "integer"],
+  ["UInt8",             "integer"],
+  ["Float",             "number"],
+  ["Decimal",           "number"],
+  ["Bool",              "boolean"],
+  ["String",            "string"],
+  ["[String]",          "array"],
+  ["[Int]",             "array"],
+  ["Int?",              "integer"],
+  ["String?",           "string"],
+  ["Bool?",             "boolean"],
+  ["{String: Int}",     "object"],
+]

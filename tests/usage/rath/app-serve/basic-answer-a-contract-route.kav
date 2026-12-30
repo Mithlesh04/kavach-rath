@@ -1,0 +1,43 @@
+// Item: rath.App.serve
+// Category: basic
+// About: serve answers a contract's route value with a handler of the route's types: the method and pattern come from the contract.
+// Spec: guide 7, readme rath, readme contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: contract.route, contract.Route, rath.new, rath.App.ready, rath.App.handle, rath.request
+// expect output: 200
+// expect output: {"id":"o-1","item":"pen"}
+
+use contract
+use contract.{Route}
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+/// One order, by its id.
+type OrderRef {
+    id: String
+}
+
+/// An order.
+type Order {
+    id: String
+    item: String
+}
+
+/// `GET /orders/:id`, as a contract package gives it.
+fn get_order() -> Route<OrderRef, Order, ApiError> {
+    contract.route("GET", "/orders/:id")
+}
+
+/// One order.
+fn show(input: OrderRef, _: Ctx<NoState>) -> Order ! ApiError {
+    Order(id: input.id, item: "pen")
+}
+
+fn main() {
+    const app = rath.new().serve(get_order(), show, public: true).ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("GET", "/orders/o-1"))
+    print(answer.status)
+    print(answer.body.text() ?? "")
+}

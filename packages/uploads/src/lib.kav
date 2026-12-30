@@ -1,0 +1,294 @@
+// Uploads from an HTML form (`multipart/form-data`), saved safely. The
+// mistakes this rules out:
+//
+// - a file stored under the name the user gave (`../../app.kav`): files
+//   get a random name, and the user's name is kept only as text to show;
+// - a file trusted by its `content-type` or extension: its kind comes
+//   from its first bytes, and only kinds in `Rules.kinds` are taken (never
+//   SVG or HTML, which can carry scripts);
+// - no limit: total size, file count and plain fields are all capped, and
+//   reading stops at the limit.
+//
+// A file is written as it arrives, never held in memory whole. Plain
+// fields count toward `max_bytes` too, and every part toward the counts.
+//
+//   fn avatar(r: Request, _: [String: String], ctx: Ctx<Shop>) -> Response uses Net, Fs {
+//       const got = uploads.save(r, "uploads", uploads.Rules(max_bytes: 2_000_000)) catch e => return http.text(uploads.status(e), "{e}")
+//       …
+//   }
+
+use std.crypto
+use std.fs
+use std.http
+
+/// A kind of file, told by its first bytes.
+pub(out) type Kind = Png | Jpeg | Gif | Webp | Pdf
+
+/// What an upload may hold.
+pub(out) type Rules {
+    /// All files together, in bytes.
+    pub max_bytes: Int = 10_000_000
+    pub max_files: Int = 10
+    /// Plain fields, and the bytes of each.
+    pub max_fields: Int = 50
+    pub max_field_bytes: Int = 65_536
+    pub kinds: [Kind] = [Kind.Png, Kind.Jpeg, Kind.Gif, Kind.Webp]
+
+    invariant max_bytes >= 1 and max_bytes <= 1_000_000_000
+    // Each file of a form keeps a file open until the whole form is read.
+    invariant max_files >= 1 and max_files <= 100
+    invariant max_fields >= 0 and max_fields <= 1_000
+    invariant max_field_bytes >= 1 and max_field_bytes <= 1_000_000
+}
+
+/// A file saved: the form field it came in, the name the user gave (only
+/// to show; it is never a path), its kind, where it was saved, its size.
+pub(out) type Saved {
+    pub field: String
+    pub shown_name: String
+    pub kind: Kind
+    pub path: String
+    pub size: Int
+}
+
+/// What a form held: its plain fields and its saved files.
+pub(out) type Upload {
+    pub fields: {String: String}
+    pub files: [Saved]
+}
+
+/// Why an upload was refused.
+pub(out) type UploadError =
+    NotAForm |
+    TooLarge |
+    TooMany |
+    NotAllowed(field: String) |
+    CutOff |
+    CantSave
+
+/// The status to answer `e` with.
+pub(out) fn status(e: UploadError) -> Int
+    example status(UploadError.TooLarge) == 413
+    example status(UploadError.NotAllowed(field: "avatar")) == 415
+{
+    match e {
+        UploadError.NotAForm => 400,
+        UploadError.TooLarge => 413,
+        UploadError.TooMany => 413,
+        UploadError.NotAllowed(_) => 415,
+        UploadError.CutOff => 400,
+        UploadError.CantSave => 500,
+    }
+}
+
+/// The kind of a file whose first bytes are `head`, if it is one Kavach
+/// can tell.
+pub(out) fn sniff(head: Bytes) -> Kind?
+    example sniff(Bytes([137, 80, 78, 71, 13, 10, 26, 10, 0])) == Kind.Png
+    example sniff(Bytes([255, 216, 255, 224])) == Kind.Jpeg
+    example sniff("GIF89a...".bytes()) == Kind.Gif
+    example sniff(`RIFF\u{0}\u{0}\u{0}\u{0}WEBPVP8 `.bytes()) == Kind.Webp
+    example sniff("%PDF-1.7".bytes()) == Kind.Pdf
+    example sniff("<svg onload=alert(1)>".bytes()) == none
+    example sniff(Bytes([])) == none
+{
+    if starts(head, Bytes([137, 80, 78, 71, 13, 10, 26, 10])) {
+        return Kind.Png
+    }
+    if starts(head, Bytes([255, 216, 255])) {
+        return Kind.Jpeg
+    }
+    if starts(head, "GIF87a".bytes()) or starts(head, "GIF89a".bytes()) {
+        return Kind.Gif
+    }
+    if starts(head, "RIFF".bytes()) and head[8:12] == "WEBP".bytes() {
+        return Kind.Webp
+    }
+    if starts(head, "%PDF-".bytes()) {
+        return Kind.Pdf
+    }
+    none
+}
+
+fn starts(data: Bytes, prefix: Bytes) -> Bool
+    example starts("%PDF-1.7".bytes(), "%PDF-".bytes())
+    example not starts("%PD".bytes(), "%PDF-".bytes())
+    example not starts("GIF89a".bytes(), "%PDF-".bytes())
+{
+    data.len() >= prefix.len() and data[:prefix.len()] == prefix
+}
+
+/// The extension a saved file of `kind` gets.
+pub(out) fn extension(kind: Kind) -> String
+    example extension(Kind.Jpeg) == "jpg"
+{
+    match kind {
+        Kind.Png => "png",
+        Kind.Jpeg => "jpg",
+        Kind.Gif => "gif",
+        Kind.Webp => "webp",
+        Kind.Pdf => "pdf",
+    }
+}
+
+/// The name a user gave, made safe to show: no folders, no control
+/// characters, no marks that turn text around (so `invoice\u{202E}gnp.exe`
+/// can't show as `invoiceexe.png`), at most 200 characters.
+pub(out) fn shown(name: String) -> String
+    example shown("../../etc/passwd") == "passwd"
+    example shown("C:\Users\anna\photo.png") == "photo.png"
+    example shown(`a\u{0}b\nc.png`) == "abc.png"
+    example shown(`invoice\u{202E}gnp.exe`) == "invoicegnp.exe"
+    example shown("x".repeat(300)).len() == 200
+{
+    const last = name.split("/").last() ?? ""
+    const base = last.split("\").last() ?? ""
+    const clean = base.chars().filter(c => c >= ' ' and c != '\u{7F}' and not turns_text(c)).join("")
+    clean[:200]
+}
+
+/// Whether `c` is a Unicode mark that changes the direction text is shown
+/// in (U+061C, U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069).
+fn turns_text(c: Char) -> Bool
+    example turns_text('\u{202E}')
+    example not turns_text('a')
+{
+    c == '\u{61C}' or c == '\u{200E}' or c == '\u{200F}' or (c >= '\u{202A}' and c <= '\u{202E}') or (c >= '\u{2066}' and c <= '\u{2069}')
+}
+
+/// `pieces` joined into one, two at a time, so a large file costs about
+/// as much copying as its size times the depth, not its size squared.
+pub fn joined(pieces: [Bytes]) -> Bytes
+    example joined([Bytes([1]), Bytes([2, 3]), Bytes([]), Bytes([4])]) == Bytes([1, 2, 3, 4])
+    example joined([]) == Bytes([])
+{
+    let level = pieces
+    while level.len() > 1 {
+        let next: [Bytes] = []
+        let i = 0
+        while i < level.len() {
+            next.push(if i + 1 < level.len() { level[i] + level[i + 1] } else { level[i] })
+            i += 2
+        }
+        level = next
+    }
+    level.first() ?? Bytes([])
+}
+
+/// Reads the form in `r` and saves each file in it to the folder `dir`
+/// (which must exist) under a random name, as `rules` allow. Each file is
+/// written as it arrives, under a hidden `.part-` name, and keeps its
+/// writer open until the whole form is read: a form that breaks a rule, or
+/// a client that leaves midway, lets the writers go unfinished, which
+/// deletes their files. Only then are they finished (on the disk) and
+/// given their real names. `sweep` removes what a crash leaves.
+pub(out) fn save(r: Request, dir: String, rules: Rules = Rules()) -> Upload ! UploadError uses Net, Fs {
+    const form = http.form(r) catch _ => fail UploadError.NotAForm
+    let fields: {String: String} = {:}
+    let saved: [Saved] = []
+    let writers: [FileWriter] = []
+    let field_parts = 0
+    let total = 0
+    while true {
+        const part = (form.next() catch _ => fail UploadError.CutOff) ?? break
+        const filename = part.filename ?? {
+            field_parts += 1
+            if field_parts > rules.max_fields {
+                fail UploadError.TooMany
+            }
+            let pieces: [Bytes] = []
+            let size = 0
+            while true {
+                const piece = (part.read() catch _ => fail UploadError.CutOff) ?? break
+                size += piece.len()
+                total += piece.len()
+                if size > rules.max_field_bytes or total > rules.max_bytes {
+                    fail UploadError.TooLarge
+                }
+                pieces.push(piece)
+            }
+            fields[part.name] = joined(pieces).text() ?? fail UploadError.NotAllowed(field: part.name)
+            continue
+        }
+        if saved.len() >= rules.max_files {
+            fail UploadError.TooMany
+        }
+        // Enough of the start to tell the kind, before anything is written.
+        let head = Bytes([])
+        while head.len() < 16 {
+            const piece = (part.read() catch _ => fail UploadError.CutOff) ?? break
+            total += piece.len()
+            if total > rules.max_bytes {
+                fail UploadError.TooLarge
+            }
+            head = head + piece
+        }
+        const kind = sniff(head[:16]) ?? fail UploadError.NotAllowed(field: part.name)
+        if not rules.kinds.contains(kind) {
+            fail UploadError.NotAllowed(field: part.name)
+        }
+        const path = `{dir}/{part_prefix}{crypto.token()}.{extension(kind)}`
+        const w = fs.create_writer(path) catch _ => fail UploadError.CantSave
+        writers.push(w)
+        w.write(head) catch _ => fail UploadError.CantSave
+        let size = head.len()
+        while true {
+            const piece = (part.read() catch _ => fail UploadError.CutOff) ?? break
+            size += piece.len()
+            total += piece.len()
+            if total > rules.max_bytes {
+                fail UploadError.TooLarge
+            }
+            w.write(piece) catch _ => fail UploadError.CantSave
+        }
+        saved.push(Saved(field: part.name, shown_name: shown(filename), kind: kind, path: path, size: size))
+    }
+    for w in writers {
+        const _size = w.finish(sync: true) catch _ => fail undo(saved, UploadError.CantSave)
+    }
+    let done: [Saved] = []
+    for s in saved {
+        const final = `{dir}/{s.path[dir.len() + 1 + part_prefix.len():]}`
+        fs.rename(s.path, final) catch _ => {
+            for d in done {
+                fs.remove(d.path) catch _ => {}
+            }
+            fail undo(saved, UploadError.CantSave)
+        }
+        done.push(s with { path: final })
+    }
+    Upload(fields: fields, files: done)
+}
+
+/// What a file being saved is called until the whole form is read: a
+/// hidden name, which `files.serve` never serves.
+const part_prefix = ".part-"
+
+/// Removes the `.part-` files of a form (where they still are), and gives
+/// `e`.
+fn undo(saved: [Saved], e: UploadError) -> UploadError uses Fs {
+    for s in saved {
+        fs.remove(s.path) catch _ => {}
+    }
+    e
+}
+
+/// Removes `.part-` files in `dir` last changed before `before_ms` (a
+/// moment, as `time.now_ms()` gives): what a crash in the middle of an
+/// upload can leave. Call it at start, with a time an hour or so ago.
+/// Gives how many it removed.
+pub(out) fn sweep(dir: String, before_ms: Int) -> Int ! FsError uses Fs {
+    let removed = 0
+    for name in try fs.list(dir) {
+        if not name.starts_with(part_prefix) {
+            continue
+        }
+        const path = `{dir}/{name}`
+        const info = fs.info(path) catch _ => continue
+        if info.kind == FileKind.File and info.modified_ms < before_ms {
+            fs.remove(path) catch _ => continue
+            removed += 1
+        }
+    }
+    removed
+}

@@ -1,0 +1,16 @@
+// Item: paging.max_size
+// Category: misuse
+// About: The default page size is not offered to other packages; size(0) gives it.
+// Spec: readme paging, kavach 10.1, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(paging.size(0))
+// expect compile error
+
+use paging
+
+fn main() {
+    print(paging.default_size)      // error: private
+}

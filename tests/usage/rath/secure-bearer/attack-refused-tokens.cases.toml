@@ -1,0 +1,49 @@
+schema = 1
+item = "rath.secure.bearer"
+category = "attack"
+about = "A request with {how} to a route that needs sign-in gets 401 with www-authenticate: Bearer, and the answer never repeats what was sent."
+spec = "guide 5, decision 0003, design security-model"
+since = "0.1.0"
+source = "ai"
+uses = "rath.App.auth, rath.App.get, rath.App.handle, rath.request"
+template = '''
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+use rath.secure
+
+type Me {
+    id: String
+}
+
+fn me(_: NoInput, ctx: Ctx<NoState>) -> Me ! ApiError {
+    Me(id: ctx.user.id)
+}
+
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    const token = secure.bearer(r) ?? fail AuthError.Missing
+    if token != "t-anna" {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "anna")
+}
+
+fn main() {
+    const app = rath.new().auth(sign_in).get("/me", me).ready() catch e => panic(`{{e}}`)
+    const sent = `{header}`
+    const answer = app.handle(rath.request("GET", "/me", headers: [Header(name: "authorization", value: sent)]))
+    print(answer.status)
+    print(answer.header("www-authenticate") ?? "none")
+    print(not sent.is_empty() and (answer.body.text() ?? "").contains(sent))
+}
+'''
+expect_output = ["401", "Bearer", "false"]
+columns = ["how", "header"]
+rows = [
+  ["no-token",                 ''],
+  ["an-unknown-token",         'Bearer t-nobody'],
+  ["the-basic-scheme",         'Basic dDphc2hh'],
+  ["bearer-with-no-token",     'Bearer '],
+  ["two-tokens-in-one-header", 'Bearer t-nobody, Bearer t-anna'],
+  ["a-line-break-after-it",    'Bearer t-anna\nx-admin: true'],
+  ["a-token-padded-with-nul",  'Bearer t-anna\u{0}'],
+]

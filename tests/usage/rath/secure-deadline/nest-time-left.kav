@@ -1,0 +1,15 @@
+// Item: rath.secure.deadline
+// Category: nest
+// About: The deadline less the moment it was read is the time left.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 800
+
+use rath.secure
+
+fn main() {
+    const now = 5_000
+    print(secure.deadline("800", now) - now)
+}

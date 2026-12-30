@@ -1,0 +1,24 @@
+// Item: config.Reader.secret_text
+// Category: inputs
+// About: The secret's name comes from a module constant; a search for it finds where it is read.
+// Spec: readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map
+// expect output: Keys(api_key: <secret>)
+
+use config
+
+const api_key_setting = "PAYMENTS_API_KEY"
+
+type Keys {
+    secret api_key: String
+}
+
+fn main() {
+    let values: {String: String} = {:}
+    values[api_key_setting] = "sk_test_123"
+    const c = config.from_map(values)
+    print(Keys(api_key: c.secret_text(api_key_setting)))
+}

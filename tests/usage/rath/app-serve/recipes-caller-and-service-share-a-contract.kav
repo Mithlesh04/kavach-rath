@@ -1,0 +1,42 @@
+// Item: rath.App.serve
+// Category: recipes
+// About: A caller builds its request from the same contract route the service serves (contract.parts), so path and body always fit the handler.
+// Spec: guide 7, readme contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: contract.route, contract.parts, std.json.stringify, rath.new, rath.App.ready, rath.App.handle, rath.request
+// expect output: 200
+// expect output: {"user":"anna","id":"o 1","full":true}
+
+use std.json
+use contract
+use contract.{Route}
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+/// One of a user's orders, with the details or not.
+type OrderQuery {
+    user: String
+    id: String
+    full: Bool = false
+}
+
+fn find_order() -> Route<OrderQuery, OrderQuery, ApiError> {
+    contract.route("GET", "/users/:user/orders/:id")
+}
+
+fn find(input: OrderQuery, _: Ctx<NoState>) -> OrderQuery ! ApiError {
+    input
+}
+
+fn main() {
+    const route = find_order()
+    const app = rath.new().serve(route, find, public: true).ready() catch e => panic(`{e}`)
+    const wanted = OrderQuery(user: "anna", id: "o 1", full: true)
+    const parts = contract.parts(route.method, route.pattern, json.of(wanted)) catch e => panic(`{e}`)
+    const body = if let b = parts.body { json.stringify(b, 0) } else { "" }
+    const answer = app.handle(rath.request(route.method, parts.path, body: body))
+    print(answer.status)
+    print(answer.body.text() ?? "")
+}

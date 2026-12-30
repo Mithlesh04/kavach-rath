@@ -1,0 +1,23 @@
+// Item: client.breaker.new_breaker
+// Category: basic
+// About: new_breaker() makes a closed breaker that opens after 5 failures in a row, for 10 seconds.
+// Spec: readme client, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.breaker.Breaker.record, client.breaker.Breaker.allow
+// expect output: false true
+// expect output: false true
+
+use client.breaker
+
+fn main() {
+    const b = breaker.new_breaker()
+    for t in [1_000, 1_001, 1_002, 1_003] {
+        b.record(false, t)
+    }
+    const after_four = b.is_open()
+    b.record(false, 1_004)
+    print(`{after_four} {b.is_open()}`)
+    print(`{b.allow(11_003)} {b.allow(11_004)}`)
+}

@@ -1,0 +1,32 @@
+// Item: rath.App.dev_errors
+// Category: edges
+// About: dev_errors changes only server errors: a 404 from the handler keeps its code and gets no detail.
+// Spec: guide 3, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.ApiError, rath.App.get, rath.request, std.json.parse
+// expect output: 404
+// expect output: NotFound
+// expect output: no detail
+
+use std.json
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Orders {
+    count: Int
+}
+
+fn orders(_: NoInput, _: Ctx<NoState>) -> Orders ! ApiError {
+    fail ApiError.NotFound
+}
+
+fn main() {
+    const app = rath.new().get("/orders", orders, public: true).dev_errors().ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("GET", "/orders"))
+    print(answer.status)
+    const doc = json.parse(answer.body.text() ?? "") catch _ => json.of(0)
+    print(doc["code"].text() ?? "")
+    print(doc["detail"].text() ?? "no detail")
+}

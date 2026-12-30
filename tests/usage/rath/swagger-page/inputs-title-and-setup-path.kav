@@ -1,0 +1,19 @@
+// Item: rath.swagger.page
+// Category: inputs
+// About: The page's title and the path of its setup script, from variables, appear in the page.
+// Spec: contract, decision 0005
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: true
+// expect output: true
+
+use rath.swagger
+
+fn main() {
+    const title = "Orders"
+    const at = "/api-docs"
+    const html = swagger.page(title, `{at}/setup.js`).body.text() ?? ""
+    print(html.contains("<title>Orders</title>"))
+    print(html.contains(`src="/api-docs/setup.js"`))
+}

@@ -1,0 +1,30 @@
+schema = 1
+item = "problem.of_error"
+category = "attack"
+about = "A {status} problem from the error {error.name} keeps its code but drops its data, so the caller sees no internals."
+spec = "readme problem, contract, guide 3, decision 0003, design security-model"
+since = "0.1.0"
+source = "ai"
+strength = "full"
+template = '''
+use problem
+use std.json
+
+type DbError = Down | Refused(host: String) | BadQuery(sql: String, file: String)
+
+fn main() {
+    const p = problem.of_error({status}, json.of({error.value}))
+    print(p.code)
+    print(p.data.is_null())
+    print(problem.to_json(p)["data"].is_null())
+}
+'''
+expect_output = ["{error.code}", "true", "true"]
+
+[axes]
+status = ["500", "502", "503", "504", "599"]
+error = [
+  { name = "no-fields",  value = "DbError.Down",                                                   code = "Down" },
+  { name = "a-host",     value = 'DbError.Refused(host: "10.0.0.5:5432")',                          code = "Refused" },
+  { name = "sql-and-file", value = 'DbError.BadQuery(sql: "select * from users", file: "/srv/app/db.kav")', code = "BadQuery" },
+]

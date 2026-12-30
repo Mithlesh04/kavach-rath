@@ -1,0 +1,34 @@
+schema = 1
+item = "rath.App.trace"
+category = "edges"
+about = "With trace(follow: {follow}), a request answered by handle, outside a server, is in no trace, even with a traceparent header."
+spec = "guide 7, guide 9"
+since = "0.1.0"
+source = "ai"
+uses = "rath.App.get, rath.request, std.log.trace_id"
+template = '''
+use std.log
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+/// The trace a handler is in, empty outside one.
+type Traced {
+    trace_id: String
+}
+
+fn traced(_: NoInput, _: Ctx<NoState>) -> Traced ! ApiError {
+    Traced(trace_id: log.trace_id() ?? "")
+}
+
+fn main() {
+    const app = rath.new().trace(follow: {follow}).get("/traced", traced, public: true).ready() catch e => panic(`{{e}}`)
+    const parent = Header(name: "traceparent", value: "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01")
+    print(app.handle(rath.request("GET", "/traced", headers: [parent])).body.text() ?? "")
+}
+'''
+expect_output = ['{"trace_id":""}']
+columns = ["follow"]
+rows = [
+  ["true"],
+  ["false"],
+]

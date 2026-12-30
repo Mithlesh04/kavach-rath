@@ -1,0 +1,148 @@
+// A queue in this process's memory, shared by every task and core: for
+// tests, and for an app with one instance that can lose its waiting jobs
+// when it stops. Anything else keeps jobs in a database.
+//
+//   const queue = memory.new()
+//   const _worker = spawn jobs.work(queue, work)
+
+use jobs.{Buried, Job, JobError, Queue}
+
+/// A job waiting in the queue: its key, its priority, when it is due,
+/// until when a claim hides it, and why its last try failed.
+type Entry {
+    job: Job
+    key: String
+    priority: Int = 0
+    at_ms: Int
+    until_ms: Int
+    buried: Bool
+    error: String
+}
+
+/// Jobs in memory, oldest first.
+pub(out) type MemoryQueue: Queue {
+    entries: Shared<[Entry]>
+    ids: Shared<Int>
+
+    fn add(self, kind: String, payload: String, at_ms: Int, key: String, priority: Int) -> String ! JobError {
+        const n = self.ids.update(i => i + 1)
+        const entry = Entry(job: Job(id: `job-{n}`, kind: kind, payload: payload, attempt: 0), key: key, priority: priority, at_ms: at_ms, until_ms: 0, buried: false, error: "")
+        self.entries.update_with(all => {
+            const kept = if key.is_empty() { [] } else { all.filter(e => e.key == key) }
+            if not kept.is_empty() {
+                (all, kept[0].job.id)
+            } else {
+                let more = all
+                more.push(entry)
+                (more, entry.job.id)
+            }
+        })
+    }
+
+    fn claim(self, now_ms: Int, lease_ms: Int, most: Int, kinds: [String], limits: {String: Int}) -> [Job] ! JobError {
+        if most < 1 or lease_ms < 1 {
+            fail JobError.Invalid(reason: "claim needs most >= 1 and lease_ms >= 1")
+        }
+        self.entries.update_with(all => {
+            // Room left in each limited kind: its limit, less those running.
+            let room = limits
+            let order: [Int] = []
+            for (i, e) in all.enumerate() {
+                if e.buried {
+                    continue
+                }
+                if e.until_ms > now_ms {
+                    if let left = room.get(e.job.kind) {
+                        room[e.job.kind] = left - 1
+                    }
+                } else if e.at_ms <= now_ms and kinds.contains(e.job.kind) {
+                    order.push(i)
+                }
+            }
+            let kept = all
+            let jobs: [Job] = []
+            for i in order.sort_by(i => rank(all[i])) {
+                if jobs.len() == most {
+                    break
+                }
+                const kind = all[i].job.kind
+                if let left = room.get(kind) {
+                    if left <= 0 {
+                        continue
+                    }
+                    room[kind] = left - 1
+                }
+                const job = all[i].job with { attempt: all[i].job.attempt + 1 }
+                jobs.push(job)
+                kept[i] = all[i] with { job: job, until_ms: now_ms + lease_ms }
+            }
+            (kept, jobs)
+        })
+    }
+
+    fn finish(self, id: String) ! JobError {
+        const _ = self.entries.update(all => all.filter(e => e.job.id != id))
+    }
+
+    fn again(self, id: String, at_ms: Int) ! JobError {
+        const _ = self.entries.update(all => all.map(e => if e.job.id == id { e with { job: e.job with { attempt: 0 }, at_ms: at_ms, until_ms: 0, error: "" } } else { e }))
+    }
+
+    fn retry(self, id: String, at_ms: Int, error: String) ! JobError {
+        const _ = self.entries.update(all => all.map(e => if e.job.id == id { e with { at_ms: at_ms, until_ms: 0, error: error } } else { e }))
+    }
+
+    fn bury(self, id: String, error: String) ! JobError {
+        const _ = self.entries.update(all => all.map(e => if e.job.id == id { e with { buried: true, error: error } } else { e }))
+    }
+
+    fn buried(self, most: Int) -> [Buried] ! JobError {
+        if most < 1 {
+            fail JobError.Invalid(reason: "buried needs most >= 1")
+        }
+        self.entries.get().filter(e => e.buried).sort_by(e => e.at_ms)[:most].map(e => Buried(job: e.job, error: e.error))
+    }
+
+    fn revive(self, id: String, at_ms: Int) -> Bool ! JobError {
+        self.entries.update_with(all => {
+            let found = false
+            let kept = all
+            for (i, e) in all.enumerate() {
+                if e.buried and e.job.id == id {
+                    kept[i] = e with { job: e.job with { attempt: 0 }, at_ms: at_ms, until_ms: 0, buried: false, error: "" }
+                    found = true
+                }
+            }
+            (kept, found)
+        })
+    }
+
+    /// How many jobs are waiting or running (not buried).
+    pub fn size(self) -> Int {
+        self.entries.get().filter(e => not e.buried).len()
+    }
+}
+
+/// Where an entry goes in the claim order, smallest first: the highest
+/// priority, then the longest due. Priorities are -1000 to 1000, and due
+/// times before the year 5000, so the two never mix.
+fn rank(e: Entry) -> Int
+    require e.priority >= -1_000 and e.priority <= 1_000
+    require e.at_ms >= 0 and e.at_ms < 100_000_000_000_000
+    example rank(waiting(10, 900)) < rank(waiting(0, 5))
+    example rank(waiting(0, 5)) < rank(waiting(0, 900))
+{
+    (1_000 - e.priority) * 100_000_000_000_000 + e.at_ms
+}
+
+/// A job of priority `priority` due at `at_ms`, for the examples.
+fn waiting(priority: Int, at_ms: Int) -> Entry {
+    Entry(job: Job(id: "j", kind: "k", payload: "", attempt: 0), key: "", priority: priority, at_ms: at_ms, until_ms: 0, buried: false, error: "")
+}
+
+/// An empty queue.
+pub(out) fn new() -> MemoryQueue
+    example new().size() == 0
+{
+    MemoryQueue(entries: Shared([]), ids: Shared(0))
+}

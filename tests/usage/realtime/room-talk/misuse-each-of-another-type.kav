@@ -1,0 +1,50 @@
+// Item: realtime.room.talk
+// Category: misuse
+// About: each gets the socket's incoming messages, so it must take the socket's incoming type.
+// Spec: readme realtime, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use realtime.{Socket}
+//     use realtime.room
+//     use realtime.room.{Room}
+//
+//     type Shout {
+//         text: String
+//     }
+//
+//     type Heard {
+//         text: String
+//     }
+//
+//     fn chat(hall: Room<Heard>, ws: Socket<Shout, Heard>) ! NetError uses Net {
+//         try room.talk(hall, ws, (m: Shout) => {
+//             const _reached = hall.send(Heard(text: m.text))
+//         })
+//     }
+//
+//     fn main() {
+//     }
+// expect compile error
+
+use realtime.{Socket}
+use realtime.room
+use realtime.room.{Room}
+
+type Shout {
+    text: String
+}
+
+type Heard {
+    text: String
+}
+
+fn chat(hall: Room<Heard>, ws: Socket<Shout, Heard>) ! NetError uses Net {
+    try room.talk(hall, ws, (m: Heard) => {     // error: type-mismatch
+        const _reached = hall.send(m)
+    })
+}
+
+fn main() {
+}

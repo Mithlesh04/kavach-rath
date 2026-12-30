@@ -1,0 +1,18 @@
+// Item: jobs.Next
+// Category: edges
+// About: Two Next values are equal when they are the same variant with the same error, as next's own examples compare them.
+// Spec: contract, kavach 1.8
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: true
+// expect output: false
+// expect output: false
+
+use jobs.{Next}
+
+fn main() {
+    print(Next.Again(error: "busy") == Next.Again(error: "busy"))
+    print(Next.Again(error: "busy") == Next.Again(error: "Busy"))
+    print(Next.Again(error: "busy") == Next.Bury(error: "busy"))
+}

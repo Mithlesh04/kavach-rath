@@ -1,0 +1,34 @@
+schema = 1
+item = "jobs.add"
+category = "edges"
+about = "jobs.add with {name}, worked out while running, breaks its require and panics before anything is added."
+spec = "contract, kavach 7.4"
+since = "0.1.0"
+source = "ai"
+uses = "string.repeat"
+template = '''
+use jobs
+use jobs.memory
+
+pub type Ping {
+    pub n: Int
+}
+
+fn main() {
+    const given = [{kind_length}, {after}, {key_length}, {priority}]
+    const queue = memory.new()
+    const id = jobs.add(queue, "k".repeat(given[0]), Ping(n: 1), after_ms: given[1], key: "k".repeat(given[2]), priority: given[3]) catch e => panic(`{{e}}`)
+    print(id)
+}
+'''
+expect_panic = "contract failed"
+columns = ["name", "kind_length", "after", "key_length", "priority"]
+rows = [
+  ["an-empty-kind", "0", "0", "0", "0"],
+  ["a-kind-of-101-characters", "101", "0", "0", "0"],
+  ["after-below-zero", "4", "-1", "0", "0"],
+  ["after-past-a-year", "4", "31_536_000_001", "0", "0"],
+  ["a-key-of-201-characters", "4", "0", "201", "0"],
+  ["a-priority-below-the-lowest", "4", "0", "0", "-1_001"],
+  ["a-priority-past-the-highest", "4", "0", "0", "1_001"],
+]

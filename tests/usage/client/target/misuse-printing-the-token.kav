@@ -1,0 +1,17 @@
+// Item: client.Target
+// Category: misuse
+// About: A Target's token is secret, so printing it is refused.
+// Spec: readme client, kavach 8.7, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(orders.address)
+// expect compile error
+
+use client.{Target}
+
+fn main() {
+    const orders = Target(address: "orders.internal:8443", token: "t-1")
+    print(orders.token)     // error: secret
+}

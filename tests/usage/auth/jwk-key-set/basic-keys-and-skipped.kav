@@ -1,0 +1,20 @@
+// Item: auth.jwk.KeySet
+// Category: basic
+// About: A KeySet holds the keys read and the reasons for the keys skipped.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.jwk.read_set
+// expect output: 1 1
+// expect output: k1 EdDSA
+// expect output: old: not for signatures
+
+use auth.jwk
+
+fn main() {
+    const set = jwk.read_set(`\{"keys":[\{"kid":"old","use":"enc"},\{"kty":"OKP","crv":"Ed25519","kid":"k1","x":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}]}`) catch e => panic(`{e}`)
+    print(`{set.keys.len()} {set.skipped.len()}`)
+    print(`{set.keys[0].kid} {set.keys[0].alg}`)
+    print(set.skipped[0])
+}

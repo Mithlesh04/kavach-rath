@@ -1,0 +1,45 @@
+schema = 1
+item = "realtime.Socket.send"
+category = "edges"
+about = "send writes a message whose text is {name}."
+spec = "readme realtime, contract, kavach 2.12"
+since = "0.1.0"
+source = "ai"
+uses = "realtime.socket, std.http.serve, std.http.websocket_connect"
+needs = "net"
+template = '''
+use std.http
+use std.net
+use realtime
+use realtime.{Socket}
+
+type Heard {
+    text: String
+}
+
+fn greet(ws: Socket<String, Heard>) ! NetError uses Net {
+    try ws.send(Heard(text: {text}))
+}
+
+fn heard(ws: WebSocket) -> String uses Net {
+    match (ws.receive() catch e => panic(`{{e}}`)) ?? panic("closed") {
+        WsMessage.Text(text) => text,
+        WsMessage.Binary(_) => panic("binary"),
+    }
+}
+
+fn main() {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{{e}}`)
+    const _server = spawn http.serve(listener, r => realtime.socket<String, Heard>(r, ws => try greet(ws)))
+    const client = http.websocket_connect(`ws://{{listener.address()}}/chat`) catch e => panic(`{{e}}`)
+    print(heard(client))
+    client.close()
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "text", "want"]
+rows = [
+  ["empty",                    '""',               '{"text":""}'],
+  ["holding a quote",          '`say "hi"`',       '{"text":"say \"hi\""}'],
+  ["holding a backslash",      '"a\b"',            '{"text":"a\\b"}'],
+]

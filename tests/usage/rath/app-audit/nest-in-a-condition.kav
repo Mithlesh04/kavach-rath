@@ -1,0 +1,29 @@
+// Item: rath.App.audit
+// Category: nest
+// About: audit is called inside an if, so a deploy script can stop when the app has findings.
+// Spec: guide 8, guide 3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.get, rath.App.dev_errors, rath.App.ready
+// expect output: fix the findings before deploying
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Health {
+    ok: Bool
+}
+
+fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+fn main() {
+    const app = rath.new().get("/health", health, public: true).dev_errors().ready() catch e => panic(`{e}`)
+    if app.audit().is_empty() {
+        print("ready to deploy")
+    } else {
+        print("fix the findings before deploying")
+    }
+}

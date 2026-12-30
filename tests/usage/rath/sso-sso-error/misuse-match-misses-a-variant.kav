@@ -1,0 +1,27 @@
+// Item: rath.sso.SsoError
+// Category: misuse
+// About: A match on SsoError must handle every variant.
+// Spec: decision 0011, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     match e {
+//         SsoError.Unreachable(_) => true,
+//         SsoError.Refused(_, status) => status >= 500,
+//         SsoError.BadAnswer(_, _) => false,
+//     }
+// expect compile error
+
+use rath.sso.{SsoError}
+
+fn retry(e: SsoError) -> Bool {
+    match e {                                    // error: not-covered
+        SsoError.Unreachable(_) => true,
+        SsoError.Refused(_, status) => status >= 500,
+    }
+}
+
+fn main() {
+    print(retry(SsoError.Unreachable(what: "keys")))
+}

@@ -1,0 +1,29 @@
+// Item: realtime.room.Member
+// Category: misuse
+// About: A member held in a const can't be given another id.
+// Spec: readme realtime, kavach 1.4, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use realtime.room
+//
+//     type News = Shipped(id: Int) | Closed
+//
+//     fn main() {
+//         const news = room.new_room<News>()
+//         const member = news.join()
+//         print(member.id >= 0)
+//     }
+// expect compile error
+
+use realtime.room
+
+type News = Shipped(id: Int) | Closed
+
+fn main() {
+    const news = room.new_room<News>()
+    const member = news.join()
+    member.id = 9     // error: cannot-change
+    print(member.id >= 0)
+}

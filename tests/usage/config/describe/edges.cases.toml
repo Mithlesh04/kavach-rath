@@ -1,0 +1,24 @@
+schema = 1
+item = "config.describe"
+category = "edges"
+about = "describe of {name} gives the heading and {lines}."
+spec = "contract, readme config"
+since = "0.1.0"
+source = "ai"
+uses = "config.ConfigError, config.parse.Problem"
+template = '''
+use config
+use config.{ConfigError}
+use config.parse.{Problem}
+
+fn main() {
+    print(config.describe(ConfigError.Invalid(problems: [{problems}])))
+}
+'''
+expect_output = ["{out}"]
+columns = ["name", "problems", "lines", "out"]
+rows = [
+  ["no-problems", "", "nothing after it", "settings are not right:\n"],
+  ["one-problem", 'Problem(name: "PORT", problem: "is not set")', "one line", "settings are not right:\n  PORT is not set"],
+  ["three-problems-in-order", 'Problem(name: "B", problem: "is not set"), Problem(name: "A", problem: "is set but empty"), Problem(name: "C", problem: `must be true or false, not "x"`)', "three lines in the order given", "settings are not right:\n  B is not set\n  A is set but empty\n  C must be true or false, not \"x\""],
+]

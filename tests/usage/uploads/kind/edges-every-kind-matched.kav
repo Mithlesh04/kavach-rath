@@ -1,0 +1,33 @@
+// Item: uploads.Kind
+// Category: edges
+// About: A match naming all five kinds covers Kind, and the default rules take every kind but PDF.
+// Spec: readme uploads, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: uploads.Rules, match
+// expect output: Png image true
+// expect output: Jpeg image true
+// expect output: Gif image true
+// expect output: Webp image true
+// expect output: Pdf document false
+
+use uploads
+use uploads.{Kind}
+
+fn what(kind: Kind) -> String {
+    match kind {
+        Kind.Png => "image",
+        Kind.Jpeg => "image",
+        Kind.Gif => "image",
+        Kind.Webp => "image",
+        Kind.Pdf => "document",
+    }
+}
+
+fn main() {
+    const rules = uploads.Rules()
+    for kind in [Kind.Png, Kind.Jpeg, Kind.Gif, Kind.Webp, Kind.Pdf] {
+        print(`{kind} {what(kind)} {rules.kinds.contains(kind)}`)
+    }
+}

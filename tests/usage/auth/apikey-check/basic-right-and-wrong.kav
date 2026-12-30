@@ -1,0 +1,19 @@
+// Item: auth.apikey.check
+// Category: basic
+// About: apikey.check says whether a given key is the one whose hash is stored.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.apikey.new_key
+// expect output: true
+// expect output: false
+
+use auth.apikey
+
+fn main() {
+    const made = apikey.new_key("shop_live")
+    const other = apikey.new_key("shop_live")
+    print(apikey.check(made.shown, made.hash))
+    print(apikey.check(other.shown, made.hash))
+}

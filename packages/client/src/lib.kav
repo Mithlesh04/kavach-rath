@@ -1,0 +1,261 @@
+// Calling another service through its contract: `call(target, route,
+// input)` gives back the route's result type, or its error type, decoded
+// from the problem answer, so a caller can `match` on the other service's
+// errors as on its own. HTTP/2 over TLS, with mutual TLS and a bearer token
+// when the target needs them. The request id and the trace context
+// (`traceparent`) go along, so one request can be followed through every
+// service's logs and traces.
+
+use std.http
+use std.http.h2
+use std.http.h2.{H2Client}
+use std.json
+use std.log
+use std.net
+use std.random
+use std.time
+use auth.jwt
+use auth.jwt.{JwtError, Key}
+use breaker.{Breaker}
+use budget.{Budget}
+use links.{Links}
+use contract
+use contract.{ContractError, Route}
+
+/// The issuer every internal token names; the signing key's id names the
+/// calling service.
+pub(out) const internal_issuer = "internal"
+
+/// A short-lived token for calling the service `audience` on behalf of
+/// `user`, signed with this service's own `key`, whose `kid` is this
+/// service's name. The callee checks it with
+/// `app.auth_jwt(caller_keys, client.internal_issuer, "<its name>")`, and
+/// sees the caller as `ctx.user.via`. `now` is seconds since 1970.
+pub(out) fn internal_token(key: Key, audience: String, user: String, roles: [String], now: Int, seconds: Int = 60) -> String ! JwtError
+    require seconds > 0 and seconds <= 300
+    require now >= 0 and now <= 253_402_300_799
+{
+    try jwt.sign(jwt.Claims(sub: user, iss: internal_issuer, aud: [audience], exp: now + seconds, iat: now, roles: roles), key)
+}
+
+/// Where a service is and how to reach it. `roots` is the company's
+/// certificate authority (PEM); `cert` and `key` the caller's own
+/// certificate, for services that require mutual TLS; `token` a bearer
+/// token, such as a short-lived internal one.
+pub(out) type Target {
+    pub address: String
+    pub tls: Bool = true
+    pub roots: String = ""
+    pub cert: String = ""
+    pub secret key: String = ""
+    pub secret token: String = ""
+}
+
+/// Why a call failed: the service answered with one of the route's errors
+/// (`Failed`), or with a problem that isn't one of them (`Refused`: its
+/// status and code); the network failed; the answer couldn't be read; or
+/// the input can't be sent.
+pub(out) type CallError<E> =
+    Failed(error: E) |
+    Refused(status: Int, code: String) |
+    Network(reason: String) |
+    BadAnswer(reason: String) |
+    BadInput(error: ContractError) |
+    Open |
+    TimedOut
+
+/// How to retry a call: `attempts` in all (1: no retry), waiting a random
+/// time up to `base_ms` doubled after each failure, at most `max_ms`
+/// ("full jitter", so many callers don't retry in step).
+pub(out) type Retry {
+    pub attempts: Int = 1
+    pub base_ms: Int = 50
+    pub max_ms: Int = 2_000
+
+    invariant attempts >= 1 and attempts <= 10
+    invariant base_ms >= 1 and base_ms <= max_ms and max_ms <= 60_000
+}
+
+/// Whether a failed call may be sent again: only when sending it twice
+/// does no harm (`GET`, `PUT`, `DELETE`, or a call with an idempotency key)
+/// and the failure may pass (no answer at all, or 502, 503, 504).
+pub(out) fn retryable(method: String, status: Int, has_key: Bool) -> Bool
+    example retryable("GET", 503, false)
+    example retryable("POST", 0, true)
+    example not retryable("POST", 503, false)
+    example not retryable("GET", 404, false)
+    example not retryable("GET", 500, false)
+{
+    const safe = ["GET", "PUT", "DELETE"].contains(method) or has_key
+    safe and [0, 502, 503, 504].contains(status)
+}
+
+/// The most to wait before attempt `n` (from 1): `base_ms` doubled `n - 1`
+/// times, at most `max_ms`.
+pub(out) fn backoff_cap(retry: Retry, n: Int) -> Int
+    require n >= 1
+    example backoff_cap(Retry(attempts: 5, base_ms: 50, max_ms: 2_000), 1) == 50
+    example backoff_cap(Retry(attempts: 5, base_ms: 50, max_ms: 2_000), 4) == 400
+    example backoff_cap(Retry(attempts: 5, base_ms: 50, max_ms: 2_000), 9) == 2_000
+{
+    let cap = retry.base_ms
+    for _ in 1..n.min(20) {
+        cap = (cap * 2).min(retry.max_ms)
+    }
+    cap
+}
+
+/// A request ready to send: its HTTP/2 headers and body.
+pub(out) type Built {
+    pub headers: [Header]
+    pub body: Bytes
+}
+
+/// The request for `input` on `method` and `pattern` to `authority`, with
+/// `token` as its bearer token when not empty.
+pub(out) fn build(method: String, pattern: String, input: Json, authority: String, token: String, request_id: String) -> Built ! ContractError {
+    const p = try contract.parts(method, pattern, input)
+    let headers = [
+        Header(name: ":method", value: method),
+        Header(name: ":scheme", value: "https"),
+        Header(name: ":authority", value: authority),
+        Header(name: ":path", value: p.path),
+        Header(name: "accept", value: "application/json"),
+    ]
+    if not token.is_empty() {
+        headers.push(Header(name: "authorization", value: `Bearer {token}`))
+    }
+    if not request_id.is_empty() {
+        headers.push(Header(name: "x-request-id", value: request_id))
+    }
+    let body = Bytes([])
+    if let doc = p.body {
+        headers.push(Header(name: "content-type", value: "application/json"))
+        body = json.stringify(doc, 0).bytes()
+    }
+    Built(headers: headers, body: body)
+}
+
+/// The result of an answer with `status` and `body`: a `R` for 2xx, the
+/// route's error `E` rebuilt from a problem answer, or why neither. Fields
+/// the types don't have are skipped, so a service can add fields to its
+/// answers without breaking its callers.
+pub(out) fn answer<R, E>(status: Int, body: Bytes) -> R ! CallError<E> {
+    const text = body.text() ?? fail CallError.BadAnswer(reason: "the answer isn't text")
+    if status >= 200 and status <= 299 {
+        return json.decode<R>(text, unknown: JsonUnknown.Ignore) catch e => fail CallError.BadAnswer(reason: `{e}`)
+    }
+    const doc = json.parse(text) catch _ => fail CallError.Refused(status: status, code: "")
+    const code = doc["code"].text() ?? ""
+    const data = doc["data"]
+    const shape = if data.is_null() { json.of(code) } else { json.of({[code]: data}) }
+    const error = json.decode_value<E>(shape, unknown: JsonUnknown.Ignore) catch _ => fail CallError.Refused(status: status, code: code)
+    fail CallError.Failed(error: error)
+}
+
+/// Calls `route` of the service at `target` with `input`, through
+/// `breaker` when given (`CallError.Open` while it is open), retrying as
+/// `retry` allows when it is safe (`retryable`). An `idempotency_key` makes
+/// a `POST` safe to retry: the service must answer a repeat with the first
+/// answer. A call made in a handler, or inside a `log.span`, joins that
+/// trace. With `links`, the call goes on the connection they keep
+/// for the target; without, on a connection of its own.
+pub(out) fn call<P, R, E>(target: Target, route: Route<P, R, E>, input: P, request_id: String = "", retry: Retry = Retry(), idempotency_key: String = "", breaker: Breaker? = none, deadline_ms: Int? = none, budget: Budget? = none, links: Links? = none) -> R ! CallError<E> uses Net, Clock, Random {
+    const started = time.monotonic_ms()
+    const parent = log.traceparent()
+    let n = 1
+    while true {
+        let left: Int? = none
+        if let d = deadline_ms {
+            const spent = time.monotonic_ms() - started
+            if spent >= d {
+                fail CallError.TimedOut
+            }
+            left = d - spent
+        }
+        if let b = breaker {
+            if not b.allow(time.now_ms()) {
+                fail CallError.Open
+            }
+        }
+        const result = once<P, R, E>(target, route, input, request_id, idempotency_key, left, parent, links) catch e => {
+            const status = match e {
+                CallError.Network(_) => 0,
+                CallError.Refused(status, _) => status,
+                _ => -1,
+            }
+            if let b = breaker {
+                b.record(status != 0 and status < 500, time.now_ms())
+            }
+            if n >= retry.attempts or not retryable(route.method, status, not idempotency_key.is_empty()) {
+                fail e
+            }
+            if let bud = budget {
+                if not bud.take_retry() {
+                    fail e
+                }
+            }
+            time.sleep_ms(random.int(0, backoff_cap(retry, n).min(left ?? 60_000) + 1))
+            n += 1
+            continue
+        }
+        if let b = breaker {
+            b.record(true, time.now_ms())
+        }
+        if let bud = budget {
+            bud.success()
+        }
+        return result
+    }
+    fail CallError.Network(reason: "no attempt was made")
+}
+
+/// One attempt of a call.
+fn once<P, R, E>(target: Target, route: Route<P, R, E>, input: P, request_id: String, idempotency_key: String, left: Int?, parent: String?, links: Links?) -> R ! CallError<E> uses Net {
+    // The token is sent to the service it is for; the reveal is visible in
+    // `kavach audit`.
+    let built = build(route.method, route.pattern, json.of(input), target.address, reveal(target.token), request_id) catch e => fail CallError.BadInput(error: e)
+    if not idempotency_key.is_empty() {
+        built.headers.push(Header(name: "idempotency-key", value: idempotency_key))
+    }
+    if let ms = left {
+        built.headers.push(Header(name: "x-timeout-ms", value: `{ms}`))
+    }
+    if let tp = parent {
+        built.headers.push(Header(name: "traceparent", value: tp))
+    }
+    const reply = if let l = links {
+        // A connection that breaks says so (`going_away`), and the next
+        // call replaces it.
+        const c = try connected<E>(target, l)
+        c.request(built.headers, built.body) catch e => fail CallError.Network(reason: `{e}`)
+    } else {
+        // The connection is closed when this call ends (spec 14.10).
+        const conn = try open<E>(target)
+        h2.request(conn, built.headers, built.body) catch e => fail CallError.Network(reason: `{e}`)
+    }
+    const status = Int(reply.headers.get(":status") ?? "0") catch _ => 0
+    try answer<R, E>(status, reply.body)
+}
+
+/// The connection `links` keep for `target`, made when there is none or
+/// the server is going away. Targets with another address, TLS setting or
+/// client certificate get connections of their own.
+fn connected<E>(target: Target, links: Links) -> H2Client ! CallError<E> uses Net {
+    const key = `{target.tls} {target.address} {target.cert}`
+    if let c = links.find(key) {
+        return c
+    }
+    const conn = try open<E>(target)
+    const fresh = h2.connect(conn) catch e => fail CallError.Network(reason: `{e}`)
+    links.keep(key, fresh)
+}
+
+/// A new connection to `target`, waiting at most 5 seconds.
+fn open<E>(target: Target) -> Connection ! CallError<E> uses Net {
+    if target.tls {
+        net.connect_tls(target.address, protocols: ["h2"], roots: target.roots, cert: target.cert, key: target.key).timeout(5.seconds) catch e => fail CallError.Network(reason: `{e}`)
+    } else {
+        net.connect(target.address).timeout(5.seconds) catch e => fail CallError.Network(reason: `{e}`)
+    }
+}

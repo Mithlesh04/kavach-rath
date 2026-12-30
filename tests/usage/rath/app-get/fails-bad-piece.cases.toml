@@ -1,0 +1,39 @@
+schema = 1
+item = "rath.App.get"
+category = "fails"
+about = "A GET route on /items/:id whose id is a {type} answers {path} with 422 before the handler runs."
+spec = "guide 2, guide 3"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.App.ready, rath.App.handle, rath.request"
+template = '''
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+/// One item, by the `:id` piece of the path.
+type ItemRef {
+    id: {type}
+}
+
+fn show(input: ItemRef, _: Ctx<NoState>) -> ItemRef ! ApiError {
+    print("the handler ran")
+    input
+}
+
+fn main() {
+    const app = rath.new().get("/items/:id", show, public: true).ready() catch e => panic(`{{e}}`)
+    const answer = app.handle(rath.request("GET", "{path}"))
+    print(answer.status)
+    print(answer.header("content-type") ?? "")
+}
+'''
+expect_output = ["422", "application/problem+json"]
+columns = ["case", "type", "path"]
+rows = [
+  ["word-for-int",        "Int",   "/items/seven"],
+  ["one-past-largest",    "Int",   "/items/9223372036854775808"],
+  ["decimal-for-int",     "Int",   "/items/7.5"],
+  ["word-for-bool",       "Bool",  "/items/yes"],
+  ["capital-true",        "Bool",  "/items/True"],
+  ["word-for-float",      "Float", "/items/cheap"],
+]

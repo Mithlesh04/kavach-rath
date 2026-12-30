@@ -1,0 +1,34 @@
+schema = 1
+item = "client.internal_token"
+category = "edges"
+about = "A token made at 1000 to last {seconds} seconds, checked at {now} with the usual 30 seconds of leeway, is answered {shown}."
+spec = "readme client, guide 7, decision 0006, readme auth"
+since = "0.1.0"
+source = "ai"
+uses = "auth.jwt.verify"
+template = '''
+use std.crypto
+use auth.jwt
+use client
+
+fn main() {
+    const billing = jwt.ed25519_key("billing", crypto.ed25519_secret()) catch e => panic(`{{e}}`)
+    const token = client.internal_token(billing, "orders", "anna", [], 1_000, seconds: {seconds}) catch e => panic(`{{e}}`)
+    const check = jwt.Check(issuer: client.internal_issuer, audience: "orders", now: {now})
+    const claims = jwt.verify(token, [billing], check) catch e => {
+        print(e)
+        return
+    }
+    print(`ok {{claims.sub}}`)
+}
+'''
+expect_output = ["{shown}"]
+columns = ["case", "seconds", "now", "shown"]
+rows = [
+  ["one-second-at-its-start",    "1",   "1_000", "ok anna"],
+  ["one-second-past-leeway",     "1",   "1_031", "Expired"],
+  ["the-default-last-second",    "60",  "1_089", "ok anna"],
+  ["the-default-past-leeway",    "60",  "1_090", "Expired"],
+  ["the-longest-last-second",    "300", "1_329", "ok anna"],
+  ["the-longest-past-leeway",    "300", "1_330", "Expired"],
+]

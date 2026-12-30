@@ -1,0 +1,17 @@
+// Item: realtime.room.new_room
+// Category: chain
+// About: The room new_room gives is asked its size in the same expression.
+// Spec: readme realtime
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: realtime.room.Room.size
+// expect output: true
+
+use realtime.room
+
+type News = Shipped(id: Int) | Closed
+
+fn main() {
+    print(room.new_room<News>(most: 3).size() == 0)
+}

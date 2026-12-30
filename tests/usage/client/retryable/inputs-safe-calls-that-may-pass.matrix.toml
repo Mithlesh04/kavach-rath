@@ -1,0 +1,29 @@
+schema = 1
+item = "client.retryable"
+category = "inputs"
+about = "A {method} {key.name} that got {status.name} may be retried."
+spec = "readme client, contract, guide 7"
+since = "0.1.0"
+source = "ai"
+strength = "full"
+template = '''
+use client
+
+fn main() {
+    print(client.retryable("{method}", {status.code}, {key.value}))
+}
+'''
+expect_output = ["true"]
+
+[axes]
+method = ["GET", "PUT", "DELETE"]
+key = [
+  { name = "with an idempotency key",    value = "true" },
+  { name = "without an idempotency key", value = "false" },
+]
+status = [
+  { name = "no answer", code = "0" },
+  { name = "502",       code = "502" },
+  { name = "503",       code = "503" },
+  { name = "504",       code = "504" },
+]

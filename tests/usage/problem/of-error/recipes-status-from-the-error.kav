@@ -1,0 +1,28 @@
+// Item: problem.of_error
+// Category: recipes
+// About: A handler's error type says its status, and of_error turns the error into the problem to send.
+// Spec: readme problem, guide 3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.json.of, match, problem.to_json
+// expect output: {"type":"about:blank","title":"Not Found","status":404,"code":"NotFound"}
+// expect output: {"type":"about:blank","title":"Conflict","status":409,"code":"OutOfStock","data":{"item":"unicorn"}}
+
+use problem
+use std.json
+
+type OrderError = NotFound | OutOfStock(item: String)
+
+fn status(e: OrderError) -> Int {
+    match e {
+        OrderError.NotFound => 404,
+        OrderError.OutOfStock(_) => 409,
+    }
+}
+
+fn main() {
+    for e in [OrderError.NotFound, OrderError.OutOfStock(item: "unicorn")] {
+        print(problem.to_json(problem.of_error(status(e), json.of(e))))
+    }
+}

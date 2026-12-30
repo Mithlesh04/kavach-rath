@@ -1,0 +1,18 @@
+// Item: config.parse.Problem
+// Category: edges
+// About: A Problem's name and problem joined by a space are the line describe writes for it.
+// Spec: contract, readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.describe, config.ConfigError
+// expect output: true
+
+use config
+use config.{ConfigError}
+use config.parse.{Problem}
+
+fn main() {
+    const p = Problem(name: "TIMEOUT", problem: `must be a time such as 250ms, 30s, 5m or 2h, not "soon"`)
+    print(config.describe(ConfigError.Invalid(problems: [p])).ends_with(`  {p.name} {p.problem}`))
+}

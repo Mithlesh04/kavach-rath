@@ -1,0 +1,27 @@
+schema = 1
+item = "realtime.room.Room.send"
+category = "edges"
+about = "send to {name} reaches {want} members."
+spec = "readme realtime"
+since = "0.1.0"
+source = "ai"
+uses = "realtime.room.new_room, realtime.room.Room.join, realtime.room.Room.leave"
+template = '''
+use realtime.room
+
+type News = Shipped(id: Int) | Closed
+
+fn main() {
+    const news = room.new_room<News>()
+    {setup}
+    print(news.send(News.Closed))
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "setup", "want"]
+rows = [
+  ["an-empty-room",                    "// no one has joined",                                                 "0"],
+  ["a-room-whose-member-left",         "const gone = news.join()\n    news.leave(gone.id)",                     "0"],
+  ["one-of-two-left",                  "const gone = news.join()\n    const _stays = news.join()\n    news.leave(gone.id)", "1"],
+  ["three-members",                    "for _ in 0..3 {\n        const _member = news.join()\n    }",          "3"],
+]

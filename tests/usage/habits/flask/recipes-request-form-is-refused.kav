@@ -1,0 +1,37 @@
+// Item: rath.App.post
+// Category: recipes
+// About: Flask reads a posted form with `request.form["text"]`; a typed Rath route takes a JSON object sent as `application/json`, and refuses a form body with 415.
+// Spec: guide 2, guide 3, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.handle, rath.request, Request, Header
+// expect output: 415
+// expect output: 201
+
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type NewFeedback {
+    text: String
+}
+
+type Feedback {
+    text: String
+}
+
+fn add_feedback(input: NewFeedback, _: Ctx<NoState>) -> Feedback ! ApiError {
+    Feedback(text: input.text)
+}
+
+fn main() {
+    const app = rath.new().post("/feedback", add_feedback, public: true, status: 201).ready() catch e => panic(`{e}`)
+    const form = Request(
+        method: "POST",
+        path: "/feedback",
+        headers: [Header(name: "content-type", value: "application/x-www-form-urlencoded")],
+        body: "text=great+pens".bytes(),
+    )
+    print(app.handle(form).status)
+    print(app.handle(rath.request("POST", "/feedback", body: `\{"text":"great pens"}`)).status)
+}

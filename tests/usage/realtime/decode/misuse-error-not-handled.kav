@@ -1,0 +1,28 @@
+// Item: realtime.decode
+// Category: misuse
+// About: decode can fail, so its error must be handled with try or catch.
+// Spec: readme realtime, kavach 5, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use std.http
+//     use realtime
+//
+//     type ChatIn = Say(text: String) | Leave
+//
+//     fn main() {
+//         const message = realtime.decode<ChatIn>(WsMessage.Text(text: `"Leave"`)) catch _ => ChatIn.Leave
+//         print(message)
+//     }
+// expect compile error
+
+use std.http
+use realtime
+
+type ChatIn = Say(text: String) | Leave
+
+fn main() {
+    const message = realtime.decode<ChatIn>(WsMessage.Text(text: `"Leave"`))     // error: can-fail
+    print(message)
+}

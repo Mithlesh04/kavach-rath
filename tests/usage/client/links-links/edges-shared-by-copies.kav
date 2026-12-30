@@ -1,0 +1,28 @@
+// Item: client.links.Links
+// Category: edges
+// About: Copies of a Links share the connections kept: one kept through a copy is found through the other.
+// Spec: readme client, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: net
+// Uses: client.links.Links.keep, std.http.h2.connect, std.net.connect
+// expect output: 1 true
+
+use std.http
+use std.http.h2
+use std.json
+use std.net
+use client.links
+
+fn main() {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const server = spawn http.serve(listener, _ => http.json_response(200, json.of({"ok": true})))
+    const conn = net.connect(listener.address()) catch e => panic(`{e}`)
+    const fresh = h2.connect(conn) catch e => panic(`{e}`)
+    const kept = links.new()
+    const handed_on = kept
+    const _used = handed_on.keep("orders", fresh)
+    print(`{kept.size()} {kept.find("orders") != none}`)
+    server.cancel()
+}

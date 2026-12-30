@@ -1,0 +1,20 @@
+// Item: rath.secure.bearer
+// Category: nest
+// About: The optional token is taken apart in an if let.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.request
+// expect output: signed in with t-anna
+
+use rath
+use rath.secure
+
+fn main() {
+    if let token = secure.bearer(rath.request("GET", "/", token: "t-anna")) {
+        print(`signed in with {token}`)
+    } else {
+        print("no token")
+    }
+}

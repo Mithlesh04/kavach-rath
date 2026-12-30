@@ -1,0 +1,14 @@
+// Item: rath.cookie_ok
+// Category: basic
+// About: __Host-sid can name a sign-in cookie.
+// Spec: contract, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: true
+
+use rath
+
+fn main() {
+    print(rath.cookie_ok("__Host-sid"))
+}

@@ -1,0 +1,22 @@
+// Item: auth.session.set_cookie
+// Category: nest
+// About: Two set-cookie values are made inside a list literal, one per cookie an answer sets.
+// Spec: readme auth
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: list.len
+// expect output: 2
+// expect output: theme=dark; Path=/; Max-Age=60; SameSite=Strict; Secure
+
+use auth.session
+use auth.session.{SameSite}
+
+fn main() {
+    const headers = [
+        session.set_cookie("__Host-sid", "abc", 3_600),
+        session.set_cookie("theme", "dark", 60, same_site: SameSite.Strict, http_only: false),
+    ]
+    print(headers.len())
+    print(headers[1])
+}

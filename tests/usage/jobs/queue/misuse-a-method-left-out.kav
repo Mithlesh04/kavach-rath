@@ -1,0 +1,31 @@
+// Item: jobs.Queue
+// Category: misuse
+// About: A type that says it is a Queue must have every method the interface asks for; one with only add is refused.
+// Spec: decision 0013, kavach 2.5, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use jobs.memory
+//
+//     fn main() {
+//         const queue = memory.new()
+//         print(queue.add("mail", "{}", 0, "", 0) catch "refused")
+//     }
+// expect compile error
+
+use jobs.{JobError, Queue}
+
+type AddOnly: Queue {          // error: type-mismatch
+    count: Shared<Int>
+
+    fn add(self, kind: String, payload: String, at_ms: Int, key: String, priority: Int) -> String ! JobError {
+        const n = self.count.update(c => c + 1)
+        `job-{n}`
+    }
+}
+
+fn main() {
+    const queue: Queue = AddOnly(count: Shared(0))
+    print(queue.add("mail", "{}", 0, "", 0) catch "refused")
+}

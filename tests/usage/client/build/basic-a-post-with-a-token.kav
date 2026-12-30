@@ -1,0 +1,29 @@
+// Item: client.build
+// Category: basic
+// About: client.build makes the HTTP/2 request for a POST: pseudo-headers, accept, the bearer token, the request id and a JSON body.
+// Spec: readme client, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.json.of
+// expect output: POST https orders.internal:8443 /orders
+// expect output: application/json application/json
+// expect output: true
+// expect output: req-0000001
+// expect output: true
+
+use std.json
+use client
+
+fn value_of(built: client.Built, name: String) -> String {
+    built.headers.filter(h => h.name == name).map(h => h.value).join(",")
+}
+
+fn main() {
+    const built = client.build("POST", "/orders", json.of({"item": "pen"}), "orders.internal:8443", "t-fake", "req-0000001") catch e => panic(`{e}`)
+    print(`{value_of(built, ":method")} {value_of(built, ":scheme")} {value_of(built, ":authority")} {value_of(built, ":path")}`)
+    print(`{value_of(built, "accept")} {value_of(built, "content-type")}`)
+    print(value_of(built, "authorization").starts_with("Bearer "))
+    print(value_of(built, "x-request-id"))
+    print(built.body.text() == json.stringify(json.of({"item": "pen"}), 0))
+}

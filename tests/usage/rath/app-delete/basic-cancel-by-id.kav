@@ -1,0 +1,34 @@
+// Item: rath.App.delete
+// Category: basic
+// About: A public DELETE route takes the id from the path and answers 200 with the handler's result.
+// Spec: guide 2, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.ready, rath.App.handle, rath.request
+// expect output: 200
+// expect output: {"id":7,"cancelled":true}
+
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type OrderRef {
+    id: Int
+}
+
+type Cancelled {
+    id: Int
+    cancelled: Bool
+}
+
+/// Cancels an order.
+fn cancel(input: OrderRef, _: Ctx<NoState>) -> Cancelled ! ApiError {
+    Cancelled(id: input.id, cancelled: true)
+}
+
+fn main() {
+    const app = rath.new().delete("/orders/:id", cancel, public: true).ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("DELETE", "/orders/7"))
+    print(answer.status)
+    print(answer.body.text() ?? "")
+}

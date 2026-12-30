@@ -1,0 +1,22 @@
+// Item: jobs.add
+// Category: places
+// About: main adds a job when the program starts; main has every capability, so it needs no uses.
+// Spec: readme jobs, kavach 8.1
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.memory.new, jobs.memory.MemoryQueue.size
+// expect output: 1 waiting
+
+use jobs
+use jobs.memory
+
+pub type Warmup {
+    pub cache: String
+}
+
+fn main() {
+    const queue = memory.new()
+    const _id = jobs.add(queue, "warm-up", Warmup(cache: "prices")) catch e => panic(`{e}`)
+    print(`{queue.size()} waiting`)
+}

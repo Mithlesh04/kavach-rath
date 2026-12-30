@@ -1,0 +1,19 @@
+// Item: config.ConfigError
+// Category: forms
+// About: A ConfigError is made through its variant with a list of Problems, as a tool that checks settings may do.
+// Spec: readme config, kavach 2.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.parse.Problem, config.describe
+// expect output: settings are not right:
+// expect output:   REGION must be one of north, south, not "east"
+
+use config
+use config.{ConfigError}
+use config.parse.{Problem}
+
+fn main() {
+    const e = ConfigError.Invalid(problems: [Problem(name: "REGION", problem: `must be one of north, south, not "east"`)])
+    print(config.describe(e))
+}

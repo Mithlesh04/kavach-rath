@@ -1,0 +1,41 @@
+// Item: rath.App.put
+// Category: nest
+// About: put is called inside an if, so a read-only app leaves the PUT route out and answers it with 405.
+// Spec: guide 2, guide 3, guide 4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.get, rath.App.ready, rath.App.handle, rath.request
+// expect output: 200
+// expect output: 405
+// expect output: GET
+
+use rath
+use rath.{ApiError, App, Ctx, NoState}
+
+type Setting {
+    name: String
+}
+
+fn show(input: Setting, _: Ctx<NoState>) -> Setting ! ApiError {
+    input
+}
+
+fn change(input: Setting, _: Ctx<NoState>) -> Setting ! ApiError {
+    input
+}
+
+/// The settings app; read-only leaves out the route that changes them.
+fn settings(read_only: Bool) -> App<NoState> {
+    const base = rath.new().get("/settings/:name", show, public: true)
+    if read_only { base } else { base.put("/settings/:name", change, public: true) }
+}
+
+fn main() {
+    const open = settings(false).ready() catch e => panic(`{e}`)
+    print(open.handle(rath.request("PUT", "/settings/theme", body: `\{}`)).status)
+    const locked = settings(true).ready() catch e => panic(`{e}`)
+    const refused = locked.handle(rath.request("PUT", "/settings/theme", body: `\{}`))
+    print(refused.status)
+    print(refused.header("allow") ?? "")
+}

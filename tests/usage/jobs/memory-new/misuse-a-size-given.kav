@@ -1,0 +1,17 @@
+// Item: jobs.memory.new
+// Category: misuse
+// About: memory.new() takes no arguments: a memory queue has no fixed size.
+// Spec: readme jobs, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const queue = memory.new()
+// expect compile error
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new(100)       // error: arguments
+    print(queue.size())
+}

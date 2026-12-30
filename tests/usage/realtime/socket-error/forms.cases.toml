@@ -1,0 +1,33 @@
+schema = 1
+item = "realtime.SocketError"
+category = "forms"
+about = "The SocketError variant {name} is made {how} and matched."
+spec = "readme realtime, contract, kavach 2.6"
+since = "0.1.0"
+source = "ai"
+uses = "std.net.NetError"
+template = '''
+use std.net
+use realtime
+use realtime.{SocketError}
+
+fn name_of(e: SocketError) -> String {
+    match e {
+        SocketError.Network(_) => "Network",
+        SocketError.BadMessage(_) => "BadMessage",
+        SocketError.NotText => "NotText",
+    }
+}
+
+fn main() {
+    const refused = NetError.Refused(address: "127.0.0.1:9")
+    print(name_of({make}))
+    print(refused)
+}
+'''
+expect_output = ["{name}", 'Refused(address: "127.0.0.1:9")']
+columns = ["name", "how", "make"]
+rows = [
+  ["Network",  "from a NetError, with the package's name", "realtime.SocketError.Network(error: refused)"],
+  ["NotText",  "by its imported name",                     "SocketError.NotText"],
+]

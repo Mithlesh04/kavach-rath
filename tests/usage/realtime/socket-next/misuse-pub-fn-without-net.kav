@@ -1,0 +1,28 @@
+// Item: realtime.Socket.next
+// Category: misuse
+// About: Reading from a socket uses the network, so a pub fn that calls next must list Net.
+// Spec: readme realtime, kavach 8.1, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use realtime
+//     use realtime.{Socket}
+//
+//     pub fn first(ws: Socket<String, String>) -> String uses Net {
+//         (ws.next() catch _ => none) ?? "nothing"
+//     }
+//
+//     fn main() {
+//     }
+// expect compile error
+
+use realtime
+use realtime.{Socket}
+
+pub fn first(ws: Socket<String, String>) -> String {     // error: capability
+    (ws.next() catch _ => none) ?? "nothing"
+}
+
+fn main() {
+}

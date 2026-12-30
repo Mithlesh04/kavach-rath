@@ -1,0 +1,32 @@
+// A provider's settings as real providers publish them, and the documents
+// that must be refused.
+
+fn document(issuer: String, token_endpoint: String = "https://id.example.com/token", pkce: [String] = ["S256"]) -> String {
+    json.stringify(json.of({
+        "issuer": json.of(issuer),
+        "authorization_endpoint": json.of("https://id.example.com/authorize"),
+        "token_endpoint": json.of(token_endpoint),
+        "jwks_uri": json.of("https://id.example.com/keys"),
+        "response_types_supported": json.of(["code", "id_token"]),
+        "code_challenge_methods_supported": json.of(pkce),
+    }), 0)
+}
+
+test "a provider's document gives its endpoints" {
+    const p = read_provider(document("https://id.example.com"), "https://id.example.com") catch e => panic(`{e}`)
+    assert p.token_endpoint == "https://id.example.com/token"
+    assert p.jwks_uri == "https://id.example.com/keys"
+}
+
+test "another issuer, a plain-http endpoint or no PKCE is refused" {
+    assert refused(document("https://evil.example"), "https://id.example.com") == DiscoveryError.WrongIssuer
+    assert refused(document("https://id.example.com/"), "https://id.example.com") == DiscoveryError.WrongIssuer
+    assert refused(document("https://id.example.com", token_endpoint: "http://id.example.com/token"), "https://id.example.com") == DiscoveryError.NotHttps(field: "token_endpoint")
+    assert refused(document("https://id.example.com", pkce: ["plain"]), "https://id.example.com") == DiscoveryError.NoPkce
+    assert refused("not json", "https://id.example.com") == DiscoveryError.NotJson
+}
+
+fn refused(text: String, issuer: String) -> DiscoveryError? {
+    const _p = read_provider(text, issuer) catch e => return e
+    none
+}

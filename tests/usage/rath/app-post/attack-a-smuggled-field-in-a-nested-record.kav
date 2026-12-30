@@ -1,0 +1,32 @@
+// Item: rath.App.post
+// Category: attack
+// About: A field the input doesn't have is refused inside a nested record too, with 422, and the handler never runs.
+// Spec: guide 2, design security-model
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.ready, rath.App.handle, rath.request
+// expect output: 422
+
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type Buyer {
+    name: String
+}
+
+type NewOrder {
+    item: String
+    buyer: Buyer
+}
+
+fn create(input: NewOrder, _: Ctx<NoState>) -> NewOrder ! ApiError {
+    print("the handler ran")
+    input
+}
+
+fn main() {
+    const app = rath.new().post("/orders", create, public: true, status: 201).ready() catch e => panic(`{e}`)
+    const body = `\{"item":"pen","buyer":\{"name":"Anna","is_admin":true}}`
+    print(app.handle(rath.request("POST", "/orders", body: body)).status)
+}

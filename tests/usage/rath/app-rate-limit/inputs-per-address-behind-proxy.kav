@@ -1,0 +1,40 @@
+// Item: rath.App.rate_limit
+// Category: inputs
+// About: by: throttle.By.Address(proxies: [...]) believes x-forwarded-for from the listed proxy, so each client behind it has its own bucket.
+// Spec: guide 5, readme rath, readme ratelimit
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: ratelimit.Limit, rath.throttle.By, rath.App.get
+// expect output: 200
+// expect output: 200
+// expect output: 429
+
+use ratelimit
+use rath
+use rath.throttle
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Report {
+    ok: Bool
+}
+
+fn report(_: NoInput, _: Ctx<NoState>) -> Report ! ApiError {
+    Report(ok: true)
+}
+
+/// A request that came through the load balancer 10.0.0.1 for `client`.
+fn through_proxy(client: String) -> Request {
+    Request(method: "GET", path: "/report", headers: [Header(name: "x-forwarded-for", value: client)], body: Bytes([]), peer: "10.0.0.1:443")
+}
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 1)
+    const app = rath.new()
+        .get("/report", report, public: true)
+        .rate_limit(limit, by: throttle.By.Address(proxies: ["10.0.0.1"]))
+        .ready() catch e => panic(`{e}`)
+    for client in ["198.51.100.9", "198.51.100.10", "198.51.100.9"] {
+        print(app.handle(through_proxy(client)).status)
+    }
+}

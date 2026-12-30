@@ -1,0 +1,56 @@
+schema = 1
+item = "ratelimit.take"
+category = "edges"
+about = "With {rate.name} and a burst of {burst}, {load.name} at the same moment from each of {keys.name} leaves {load.refused} refused, and each key has its own bucket."
+spec = "readme ratelimit, contract, guide 5"
+since = "0.1.0"
+source = "ai"
+uses = "ratelimit.full, dict, for"
+strength = "full"
+template = '''
+use ratelimit
+
+fn main() {
+    const limit = ratelimit.Limit(requests: {rate.requests}, window_ms: {rate.window}, burst: {burst})
+    const keys = {keys.list}
+    const asks = {burst}{load.delta}
+    let buckets: {String: ratelimit.Bucket} = {:}
+    let refused: {String: Int} = {:}
+    let last: {String: String} = {:}
+    for _ in 0..asks {
+        for key in keys {
+            const taken = ratelimit.take(limit, buckets.get(key) ?? ratelimit.full(limit, 0), 0)
+            buckets[key] = taken.bucket
+            if taken.allowed {
+                last[key] = "go"
+            } else {
+                refused[key] = (refused.get(key) ?? 0) + 1
+                last[key] = `wait {{taken.retry_after_ms}}`
+            }
+        }
+    }
+    const seen = keys.map(k => `{{refused.get(k) ?? 0}} {{last.get(k) ?? ""}}`)
+    print(seen[0])
+    print(`every key alike: {{seen.all(s => s == seen[0])}}`)
+}
+'''
+expect_output = ["{load.refused} {load.last}", "every key alike: true"]
+
+[axes]
+rate = [
+  { name = "100 a minute",   requests = "100", window = "60_000", wait = "600" },
+  { name = "10 a second",    requests = "10",  window = "1_000",  wait = "100" },
+  { name = "2 a second",     requests = "2",   window = "1_000",  wait = "500" },
+  { name = "1 a second",     requests = "1",   window = "1_000",  wait = "1000" },
+]
+burst = ["2", "5", "20"]
+load = [
+  { name = "one under the burst",  delta = " - 1", refused = "0", last = "go" },
+  { name = "the whole burst",      delta = "",     refused = "0", last = "go" },
+  { name = "one past the burst",   delta = " + 1", refused = "1", last = "wait {rate.wait}" },
+]
+keys = [
+  { name = "one key",    list = '["u:anna"]' },
+  { name = "two keys",   list = '["u:anna", "u:liam"]' },
+  { name = "three keys", list = '["u:anna", "u:liam", "a:203.0.113.7"]' },
+]

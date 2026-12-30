@@ -1,0 +1,23 @@
+// Item: rath.sso.connect
+// Category: misuse
+// About: connect calls the provider, so a `pub fn` calling it must say uses Net.
+// Spec: decision 0011, kavach 8.1, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     pub fn connect_google(now_ms: Int) -> sso.Connected ! sso.SsoError uses Net {
+//         try sso.connect("https://accounts.google.com", now_ms)
+//     }
+// expect compile error
+
+use rath.sso
+
+pub fn connect_google(now_ms: Int) -> sso.Connected ! sso.SsoError {     // error: capability
+    try sso.connect("https://accounts.google.com", now_ms)
+}
+
+fn main() {
+    const idp = connect_google(1_700_000_000_000) catch e => panic(`{e}`)
+    print(idp.provider.issuer)
+}

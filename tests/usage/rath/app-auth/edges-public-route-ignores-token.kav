@@ -1,0 +1,32 @@
+// Item: rath.App.auth
+// Category: edges
+// About: A public route never runs the auth check: even with a good token its handler sees nobody signed in.
+// Spec: decision 0012, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.User.signed_in, rath.App.get, rath.App.ready, rath.App.handle, rath.request
+// expect output: 200
+// expect output: {"signed_in":false}
+
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+
+type Seen {
+    signed_in: Bool
+}
+
+fn home(_: NoInput, ctx: Ctx<NoState>) -> Seen ! ApiError {
+    Seen(signed_in: ctx.user.signed_in())
+}
+
+fn sign_in(_: Request, _: NoState) -> User ! AuthError {
+    User(id: "anna")
+}
+
+fn main() {
+    const app = rath.new().auth(sign_in).get("/", home, public: true).ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("GET", "/", token: "t-anna"))
+    print(answer.status)
+    print(answer.body.text() ?? "")
+}

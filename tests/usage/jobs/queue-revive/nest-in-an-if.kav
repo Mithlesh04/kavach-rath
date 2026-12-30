@@ -1,0 +1,22 @@
+// Item: jobs.Queue.revive
+// Category: nest
+// About: revive's answer is used in an if expression: a job that was revived already is not found.
+// Spec: decision 0013
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Queue.bury
+// expect output: revived
+// expect output: not found
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const id = queue.add("mail", "{}", 0, "", 0) catch e => panic(`{e}`)
+    queue.bury(id, "broken") catch e => panic(`{e}`)
+    for _ in 0..2 {
+        const found = queue.revive(id, 0) catch e => panic(`{e}`)
+        print(if found { "revived" } else { "not found" })
+    }
+}

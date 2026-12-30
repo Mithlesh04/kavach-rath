@@ -1,0 +1,20 @@
+// Item: client.budget.Budget.take_retry
+// Category: basic
+// About: take_retry takes a retry if the budget allows one: of ten asked from a full budget, five are allowed.
+// Spec: readme client, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.budget.new_budget
+// expect output: true true true true true false false false false false
+
+use client.budget
+
+fn main() {
+    const b = budget.new_budget()
+    let answers: [String] = []
+    for _ in 0..10 {
+        answers.push(`{b.take_retry()}`)
+    }
+    print(answers.join(" "))
+}

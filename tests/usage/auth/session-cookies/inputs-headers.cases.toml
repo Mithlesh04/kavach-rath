@@ -1,0 +1,25 @@
+schema = 1
+item = "auth.session.cookies"
+category = "inputs"
+about = "From the cookie header {header}, the cookie sid is [{shown}] and {count} cookies are read."
+spec = "contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use auth.session
+
+fn main() {
+    const jar = session.cookies("{header}")
+    print(`[{{jar.get("sid") ?? ""}}] {{jar.len()}}`)
+}
+'''
+expect_output = ["[{shown}] {count}"]
+columns = ["case", "header", "shown", "count"]
+rows = [
+  ["one-cookie",              "sid=abc",                 "abc",    "1"],
+  ["spaces-around-pieces",    "  sid = abc ;theme=dark", "abc",    "2"],
+  ["no-space-after-the-semicolon", "theme=dark;sid=abc", "abc",    "2"],
+  ["an-empty-value",          "sid=",                    "",       "1"],
+  ["a-value-with-equals",     "sid=abc==",               "abc==",  "1"],
+  ["an-empty-header",         "",                        "",       "0"],
+]

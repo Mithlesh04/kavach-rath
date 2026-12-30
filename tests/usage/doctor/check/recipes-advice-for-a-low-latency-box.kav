@@ -1,0 +1,20 @@
+// Item: doctor.check
+// Category: recipes
+// About: Before a trading service goes on a box, its owner lists the settings that are only advice, with the command for each.
+// Spec: readme doctor
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: doctor.Facts, doctor.Level
+// expect output: swappiness (vm.swappiness): sysctl -w vm.swappiness=1
+// expect output: transparent huge pages: echo madvise | sudo tee /sys/kernel/mm/transparent_hugepage/enabled
+
+use doctor
+use doctor.{Facts, Level}
+
+fn main() {
+    const facts = Facts(os: "linux", swappiness: "60", huge_pages: "[always] madvise never")
+    for f in doctor.check(facts, latency: true).filter(f => f.level == Level.Advice) {
+        print(`{f.name}: {f.fix}`)
+    }
+}

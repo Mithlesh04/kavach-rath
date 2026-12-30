@@ -1,0 +1,25 @@
+// Item: client.budget.Budget.success
+// Category: edges
+// About: Successes on a full budget add nothing past its ten tokens: it still allows only five retries.
+// Spec: readme client, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.budget.Budget.take_retry
+// expect output: 5
+
+use client.budget
+
+fn main() {
+    const b = budget.new_budget()
+    for _ in 0..100 {
+        b.success()
+    }
+    let allowed = 0
+    for _ in 0..10 {
+        if b.take_retry() {
+            allowed += 1
+        }
+    }
+    print(allowed)
+}

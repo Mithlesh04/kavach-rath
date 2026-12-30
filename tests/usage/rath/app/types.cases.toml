@@ -1,0 +1,36 @@
+schema = 1
+item = "rath.app"
+category = "types"
+about = "rath.app takes state of any type: {type} reaches the handler as ctx.state."
+spec = "readme rath, design architecture, kavach 1.11"
+since = "0.1.0"
+source = "ai"
+uses = "rath.App.get, rath.App.ready, rath.App.handle, rath.request"
+template = '''
+use rath
+use rath.{ApiError, Ctx, NoInput}
+
+type Seen {
+    text: String
+}
+
+fn show(_: NoInput, ctx: Ctx<{type}>) -> Seen ! ApiError {
+    Seen(text: `{{ctx.state}}`)
+}
+
+fn main() {
+    const state: {type} = {value}
+    const app = rath.app(state).get("/state", show, public: true).ready() catch e => panic(`{{e}}`)
+    print(app.handle(rath.request("GET", "/state")).body.text() ?? "")
+}
+'''
+expect_output = ['{"text":"{shown}"}']
+columns = ["case", "type", "value", "shown"]
+rows = [
+  ["int",          "Int",      "42",          "42"],
+  ["text",         "String",   '"corner"',    "corner"],
+  ["bool",         "Bool",     "true",        "true"],
+  ["list-of-int",  "[Int]",    "[1, 2, 3]",   "[1, 2, 3]"],
+  ["empty-list",   "[Int]",    "[]",          "[]"],
+  ["decimal",      "Decimal",  "499.00",      "499.00"],
+]

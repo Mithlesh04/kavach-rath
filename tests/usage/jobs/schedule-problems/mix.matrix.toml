@@ -1,0 +1,38 @@
+schema = 1
+item = "jobs.schedule.problems"
+category = "mix"
+about = "A cron expression whose {field.name} is {form.name} ({form.value}) has problems: {form.bad}."
+spec = "contract, guide 10, decision 0013"
+since = "0.1.0"
+source = "ai"
+strength = "full"
+template = '''
+use jobs.schedule
+
+fn main() {
+    print(not schedule.problems("{field.before}{form.value}{field.after}").is_empty())
+}
+'''
+expect_output = ["{form.bad}"]
+
+[axes]
+field = [
+  { name = "minute", before = "", after = " 9 * * *", past = "60", reversed = "30-10", name_value = "JAN" },
+  { name = "hour", before = "0 ", after = " * * *", past = "24", reversed = "17-9", name_value = "MON" },
+  { name = "day", before = "0 9 ", after = " * *", past = "32", reversed = "20-10", name_value = "MON" },
+  { name = "month", before = "0 9 1 ", after = " *", past = "13", reversed = "12-1", name_value = "MON" },
+  { name = "weekday", before = "0 9 * * ", after = "", past = "8", reversed = "FRI-MON", name_value = "JAN" },
+]
+form = [
+  { name = "a-star", value = "*", bad = "false" },
+  { name = "a-step-on-a-star", value = "*/5", bad = "false" },
+  { name = "a-range-of-two", value = "1-2", bad = "false" },
+  { name = "a-list-of-two", value = "1,2", bad = "false" },
+  { name = "past-its-range", value = "{field.past}", bad = "true" },
+  { name = "a-range-backwards", value = "{field.reversed}", bad = "true" },
+  { name = "a-step-of-zero", value = "*/0", bad = "true" },
+  { name = "two-steps", value = "*/2/3", bad = "true" },
+  { name = "a-name-of-another-field", value = "{field.name_value}", bad = "true" },
+  { name = "a-word", value = "often", bad = "true" },
+  { name = "empty-between-commas", value = "1,,2", bad = "true" },
+]

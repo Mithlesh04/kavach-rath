@@ -1,0 +1,32 @@
+schema = 1
+item = "realtime.room.Room.send"
+category = "inputs"
+about = "send takes the message as {name}."
+spec = "readme realtime"
+since = "0.1.0"
+source = "ai"
+uses = "realtime.room.new_room, realtime.room.Room.join"
+template = '''
+use realtime.room
+
+type News = Shipped(id: Int) | Closed
+
+fn main() {
+    const news = room.new_room<News>()
+    const member = news.join()
+    {setup}
+    const _reached = news.send({message})
+    match member.inbox.take() {
+        Taken.Item(value) => print(value),
+        Taken.Closed => print("closed"),
+    }
+}
+'''
+expect_output = ["Shipped(id: 7)"]
+columns = ["name", "setup", "message"]
+rows = [
+  ["a literal",             "// the message is written out",                "News.Shipped(id: 7)"],
+  ["a variable",            "const shipped = News.Shipped(id: 7)",          "shipped"],
+  ["a function's result",   "const shipped = (id: Int) => News.Shipped(id: id)", "shipped(7)"],
+  ["a worked-out field",    "const shipped = News.Shipped(id: 3 + 4)",      "shipped"],
+]

@@ -1,0 +1,15 @@
+// Item: url.encode
+// Category: nest
+// About: encode is called inside a template that builds a link.
+// Spec: readme url, contract, kavach 1.7
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: /users/Anna%20Berg/orders
+
+use url
+
+fn main() {
+    const name = "Anna Berg"
+    print(`/users/{url.encode(name)}/orders`)
+}

@@ -1,0 +1,19 @@
+// Item: auth.jwt.Check
+// Category: forms
+// About: A Check's leeway is given when it is made, or changed with `with` for a later time.
+// Spec: contract, kavach 2.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: record.with
+// expect output: 0 1500
+// expect output: 0 1600
+
+use auth.jwt
+
+fn main() {
+    const strict = jwt.Check(issuer: "https://id.example.com", audience: "orders", now: 1_500, leeway: 0)
+    print(`{strict.leeway} {strict.now}`)
+    const later = strict with { now: 1_600 }
+    print(`{later.leeway} {later.now}`)
+}

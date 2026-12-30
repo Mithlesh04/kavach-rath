@@ -1,0 +1,50 @@
+// Item: client.links.Links.size
+// Category: inputs
+// About: Calls to one service from five tasks share one kept connection; a call without links makes its own and keeps none.
+// Spec: readme client, guide 7
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: net
+// Uses: client.call, spawn, task.wait, std.http.serve, contract.route
+// expect output: 1
+
+use std.http
+use std.json
+use std.net
+use client
+use client.{Target}
+use client.links
+use contract
+use contract.{Route}
+
+type Ask {
+    pub n: Int
+}
+
+type Seen {
+    pub peer: String
+}
+
+type Never = Nope
+
+fn seen() -> Route<Ask, Seen, Never> {
+    contract.route("GET", "/seen")
+}
+
+fn main() {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const target = Target(address: listener.address(), tls: false)
+    const server = spawn http.serve(listener, r => http.json_response(200, json.of(Seen(peer: r.peer))))
+    const kept = links.new()
+    let tasks: [Task<Seen>] = []
+    for n in 0..5 {
+        tasks.push(spawn client.call(target, seen(), Ask(n: n), links: kept))
+    }
+    for t in tasks {
+        const _seen = t.wait() catch e => panic(`{e}`)
+    }
+    const _alone = client.call(target, seen(), Ask(n: 9)) catch e => panic(`{e}`)
+    print(kept.size())
+    server.cancel()
+}

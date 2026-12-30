@@ -1,0 +1,27 @@
+schema = 1
+item = "client.Retry"
+category = "edges"
+about = "A Retry of {attempts} attempts, base {base} ms and cap {max} ms ({case}) breaks an invariant: a panic."
+spec = "contract, kavach 7.3"
+since = "0.1.0"
+source = "ai"
+template = '''
+use client.{Retry}
+
+fn retry_of(attempts: Int, base_ms: Int, max_ms: Int) -> Retry {
+    Retry(attempts: attempts, base_ms: base_ms, max_ms: max_ms)
+}
+
+fn main() {
+    print(retry_of({attempts}, {base}, {max}).attempts)
+}
+'''
+expect_panic = "{panic}"
+columns = ["case", "attempts", "base", "max", "panic"]
+rows = [
+  ["no-attempt",            "0",  "50",  "2000",  "contract failed: invariant attempts >= 1 and attempts <= 10"],
+  ["eleven-attempts",       "11", "50",  "2000",  "contract failed: invariant attempts >= 1 and attempts <= 10"],
+  ["no-base",               "3",  "0",   "2000",  "contract failed: invariant base_ms >= 1 and base_ms <= max_ms"],
+  ["base-past-the-cap",     "3",  "600", "500",   "contract failed: invariant base_ms >= 1 and base_ms <= max_ms"],
+  ["cap-past-a-minute",     "3",  "50",  "60001", "contract failed: invariant base_ms >= 1 and base_ms <= max_ms"],
+]

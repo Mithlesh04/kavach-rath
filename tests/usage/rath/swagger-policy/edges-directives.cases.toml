@@ -1,0 +1,24 @@
+schema = 1
+item = "rath.swagger.policy"
+category = "edges"
+about = "The docs page's policy {how}: {directive}."
+spec = "decision 0005, guide 4"
+since = "0.1.0"
+source = "ai"
+template = '''
+use rath.swagger
+
+fn main() {
+    print(swagger.policy.split("; ").contains("{directive}"))
+}
+'''
+expect_output = ["true"]
+columns = ["how", "directive"]
+rows = [
+  ["loads-nothing-by-default",            "default-src 'none'"],
+  ["runs-scripts-only-from-itself-and-the-cdn", "script-src 'self' https://cdn.jsdelivr.net"],
+  ["calls-back-to-this-api-only",         "connect-src 'self'"],
+  ["can-be-framed-by-no-page",            "frame-ancestors 'none'"],
+  ["can-change-no-base-url",              "base-uri 'none'"],
+  ["sends-no-form-anywhere",              "form-action 'none'"],
+]

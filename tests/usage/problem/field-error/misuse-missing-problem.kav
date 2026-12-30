@@ -1,0 +1,17 @@
+// Item: problem.FieldError
+// Category: misuse
+// About: A FieldError needs both its path and its problem.
+// Spec: readme problem, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const fe = FieldError(path: "qty", problem: "expected a number")
+// expect compile error
+
+use problem.{FieldError}
+
+fn main() {
+    const fe = FieldError(path: "qty")      // error: arguments
+    print(fe)
+}

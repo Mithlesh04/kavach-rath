@@ -1,0 +1,23 @@
+schema = 1
+item = "rath.input.fields"
+category = "edges"
+about = "input.fields of {how} has {count} fields."
+spec = "contract, kavach 2.12"
+since = "0.1.0"
+source = "ai"
+uses = "std.json.of"
+template = '''
+use std.json
+use rath.input
+
+fn main() {
+    print(input.fields({schema}).len())
+}
+'''
+expect_output = ["{count}"]
+columns = ["how", "schema", "count"]
+rows = [
+  ["a-number",                "json.of(0)",                                                            "0"],
+  ["an-object-without-properties", 'json.of({"type": "object"})',                                     "0"],
+  ["empty-properties",        'json.of({"properties": json.of({:})})',                                 "0"],
+  ["one-property",            'json.of({"properties": {"id": {"type": "integer"}}})',                  "1"],]

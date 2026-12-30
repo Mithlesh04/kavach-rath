@@ -1,0 +1,47 @@
+schema = 1
+item = "router.Router.route"
+category = "misuse"
+about = "{says}"
+spec = "readme router, decision 0004"
+since = "0.1.0"
+source = "ai"
+template = '''
+use router
+
+fn main() {
+    const routes = router.new().route("GET", "{pattern}", 1) catch e => {
+        print(e)
+        return
+    }
+    print(routes.find("GET", "/"))
+}
+'''
+fix = '''
+use router
+
+fn main() {
+    const routes = router.new().route("GET", "{good}", 1) catch e => {
+        print(e)
+        return
+    }
+    print(routes.find("GET", "/"))
+}
+'''
+expect_output = ["{out}"]
+columns = ["case", "pattern", "good", "out", "says"]
+rows = [
+  ["no-leading-slash", "users",        "/users",        'BadPattern(error: NoLeadingSlash(pattern: "users"))',                 "A pattern starts with /."],
+  ["empty-pattern",    "",             "/",             'BadPattern(error: NoLeadingSlash(pattern: ""))',                      "An empty pattern has no leading /."],
+  ["trailing-slash",   "/users/",      "/users",        'BadPattern(error: EmptyPiece(pattern: "/users/"))',                   "A trailing / is an empty piece, refused rather than guessed at."],
+  ["double-slash",     "/a//b",        "/a/b",          'BadPattern(error: EmptyPiece(pattern: "/a//b"))',                     "Two / side by side make an empty piece."],
+  ["capital-name",     "/users/:ID",   "/users/:id",    'BadPattern(error: BadName(pattern: "/users/:ID", name: "ID"))',       "Names are lowercase, to match record fields."],
+  ["camel-name",       "/:userId",     "/:user_id",     'BadPattern(error: BadName(pattern: "/:userId", name: "userId"))',     "A camelCase name is refused; write snake_case."],
+  ["digit-first",      "/:2nd",        "/:second",      'BadPattern(error: BadName(pattern: "/:2nd", name: "2nd"))',           "A name can't start with a digit."],
+  ["dash-in-name",     "/:order-id",   "/:order_id",    'BadPattern(error: BadName(pattern: "/:order-id", name: "order-id"))', "A name can't hold a dash."],
+  ["empty-name",       "/files/:",     "/files/:name",  'BadPattern(error: BadName(pattern: "/files/:", name: ""))',           "A : with no name after it is refused."],
+  ["rest-not-last",    "/*rest/edit",  "/edit/*rest",   'BadPattern(error: RestNotLast(pattern: "/*rest/edit"))',              "A rest piece comes last."],
+  ["name-twice",       "/:id/x/:id",   "/:id/x/:sub",   'BadPattern(error: SameNameTwice(pattern: "/:id/x/:id", name: "id"))', "One name can't name two pieces."],
+  ["param-and-rest",   "/:p/*p",       "/:p/*rest",     'BadPattern(error: SameNameTwice(pattern: "/:p/*p", name: "p"))',      "A named piece and the rest can't share a name."],
+  ["name-in-braces",   "/users/{id}",  "/users/:id",    'BadPattern(error: BadName(pattern: "/users/{id}", name: "{id}"))',    "A name is written :id, not {id} as in OpenAPI."],
+  ["name-in-angles",   "/users/<int:id>", "/users/:id", 'BadPattern(error: BadName(pattern: "/users/<int:id>", name: "<int:id>"))', "A name is written :id, not <int:id> as in Flask."],
+]

@@ -1,0 +1,55 @@
+schema = 1
+item = "rath.App.audit"
+category = "inputs"
+about = "The audit of an app with {case} finds nothing."
+spec = "guide 8, readme rath"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.App.auth, rath.App.get, rath.App.post, rath.App.cors, rath.App.docs, rath.App.ready, cors.Policy"
+template = '''
+use rath
+use rath.{ApiError, AuthError, Ctx, NoState, User}
+use cors
+
+type OrderRef {
+    id: Int
+}
+
+type SignUpForm {
+    email: String
+}
+
+fn order(input: OrderRef, _: Ctx<NoState>) -> OrderRef ! ApiError {
+    input
+}
+
+fn sign_up(input: SignUpForm, _: Ctx<NoState>) -> SignUpForm ! ApiError {
+    input
+}
+
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    if token != "t-anna" {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "anna")
+}
+
+fn main() {
+    const app = rath.new()
+        .auth(sign_in)
+        .get("/orders/:id", order)
+        .post("/sign-up", sign_up, public: true, status: 201)
+        {setup}
+        .ready() catch e => panic(`{{e}}`)
+    print(app.audit().len())
+}
+'''
+expect_output = ["0"]
+columns = ["case", "setup"]
+rows = [
+  ["a-signed-in-route-and-a-public-sign-up", '.cors(cors.Policy(origins: ["https://shop.example"]))'],
+  ["cors-with-credentials",                  '.cors(cors.Policy(origins: ["https://shop.example"], credentials: true))'],
+  ["public-docs",                            '.cors(cors.Policy(origins: ["https://shop.example"])).docs("/docs", public: true)'],
+  ["signed-in-docs",                         '.cors(cors.Policy(origins: ["https://shop.example"])).docs("/docs")'],
+]

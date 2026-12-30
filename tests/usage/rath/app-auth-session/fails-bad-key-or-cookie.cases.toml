@@ -1,0 +1,33 @@
+schema = 1
+item = "rath.App.auth_session"
+category = "fails"
+about = "auth_session with {what} breaks its require and panics at start."
+spec = "contract, guide 5, kavach 7.4"
+since = "0.1.0"
+source = "ai"
+uses = "rath.cookie_ok"
+template = '''
+use rath
+use rath.{App, NoState}
+
+fn app_with(key: Bytes, cookie: String) -> App<NoState> {
+    rath.new().auth_session(key, cookie: cookie).ready() catch e => panic(`{{e}}`)
+}
+
+fn main() {
+    const app = app_with({key}, "{cookie}")
+    print(app.handle(rath.request("GET", "/")).status)
+}
+'''
+expect_panic = "contract failed: require key.len() == 32 and cookie_ok(cookie)"
+columns = ["case", "what", "key", "cookie"]
+rows = [
+  ["key-of-16-bytes",    "a 16-byte key",                         "\"k\".repeat(16).bytes()", "__Host-sid"],
+  ["key-of-31-bytes",    "a key one byte short",                  "\"k\".repeat(31).bytes()", "__Host-sid"],
+  ["key-of-33-bytes",    "a key one byte long",                   "\"k\".repeat(33).bytes()", "__Host-sid"],
+  ["empty-key",          "an empty key",                          "Bytes([])",                "__Host-sid"],
+  ["plain-cookie-name",  "a cookie name without __Host-",         "\"k\".repeat(32).bytes()", "sid"],
+  ["prefix-only",        "the cookie name __Host- alone",         "\"k\".repeat(32).bytes()", "__Host-"],
+  ["space-in-name",      "a cookie name with a space",            "\"k\".repeat(32).bytes()", "__Host-a b"],
+  ["equals-in-name",     "a cookie name with =",                  "\"k\".repeat(32).bytes()", "__Host-a=b"],
+]

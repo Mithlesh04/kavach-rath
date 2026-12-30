@@ -1,0 +1,17 @@
+// A budget through an outage: retries stop, then come back.
+
+test "retries stop when the budget runs low, and success refills it" {
+    const b = new_budget()
+    let allowed = 0
+    for _ in 0..10 {
+        if b.take_retry() {
+            allowed += 1
+        }
+    }
+    assert allowed == 5
+    assert not b.take_retry()
+    for _ in 0..10 {
+        b.success()
+    }
+    assert b.take_retry()
+}

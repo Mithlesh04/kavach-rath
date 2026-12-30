@@ -1,0 +1,20 @@
+// Item: config.Reader.text
+// Category: forms
+// About: The default is named; left out, a missing setting is a problem noted for done.
+// Spec: readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map, config.Reader.done
+// expect output: public
+// expect output: settings are not right:
+// expect output:   UPLOAD_DIR is not set
+
+use config
+
+fn main() {
+    const c = config.from_map({:})
+    print(c.text("PUBLIC_DIR", default: "public"))
+    const _uploads = c.text("UPLOAD_DIR")
+    c.done() catch e => print(config.describe(e))
+}

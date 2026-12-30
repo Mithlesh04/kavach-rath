@@ -1,0 +1,34 @@
+schema = 1
+item = "rath.typed.entry"
+category = "inputs"
+about = "typed.entry called with {how} gives an Entry with method {method}, public {public}, status {status} and roles {roles}."
+spec = "readme rath"
+since = "0.1.0"
+source = "ai"
+uses = "rath.Entry"
+template = '''
+use rath.typed
+use rath.{ApiError, Ctx, NoState}
+
+type Note {
+    text: String
+}
+
+fn save(input: Note, _: Ctx<NoState>) -> Note ! ApiError {
+    input
+}
+
+fn main() {
+    {setup}const e = typed.entry<Note, Note, ApiError, NoState>({args})
+    print(`{{e.method}} {{e.public}} {{e.op.status}} {{e.roles}}`)
+}
+'''
+expect_output = ["{method} {public} {status} {roles}"]
+columns = ["case", "how", "setup", "args", "method", "public", "status", "roles"]
+rows = [
+  ["all-by-place",      "every argument by place",     "",                             '"POST", "/notes", save, false, 201',                                "POST",   "false", "201", "[]"],
+  ["named-flags",       "public and status named",     "",                             '"POST", "/notes", save, public: true, status: 201',                 "POST",   "true",  "201", "[]"],
+  ["with-roles",        "roles named",                 "",                             '"PUT", "/notes", save, false, 200, roles: ["editor"]',              "PUT",    "false", "200", '["editor"]'],
+  ["two-roles",         "two roles",                   "",                             '"PATCH", "/notes", save, false, 200, roles: ["editor", "admin"]',   "PATCH",  "false", "200", '["editor", "admin"]'],
+  ["method-from-const", "the method from a const",     "const method = \"DELETE\"\n    ", 'method, "/notes", save, false, 202',                              "DELETE", "false", "202", "[]"],
+]

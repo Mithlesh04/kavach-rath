@@ -1,0 +1,19 @@
+// Item: auth.apikey.NewKey
+// Category: forms
+// About: A NewKey can be written as a literal, as a test fixture, or made by new_key.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.apikey.new_key
+// expect output: shop_test_AAAAAAAA
+// expect output: shop_live
+
+use auth.apikey
+use auth.apikey.{NewKey}
+
+fn main() {
+    const fixture = NewKey(shown: "shop_test_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", id: "shop_test_AAAAAAAA", hash: "")
+    print(fixture.id)
+    print(apikey.new_key("shop_live").id[:9])
+}

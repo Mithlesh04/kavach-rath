@@ -1,0 +1,25 @@
+# The exact source of each dependency (spec 10.12). Written by kavach: commit it, don't edit it.
+
+[[package]]
+name = "pg"
+git = "https://github.com/Mithlesh04/kavach-postgres"
+commit = "b9ca5c614513c5b569f77f8e52630cc86364c8a8"
+sha256 = "91edd5f4bb93172b8ddcc1fadc217072afd614499dfd9eb778c85c571fa623ae"
+
+[[package]]
+name = "pg_sql"
+git = "https://github.com/Mithlesh04/kavach-postgres"
+commit = "b9ca5c614513c5b569f77f8e52630cc86364c8a8"
+sha256 = "91edd5f4bb93172b8ddcc1fadc217072afd614499dfd9eb778c85c571fa623ae"
+
+[[package]]
+name = "sqlite"
+git = "https://github.com/Mithlesh04/kavach-sql"
+commit = "8bb9c8978f5ee214497c15a23eb72b6c5edb7605"
+sha256 = "dbccd28411fd03c14298842c32a5a37e6d781478d4b2f93e5098dbc9298d7266"
+
+[[package]]
+name = "sqlite_sql"
+git = "https://github.com/Mithlesh04/kavach-sql"
+commit = "8bb9c8978f5ee214497c15a23eb72b6c5edb7605"
+sha256 = "dbccd28411fd03c14298842c32a5a37e6d781478d4b2f93e5098dbc9298d7266"

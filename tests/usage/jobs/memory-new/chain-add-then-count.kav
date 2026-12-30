@@ -1,0 +1,18 @@
+// Item: jobs.memory.new
+// Category: chain
+// About: The queue memory.new() gives takes jobs at once, and counts them.
+// Spec: readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Queue.add, jobs.memory.MemoryQueue.size
+// expect output: 2
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const _a = queue.add("mail", `\{"to":"anna"}`, 0, "", 0) catch e => panic(`{e}`)
+    const _b = queue.add("mail", `\{"to":"liam"}`, 0, "", 0) catch e => panic(`{e}`)
+    print(queue.size())
+}

@@ -1,0 +1,24 @@
+schema = 1
+item = "auth.oidc.start"
+category = "edges"
+about = "The endpoint {endpoint} is taken: https, or plain http to this machine for tests and development."
+spec = "contract"
+since = "0.1.0"
+source = "ai"
+uses = "auth.discovery.secure_url"
+template = '''
+use auth.oidc
+
+fn main() {
+    const s = oidc.start("{endpoint}", "shop", "http://localhost:8080/back")
+    print(s.url.starts_with("{endpoint}?response_type=code&"))
+}
+'''
+expect_output = ["true"]
+columns = ["endpoint"]
+rows = [
+  ["https://id.example.com/authorize"],
+  ["http://localhost:8080/authorize"],
+  ["http://127.0.0.1:8080/authorize"],
+  ["http://localhost/authorize"],
+]

@@ -1,0 +1,21 @@
+schema = 1
+item = "ratelimit.policy_header"
+category = "edges"
+about = "policy_header describes {name} as {want}."
+spec = "readme ratelimit, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use ratelimit
+
+fn main() {
+    print(ratelimit.policy_header("api", ratelimit.Limit(requests: {requests}, window_ms: {window}, burst: {burst})))
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "requests", "window", "burst", "want"]
+rows = [
+  ["one request a second",                "1",         "1_000",      "1",  '"api";q=1;w=1'],
+  ["the largest quota over a day",        "1_000_000", "86_400_000", "1",  '"api";q=1000000;w=86400'],
+  ["a burst, which the policy leaves out", "100",      "60_000",     "20", '"api";q=100;w=60'],
+]

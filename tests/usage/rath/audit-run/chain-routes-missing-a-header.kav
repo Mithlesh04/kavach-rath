@@ -1,0 +1,17 @@
+// Item: rath.audit.run
+// Category: chain
+// About: The findings are filtered to one missing header, mapped to their routes and joined.
+// Spec: guide 8, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.audit.Target, std.http.text
+// expect output: GET /secret
+
+use std.http
+use rath.audit
+
+fn main() {
+    const found = audit.run([audit.Target(method: "GET", pattern: "/secret", public: false)], (_: Request) => http.text(200, "anything"))
+    print(found.filter(f => f.problem.contains("x-frame-options")).map(f => f.route).join(","))
+}

@@ -1,0 +1,15 @@
+// Item: jobs.Job
+// Category: forms
+// About: A Job is made with its four fields named, as a queue on a database does from a row, and prints as a record.
+// Spec: readme jobs, guide 10, kavach 1.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: Job(id: "j-41", kind: "receipt", payload: "{}", attempt: 1)
+
+use jobs.{Job}
+
+fn main() {
+    const job = Job(id: "j-41", kind: "receipt", payload: "{}", attempt: 1)
+    print(job)
+}

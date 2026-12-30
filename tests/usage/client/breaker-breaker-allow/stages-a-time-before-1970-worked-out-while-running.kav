@@ -1,0 +1,19 @@
+// Item: client.breaker.Breaker.allow
+// Category: stages
+// About: The same time worked out while running breaks the require when the call is made: a panic.
+// Spec: contract, kavach 7.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect panic: contract failed: require now_ms >= 0
+
+use client.breaker
+
+fn earlier(now: Int, by: Int) -> Int {
+    now - by
+}
+
+fn main() {
+    const b = breaker.new_breaker()
+    print(b.allow(earlier(100, 200)))
+}

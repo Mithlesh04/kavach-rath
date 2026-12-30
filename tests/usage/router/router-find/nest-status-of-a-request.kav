@@ -1,0 +1,32 @@
+// Item: router.Router.find
+// Category: nest
+// About: find's result goes straight into a function that gives the HTTP status it means.
+// Spec: readme router, guide 3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: router.new, router.Router.route, match
+// expect output: 200
+// expect output: 405
+// expect output: 404
+// expect output: 400
+
+use router
+use router.{Found, RouteError}
+
+fn status(found: Found) -> Int {
+    match found {
+        Found.Matched(_, _) => 200,
+        Found.NotAllowed(_) => 405,
+        Found.NotFound => 404,
+        Found.BadPath(_) => 400,
+    }
+}
+
+fn main() ! RouteError {
+    const routes = try router.new().route("GET", "/notes", 1)
+    print(status(routes.find("GET", "/notes")))
+    print(status(routes.find("DELETE", "/notes")))
+    print(status(routes.find("GET", "/tags")))
+    print(status(routes.find("GET", "/notes/%2e%2e")))
+}

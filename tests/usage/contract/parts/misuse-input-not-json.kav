@@ -1,0 +1,23 @@
+// Item: contract.parts
+// Category: misuse
+// About: parts takes the input as Json; a typed record is turned into Json first.
+// Spec: readme contract, kavach 2.12, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const p = try contract.parts("GET", "/orders/:id", json.of(OrderRef(id: 7)))
+// expect compile error
+
+use contract
+use contract.{ContractError}
+use std.json
+
+type OrderRef {
+    id: Int
+}
+
+fn main() ! ContractError {
+    const p = try contract.parts("GET", "/orders/:id", OrderRef(id: 7))      // error: type-mismatch
+    print(p.path)
+}

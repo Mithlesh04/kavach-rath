@@ -1,0 +1,18 @@
+// Item: rath.User
+// Category: misuse
+// About: A User's id is text; a number from a database row must be turned into text first.
+// Spec: readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const user = User(id: `{row_id}`)
+// expect compile error
+
+use rath.{User}
+
+fn main() {
+    const row_id = 42
+    const user = User(id: row_id)        // error: type-mismatch
+    print(user.id)
+}

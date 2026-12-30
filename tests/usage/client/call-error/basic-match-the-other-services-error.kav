@@ -1,0 +1,31 @@
+// Item: client.CallError
+// Category: basic
+// About: A CallError from an answer is matched on the other service's own error, typed, as on one's own.
+// Spec: readme client, guide 7
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.answer, match
+// expect output: pen is out of stock
+
+use client
+use client.{CallError}
+
+type Order {
+    pub id: String
+}
+
+type OrderError = NotFound | OutOfStock(item: String)
+
+fn main() {
+    const body = `\{"code":"OutOfStock","data":\{"item":"pen"}}`.bytes()
+    const _order = client.answer<Order, OrderError>(409, body) catch e => {
+        print(match e {
+            CallError.Failed(OrderError.OutOfStock(item)) => `{item} is out of stock`,
+            CallError.Failed(OrderError.NotFound) => "no such order",
+            other => `the call failed: {other}`,
+        })
+        return
+    }
+    print("placed")
+}

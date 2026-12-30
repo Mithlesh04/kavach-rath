@@ -1,0 +1,17 @@
+// Item: config.from_map
+// Category: misuse
+// About: from_map takes a dict of names to values; a list of pairs is refused.
+// Spec: readme config, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const c = config.from_map({"PORT": "80"})
+// expect compile error
+
+use config
+
+fn main() {
+    const c = config.from_map([("PORT", "80")])     // error: type-mismatch
+    print(c.int("PORT"))
+}

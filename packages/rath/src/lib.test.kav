@@ -1,0 +1,436 @@
+// Stories of requests going through an app, built as users build it.
+
+use audit
+use std.http
+use std.crypto
+use std.json
+use cors
+use auth.jwt
+use ratelimit
+
+type Shop {
+    name: String
+}
+
+type OrderId {
+    id: Int
+}
+
+type Order {
+    id: Int
+    item: String
+    owner: String
+}
+
+type NewOrder {
+    item: String
+    qty: Int
+
+    invariant qty > 0
+}
+
+type Health {
+    status: String
+}
+
+type OrderError = NotFound | OutOfStock(item: String)
+
+extend OrderError: Status {
+    fn status(self) -> Int {
+        match self {
+            OrderError.NotFound => 404,
+            OrderError.OutOfStock(_) => 409,
+        }
+    }
+}
+
+fn health(_: NoInput, ctx: Ctx<Shop>) -> Health ! ApiError {
+    Health(status: `ok at {ctx.state.name}`)
+}
+
+fn get_order(input: OrderId, ctx: Ctx<Shop>) -> Order ! OrderError {
+    if input.id != 7 {
+        fail OrderError.NotFound
+    }
+    Order(id: 7, item: "pen", owner: ctx.user.id)
+}
+
+/// Places an order. Gold is always out of stock.
+fn create_order(input: NewOrder, ctx: Ctx<Shop>) -> Order ! OrderError {
+    if input.item == "gold" {
+        fail OrderError.OutOfStock(item: input.item)
+    }
+    Order(id: 8, item: input.item, owner: ctx.user.id)
+}
+
+fn check_token(r: Request, _: Shop) -> User ! AuthError {
+    const token = bearer(r) ?? fail AuthError.Missing
+    if token != "t-anna" {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "anna", roles: ["buyer"])
+}
+
+fn shop() -> App<Shop> {
+    app(Shop(name: "corner"))
+        .auth(check_token)
+        .get("/health", health, public: true)
+        .get("/orders/:id", get_order)
+        .post("/orders", create_order, status: 201)
+}
+
+fn ready_shop() -> App<Shop> {
+    shop().ready() catch e => panic(`the sample shop doesn't start: {e}`)
+}
+
+fn req(method: String, path: String, token: String = "", body: String = "", origin: String = "") -> Request {
+    let headers: [Header] = []
+    if not token.is_empty() {
+        headers.push(Header(name: "authorization", value: `Bearer {token}`))
+    }
+    if not body.is_empty() {
+        headers.push(Header(name: "content-type", value: "application/json"))
+    }
+    if not origin.is_empty() {
+        headers.push(Header(name: "origin", value: origin))
+    }
+    Request(method: method, path: path, headers: headers, body: body.bytes())
+}
+
+fn text(r: Response) -> String {
+    r.body.text() ?? ""
+}
+
+test "a public route answers anyone, with the safety headers and a request id" {
+    const r = ready_shop().handle(req("GET", "/health"))
+    assert r.status == 200
+    assert text(r) == `\{"status":"ok at corner"}`
+    assert r.header("x-content-type-options") == "nosniff"
+    assert r.header("content-security-policy") == "default-src 'none'; frame-ancestors 'none'"
+    assert (r.header("x-request-id") ?? "").len() == 43
+    assert r.header("cache-control") == none
+}
+
+test "a route that needs sign-in refuses a request without a good token" {
+    const app = ready_shop()
+    const none_given = app.handle(req("GET", "/orders/7"))
+    assert none_given.status == 401
+    assert none_given.header("www-authenticate") == "Bearer"
+    assert none_given.header("content-type") == "application/problem+json"
+    assert app.handle(req("GET", "/orders/7", token: "forged")).status == 401
+}
+
+test "a signed-in request gets typed input and a private answer" {
+    const r = ready_shop().handle(req("GET", "/orders/7", token: "t-anna"))
+    assert r.status == 200
+    assert text(r) == `\{"id":7,"item":"pen","owner":"anna"}`
+    assert r.header("cache-control") == "no-store"
+}
+
+test "a handler's error becomes a problem with its status and code" {
+    const app = ready_shop()
+    const missing = app.handle(req("GET", "/orders/9", token: "t-anna"))
+    assert missing.status == 404
+    assert text(missing).contains(`"code":"NotFound"`)
+    const gold = app.handle(req("POST", "/orders", token: "t-anna", body: `\{"item":"gold","qty":1}`))
+    assert gold.status == 409
+    assert text(gold).contains(`"data":\{"item":"gold"}`)
+}
+
+test "bad input is refused before the handler runs, listing what is wrong" {
+    const app = ready_shop()
+    assert app.handle(req("GET", "/orders/seven", token: "t-anna")).status == 422
+    const broken = app.handle(req("POST", "/orders", token: "t-anna", body: `\{"item":5,"qty":1}`))
+    assert broken.status == 422
+    assert text(broken).contains(`"path":"item"`)
+    const zero = app.handle(req("POST", "/orders", token: "t-anna", body: `\{"item":"pen","qty":0}`))
+    assert zero.status == 422
+    const extra = app.handle(req("POST", "/orders", token: "t-anna", body: `\{"item":"pen","qty":1,"price":0}`))
+    assert extra.status == 422
+    assert app.handle(req("POST", "/orders", token: "t-anna", body: "[1]")).status == 422
+}
+
+test "a body can't contradict the path" {
+    const r = ready_shop().handle(req("GET", "/orders/7", token: "t-anna", body: `\{"id":9}`))
+    assert r.status == 422
+    assert text(r).contains("given by the path")
+}
+
+test "unknown paths, wrong methods and unsafe paths are answered as problems" {
+    const app = ready_shop()
+    assert app.handle(req("GET", "/nowhere")).status == 404
+    const wrong = app.handle(req("DELETE", "/orders"))
+    assert wrong.status == 405
+    assert wrong.header("allow") == "POST"
+    assert app.handle(req("GET", "/orders/..%2F..")).status == 400
+    // HEAD takes the GET route; the server sends its headers only.
+    assert app.handle(req("HEAD", "/health")).body == app.handle(req("GET", "/health")).body
+}
+
+test "an app refuses to start with routes that need sign-in and no auth" {
+    const open = app(Shop(name: "x")).get("/orders/:id", get_order)
+    const refused = open.ready() catch e => {
+        assert e == StartError.NoAuth(pattern: "/orders/:id")
+        open
+    }
+    assert refused.entries.len() == 1
+}
+
+test "an app refuses a path piece its input has no field for" {
+    const wrong = shop().get("/items/:item_id", get_order)
+    const refused = wrong.ready() catch e => {
+        assert e == StartError.NoSuchField(pattern: "/items/:item_id", name: "item_id")
+        wrong
+    }
+    assert refused.entries.len() == 4
+}
+
+test "CORS: allowed origins get answers they may read; others get nothing extra" {
+    const app = shop().cors(cors.Policy(origins: ["https://shop.example.com"])).ready() catch e => panic(`{e}`)
+    const ok = app.handle(req("GET", "/health", origin: "https://shop.example.com"))
+    assert ok.header("access-control-allow-origin") == "https://shop.example.com"
+    assert ok.header("vary") == "origin"
+    const evil = app.handle(req("GET", "/health", origin: "https://shop.example.com.evil.io"))
+    assert evil.header("access-control-allow-origin") == none
+    let pre = req("OPTIONS", "/orders", origin: "https://shop.example.com")
+    pre.headers.push(Header(name: "access-control-request-method", value: "POST"))
+    pre.headers.push(Header(name: "access-control-request-headers", value: "content-type, authorization"))
+    const answer = app.handle(pre)
+    assert answer.status == 204
+    assert answer.header("access-control-allow-methods") == "POST"
+}
+
+test "an unsafe CORS policy stops the app from starting" {
+    const risky = shop().cors(cors.Policy(origins: ["*"], credentials: true))
+    const refused = risky.ready() catch e => {
+        assert e == StartError.BadCors(error: PolicyError.AnyOriginWithCredentials)
+        risky
+    }
+    assert refused.entries.len() == 3
+}
+
+test "the docs describe every typed route, and need sign-in unless public" {
+    const app = shop().docs("/docs", public: true, title: "Corner shop").ready() catch e => panic(`{e}`)
+    const spec = app.handle(req("GET", "/docs/openapi.json"))
+    assert spec.status == 200
+    const doc = json.parse(text(spec)) catch _ => json.of(0)
+    assert doc["info"]["title"] == json.of("Corner shop")
+    assert doc["paths"][`/orders/\{id}`]["get"]["parameters"][0]["in"] == json.of("path")
+    assert doc["paths"]["/orders"]["post"]["requestBody"]["required"] == json.of(true)
+    assert doc["paths"]["/orders"]["post"]["summary"] == json.of("Places an order.")
+    assert doc["paths"]["/orders"]["post"]["description"] == json.of("Places an order. Gold is always out of stock.")
+    assert doc["paths"]["/health"]["get"]["summary"] == none
+    assert doc["paths"]["/health"]["get"]["security"] == json.of([])
+    const page = app.handle(req("GET", "/docs"))
+    assert (page.header("content-security-policy") ?? "").contains("script-src 'self' https://cdn.jsdelivr.net")
+    const closed = shop().docs("/docs").ready() catch e => panic(`{e}`)
+    assert closed.handle(req("GET", "/docs/openapi.json")).status == 401
+}
+
+test "an app can sign requests in with JWTs, refusing expired and foreign ones" {
+    const key = jwt.ed25519_key("k1", crypto.ed25519_secret()) catch e => panic(`{e}`)
+    const now = time.now_ms() / 1_000
+    const app = app(Shop(name: "corner"))
+        .auth_jwt([key], "https://id.example.com", "shop")
+        .get("/orders/:id", get_order)
+        .ready() catch e => panic(`{e}`)
+    const good = jwt.Claims(sub: "anna", iss: "https://id.example.com", aud: ["shop"], exp: now + 600)
+    const token = jwt.sign(good, key) catch e => panic(`{e}`)
+    const ok = app.handle(req("GET", "/orders/7", token: token))
+    assert ok.status == 200
+    assert text(ok).contains(`"owner":"anna"`)
+    const old = jwt.sign(good with { exp: now - 600 }, key) catch e => panic(`{e}`)
+    assert app.handle(req("GET", "/orders/7", token: old)).status == 401
+    const other = jwt.sign(good with { aud: ["billing"] }, key) catch e => panic(`{e}`)
+    assert app.handle(req("GET", "/orders/7", token: other)).status == 401
+    const stranger = jwt.ed25519_key("k1", crypto.ed25519_secret()) catch e => panic(`{e}`)
+    const forged = jwt.sign(good, stranger) catch e => panic(`{e}`)
+    assert app.handle(req("GET", "/orders/7", token: forged)).status == 401
+}
+
+type SignIn {
+    name: String
+}
+
+type Done {
+    ok: Bool
+}
+
+fn session_key() -> Bytes {
+    Bytes([7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7])
+}
+
+/// Signs `name` in, with a sealed session cookie.
+fn sign_in(input: SignIn, ctx: Ctx<Shop>) -> Done ! ApiError {
+    const cookie = session_cookie(session_key(), User(id: input.name, roles: ["buyer"]), 3_600) catch _ => fail ApiError.Unavailable
+    ctx.set_header("set-cookie", cookie)
+    Done(ok: true)
+}
+
+fn session_shop(hsts: Int = 0) -> App<Shop> {
+    const base = app(Shop(name: "corner"))
+    const served = if hsts > 0 { base.hsts(seconds: hsts) } else { base }
+    served
+        .auth_session(session_key())
+        .post("/sign-in", sign_in, public: true)
+        .post("/orders", create_order, status: 201)
+        .get("/orders/:id", get_order, roles: ["admin"])
+        .ready() catch e => panic(`{e}`)
+}
+
+fn with_header(r: Request, name: String, value: String) -> Request {
+    let headers = r.headers
+    headers.push(Header(name: name, value: value))
+    r with { headers: headers }
+}
+
+test "a sign-in handler sets a sealed cookie that signs later requests in" {
+    const app = session_shop()
+    const signed = app.handle(req("POST", "/sign-in", body: `\{"name":"anna"}`))
+    assert signed.status == 200
+    const set = signed.header("set-cookie") ?? ""
+    assert set.starts_with("__Host-sid=")
+    assert set.contains("HttpOnly; Secure")
+    const cookie = set[:set.index_of(";") ?? set.len()]
+    const order = with_header(req("POST", "/orders", body: `\{"item":"pen","qty":1}`), "cookie", cookie)
+    const made = app.handle(order)
+    assert made.status == 201
+    assert text(made).contains(`"owner":"anna"`)
+    assert app.handle(with_header(req("POST", "/orders", body: `\{"item":"pen","qty":1}`), "cookie", "__Host-sid=forged")).status == 401
+}
+
+test "a session the app's check calls ended is refused, as is no other" {
+    const app = app(Shop(name: "corner"))
+        .auth_session(session_key(), still_valid: (user, made, _) => user.id != "liam" and made > 0)
+        .post("/sign-in", sign_in, public: true)
+        .post("/orders", create_order, status: 201)
+        .ready() catch e => panic(`{e}`)
+    for (name, want) in [("anna", 201), ("liam", 401)] {
+        const set = app.handle(req("POST", "/sign-in", body: `\{"name":"{name}"}`)).header("set-cookie") ?? ""
+        const cookie = set[:set.index_of(";") ?? set.len()]
+        assert app.handle(with_header(req("POST", "/orders", body: `\{"item":"pen","qty":1}`), "cookie", cookie)).status == want
+    }
+}
+
+test "cookie sign-in refuses changes sent from another site (CSRF)" {
+    const app = session_shop()
+    const signed = app.handle(req("POST", "/sign-in", body: `\{"name":"anna"}`))
+    const set = signed.header("set-cookie") ?? ""
+    const cookie = set[:set.index_of(";") ?? set.len()]
+    const order = with_header(req("POST", "/orders", body: `\{"item":"pen","qty":1}`), "cookie", cookie)
+    const forged = with_header(order, "origin", "https://evil.example")
+    assert app.handle(forged).status == 403
+    const fetched = with_header(order, "sec-fetch-site", "cross-site")
+    assert app.handle(fetched).status == 403
+    const own = with_header(with_header(order, "origin", "https://shop.example.com"), "host", "shop.example.com")
+    assert app.handle(own).status == 201
+    // Over HTTPS, a plain-http page on the same host is a network attacker's.
+    const plain = with_header(with_header(order, "origin", "http://shop.example.com"), "host", "shop.example.com")
+    assert app.handle(plain).status == 201
+    assert session_shop(hsts: 31_536_000).handle(plain).status == 403
+}
+
+test "a route with roles refuses users without one of them" {
+    const app = session_shop()
+    const signed = app.handle(req("POST", "/sign-in", body: `\{"name":"anna"}`))
+    const set = signed.header("set-cookie") ?? ""
+    const cookie = set[:set.index_of(";") ?? set.len()]
+    assert app.handle(with_header(req("GET", "/orders/7"), "cookie", cookie)).status == 403
+}
+
+test "a public route can't name roles" {
+    const wrong = shop().get("/open/:id", get_order, public: true, roles: ["admin"])
+    const refused = wrong.ready() catch e => {
+        assert e == StartError.PublicWithRoles(pattern: "/open/:id")
+        wrong
+    }
+    assert refused.entries.len() == 4
+}
+
+test "Rath's security audit finds nothing wrong with a Rath app" {
+    const app = shop().cors(cors.Policy(origins: ["https://shop.example.com"], credentials: true)).docs("/docs", public: true).ready() catch e => panic(`{e}`)
+    assert app.audit() == []
+}
+
+test "the audit catches a raw route that answers without the safety headers' help" {
+    const leaky = (r: Request) => http.text(200, "anything")
+    const found = audit.run([audit.Target(method: "GET", pattern: "/secret", public: false)], leaky)
+    assert found.any(f => f.problem.contains("needs sign-in"))
+    assert found.any(f => f.problem.contains("x-frame-options"))
+    assert found.any(f => f.problem.contains("path trick"))
+}
+
+type SignUpForm {
+    email: String
+}
+
+type Welcome {
+    email: String
+}
+
+fn sign_up_form(input: SignUpForm, ctx: Ctx<Shop>) -> Welcome ! ApiError {
+    Welcome(email: input.email)
+}
+
+test "the audit sends a mass-assignment body to public typed routes, refused" {
+    const app = shop().post("/sign-up", sign_up_form, public: true, status: 201).ready() catch e => panic(`{e}`)
+    assert app.audit() == []
+    const loose = (r: Request) => http.json_response(201, json.of({"ok": true}))
+    const found = audit.run([audit.Target(method: "POST", pattern: "/sign-up", public: true, input: json.schema<SignUpForm>())], loose)
+    assert found.any(f => f.problem.contains("is_admin"))
+}
+
+type Till {
+    charges: Shared<Int>
+}
+
+type Charge {
+    amount: Int
+}
+
+type Charged {
+    number: Int
+}
+
+fn charge(input: Charge, ctx: Ctx<Till>) -> Charged ! ApiError {
+    Charged(number: ctx.state.charges.update(n => n + 1))
+}
+
+fn pay(app: App<Till>, key: String, amount: Int) -> Response {
+    let r = req("POST", "/charges", body: `\{"amount":{amount}}`)
+    if not key.is_empty() {
+        r.headers.push(Header(name: "idempotency-key", value: key))
+    }
+    app.handle(r)
+}
+
+test "an idempotency key makes a retried POST run once, and gives the first answer" {
+    const till = Till(charges: Shared(0))
+    const app = app(till).idempotency().post("/charges", charge, public: true, status: 201).ready() catch e => panic(`{e}`)
+    const first = pay(app, "pay-7f3a", 500)
+    const again = pay(app, "pay-7f3a", 500)
+    assert first.status == 201
+    assert again.status == 201
+    assert text(again) == text(first)
+    assert again.header("idempotent-replayed") == "true"
+    assert till.charges.get() == 1
+    assert pay(app, "pay-7f3a", 900).status == 422
+    assert pay(app, "", 500).status == 201
+    assert pay(app, "", 500).status == 201
+    assert till.charges.get() == 3
+}
+
+test "a rate limit per user: the burst, then 429 with retry-after; public routes unaffected" {
+    const limit = ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 2)
+    const app = shop().rate_limit(limit).ready() catch e => panic(`{e}`)
+    const one = app.handle(req("GET", "/orders/7", token: "t-anna"))
+    const two = app.handle(req("GET", "/orders/7", token: "t-anna"))
+    const three = app.handle(req("GET", "/orders/7", token: "t-anna"))
+    assert one.status == 200
+    assert two.status == 200
+    assert (one.header("ratelimit-policy") ?? "") == `"default";q=1;w=60`
+    assert three.status == 429
+    assert three.header("retry-after") != none
+    assert three.header("content-type") == "application/problem+json"
+    assert app.handle(req("GET", "/health")).status == 200
+}

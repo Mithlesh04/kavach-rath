@@ -1,0 +1,17 @@
+// Item: doctor.Level
+// Category: basic
+// About: A finding's level is compared with a Level variant.
+// Spec: readme doctor
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: doctor.check, doctor.Facts
+// expect output: true
+
+use doctor
+use doctor.{Facts, Level}
+
+fn main() {
+    const findings = doctor.check(Facts(os: "linux", swappiness: "1"), latency: true)
+    print(findings.any(f => f.level == Level.Fine))
+}

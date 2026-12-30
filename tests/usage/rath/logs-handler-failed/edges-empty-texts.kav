@@ -1,0 +1,14 @@
+// Item: rath.logs.HandlerFailed
+// Category: edges
+// About: Empty texts are a valid event.
+// Spec: design security-model, kavach 1.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: HandlerFailed(route: "", request_id: "", trace_id: "", error: "")
+
+use rath.logs
+
+fn main() {
+    print(logs.HandlerFailed(route: "", request_id: "", trace_id: "", error: ""))
+}

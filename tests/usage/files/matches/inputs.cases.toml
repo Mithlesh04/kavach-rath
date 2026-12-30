@@ -1,0 +1,24 @@
+schema = 1
+item = "files.matches"
+category = "inputs"
+about = "matches takes the header as {name}."
+spec = "readme files, contract, kavach 14.11"
+since = "0.1.0"
+source = "ai"
+uses = "Request.header"
+template = '''
+{imports}
+use files
+
+fn main() {
+    {setup}
+    print(files.matches({header}, `W/"1-2"`))
+}
+'''
+expect_output = ["true"]
+columns = ["name", "imports", "setup", "header"]
+rows = [
+  ["a literal",                    "// only files",   "// the header is written out",               '`W/"1-2"`'],
+  ["the request's header",         "use std.http",    'const r = Request(method: "GET", path: "/app.js", headers: [Header(name: "if-none-match", value: `W/"1-2"`)], body: Bytes([]))', 'r.header("if-none-match")'],
+  ["an optional variable",         "// only files",   'const sent: String? = `W/"1-2"`',             "sent"],
+]

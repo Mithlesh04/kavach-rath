@@ -1,0 +1,21 @@
+// Item: rath.session_cookie
+// Category: fails
+// About: A sign-in cookie must be named __Host-…, so a sibling subdomain can't plant one; "sid" breaks the contract and panics.
+// Spec: contract, guide 5, kavach 7.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.User, rath.cookie_ok
+// expect panic: contract failed: require cookie_ok(cookie)
+
+use rath
+use rath.{User}
+
+fn cookie_named(name: String) -> String {
+    const key = "k".repeat(32).bytes()
+    rath.session_cookie(key, User(id: "u1"), 60, cookie: name) catch e => panic(`{e}`)
+}
+
+fn main() {
+    print(cookie_named("sid"))
+}

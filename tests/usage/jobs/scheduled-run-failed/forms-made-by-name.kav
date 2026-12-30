@@ -1,0 +1,14 @@
+// Item: jobs.ScheduledRunFailed
+// Category: forms
+// About: A ScheduledRunFailed is made with its fields named and prints as a record.
+// Spec: guide 10, kavach 1.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: ScheduledRunFailed(kind: "prune-buried", id: "j-1", error: "timed out")
+
+use jobs.{ScheduledRunFailed}
+
+fn main() {
+    print(ScheduledRunFailed(kind: "prune-buried", id: "j-1", error: "timed out"))
+}

@@ -1,0 +1,15 @@
+// Item: client.links.Links.size
+// Category: basic
+// About: size says how many connections are kept: none in a new Links.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.links.new
+// expect output: 0
+
+use client.links
+
+fn main() {
+    print(links.new().size())
+}

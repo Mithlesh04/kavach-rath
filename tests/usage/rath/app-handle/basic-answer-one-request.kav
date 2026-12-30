@@ -1,0 +1,34 @@
+// Item: rath.App.handle
+// Category: basic
+// About: handle gives the answer of a ready app to one request, with no server and no port.
+// Spec: guide 8, design architecture
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.get, rath.App.ready, rath.request
+// expect output: 200
+// expect output: application/json
+// expect output: {"message":"hello, anna"}
+
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type Greet {
+    name: String
+}
+
+type Hello {
+    message: String
+}
+
+fn greet(input: Greet, _: Ctx<NoState>) -> Hello ! ApiError {
+    Hello(message: `hello, {input.name}`)
+}
+
+fn main() {
+    const app = rath.new().get("/greet/:name", greet, public: true).ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("GET", "/greet/anna"))
+    print(answer.status)
+    print(answer.header("content-type") ?? "")
+    print(answer.body.text() ?? "")
+}

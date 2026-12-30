@@ -1,0 +1,43 @@
+schema = 1
+item = "url.encode"
+category = "edges"
+about = "encode writes {cls.name} as {cls.encoded} wherever it stands, {pos.name} of the text."
+spec = "readme url, contract"
+since = "0.1.0"
+source = "ai"
+strength = "full"
+template = '''
+use url
+
+fn main() {
+    print(url.encode("{pos.before}{cls.text}{pos.after}"))
+}
+'''
+expect_output = ["{pos.before}{cls.encoded}{pos.after}"]
+
+[axes]
+cls = [
+  { name = "nothing",        text = "",     encoded = "" },
+  { name = "unreserved-marks", text = "-._~", encoded = "-._~" },
+  { name = "letters-digits", text = "Az09", encoded = "Az09" },
+  { name = "space",          text = " ",    encoded = "%20" },
+  { name = "slash",          text = "/",    encoded = "%2F" },
+  { name = "question-mark",  text = "?",    encoded = "%3F" },
+  { name = "hash",           text = "#",    encoded = "%23" },
+  { name = "ampersand",      text = "&",    encoded = "%26" },
+  { name = "equals",         text = "=",    encoded = "%3D" },
+  { name = "plus",           text = "+",    encoded = "%2B" },
+  { name = "percent",        text = "%",    encoded = "%25" },
+  { name = "colon",          text = ":",    encoded = "%3A" },
+  { name = "at-sign",        text = "@",    encoded = "%40" },
+  { name = "e-acute",        text = "é",    encoded = "%C3%A9" },
+  { name = "euro",           text = "€",    encoded = "%E2%82%AC" },
+  { name = "emoji",          text = "😀",   encoded = "%F0%9F%98%80" },
+  { name = "japanese",     text = "日",    encoded = "%E6%97%A5" },
+]
+pos = [
+  { name = "alone",     before = "",  after = "" },
+  { name = "at-start",  before = "",  after = "x" },
+  { name = "in-middle", before = "a", after = "z" },
+  { name = "at-end",    before = "x", after = "" },
+]

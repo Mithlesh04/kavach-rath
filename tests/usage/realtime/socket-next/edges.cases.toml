@@ -1,0 +1,65 @@
+schema = 1
+item = "realtime.Socket.next"
+category = "edges"
+about = "When the client sends {name}, next gives what the session answers with {want}."
+spec = "readme realtime, contract, kavach 14.11"
+since = "0.1.0"
+source = "ai"
+uses = "realtime.socket, realtime.Socket.send, realtime.SocketError, std.http.serve, std.http.websocket_connect"
+needs = "net"
+template = '''
+use std.http
+use std.net
+use realtime
+use realtime.{Socket, SocketError}
+
+type ChatIn = Say(text: String) | Leave
+
+type Heard {
+    text: String
+}
+
+fn chat(ws: Socket<ChatIn, Heard>) ! NetError uses Net {
+    while true {
+        const got = ws.next() catch e => {
+            match e {
+                SocketError.BadMessage(_) => try ws.send(Heard(text: "bad")),
+                SocketError.NotText => try ws.send(Heard(text: "binary")),
+                SocketError.Network(_) => break,
+            }
+            continue
+        }
+        const message = got ?? break
+        match message {
+            ChatIn.Say(text) => try ws.send(Heard(text: text)),
+            ChatIn.Leave => try ws.send(Heard(text: "bye")),
+        }
+    }
+}
+
+fn heard(ws: WebSocket) -> String uses Net {
+    match (ws.receive() catch e => panic(`{{e}}`)) ?? panic("closed") {
+        WsMessage.Text(text) => text,
+        WsMessage.Binary(_) => panic("binary"),
+    }
+}
+
+fn main() {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{{e}}`)
+    const _server = spawn http.serve(listener, r => realtime.socket<ChatIn, Heard>(r, ws => try chat(ws)))
+    const client = http.websocket_connect(`ws://{{listener.address()}}/chat`) catch e => panic(`{{e}}`)
+    {send} catch e => panic(`{{e}}`)
+    print(heard(client))
+    client.close()
+}
+'''
+expect_output = ['{{"text":"{want}"}}']
+columns = ["name", "send", "want"]
+rows = [
+  ["a variant with no fields",                  'client.send_text(`"Leave"`)',                      "bye"],
+  ["a Say with empty text",                     'client.send_text(`\{"Say":\{"text":""}}`)',         ""],
+  ["a variant the type doesn't have",           'client.send_text(`\{"Shout":1}`)',                  "bad"],
+  ["text that isn't JSON",                      "client.send_text(`hello`)",                         "bad"],
+  ["a field of the wrong type",                 'client.send_text(`\{"Say":\{"text":5}}`)',          "bad"],
+  ["a binary message",                          "client.send_bytes(Bytes([1, 2, 3]))",               "binary"],
+]

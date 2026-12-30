@@ -1,0 +1,71 @@
+// A notes API kept in one SQLite file: the schema migrated before the first
+// request, every query checked against it, each user's notes listed a page
+// at a time with sealed cursors, and database errors that never reach the
+// client.
+// Needs kavach-sql beside this repository and SQLite's library (README).
+// Run: kavach run --native src/main.kav
+
+use std.cli
+use std.crypto
+use config
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, User}
+use sqlite
+use notes
+use settings
+use store
+use store.{Store}
+
+/// What `/health` says.
+type Health {
+    ok: Bool
+}
+
+/// Whether the process is up; for load balancers, so it needs no sign-in.
+fn health(_: NoInput, ctx: Ctx<Store>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+/// Who a request is from. A demo: real services check a signed token
+/// (JWT) or a session; see docs/guide/05-security.md.
+fn sign_in(r: Request, _: Store) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    match token {
+        "demo-anna" => User(id: "anna", roles: []),
+        "demo-liam" => User(id: "liam", roles: []),
+        _ => fail AuthError.Invalid(reason: "unknown token"),
+    }
+}
+
+fn main() ! Error uses Net, Env, Console, Fs, Clock, Random {
+    const s = settings.load() catch e => {
+        print(config.describe(e))
+        cli.exit(2)
+    }
+    const db = try sqlite.open(s.db_path)
+    const applied = try db.migrate(store.migrations())
+    print(`migrations applied: {applied}`)
+    // A new key at each start: cursors handed out before a restart are
+    // refused after it (400), and the client starts the list again.
+    const notes_store = store.new(db, crypto.random_bytes(32))
+    // Every query against the schema the file now has: a query that
+    // doesn't fit stops this start here, before its first request.
+    const (problems, broken) = try notes_store.check()
+    for p in problems {
+        print(p)
+    }
+    if broken {
+        cli.exit(1)
+    }
+    try rath.app(notes_store)
+        .dev_errors(s.dev_errors)
+        .auth(sign_in)
+        .get("/health", health, public: true)
+        .get("/notes", notes.list)
+        .post("/notes", notes.create, status: 201)
+        .get("/notes/:id", notes.get)
+        .patch("/notes/:id", notes.change)
+        .delete("/notes/:id", notes.remove)
+        .docs("/docs", public: true, title: "Notes in SQLite", version: "1.0.0")
+        .run(`127.0.0.1:{s.port}`)
+}

@@ -1,0 +1,25 @@
+schema = 1
+item = "rath.App.hsts"
+category = "inputs"
+about = "hsts with seconds given {how} sends max-age={age}."
+spec = "guide 5, readme rath"
+since = "0.1.0"
+source = "ai"
+uses = "rath.App.raw, rath.request, std.http.text"
+template = '''
+use std.http
+use rath
+
+fn main() {
+    {setup}const app = rath.new().hsts({arg}).raw("GET", "/health", (_, _, _) => http.text(200, "ok"), public: true).ready() catch e => panic(`{{e}}`)
+    print(app.handle(rath.request("GET", "/health")).header("strict-transport-security") ?? "none")
+}
+'''
+expect_output = ["max-age={age}; includeSubDomains"]
+columns = ["case", "how", "setup", "arg", "age"]
+rows = [
+  ["named-literal",   "as a named literal",        "",                              "seconds: 31_536_000",       "31536000"],
+  ["positional",      "without its name",          "",                              "31_536_000",                "31536000"],
+  ["variable",        "from a variable",           "const year = 31_536_000\n    ", "seconds: year",             "31536000"],
+  ["expression",      "as an expression",          "",                              "seconds: 180 * 24 * 3_600", "15552000"],
+]

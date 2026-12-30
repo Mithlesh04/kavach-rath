@@ -1,0 +1,18 @@
+// Item: jobs.schedule.every
+// Category: misuse
+// About: schedule.every takes both the period and the offset; unlike Handlers.every, the offset has no default.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const s = schedule.every(60_000, 0)
+// expect compile error
+
+use jobs.schedule
+use jobs.schedule.{Schedule}
+
+fn main() {
+    const s = schedule.every(60_000)     // error: arguments
+    print(s is Schedule.Every)
+}

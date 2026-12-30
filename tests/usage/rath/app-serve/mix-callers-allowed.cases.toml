@@ -1,0 +1,48 @@
+schema = 1
+item = "rath.App.serve"
+category = "mix"
+about = "A contract route served with callers {callers} lets in a call made by the service {via}."
+spec = "guide 7, readme rath"
+since = "0.1.0"
+source = "ai"
+uses = "contract.route, rath.App.auth, rath.User, rath.bearer, rath.request"
+template = '''
+use contract
+use contract.{Route}
+use rath
+use rath.{ApiError, AuthError, Ctx, NoState, User}
+
+type NewOrder {
+    item: String
+}
+
+fn create_order() -> Route<NewOrder, NewOrder, ApiError> {
+    contract.route("POST", "/orders")
+}
+
+fn create(input: NewOrder, _: Ctx<NoState>) -> NewOrder ! ApiError {
+    input
+}
+
+/// A fake sign-in: the token names the calling service, for the user anna.
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    const token = reveal(rath.bearer(r) ?? fail AuthError.Missing)
+    User(id: "anna", via: token)
+}
+
+fn main() {
+    const app = rath.new()
+        .auth(sign_in)
+        .serve(create_order(), create, status: 201, callers: {callers})
+        .ready() catch e => panic(`{{e}}`)
+    print(app.handle(rath.request("POST", "/orders", body: `\{"item":"pen"}`, token: "{via}")).status)
+}
+'''
+expect_output = ["201"]
+columns = ["case", "callers", "via"]
+rows = [
+  ["no-callers-any-service", "[]",                                                "reports"],
+  ["one-caller",             '["billing"]',                                       "billing"],
+  ["second-of-two",          '["billing", "reports"]',                            "reports"],
+  ["spiffe-id",              '["spiffe://cluster.local/ns/prod/sa/billing"]',     "spiffe://cluster.local/ns/prod/sa/billing"],
+]

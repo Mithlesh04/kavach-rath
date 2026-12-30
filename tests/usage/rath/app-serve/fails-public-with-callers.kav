@@ -1,0 +1,34 @@
+// Item: rath.App.serve
+// Category: fails
+// About: A public route can't name callers: ready refuses the app with StartError.PublicWithCallers.
+// Spec: design architecture, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: contract.route, rath.new, rath.App.ready, rath.StartError
+// expect output: PublicWithCallers(pattern: "/orders")
+
+use contract
+use contract.{Route}
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type NewOrder {
+    item: String
+}
+
+fn create_order() -> Route<NewOrder, NewOrder, ApiError> {
+    contract.route("POST", "/orders")
+}
+
+fn create(input: NewOrder, _: Ctx<NoState>) -> NewOrder ! ApiError {
+    input
+}
+
+fn main() {
+    const app = rath.new().serve(create_order(), create, public: true, callers: ["billing"]).ready() catch e => {
+        print(e)
+        return
+    }
+    print(app.handle(rath.request("POST", "/orders", body: `\{"item":"pen"}`)).status)
+}

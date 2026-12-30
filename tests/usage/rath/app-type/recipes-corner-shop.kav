@@ -1,0 +1,97 @@
+// Item: rath.App
+// Category: recipes
+// About: A whole small shop: sign-in by token, a public health check, typed orders with their own errors, an admin route, a rate limit and CORS for one site.
+// Spec: guide 2, guide 3, guide 5, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.app, rath.App.auth, rath.App.cors, rath.App.rate_limit, rath.App.get, rath.App.post, rath.App.ready, rath.App.handle, rath.request, rath.bearer, rath.Status, cors.Policy, ratelimit.Limit
+// expect output: health 200
+// expect output: no token 401
+// expect output: placed 201
+// expect output: out of stock 409
+// expect output: past the limit 429
+// expect output: not an admin 403
+
+use rath
+use rath.{App, ApiError, AuthError, Ctx, NoInput, Status, User}
+use cors
+use ratelimit
+
+type Shop {
+    name: String
+}
+
+type Health {
+    status: String
+}
+
+type NewOrder {
+    item: String
+    qty: Int
+
+    invariant qty >= 1 and qty <= 100
+}
+
+type Order {
+    item: String
+    qty: Int
+    owner: String
+}
+
+type OrderError = OutOfStock(item: String)
+
+extend OrderError: Status {
+    fn status(self) -> Int {
+        match self {
+            OrderError.OutOfStock(_) => 409,
+        }
+    }
+}
+
+fn health(_: NoInput, ctx: Ctx<Shop>) -> Health ! ApiError {
+    Health(status: `ok at {ctx.state.name}`)
+}
+
+/// Places an order. Gold is always out of stock.
+fn create(input: NewOrder, ctx: Ctx<Shop>) -> Order ! OrderError {
+    if input.item == "gold" {
+        fail OrderError.OutOfStock(item: input.item)
+    }
+    Order(item: input.item, qty: input.qty, owner: ctx.user.id)
+}
+
+fn sign_in(r: Request, _: Shop) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    if token != "t-anna" {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "anna", roles: ["buyer"])
+}
+
+fn shop() -> App<Shop> {
+    rath.app(Shop(name: "corner"))
+        .auth(sign_in)
+        .cors(cors.Policy(origins: ["https://shop.example"], credentials: true))
+        .rate_limit(ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 2))
+        .get("/health", health, public: true)
+        .post("/orders", create, status: 201)
+        .get("/admin/orders", health, roles: ["admin"])
+}
+
+/// The status `app` answers, with `label` before it.
+fn show(label: String, app: App<Shop>, r: Request) {
+    print(`{label} {app.handle(r).status}`)
+}
+
+fn main() {
+    const app = shop().ready() catch e => panic(`{e}`)
+    const pen = `\{"item":"pen","qty":2}`
+    const gold = `\{"item":"gold","qty":1}`
+    show("health", app, rath.request("GET", "/health"))
+    show("no token", app, rath.request("POST", "/orders", body: pen))
+    show("placed", app, rath.request("POST", "/orders", body: pen, token: "t-anna"))
+    show("out of stock", app, rath.request("POST", "/orders", body: gold, token: "t-anna"))
+    show("past the limit", app, rath.request("POST", "/orders", body: pen, token: "t-anna"))
+    show("not an admin", app, rath.request("GET", "/admin/orders", token: "t-anna"))
+}

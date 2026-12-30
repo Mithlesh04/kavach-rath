@@ -1,0 +1,20 @@
+// Item: client.budget.Budget
+// Category: edges
+// About: Copies of a Budget share its tokens: retries taken through one copy are gone from the other.
+// Spec: readme client, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.budget.new_budget, shared
+// expect output: false
+
+use client.budget
+
+fn main() {
+    const kept = budget.new_budget()
+    const handed_on = kept
+    for _ in 0..5 {
+        const _taken = handed_on.take_retry()
+    }
+    print(kept.take_retry())
+}

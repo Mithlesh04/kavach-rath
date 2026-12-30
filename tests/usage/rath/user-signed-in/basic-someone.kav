@@ -1,0 +1,14 @@
+// Item: rath.User.signed_in
+// Category: basic
+// About: A User with an id is signed in.
+// Spec: contract, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: true
+
+use rath.{User}
+
+fn main() {
+    print(User(id: "u1").signed_in())
+}

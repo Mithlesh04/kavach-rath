@@ -1,0 +1,17 @@
+// Item: rath.Ctx.time_left_ms
+// Category: edges
+// About: A context made with rath.context has no caller, so no deadline: time_left_ms is none.
+// Spec: readme rath, guide 8
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.context
+// expect output: none
+
+use rath
+use rath.{User}
+
+fn main() {
+    const ctx = rath.context(0, User(id: "anna"))
+    print(ctx.time_left_ms())
+}

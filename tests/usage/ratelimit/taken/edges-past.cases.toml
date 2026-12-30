@@ -1,0 +1,24 @@
+schema = 1
+item = "ratelimit.Taken"
+category = "edges"
+about = "A Taken with {name}, worked out while running, breaks its invariant and panics."
+spec = "contract, kavach 7.3, kavach 7.4"
+since = "0.1.0"
+source = "ai"
+template = '''
+use ratelimit
+
+fn refused_for(wait_ms: Int) -> ratelimit.Taken {
+    ratelimit.Taken(bucket: ratelimit.Bucket(milli: 0, at_ms: 0), allowed: false, remaining: 0, retry_after_ms: wait_ms)
+}
+
+fn main() {
+    print(refused_for({retry}).retry_after_ms)
+}
+'''
+expect_panic = "contract failed: invariant retry_after_ms >= 0"
+columns = ["name", "retry"]
+rows = [
+  ["a negative wait",                   "-1"],
+  ["a wait one past the longest",       "86400000001"],
+]

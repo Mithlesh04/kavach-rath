@@ -1,0 +1,11 @@
+[package]
+name = "notes_sqlite"
+version = "0.1.0"
+edition = "2026"
+
+[dependencies]
+rath = { path = "../../packages/rath", can = ["Net"] }
+config = { path = "../../packages/config", can = ["Env"] }
+paging = { path = "../../packages/paging" }
+# `sqlite` calls SQLite's C library, so it is allowed `unsafe`.
+sqlite = { git = "https://github.com/Mithlesh04/kavach-sql", tag = "v1.0.0", dir = "packages/sqlite", can = ["Fs"], unsafe = true }

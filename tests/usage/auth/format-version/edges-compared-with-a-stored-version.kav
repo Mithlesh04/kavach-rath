@@ -1,0 +1,18 @@
+// Item: auth.format_version
+// Category: edges
+// About: The format version compares with a version stored earlier: the same, an older and a newer one.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: true false false
+
+use auth
+
+fn same_format(stored: Int) -> Bool {
+    stored == auth.format_version
+}
+
+fn main() {
+    print(`{same_format(1)} {same_format(0)} {same_format(2)}`)
+}

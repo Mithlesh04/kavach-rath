@@ -1,0 +1,20 @@
+// Item: jobs.work
+// Category: edges
+// About: An idle worker over an empty queue stops when cancelled, and its wait reports the cancel.
+// Spec: readme jobs, kavach 9.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: spawn, Task.cancel, Task.wait, jobs.Policy
+// expect output: stopped
+
+use jobs
+use jobs.{Policy}
+use jobs.memory
+
+fn main() {
+    const worker = spawn jobs.work(memory.new(), jobs.handlers(), Policy(idle_ms: 5))
+    worker.cancel()
+    worker.wait() catch _ => print("stopped")
+}

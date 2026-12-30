@@ -1,0 +1,29 @@
+// Item: jobs.add
+// Category: basic
+// About: jobs.add puts a receipt job in the queue, its payload the value as JSON, due now, and gives its id.
+// Spec: readme jobs, guide 10
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.memory.new, jobs.Queue.claim, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.memory
+
+pub type Receipt {
+    pub order: String
+}
+
+test "a receipt job waits, due now" uses Net, Clock, Random {
+    const now = 1_767_225_600_000
+    time.freeze(now)
+    const queue = memory.new()
+    const id = jobs.add(queue, "receipt", Receipt(order: "o-1")) catch e => panic(`{e}`)
+    const got = queue.claim(now, 1_000, 10, ["receipt"], {:}) catch e => panic(`{e}`)
+    assert got.len() == 1
+    assert got[0].id == id
+    assert got[0].payload == `\{"order":"o-1"}`
+}

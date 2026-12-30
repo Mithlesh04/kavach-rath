@@ -1,0 +1,29 @@
+// Item: rath.Ctx.set_header
+// Category: edges
+// About: A header the handler sets is kept: Rath adds its safety headers only where the answer has none of that name.
+// Spec: readme rath, design security-model
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.get, rath.App.handle, rath.request
+// expect output: SAMEORIGIN
+// expect output: nosniff
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Page {
+    title: String
+}
+
+fn framed(_: NoInput, ctx: Ctx<NoState>) -> Page ! ApiError {
+    ctx.set_header("x-frame-options", "SAMEORIGIN")
+    Page(title: "framed")
+}
+
+fn main() {
+    const app = rath.new().get("/framed", framed, public: true).ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("GET", "/framed"))
+    print(answer.header("x-frame-options") ?? "none")
+    print(answer.header("x-content-type-options") ?? "none")
+}

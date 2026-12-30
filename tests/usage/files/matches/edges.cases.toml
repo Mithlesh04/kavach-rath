@@ -1,0 +1,27 @@
+schema = 1
+item = "files.matches"
+category = "edges"
+about = "matches gives {want} when if-none-match is {name}."
+spec = "readme files, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use files
+
+fn main() {
+    const header: String? = {header}
+    print(files.matches(header, `W/"1-2"`))
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "header", "want"]
+rows = [
+  ["the same weak tag",                      '`W/"1-2"`',               "true"],
+  ["the same tag sent strong",               '`"1-2"`',                 "true"],
+  ["one of a list",                          '`"0-0", "1-2"`',          "true"],
+  ["one of a list, weak",                    '`W/"0-0", W/"1-2"`',      "true"],
+  ["a star",                                 '"*"',                     "true"],
+  ["another tag",                            '`W/"1-3"`',               "false"],
+  ["a list without it",                      '`"0-0", "1-3"`',          "false"],
+  ["missing",                                "none",                    "false"],
+]

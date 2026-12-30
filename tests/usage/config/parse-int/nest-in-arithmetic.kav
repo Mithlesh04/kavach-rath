@@ -1,0 +1,14 @@
+// Item: config.parse.int
+// Category: nest
+// About: parse.int is called inside a sum.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 10080
+
+use config.parse
+
+fn main() {
+    print((parse.int("PORT", "10_000", 1, 65_535) catch _ => 0) + 80)
+}

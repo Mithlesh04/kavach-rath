@@ -1,0 +1,17 @@
+// Item: config.from_map
+// Category: misuse
+// About: A reader's values are text, as the environment's are; a number is refused, and the getter turns the text into one.
+// Spec: readme config, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const c = config.from_map({"PORT": "80"})
+// expect compile error
+
+use config
+
+fn main() {
+    const c = config.from_map({"PORT": 80})     // error: type-mismatch
+    print(c.int("PORT"))
+}

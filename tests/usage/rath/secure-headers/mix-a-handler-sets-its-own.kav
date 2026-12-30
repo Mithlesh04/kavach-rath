@@ -1,0 +1,26 @@
+// Item: rath.secure.headers
+// Category: mix
+// About: A raw route that sets its own x-frame-options keeps it; the other safety headers are still added.
+// Spec: contract, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.raw, rath.App.handle, rath.request, std.http.text
+// expect output: SAMEORIGIN
+// expect output: nosniff
+
+use std.http
+use rath
+
+fn framed(_: Request) -> Response {
+    let answer = http.text(200, "a page that may be framed by its own site")
+    answer.headers.push(Header(name: "x-frame-options", value: "SAMEORIGIN"))
+    answer
+}
+
+fn main() {
+    const app = rath.new().raw("GET", "/widget", (r, _, _) => framed(r), public: true).ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("GET", "/widget"))
+    print(answer.header("x-frame-options") ?? "missing")
+    print(answer.header("x-content-type-options") ?? "missing")
+}

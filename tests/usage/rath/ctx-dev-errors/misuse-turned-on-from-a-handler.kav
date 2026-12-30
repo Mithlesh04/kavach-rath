@@ -1,0 +1,19 @@
+// Item: rath.Ctx.dev_errors
+// Category: misuse
+// About: ctx.dev_errors() only says whether the app shows server errors; a handler can't turn it on.
+// Spec: readme rath, guide 3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.context
+// Fix:
+//     print(ctx.dev_errors())
+// expect compile error
+
+use rath
+use rath.{User}
+
+fn main() {
+    const ctx = rath.context(0, User(id: "anna"))
+    print(ctx.dev_errors(true))        // error: arguments
+}

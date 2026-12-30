@@ -1,0 +1,22 @@
+schema = 1
+item = "uploads.Saved"
+category = "edges"
+about = "A Saved for {name} is made."
+spec = "readme uploads"
+since = "0.1.0"
+source = "ai"
+template = '''
+use uploads
+
+fn main() {
+    const file = uploads.Saved(field: "{field}", shown_name: "{shown}", kind: uploads.Kind.Png, path: "uploads/a1.png", size: {size})
+    print(`[{{file.field}}] [{{file.shown_name}}] {{file.size}}`)
+}
+'''
+expect_output = ["[{field}] [{shown}] {size}"]
+columns = ["name", "field", "shown", "size"]
+rows = [
+  ["an empty file",                     "photo",   "cat.png",  "0"],
+  ["a file with no name to show",       "photo",   "",         "16"],
+  ["the largest form",                  "photo",   "big.png",  "1000000000"],
+]

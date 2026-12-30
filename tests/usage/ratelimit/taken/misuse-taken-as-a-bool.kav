@@ -1,0 +1,29 @@
+// Item: ratelimit.Taken
+// Category: misuse
+// About: A Taken is a record, not a Bool: whether the request may go ahead is its allowed field.
+// Spec: readme ratelimit, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: ratelimit.take, ratelimit.full
+// Fix:
+//     use ratelimit
+//
+//     fn main() {
+//         const limit = ratelimit.Limit(requests: 1, window_ms: 1_000, burst: 1)
+//         const taken = ratelimit.take(limit, ratelimit.full(limit, 0), 0)
+//         if taken.allowed {
+//             print("go ahead")
+//         }
+//     }
+// expect compile error
+
+use ratelimit
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 1, window_ms: 1_000, burst: 1)
+    const taken = ratelimit.take(limit, ratelimit.full(limit, 0), 0)
+    if taken {     // error: type-mismatch
+        print("go ahead")
+    }
+}

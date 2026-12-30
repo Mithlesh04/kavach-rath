@@ -1,0 +1,16 @@
+// Item: client.links.Links.find
+// Category: basic
+// About: find gives none for a service no connection is kept for.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.links.new
+// expect output: true
+
+use client.links
+
+fn main() {
+    const kept = links.new()
+    print(kept.find("orders") == none)
+}

@@ -1,0 +1,30 @@
+// Item: ratelimit.client_address
+// Category: recipes
+// About: Behind a load balancer, each client gets its own bucket: two clients each go once, and the first one's second request is refused.
+// Spec: readme ratelimit, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: ratelimit.take, ratelimit.full, Request.header, dict
+// expect output: 198.51.100.9 true
+// expect output: 198.51.100.10 true
+// expect output: 198.51.100.9 false
+
+use std.http
+use ratelimit
+
+fn from_balancer(client: String) -> Request {
+    Request(method: "GET", path: "/orders", headers: [Header(name: "x-forwarded-for", value: client)], body: Bytes([]), peer: "10.0.0.1:443")
+}
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 1)
+    let buckets: {String: ratelimit.Bucket} = {:}
+    for client in ["198.51.100.9", "198.51.100.10", "198.51.100.9"] {
+        const r = from_balancer(client)
+        const who = ratelimit.client_address(r.peer, r.header("x-forwarded-for"), ["10.0.0.1"])
+        const taken = ratelimit.take(limit, buckets.get(who) ?? ratelimit.full(limit, 1_000), 1_000)
+        buckets[who] = taken.bucket
+        print(`{who} {taken.allowed}`)
+    }
+}

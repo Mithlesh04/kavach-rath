@@ -1,0 +1,15 @@
+// Item: uploads.sniff
+// Category: basic
+// About: sniff tells a PNG by its first bytes.
+// Spec: readme uploads, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: Png
+
+use uploads
+
+fn main() {
+    const kind = uploads.sniff(Bytes([137, 80, 78, 71, 13, 10, 26, 10, 0])) ?? panic("not told")
+    print(kind)
+}

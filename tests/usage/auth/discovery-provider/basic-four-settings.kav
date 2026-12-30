@@ -1,0 +1,17 @@
+// Item: auth.discovery.Provider
+// Category: basic
+// About: A Provider holds what a sign-in needs to know: the issuer, the two endpoints and where the keys are.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.discovery.read_provider
+// expect output: https://id.example.com https://id.example.com/keys
+
+use auth.discovery
+
+fn main() {
+    const text = `\{"issuer":"https://id.example.com","authorization_endpoint":"https://id.example.com/authorize","token_endpoint":"https://id.example.com/token","jwks_uri":"https://id.example.com/keys"}`
+    const p = discovery.read_provider(text, "https://id.example.com") catch e => panic(`{e}`)
+    print(`{p.issuer} {p.jwks_uri}`)
+}

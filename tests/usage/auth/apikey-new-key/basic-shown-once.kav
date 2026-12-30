@@ -1,0 +1,21 @@
+// Item: auth.apikey.new_key
+// Category: basic
+// About: apikey.new_key makes a key: the prefix and 43 random characters to show once, a short id and a hash to store.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: true
+// expect output: 53
+// expect output: 18 true
+// expect output: 64
+
+use auth.apikey
+
+fn main() {
+    const made = apikey.new_key("shop_live")
+    print(made.shown.starts_with("shop_live_"))
+    print(made.shown.len())
+    print(`{made.id.len()} {made.shown.starts_with(made.id)}`)
+    print(made.hash.len())
+}

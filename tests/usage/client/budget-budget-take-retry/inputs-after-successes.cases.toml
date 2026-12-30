@@ -1,0 +1,29 @@
+schema = 1
+item = "client.budget.Budget.take_retry"
+category = "inputs"
+about = "A budget spent down to half, after {successes} successful calls, {verdict} a retry: each success gives back a tenth of a token."
+spec = "readme client, contract"
+since = "0.1.0"
+source = "ai"
+uses = "client.budget.new_budget, client.budget.Budget.success"
+template = '''
+use client.budget
+
+fn main() {
+    const b = budget.new_budget()
+    for _ in 0..5 {
+        const _taken = b.take_retry()
+    }
+    for _ in 0..{successes} {
+        b.success()
+    }
+    print(b.take_retry())
+}
+'''
+expect_output = ["{shown}"]
+columns = ["case", "successes", "shown", "verdict"]
+rows = [
+  ["none",  "0",  "false", "refuses"],
+  ["one",   "1",  "true",  "allows"],
+  ["ten",   "10", "true",  "allows"],
+]

@@ -1,0 +1,26 @@
+schema = 1
+item = "cors.allows"
+category = "edges"
+about = "{says}"
+spec = "readme cors, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use cors
+
+fn main() {
+    print(cors.allows(cors.Policy(origins: [{origins}]), "{origin}"))
+}
+'''
+expect_output = ["{want}"]
+columns = ["case", "origins", "origin", "want", "says"]
+rows = [
+  ["capital-origin",  '"https://shop.example"',                    "HTTPS://SHOP.EXAMPLE",       "true",  "An origin is compared without regard to case."],
+  ["capital-policy",  '"https://Shop.Example"',                    "https://shop.example",       "true",  "The policy's origin may be written in capitals too."],
+  ["listed-port",     '"https://shop.example:8443"',               "https://shop.example:8443",  "true",  "An origin with its port matches when the policy names that port."],
+  ["unlisted-port",   '"https://shop.example"',                    "https://shop.example:8443",  "false", "Another port is another origin."],
+  ["second-of-two",   '"https://a.example", "https://b.example"',  "https://b.example",          "true",  "Any origin of the list may match."],
+  ["star-any-site",   '"*"',                                       "https://blog.example",       "true",  "* lets any site in."],
+  ["deep-subdomain",  '"https://*.shop.example"',                  "https://x.y.z.shop.example", "true",  "A pattern matches subdomains at any depth."],
+  ["empty-list",      '',                                          "https://shop.example",       "false", "No origins: no site."],
+]

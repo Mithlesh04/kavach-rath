@@ -1,0 +1,27 @@
+// Item: config.Reader.secret_text
+// Category: attack
+// About: With other settings wrong and the secret set, every problem is reported and the secret's value is in none of them.
+// Spec: readme config, guide 9, AGENTS.md 4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map, config.Reader.int, config.Reader.bool, config.Reader.done, config.describe
+// expect output: settings are not right:
+// expect output:   PORT must be a whole number, not "80a"
+// expect output:   DEBUG must be true or false, not "maybe"
+// expect output: false
+
+use config
+
+fn main() {
+    const c = config.from_map({"PORT": "80a", "DEBUG": "maybe", "DATABASE_URL": "postgres://shop:hunter2@db/shop"})
+    const _port = c.int("PORT", default: 8080)
+    const _debug = c.bool("DEBUG", default: false)
+    const _url = c.secret_text("DATABASE_URL")
+    let said = ""
+    c.done() catch e => {
+        said = config.describe(e)
+    }
+    print(said)
+    print(said.contains("hunter2"))
+}

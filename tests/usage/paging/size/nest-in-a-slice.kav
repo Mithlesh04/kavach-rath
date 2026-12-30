@@ -1,0 +1,16 @@
+// Item: paging.size
+// Category: nest
+// About: size gives the end of a slice that takes one page of rows.
+// Spec: readme paging, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: list.slice
+// expect output: ["a", "b", "c"]
+
+use paging
+
+fn main() {
+    const rows = ["a", "b", "c", "d", "e"]
+    print(rows[:paging.size(3)])
+}

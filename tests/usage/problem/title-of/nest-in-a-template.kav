@@ -1,0 +1,15 @@
+// Item: problem.title_of
+// Category: nest
+// About: title_of is called inside a template that writes a status line.
+// Spec: readme problem, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: HTTP/1.1 429 Too Many Requests
+
+use problem
+
+fn main() {
+    const status = 429
+    print(`HTTP/1.1 {status} {problem.title_of(status)}`)
+}

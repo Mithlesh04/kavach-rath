@@ -1,0 +1,17 @@
+// Item: router.new
+// Category: chain
+// About: A route is added straight onto the new router, then found.
+// Spec: readme router, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: router.Router.route, router.Router.find
+// expect output: Matched(route: 0, params: {:})
+
+use router
+use router.{RouteError}
+
+fn main() ! RouteError {
+    const routes = try router.new().route("GET", "/health", 0)
+    print(routes.find("GET", "/health"))
+}

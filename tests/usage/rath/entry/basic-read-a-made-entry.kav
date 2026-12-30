@@ -1,0 +1,25 @@
+// Item: rath.Entry
+// Category: basic
+// About: An Entry made by typed.entry holds the route's method, pattern, public flag and roles, with no callers and documented by default.
+// Spec: readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.typed.entry
+// expect output: POST /orders false ["buyer"] [] true
+
+use rath.typed
+use rath.{ApiError, Ctx, NoState}
+
+type NewOrder {
+    item: String
+}
+
+fn create(input: NewOrder, _: Ctx<NoState>) -> NewOrder ! ApiError {
+    input
+}
+
+fn main() {
+    const e = typed.entry<NewOrder, NewOrder, ApiError, NoState>("POST", "/orders", create, false, 201, roles: ["buyer"])
+    print(`{e.method} {e.pattern} {e.public} {e.roles} {e.callers} {e.documented}`)
+}

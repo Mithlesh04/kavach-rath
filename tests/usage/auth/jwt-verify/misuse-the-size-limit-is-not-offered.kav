@@ -1,0 +1,17 @@
+// Item: auth.jwt.verify
+// Category: misuse
+// About: The token size limit is the jwt module's own, not offered to other packages: a check of the size is verify's job.
+// Spec: kavach 10.1, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(token.len() > 8_192)
+// expect compile error
+
+use auth.jwt
+
+fn main() {
+    const token = "a.b.c"
+    print(token.len() > jwt.max_len)     // error: private
+}

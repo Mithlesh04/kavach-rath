@@ -1,0 +1,18 @@
+// Item: config.Reader.duration
+// Category: chain
+// About: A duration setting's milliseconds go into a jobs Policy, whose times are whole milliseconds.
+// Spec: readme config, readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map, jobs.Policy
+// expect output: 120000
+
+use config
+use jobs.{Policy}
+
+fn main() {
+    const c = config.from_map({"JOB_TRY_TIME": "2m"})
+    const p = Policy(within_ms: c.duration("JOB_TRY_TIME", default: 60.seconds).ms)
+    print(p.within_ms)
+}

@@ -1,0 +1,21 @@
+// Item: jobs.cron
+// Category: misuse
+// About: The cron tag takes no parameters, so a {…} in a cron template is refused; a time worked out while running can't be a Cron.
+// Spec: kavach 10.15, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const work = jobs.handlers().cron<TickError>("tick", cron`0 9 * * *`, _ => {})
+// expect compile error
+
+use jobs
+use jobs.{cron}
+
+type TickError = Down
+
+fn main() {
+    const hour = 9
+    const work = jobs.handlers().cron<TickError>("tick", cron`0 {hour} * * *`, _ => {})     // error: literal
+    print(work.kinds())
+}

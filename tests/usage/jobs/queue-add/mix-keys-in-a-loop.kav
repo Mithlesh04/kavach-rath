@@ -1,0 +1,20 @@
+// Item: jobs.Queue.add
+// Category: mix
+// About: In a loop over requests, add with a key per customer keeps one job per customer, however many ask.
+// Spec: decision 0013, guide 10
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: for, jobs.memory.MemoryQueue.size
+// expect output: 3 requests, 2 jobs
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const requests = ["customer-7", "customer-9", "customer-7"]
+    for customer in requests {
+        const _id = queue.add("sync", "{}", 0, `sync:{customer}`, 0) catch e => panic(`{e}`)
+    }
+    print(`{requests.len()} requests, {queue.size()} jobs`)
+}

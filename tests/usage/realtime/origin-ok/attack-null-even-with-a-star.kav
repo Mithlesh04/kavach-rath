@@ -1,0 +1,14 @@
+// Item: realtime.origin_ok
+// Category: attack
+// About: The null origin, sent by sandboxed pages and files, is refused even when every origin is listed.
+// Spec: readme realtime, contract, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: false
+
+use realtime
+
+fn main() {
+    print(realtime.origin_ok("null", "chat.example.com", ["*"]))
+}

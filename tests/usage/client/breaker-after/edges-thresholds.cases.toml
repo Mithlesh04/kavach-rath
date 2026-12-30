@@ -1,0 +1,28 @@
+schema = 1
+item = "client.breaker.after"
+category = "edges"
+about = "A threshold of {threshold} breaks after's require: 1 to 1,000 are allowed."
+spec = "contract, kavach 7.4"
+since = "0.1.0"
+source = "ai"
+uses = "client.breaker.State"
+template = '''
+use client.breaker
+use client.breaker.{State}
+
+fn threshold_of(n: Int) -> Int {
+    n
+}
+
+fn main() {
+    const next = breaker.after(State(failures: 0, opened_at: -1, trial: false), false, 1_000, threshold_of({threshold}))
+    print(next.failures)
+}
+'''
+expect_panic = "contract failed: require threshold >= 1 and threshold <= 1_000"
+columns = ["threshold"]
+rows = [
+  ["0"],
+  ["1_001"],
+  ["-5"],
+]

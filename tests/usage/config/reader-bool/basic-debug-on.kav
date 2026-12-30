@@ -1,0 +1,15 @@
+// Item: config.Reader.bool
+// Category: basic
+// About: bool reads true as true.
+// Spec: readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map
+// expect output: true
+
+use config
+
+fn main() {
+    print(config.from_map({"DEBUG": "true"}).bool("DEBUG", default: false))
+}

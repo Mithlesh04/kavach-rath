@@ -1,0 +1,30 @@
+schema = 1
+item = "rath.App.raw"
+category = "inputs"
+about = "A raw route on {pattern} gets the path's named piece {name} as {out} for the path {path}."
+spec = "guide 2, decision 0004, readme router"
+since = "0.1.0"
+source = "ai"
+uses = "std.http.text, rath.new, rath.App.ready, rath.App.handle, rath.request"
+template = '''
+use std.http
+use rath
+
+fn main() {
+    const app = rath.new().raw("GET", "{pattern}", (_, pieces, _) => http.text(200, pieces["{name}"] ?? "none"), public: true).ready() catch e => panic(`{{e}}`)
+    const answer = app.handle(rath.request("GET", "{path}"))
+    print(answer.status)
+    print(answer.body.text() ?? "")
+}
+'''
+expect_output = ["200", "{out}"]
+columns = ["case", "pattern", "name", "path", "out"]
+rows = [
+  ["named-piece",       "/users/:user",            "user",  "/users/anna",               "anna"],
+  ["piece-as-text",     "/orders/:id",             "id",    "/orders/7",                 "7"],
+  ["rest-one",          "/assets/*path",           "path",  "/assets/app.css",           "app.css"],
+  ["rest-many",         "/assets/*path",           "path",  "/assets/img/logo.svg",      "img/logo.svg"],
+  ["decoded",           "/tags/:name",             "name",  "/tags/caf%C3%A9",           "café"],
+  ["second-piece",      "/users/:user/notes/:id",  "id",    "/users/anna/notes/n1",      "n1"],
+  ["query-not-a-piece", "/search",                 "q",     "/search?q=pen",             "none"],
+]

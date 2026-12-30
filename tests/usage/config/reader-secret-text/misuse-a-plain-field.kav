@@ -1,0 +1,22 @@
+// Item: config.Reader.secret_text
+// Category: misuse
+// About: A field that isn't marked secret can't take a secret; the settings record must say secret.
+// Spec: readme config, guide 9, kavach 8.7, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     secret database_url: String
+// expect compile error
+
+use config
+
+type Settings {
+    database_url: String
+}
+
+fn main() {
+    const c = config.from_map({"DATABASE_URL": "postgres://db"})
+    const s = Settings(database_url: c.secret_text("DATABASE_URL"))     // error: secret
+    print(s.database_url.len())
+}

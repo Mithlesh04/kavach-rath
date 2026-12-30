@@ -1,0 +1,17 @@
+// Item: jobs.Outcome
+// Category: misuse
+// About: Done carries no fields; giving it an error is refused.
+// Spec: readme jobs, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const got = Outcome.Done
+// expect compile error
+
+use jobs.{Outcome}
+
+fn main() {
+    const got = Outcome.Done(error: "")     // error: arguments
+    print(got)
+}

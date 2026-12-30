@@ -1,0 +1,18 @@
+// A token signed by hand with HS256, for the usage cases of auth.jwt that
+// need a header or claims jwt.sign never writes: a forger who holds a key
+// (or thinks a public key is one), or a provider's own claims.
+
+use std.base64
+use std.crypto
+
+/// `text` as a token part: base64url, no padding.
+fn part(text: String) -> String {
+    base64.encode(text.bytes(), url: true, pad: false)
+}
+
+/// The token with `header` and `body` (JSON texts), signed with HMAC
+/// SHA-256 under `shared`.
+pub fn hs256_token(shared: Bytes, header: String, body: String) -> String {
+    const data = `{part(header)}.{part(body)}`
+    `{data}.{base64.encode(crypto.hmac_sha256(shared, data.bytes()), url: true, pad: false)}`
+}

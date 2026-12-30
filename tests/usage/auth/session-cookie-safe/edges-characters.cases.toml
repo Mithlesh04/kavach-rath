@@ -1,0 +1,30 @@
+schema = 1
+item = "auth.session.cookie_safe"
+category = "edges"
+about = "The text {case} is {shown} as a cookie value without quoting: no spaces, semicolons, commas, quotes, backslashes or control characters (RFC 6265)."
+spec = "contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use auth.session
+
+fn main() {
+    print(session.cookie_safe({text}))
+}
+'''
+expect_output = ["{shown}"]
+columns = ["case", "text", "shown"]
+rows = [
+  ["a-name",               '"sid"',                 "true"],
+  ["with-an-equals-sign",  '"a=b"',                 "true"],
+  ["base64url-text",       '"Xb3-kQ_9"',            "true"],
+  ["empty",                '""',                    "false"],
+  ["with-a-semicolon",     '"a;b"',                 "false"],
+  ["with-a-space",         '"a b"',                 "false"],
+  ["with-a-comma",         '"a,b"',                 "false"],
+  ["with-a-quote",         '"a\"b"',                "false"],
+  ["with-a-backslash",     '"a\\b"',                "false"],
+  ["with-a-tab",           '"a\tb"',                "false"],
+  ["with-a-newline",       '"a\nb"',                "false"],
+  ["with-a-carriage-return", '"a\u{D}b"',             "false"],
+]

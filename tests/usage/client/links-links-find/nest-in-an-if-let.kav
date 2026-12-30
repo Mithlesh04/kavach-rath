@@ -1,0 +1,20 @@
+// Item: client.links.Links.find
+// Category: nest
+// About: find is used in an if let, which runs only when a connection is kept.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.links.new, if-let
+// expect output: connect first
+
+use client.links
+
+fn main() {
+    const kept = links.new()
+    if let _c = kept.find("orders") {
+        print("reuse")
+    } else {
+        print("connect first")
+    }
+}

@@ -1,0 +1,30 @@
+// Item: realtime.Socket.next
+// Category: misuse
+// About: next can fail with a SocketError, so a session must handle it with try or catch.
+// Spec: readme realtime, kavach 5, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use realtime
+//     use realtime.{Socket}
+//
+//     fn first(ws: Socket<String, String>) -> String uses Net {
+//         const message = ws.next() catch _ => none
+//         message ?? "nothing"
+//     }
+//
+//     fn main() {
+//     }
+// expect compile error
+
+use realtime
+use realtime.{Socket}
+
+fn first(ws: Socket<String, String>) -> String uses Net {
+    const message = ws.next()     // error: can-fail
+    message ?? "nothing"
+}
+
+fn main() {
+}

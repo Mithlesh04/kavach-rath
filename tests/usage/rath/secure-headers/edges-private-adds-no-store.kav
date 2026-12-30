@@ -1,0 +1,21 @@
+// Item: rath.secure.headers
+// Category: edges
+// About: A private answer, for one signed-in user, gets a sixth header so no cache keeps it.
+// Spec: contract, design security-model
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 5
+// expect output: 6
+// expect output: cache-control: no-store
+
+use rath.secure
+
+fn main() {
+    const shared = secure.headers(false)
+    const private = secure.headers(true)
+    print(shared.len())
+    print(private.len())
+    const last = private[#1]
+    print(`{last.name}: {last.value}`)
+}

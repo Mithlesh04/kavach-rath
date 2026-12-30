@@ -1,0 +1,36 @@
+schema = 1
+item = "cors.preflight"
+category = "attack"
+about = "A {method} preflight asking for {wanted.name} from the {origin.name} origin, with credentials {credentials}, is {origin.want}."
+spec = "readme cors, contract, guide 5, decision 0003"
+since = "0.1.0"
+source = "ai"
+strength = "3-wise"
+template = '''
+use cors
+
+fn main() {
+    const policy = cors.Policy(origins: ["https://shop.example"], credentials: {credentials})
+    const answer = cors.preflight(policy, "{origin.value}", "{method}", {wanted.list}, ["GET", "POST", "PUT", "PATCH", "DELETE"])
+    print(if answer == none { "refused" } else { "answered" })
+}
+'''
+expect_output = ["{origin.want}"]
+
+[axes]
+origin = [
+  { name = "same",          value = "https://shop.example",               want = "answered" },
+  { name = "other-site",    value = "https://evil.example",               want = "refused" },
+  { name = "null",          value = "null",                               want = "refused" },
+  { name = "suffix-trick",  value = "https://shop.example.evil.example",  want = "refused" },
+  { name = "prefix-trick",  value = "https://evilshop.example",           want = "refused" },
+  { name = "plain-http",    value = "http://shop.example",                want = "refused" },
+  { name = "other-port",    value = "https://shop.example:8443",          want = "refused" },
+]
+method = ["GET", "POST", "PUT", "PATCH", "DELETE"]
+credentials = ["true", "false"]
+wanted = [
+  { name = "no-headers",    list = "[]" },
+  { name = "content-type",  list = '["content-type"]' },
+  { name = "authorization", list = '["authorization"]' },
+]

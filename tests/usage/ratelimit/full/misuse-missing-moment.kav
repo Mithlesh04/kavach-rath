@@ -1,0 +1,22 @@
+// Item: ratelimit.full
+// Category: misuse
+// About: full needs the moment to fill the bucket at; the package reads no clock itself.
+// Spec: readme ratelimit, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use ratelimit
+//
+//     fn main() {
+//         const bucket = ratelimit.full(ratelimit.Limit(requests: 1, window_ms: 1_000, burst: 1), 0)
+//         print(bucket.milli)
+//     }
+// expect compile error
+
+use ratelimit
+
+fn main() {
+    const bucket = ratelimit.full(ratelimit.Limit(requests: 1, window_ms: 1_000, burst: 1))     // error: arguments
+    print(bucket.milli)
+}

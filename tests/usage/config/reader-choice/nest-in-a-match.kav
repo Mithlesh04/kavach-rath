@@ -1,0 +1,21 @@
+// Item: config.Reader.choice
+// Category: nest
+// About: choice is called as the value a match looks at.
+// Spec: readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map, match
+// expect output: logs at warn and above
+
+use config
+
+fn main() {
+    const c = config.from_map({"LOG_LEVEL": "warn"})
+    const said = match c.choice("LOG_LEVEL", ["debug", "info", "warn"], default: "info") {
+        "debug" => "every log",
+        "info" => "logs at info and above",
+        _ => "logs at warn and above",
+    }
+    print(said)
+}

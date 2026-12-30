@@ -1,0 +1,23 @@
+schema = 1
+item = "auth.oidc.challenge_of"
+category = "edges"
+about = "The challenge of {case} is base64url of its SHA-256 without padding: 43 characters, {shown}."
+spec = "contract, kavach 14.19"
+since = "0.1.0"
+source = "ai"
+uses = "string.repeat"
+template = '''
+use auth.oidc
+
+fn main() {
+    const challenge = oidc.challenge_of({verifier})
+    print(`{{challenge.len()}} {{challenge.contains("=")}}`)
+    print(challenge)
+}
+'''
+expect_output = ["43 false", "{shown}"]
+columns = ["case", "verifier", "shown"]
+rows = [
+  ["the-empty-verifier",    '""',                "47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU"],
+  ["the-rfc-verifier",      '"dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"', "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"],
+]

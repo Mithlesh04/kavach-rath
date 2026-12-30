@@ -1,0 +1,21 @@
+// Item: client.build
+// Category: misuse
+// About: build takes the input as Json: a record is turned into Json with json.of first.
+// Spec: readme client, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const built = client.build("GET", "/orders/:id", json.of(OrderRef(id: "o-1")), "orders.internal:8443", "", "") catch e => panic(`{e}`)
+// expect compile error
+
+use client
+
+type OrderRef {
+    pub id: String
+}
+
+fn main() {
+    const built = client.build("GET", "/orders/:id", OrderRef(id: "o-1"), "orders.internal:8443", "", "") catch e => panic(`{e}`)     // error: type-mismatch
+    print(built.headers.len())
+}

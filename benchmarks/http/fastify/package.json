@@ -1,0 +1,8 @@
+{
+  "name": "rath-bench-fastify",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "fastify": "5.2.1"
+  }
+}

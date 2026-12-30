@@ -1,0 +1,32 @@
+// Item: jobs.Handlers
+// Category: forms
+// About: on gives a new Handlers value; the value it was called on keeps the kinds it had.
+// Spec: readme jobs, kavach 2.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.handlers, jobs.Handlers.on, jobs.Handlers.kinds
+// expect output: []
+// expect output: ["mail"]
+
+use jobs
+use jobs.{Job}
+
+pub type Mail {
+    pub to: String
+}
+
+type MailError = Down
+
+fn send(m: Mail, _: Job) ! MailError {
+    if m.to.is_empty() {
+        fail MailError.Down
+    }
+}
+
+fn main() {
+    const none_yet = jobs.handlers()
+    const mail = none_yet.on<Mail, MailError>("mail", send)
+    print(none_yet.kinds())
+    print(mail.kinds())
+}

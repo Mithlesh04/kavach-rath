@@ -1,0 +1,27 @@
+schema = 1
+item = "rath.idempotency.fingerprint"
+category = "edges"
+about = "Bodies {how} have {result} fingerprints."
+spec = "contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use rath.idempotency
+
+fn print_of(body: String) -> Bytes {
+    idempotency.fingerprint(Request(method: "POST", path: "/", headers: [], body: body.bytes()))
+}
+
+fn main() {
+    print(print_of(`{a}`) == print_of(`{b}`))
+}
+'''
+expect_output = ["{same}"]
+columns = ["how", "a", "b", "result", "same"]
+rows = [
+  ["both-empty",                    '',                     '',                     "the same",  "true"],
+  ["empty-and-a-space",             '',                     ' ',                    "different", "false"],
+  ["with-keys-in-another-order",    '\{"a":1,"b":2}',       '\{"b":2,"a":1}',       "different", "false"],
+  ["one-trailing-line-break-apart", '\{"a":1}',             '\{"a":1}\n',           "different", "false"],
+  ["in-unicode",                    '\{"item":"日本語"}',      '\{"item":"日本語"}',      "the same",  "true"],
+]

@@ -1,0 +1,22 @@
+// Item: router.RouteError
+// Category: forms
+// About: Each variant of RouteError written by hand, BadPattern holding a PatternError.
+// Spec: readme router, kavach 2.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: router.pattern.PatternError
+// expect output: BadPattern(error: RestNotLast(pattern: "/*a/b"))
+// expect output: Taken(method: "GET", pattern: "/")
+// expect output: NameClash(pattern: "/u/:name", name: "name", other: "id")
+// expect output: BadMethod(method: "fetch")
+
+use router.{RouteError}
+use router.pattern.{PatternError}
+
+fn main() {
+    print(RouteError.BadPattern(error: PatternError.RestNotLast(pattern: "/*a/b")))
+    print(RouteError.Taken(method: "GET", pattern: "/"))
+    print(RouteError.NameClash(pattern: "/u/:name", name: "name", other: "id"))
+    print(RouteError.BadMethod(method: "fetch"))
+}

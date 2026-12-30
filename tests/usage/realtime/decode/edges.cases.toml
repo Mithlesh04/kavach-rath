@@ -1,0 +1,27 @@
+schema = 1
+item = "realtime.decode"
+category = "edges"
+about = "decode reads {name}."
+spec = "readme realtime, contract, kavach 2.12"
+since = "0.1.0"
+source = "ai"
+template = '''
+use std.http
+use realtime
+
+{decl}
+
+fn main() {
+    const message = realtime.decode<{type}>(WsMessage.Text(text: `{text}`)) catch e => panic(`{{e}}`)
+    print({show})
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "decl", "type", "text", "show", "want"]
+rows = [
+  ["a variant with no fields, as a JSON string", "type ChatIn = Say(text: String) | Leave", "ChatIn", '"Leave"',               "message == ChatIn.Leave",          "true"],
+  ["a variant whose text is empty",              "type ChatIn = Say(text: String) | Leave", "ChatIn", '\{"Say":\{"text":""}}', 'message == ChatIn.Say(text: "")',  "true"],
+  ["a record",                                   "type Heard {\n    text: String\n}",       "Heard",  '\{"text":"hi"}',        "message.text",                     "hi"],
+  ["a plain JSON string",                        "// no type of the program's own",         "String", '"hello"',               "message",                          "hello"],
+  ["a number",                                   "// no type of the program's own",         "Int",    "42",                    "message + 1",                      "43"],
+]

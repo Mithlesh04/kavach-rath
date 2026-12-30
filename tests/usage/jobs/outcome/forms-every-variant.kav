@@ -1,0 +1,18 @@
+// Item: jobs.Outcome
+// Category: forms
+// About: The three Outcome variants are made with their type's name and print as their names and fields.
+// Spec: readme jobs, kavach 1.11, kavach 2.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: Done
+// expect output: Failed(error: "timed out")
+// expect output: Hopeless(error: "payload isn't a receipt")
+
+use jobs.{Outcome}
+
+fn main() {
+    print(Outcome.Done)
+    print(Outcome.Failed(error: "timed out"))
+    print(Outcome.Hopeless(error: "payload isn't a receipt"))
+}

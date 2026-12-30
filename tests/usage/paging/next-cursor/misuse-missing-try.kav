@@ -1,0 +1,18 @@
+// Item: paging.next_cursor
+// Category: misuse
+// About: next_cursor can fail, so its result needs try or catch.
+// Spec: readme paging, kavach 5.2, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const cursor = paging.next_cursor(key, "orders", "o-1", 1_000) catch _ => ""
+// expect compile error
+
+use paging
+
+fn main() {
+    const key = "k".repeat(32).bytes()
+    const cursor = paging.next_cursor(key, "orders", "o-1", 1_000)      // error: can-fail
+    print(cursor)
+}

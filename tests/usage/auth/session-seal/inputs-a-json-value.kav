@@ -1,0 +1,19 @@
+// Item: auth.session.seal
+// Category: inputs
+// About: A JSON text of the user's id and roles is sealed as bytes, and read back whole.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.json.stringify, auth.session.open
+// expect output: {"id":"u-7","roles":["buyer"]}
+
+use std.crypto
+use auth.session
+
+fn main() {
+    const key = crypto.aes_key()
+    const body = `\{"id":"u-7","roles":["buyer"]}`
+    const text = session.seal(key, "__Host-sid", body.bytes(), 86_400) catch e => panic(`{e}`)
+    print((session.open(key, "__Host-sid", text, 1_000) catch e => panic(`{e}`)).text() ?? "")
+}

@@ -1,0 +1,42 @@
+schema = 1
+item = "rath.App.cors"
+category = "fails"
+about = "A preflight from an allowed origin {how} is refused with 403."
+spec = "guide 3, guide 5, readme cors"
+since = "0.1.0"
+source = "ai"
+uses = "cors.Policy, rath.App.post, rath.request"
+template = '''
+use cors
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Done {
+    ok: Bool
+}
+
+fn act(_: NoInput, _: Ctx<NoState>) -> Done ! ApiError {
+    Done(ok: true)
+}
+
+fn main() {
+    const app = rath.new()
+        .cors(cors.Policy(origins: ["https://shop.example"]))
+        .post("/orders", act, public: true)
+        .ready() catch e => panic(`{{e}}`)
+    const headers = [
+        Header(name: "origin", value: "https://shop.example"),
+        Header(name: "access-control-request-method", value: "{method}"),
+        Header(name: "access-control-request-headers", value: "{asked}"),
+    ]
+    print(app.handle(rath.request("OPTIONS", "{path}", headers: headers)).status)
+}
+'''
+expect_output = ["403"]
+columns = ["case", "how", "method", "path", "asked"]
+rows = [
+  ["method-not-routed",   "for a method the path's routes don't take",    "DELETE", "/orders",  "content-type"],
+  ["header-not-allowed",  "asking for a header the policy doesn't allow", "POST",   "/orders",  "x-secret"],
+  ["one-header-of-two",   "asking for one allowed and one other header",  "POST",   "/orders",  "content-type, x-secret"],
+  ["no-route-at-all",     "for a path with no route",                     "POST",   "/nowhere", "content-type"],
+]

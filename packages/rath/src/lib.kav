@@ -1,0 +1,259 @@
+// Rath: typed web services on Kavach. A handler is a plain function from
+// one input record and a context to a result; Rath decodes and checks the
+// input from the path, query and body, encodes the result as JSON, turns
+// errors into problem details, and describes every route in OpenAPI.
+// Every route needs a signed-in user unless it says `public: true`.
+
+use std.time
+use auth.session
+use router
+use router.{Router, RouteError}
+use cors.{Policy, PolicyError}
+use secure
+use openapi.{Operation}
+use signin
+use idempotency
+use throttle
+// The files that add App's, Auth's and Ctx's methods: used here, the
+// methods are there wherever the types are (Kavach's spec 2.5).
+use pipeline
+use routes
+use setup
+
+/// Who made a request, as the app's `auth` function found them. On a
+/// public route nobody need be signed in: then `id` is `""`.
+pub(out) type User {
+    pub id: String
+    pub roles: [String] = []
+    /// The service that called on the user's behalf, when the request came
+    /// with an internal token: the id of the key that signed it.
+    pub via: String = ""
+
+    /// Whether someone is signed in.
+    pub fn signed_in(self) -> Bool
+        example User(id: "u1").signed_in()
+        example not User(id: "").signed_in()
+    {
+        not self.id.is_empty()
+    }
+
+    /// Whether the user has `role`.
+    pub fn has(self, role: String) -> Bool
+        example User(id: "u1", roles: ["admin"]).has("admin")
+        example not User(id: "u1", roles: ["admin"]).has("Admin")
+    {
+        self.roles.contains(role)
+    }
+}
+
+/// What a handler gets beside its input: the app's shared state (its
+/// database pool, clients and settings), who is asking, the request's id
+/// for logs and support, and the request itself. Its place in a trace is
+/// Kavach's: `log.trace_id()`, and calls made in the handler join it.
+pub(out) type Ctx<S> {
+    pub state: S
+    pub user: User
+    pub request_id: String
+    pub request: Request
+    added: Shared<[Header]>
+    deadline_ms: Int = 0
+    /// The app's `dev_errors`: show server errors to the caller.
+    dev: Bool = false
+
+    /// Adds a header to the answer: `set-cookie`, `location`, caching.
+    pub fn set_header(self, name: String, value: String) {
+        self.added.update(all => {
+            let more = all
+            more.push(Header(name: name.lower(), value: value))
+            more
+        })
+    }
+
+    /// Milliseconds left before the caller's deadline (`x-timeout-ms`), to
+    /// pass along to the calls this handler makes; `none` without one.
+    pub fn time_left_ms(self) -> Int? {
+        if self.deadline_ms == 0 { none } else { (self.deadline_ms - time.monotonic_ms()).max(0) }
+    }
+
+    /// Whether the app shows server errors to the caller (`dev_errors`).
+    pub fn dev_errors(self) -> Bool {
+        self.dev
+    }
+
+    /// The headers handlers added, in order.
+    pub fn added_headers(self) -> [Header] {
+        self.added.get()
+    }
+}
+
+/// An error a handler fails with knows its HTTP status. Write `status`
+/// with a `match`, so a new variant without a status doesn't compile.
+pub(out) interface Status {
+    fn status(self) -> Int
+}
+
+/// Ready-made errors, for handlers that need no error type of their own.
+pub(out) type ApiError =
+    BadRequest(reason: String) |
+    Unauthorized |
+    Forbidden |
+    NotFound |
+    Conflict(reason: String) |
+    Unavailable
+
+extend ApiError: Status {
+    fn status(self) -> Int {
+        match self {
+            ApiError.BadRequest(_) => 400,
+            ApiError.Unauthorized => 401,
+            ApiError.Forbidden => 403,
+            ApiError.NotFound => 404,
+            ApiError.Conflict(_) => 409,
+            ApiError.Unavailable => 503,
+        }
+    }
+}
+
+/// An input for routes that need none: `fn health(_: NoInput, ctx: Ctx<App>)`.
+pub(out) type NoInput {}
+
+/// The state of an app that has none.
+pub(out) type NoState {}
+
+/// Why the app's sign-in check refused a request.
+pub(out) type AuthError = Missing | Invalid(reason: String) | Expired
+
+/// Why the app can't start: a bad or clashing route; a route whose path
+/// names a piece its input record has no field for; routes that need
+/// sign-in in an app with no `auth`; a public route that names roles; a
+/// CORS policy that is unsafe; or the address can't be listened on.
+pub(out) type StartError =
+    BadRoute(error: RouteError) |
+    NoSuchField(pattern: String, name: String) |
+    NoAuth(pattern: String) |
+    PublicWithRoles(pattern: String) |
+    PublicWithCallers(pattern: String) |
+    BadCors(error: PolicyError) |
+    Listen(error: NetError) |
+    Serve(error: NetError)
+
+/// The app's check of who is asking, as `App.auth` and its kin set it.
+pub type Auth<S> {
+    check: fn(Request, S) -> User ! AuthError
+}
+
+/// One route of the app: made by `get`, `post`, … and `raw`.
+pub(out) type Entry<S> {
+    pub method: String
+    pub pattern: String
+    pub public: Bool
+    pub roles: [String]
+    pub callers: [String] = []
+    pub run: fn(Request, {String: String}, Ctx<S>) -> Response
+    pub op: Operation
+    pub documented: Bool = true
+}
+
+/// A web app being put together, with `S` its shared state.
+pub(out) type App<S> {
+    state: S
+    entries: [Entry<S>]
+    auth_with: Auth<S>?
+    sessions: Bool = false
+    secret session_key: Bytes = Bytes([])
+    session_name: String = "__Host-sid"
+    follow_trace: Bool = false
+    policy: Policy? = none
+    title: String = "API"
+    version: String = "0.1.0"
+    limits: ServeLimits = ServeLimits()
+    routes: Router = router.new()
+    tls_cert: String = ""
+    secret tls_key: String = ""
+    tls_clients: String = ""
+    hsts_age: Int = 0
+    keys: idempotency.Keys? = none
+    throttle: throttle.Throttle? = none
+    attempts: throttle.Throttle
+    compress_min: Int = 0
+    dev_errors: Bool = false
+}
+
+/// A new app with shared state `state`: the database pool, clients and
+/// settings its handlers reach through `ctx.state`.
+pub(out) fn app<S>(state: S) -> App<S> {
+    App(state: state, entries: [], auth_with: none, attempts: throttle.new_throttle(throttle.attempts_by_default, throttle.By.Address(proxies: [])))
+}
+
+/// A new app with no shared state: handlers take `ctx: Ctx<NoState>`.
+pub(out) fn new() -> App<NoState> {
+    app(NoState())
+}
+
+/// A context for calling a handler directly, as tests and background jobs
+/// do: no server, no request on the wire.
+pub(out) fn context<S>(state: S, user: User, request_id: String = "test-request") -> Ctx<S> {
+    Ctx(state: state, user: user, request_id: request_id, request: Request(method: "GET", path: "/", headers: [], body: Bytes([])), added: Shared([]))
+}
+
+/// A request for testing a ready app with `app.handle`: `body` is sent as
+/// JSON, `token` as a bearer token, then `headers`. What follows a `?` in
+/// `path` becomes the request's `query`, as a server splits them.
+///
+///   assert app.handle(rath.request("GET", "/orders/7")).status == 401
+pub(out) fn request(method: String, path: String, body: String = "", token: String = "", headers: [Header] = []) -> Request
+    example request("POST", "/orders", body: "{}", token: "t").header("authorization") == "Bearer t"
+    example request("GET", "/").header("content-type") == none
+    example request("GET", "/orders?page=2").path == "/orders"
+    example request("GET", "/orders?page=2").query == "page=2"
+{
+    let all: [Header] = []
+    if not token.is_empty() {
+        all.push(Header(name: "authorization", value: `Bearer {token}`))
+    }
+    if not body.is_empty() {
+        all.push(Header(name: "content-type", value: "application/json"))
+    }
+    all += headers
+    const at = path.index_of("?") ?? return Request(method: method, path: path, headers: all, body: body.bytes())
+    Request(method: method, path: path[:at], query: path[at + 1:], headers: all, body: body.bytes())
+}
+
+/// The token of an `authorization: Bearer <token>` header, for `auth`
+/// functions: a secret, so it can't be logged; `reveal` it once where it
+/// is looked up (decision 0015).
+pub(out) fn bearer(r: Request) -> secret String? {
+    secure.bearer(r)
+}
+
+/// The `set-cookie` value signing `user` in for `seconds`, sealed with
+/// `key`: send it with `ctx.set_header("set-cookie", …)` from a sign-in
+/// handler, in an app using `auth_session` with the same key and cookie.
+pub(out) fn session_cookie(secret key: Bytes, user: User, seconds: Int, cookie: String = "__Host-sid") -> String ! CryptoError
+    require seconds > 0 and seconds <= signin.max_session
+    require cookie_ok(cookie)
+    example (session_cookie(key: "k".repeat(32).bytes(), user: User(id: "u1"), seconds: 60) catch _ => "").starts_with("__Host-sid=")
+    example (session_cookie(key: "k".repeat(32).bytes(), user: User(id: "u1"), seconds: 60) catch _ => "").contains("; Max-Age=60;")
+{
+    try signin.session_cookie(key, user, seconds, cookie)
+}
+
+/// The `set-cookie` value that signs the user out.
+pub(out) fn end_session_cookie(cookie: String = "__Host-sid") -> String
+    require cookie_ok(cookie)
+    example end_session_cookie() == "__Host-sid=; Path=/; Max-Age=0; SameSite=Lax; HttpOnly; Secure"
+{
+    signin.end_session_cookie(cookie)
+}
+
+/// Whether `name` can name a sign-in cookie: it must start with
+/// `__Host-`, so the browser keeps it to this host over HTTPS and a
+/// sibling subdomain can't plant one that wins (a session fixation).
+pub(out) fn cookie_ok(name: String) -> Bool
+    example cookie_ok("__Host-sid")
+    example not cookie_ok("sid")
+    example not cookie_ok("__Host-")
+    example not cookie_ok("__Host-a b")
+{
+    name.starts_with("__Host-") and name.len() > 7 and session.cookie_safe(name) and not name.contains("=")
+}

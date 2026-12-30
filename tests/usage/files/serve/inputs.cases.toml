@@ -1,0 +1,36 @@
+schema = 1
+item = "files.serve"
+category = "inputs"
+about = "serve given {name} answers with {header}: {want}."
+spec = "readme files, contract"
+since = "0.1.0"
+source = "ai"
+needs = "files"
+files = { "public/index.html" = '''
+<h1>home</h1>
+''', "public/welcome.html" = '''
+<h1>welcome</h1>
+''', "public/app.3f9a1c.js" = '''
+go()
+''' }
+template = '''
+use std.http
+use files
+
+fn main() {
+    const r = Request(method: "GET", path: "/", headers: [], body: Bytes([]))
+    {setup}
+    const answer = files.serve(r, {args})
+    print(answer.status)
+    print(answer.header("{header}") ?? "none")
+}
+'''
+expect_output = ["200", "{want}"]
+columns = ["name", "setup", "args", "header", "want"]
+rows = [
+  ["the defaults for the folder",              "// root and path only",                    '"public", ""',                                                    "cache-control",            "public, max-age=300"],
+  ["a cache rule for names that change",       "// cache is written out",                  '"public", "app.3f9a1c.js", cache: "public, max-age=31536000, immutable"', "cache-control", "public, max-age=31536000, immutable"],
+  ["another index page",                       "// index is written out",                  '"public", "", index: "welcome.html"',                             "content-length",           "17"],
+  ["the page's own policy",                    "// policy is written out",                 '''"public", "", policy: "default-src 'self'"''',                  "content-security-policy",  "default-src 'self'"],
+  ["root and path in variables",               'const root = "public"\n    const asked = "app.3f9a1c.js"', "root, asked",                                     "content-length",           "5"],
+]

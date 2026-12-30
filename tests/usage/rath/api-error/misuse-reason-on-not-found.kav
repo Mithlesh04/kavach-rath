@@ -1,0 +1,26 @@
+// Item: rath.ApiError
+// Category: misuse
+// About: NotFound carries no reason; only BadRequest and Conflict have one.
+// Spec: guide 3, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     fail ApiError.NotFound
+// expect compile error
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Order {
+    id: Int
+}
+
+fn find(_: NoInput, _: Ctx<NoState>) -> Order ! ApiError {
+    fail ApiError.NotFound(reason: "no such order")        // error: arguments
+}
+
+fn main() {
+    const app = rath.new().get("/order", find, public: true).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/order")).status)
+}

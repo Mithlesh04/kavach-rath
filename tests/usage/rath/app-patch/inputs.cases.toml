@@ -1,0 +1,43 @@
+schema = 1
+item = "rath.App.patch"
+category = "inputs"
+about = "A PATCH route given {how} fills only those fields and leaves the rest none."
+spec = "guide 2"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.App.ready, rath.App.handle, rath.request"
+template = '''
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type Change {
+    id: Int
+    qty: Int? = none
+    note: String? = none
+}
+
+type Changed {
+    id: Int
+    qty: Int
+    note: String
+}
+
+fn change(input: Change, _: Ctx<NoState>) -> Changed ! ApiError {
+    Changed(id: input.id, qty: input.qty ?? 1, note: input.note ?? "unchanged")
+}
+
+fn main() {
+    const app = rath.new().patch("/orders/:id", change, public: true).ready() catch e => panic(`{{e}}`)
+    const answer = app.handle(rath.request("PATCH", "{path}", body: {body}))
+    print(answer.status)
+    print(answer.body.text() ?? "")
+}
+'''
+expect_output = ["200", "{out}"]
+columns = ["how", "path", "body", "out"]
+rows = [
+  ["no-body",              "/orders/7",                 '""',                                '{"id":7,"qty":1,"note":"unchanged"}'],
+  ["an-empty-object",      "/orders/7",                 '`\{}`',                             '{"id":7,"qty":1,"note":"unchanged"}'],
+  ["one-field",            "/orders/7",                 '`\{"note":"gift"}`',                '{"id":7,"qty":1,"note":"gift"}'],
+  ["both-fields",          "/orders/7",                 '`\{"qty":4,"note":"gift"}`',        '{"id":7,"qty":4,"note":"gift"}'],
+  ["a-field-from-query",   "/orders/7?qty=3",           '""',                                '{"id":7,"qty":3,"note":"unchanged"}'],]

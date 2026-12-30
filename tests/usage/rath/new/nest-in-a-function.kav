@@ -1,0 +1,30 @@
+// Item: rath.new
+// Category: nest
+// About: rath.new() is the start of a function that builds the app, so tests and main share one app.
+// Spec: guide 8, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App, rath.App.get, rath.App.ready, rath.App.handle, rath.request
+// expect output: 200
+
+use rath
+use rath.{App, ApiError, Ctx, NoInput, NoState}
+
+type Health {
+    ok: Bool
+}
+
+fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+/// The service's app, built in one place.
+fn my_app() -> App<NoState> {
+    rath.new().get("/health", health, public: true)
+}
+
+fn main() {
+    const app = my_app().ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/health")).status)
+}

@@ -1,0 +1,35 @@
+schema = 1
+item = "rath.App.cors"
+category = "attack"
+about = "With a policy for https://shop.example, the {name} origin {origin} gets no access-control-allow-origin, only vary origin."
+spec = "guide 5, decision 0003, readme cors"
+since = "0.1.0"
+source = "ai"
+uses = "cors.Policy, rath.App.get, rath.request"
+rows_from = "values"
+where = { family = "origin", name = ["other-site", "null", "suffix-trick", "prefix-trick", "plain-http"] }
+template = '''
+use cors
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Health {
+    ok: Bool
+}
+
+fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+fn main() {
+    const app = rath.new()
+        .cors(cors.Policy(origins: ["https://shop.example"], credentials: true))
+        .get("/health", health, public: true)
+        .ready() catch e => panic(`{{e}}`)
+    const answer = app.handle(rath.request("GET", "/health", headers: [Header(name: "origin", value: "{origin}")]))
+    print(answer.header("access-control-allow-origin") ?? "none")
+    print(answer.header("access-control-allow-credentials") ?? "none")
+    print(answer.header("vary") ?? "none")
+}
+'''
+expect_output = ["none", "none", "origin"]

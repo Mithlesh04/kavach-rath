@@ -1,0 +1,24 @@
+// Item: url.decode
+// Category: attack
+// About: A byte 0 written as it is, not as %00, is refused too, with an escape beside it or without one.
+// Spec: readme url, decision 0003
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: NulByte
+// expect output: NulByte
+
+use url
+
+fn show(raw: String) {
+    const text = url.decode(raw) catch e => {
+        print(e)
+        return
+    }
+    print(text.len())
+}
+
+fn main() {
+    show(`report.pdf\u{0}.exe`)
+    show(`report%2Epdf\u{0}.exe`)
+}

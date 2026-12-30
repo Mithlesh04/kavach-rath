@@ -1,0 +1,16 @@
+// Item: auth.oidc.challenge_of
+// Category: inputs
+// About: The challenge of a sign-in's own verifier is the one its URL sends to the provider.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.oidc.start, string.contains
+// expect output: true
+
+use auth.oidc
+
+fn main() {
+    const s = oidc.start("https://id.example.com/authorize", "shop", "https://shop.example.com/back")
+    print(s.url.contains(`code_challenge={oidc.challenge_of(s.verifier)}`))
+}

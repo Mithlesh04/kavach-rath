@@ -1,0 +1,26 @@
+// Item: ratelimit.Limit
+// Category: recipes
+// About: Each plan of a service gets its own Limit, and each limit is described by its RateLimit-Policy value.
+// Spec: readme ratelimit, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: ratelimit.policy_header, match
+// expect output: "free";q=60;w=60
+// expect output: "pro";q=6000;w=60
+
+use ratelimit
+
+type Plan = Free | Pro
+
+fn limit_for(plan: Plan) -> ratelimit.Limit {
+    match plan {
+        Plan.Free => ratelimit.Limit(requests: 60, window_ms: 60_000, burst: 10),
+        Plan.Pro => ratelimit.Limit(requests: 6_000, window_ms: 60_000, burst: 200),
+    }
+}
+
+fn main() {
+    print(ratelimit.policy_header("free", limit_for(Plan.Free)))
+    print(ratelimit.policy_header("pro", limit_for(Plan.Pro)))
+}

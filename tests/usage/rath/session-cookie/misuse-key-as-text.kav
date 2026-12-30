@@ -1,0 +1,20 @@
+// Item: rath.session_cookie
+// Category: misuse
+// About: The key is 32 bytes from crypto.aes_key(), not text.
+// Spec: readme rath, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.User
+// Fix:
+//     const key = "k".repeat(32).bytes()
+// expect compile error
+
+use rath
+use rath.{User}
+
+fn main() {
+    const key = "k".repeat(32)
+    const cookie = rath.session_cookie(key, User(id: "u1"), 60) catch e => panic(`{e}`)        // error: type-mismatch
+    print(cookie)
+}

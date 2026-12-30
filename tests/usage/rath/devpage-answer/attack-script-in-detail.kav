@@ -1,0 +1,21 @@
+// Item: rath.devpage.answer
+// Category: attack
+// About: A detail holding a script tag is shown escaped on the page, so text from an error can't run in the developer's browser.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: problem.of_status
+// expect output: false
+// expect output: true
+
+use problem
+use rath.devpage
+
+fn main() {
+    const browser = Request(method: "GET", path: "/", headers: [Header(name: "accept", value: "text/html")], body: Bytes([]))
+    const page = devpage.answer(browser, problem.of_status(500, detail: "<script>alert(1)</script>"))
+    const text = page.body.text() ?? ""
+    print(text.contains("<script>"))
+    print(text.contains("&lt;script&gt;"))
+}

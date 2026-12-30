@@ -1,0 +1,30 @@
+schema = 1
+item = "url.decode"
+category = "edges"
+about = "{says}"
+spec = "readme url, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use url
+use url.{UrlError}
+
+fn main() ! UrlError {
+    print(try url.decode("{raw}", plus: {plus}))
+}
+'''
+expect_output = ["{out}"]
+columns = ["case", "raw", "plus", "out", "says"]
+rows = [
+  ["empty",            "",                    "false", "",              "Empty text decodes to empty text."],
+  ["no-escape",        "plain-text_1.0~",     "false", "plain-text_1.0~", "Text with no escape comes back as it is."],
+  ["one-escape",       "%41",                 "false", "A",             "Text that is only one escape gives its one character."],
+  ["escaped-percent",  "%25",                 "false", "%",             "%25 is a percent sign."],
+  ["decoded-once",     "%2541",               "false", "%41",           "Each escape is decoded once: the %41 that %25 leaves is not decoded again."],
+  ["escaped-plus",     "%2B",                 "true",  "+",             "With plus, an escaped plus stays a plus; only a bare + is a space."],
+  ["space-two-ways",   "a+b%20c",             "true",  "a b c",         "With plus, a + and a %20 both give a space."],
+  ["emoji",            "%F0%9F%98%80",        "false", "😀",            "Four escapes make one emoji."],
+  ["japanese",       "%E6%97%A5%E6%9C%AC",  "false", "日本",            "Escapes of Japanese letters give the letters."],
+  ["raw-unicode",      "café",                "false", "café",          "Text that is already Unicode needs no escapes."],
+  ["mixed-case-hex",   "%4a%4A",              "false", "JJ",            "Lowercase and uppercase hexadecimal digits mean the same."],
+]

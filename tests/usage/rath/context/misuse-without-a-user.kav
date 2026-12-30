@@ -1,0 +1,18 @@
+// Item: rath.context
+// Category: misuse
+// About: rath.context needs the user the handler acts for; pass User(id: "") for nobody.
+// Spec: guide 8, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const ctx = rath.context(0, User(id: ""))
+// expect compile error
+
+use rath
+use rath.{User}
+
+fn main() {
+    const ctx = rath.context(0)        // error: arguments
+    print(ctx.user.id)
+}

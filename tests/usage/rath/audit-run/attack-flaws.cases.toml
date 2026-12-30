@@ -1,0 +1,31 @@
+schema = 1
+item = "rath.audit.run"
+category = "attack"
+about = "The audit sends its attacks to a hand-made handler that {how}, and reports it."
+spec = "guide 8, readme rath"
+since = "0.1.0"
+source = "ai"
+uses = "rath.audit.Target, rath.audit.Finding, std.http.text"
+template = '''
+use std.http
+use rath.audit
+
+fn main() {
+    const handler = {handler}
+    const found = audit.run([audit.Target(method: "GET", pattern: "/orders", public: {public})], handler)
+    print(found.any(f => f.problem.contains("{word}")))
+}
+'''
+expect_output = ["true"]
+columns = ["how", "handler", "public", "word"]
+rows = [
+  ["answers-without-sign-in",           '(_: Request) => http.text(200, "orders")', "false", "needs sign-in"],
+  ["sends-no-nosniff-header",           '(_: Request) => http.text(200, "orders")', "true",  "x-content-type-options"],
+  ["sends-no-frame-header",             '(_: Request) => http.text(200, "orders")', "true",  "x-frame-options"],
+  ["sends-no-content-policy",           '(_: Request) => http.text(200, "orders")', "true",  "content-security-policy"],
+  ["sends-no-request-id",               '(_: Request) => http.text(200, "orders")', "true",  "x-request-id"],
+  ["echoes-the-callers-request-id",     '(r: Request) => http.text(200, "orders") with { headers: [Header(name: "x-request-id", value: r.header("x-request-id") ?? "")] }', "true", "forged request id"],
+  ["lets-any-site-call-with-cookies",   '(r: Request) => http.text(204, "") with { headers: [Header(name: "access-control-allow-origin", value: r.header("origin") ?? ""), Header(name: "access-control-allow-credentials", value: "true")] }', "true", "CORS"],
+  ["answers-path-tricks",               '(_: Request) => http.text(200, "orders")', "true",  "path trick"],
+  ["answers-unknown-paths-with-200",    '(_: Request) => http.text(200, "orders")', "true",  "unknown path"],
+]

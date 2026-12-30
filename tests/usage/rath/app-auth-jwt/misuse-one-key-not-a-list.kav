@@ -1,0 +1,21 @@
+// Item: rath.App.auth_jwt
+// Category: misuse
+// About: auth_jwt takes a list of keys; one key on its own is refused.
+// Spec: readme rath, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.jwt.ed25519_key
+// Fix:
+//     const app = rath.new().auth_jwt([key], "https://id.example.com", "shop").ready() catch e => panic(`{e}`)
+// expect compile error
+
+use std.crypto
+use auth.jwt
+use rath
+
+fn main() {
+    const key = jwt.ed25519_key("k1", crypto.ed25519_secret()) catch e => panic(`{e}`)
+    const app = rath.new().auth_jwt(key, "https://id.example.com", "shop").ready() catch e => panic(`{e}`)      // error: type-mismatch
+    print(app.handle(rath.request("GET", "/")).status)
+}

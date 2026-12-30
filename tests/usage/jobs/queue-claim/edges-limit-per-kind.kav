@@ -1,0 +1,33 @@
+// Item: jobs.Queue.claim
+// Category: edges
+// About: With a limit of 2 resizes, a claim gives two of four resizes and the mail beside them; the next gives none until one finishes.
+// Spec: decision 0013, guide 10
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Queue.finish
+// expect output: 2 resize, 1 mail
+// expect output: 0
+// expect output: 1
+// expect output: 2
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    for n in 0..4 {
+        const _id = queue.add("resize", `{n}`, 0, "", 0) catch e => panic(`{e}`)
+    }
+    const _mail = queue.add("mail", "m", 0, "", 0) catch e => panic(`{e}`)
+    const limits = {"resize": 2}
+    const kinds = ["resize", "mail"]
+    const first = queue.claim(0, 1_000, 10, kinds, limits) catch e => panic(`{e}`)
+    const resizing = first.filter(job => job.kind == "resize")
+    print(`{resizing.len()} resize, {first.filter(job => job.kind == "mail").len()} mail`)
+    // Two still run: no room, though two more are due.
+    print((queue.claim(10, 1_000, 10, kinds, limits) catch e => panic(`{e}`)).len())
+    queue.finish(resizing[0].id) catch e => panic(`{e}`)
+    print((queue.claim(20, 1_000, 10, kinds, limits) catch e => panic(`{e}`)).len())
+    // A lease that ends frees its place, as the job comes back.
+    print((queue.claim(1_000, 1_000, 10, kinds, limits) catch e => panic(`{e}`)).len())
+}

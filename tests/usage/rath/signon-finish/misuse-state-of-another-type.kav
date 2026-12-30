@@ -1,0 +1,20 @@
+// Item: rath.signon.finish
+// Category: misuse
+// About: The state passed to finish is the app's state, the type its settings were made for.
+// Spec: decision 0011, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     signon.finish(c, key, "__Host-sid", r, NoState(), 1_700_000_000_000)
+// expect compile error
+
+use rath.{NoState}
+use rath.signon
+
+fn back(c: signon.Sso<NoState>, key: Bytes, r: Request) -> Response uses Net {
+    signon.finish(c, key, "__Host-sid", r, "shop", 1_700_000_000_000)        // error: type-mismatch
+}
+
+fn main() {
+}

@@ -1,0 +1,18 @@
+// Item: doctor.check
+// Category: nest
+// About: check's findings are filtered and counted inside an interpolation.
+// Spec: readme doctor
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: doctor.Level
+// Fixture: doctor_machines
+// expect output: 0 problems on the tuned server
+
+use doctor
+use doctor.{Level}
+use doctor_machines
+
+fn main() {
+    print(`{doctor.check(doctor_machines.tuned(), latency: true).filter(f => f.level == Level.Problem).len()} problems on the tuned server`)
+}

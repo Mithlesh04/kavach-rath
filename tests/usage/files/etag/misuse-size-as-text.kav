@@ -1,0 +1,20 @@
+// Item: files.etag
+// Category: misuse
+// About: etag takes the size as a whole number, as a file's info gives it.
+// Spec: readme files, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use files
+//
+//     fn main() {
+//         print(files.etag(1_234, 1_700_000_000_000))
+//     }
+// expect compile error
+
+use files
+
+fn main() {
+    print(files.etag("1234", 1_700_000_000_000))     // error: type-mismatch
+}

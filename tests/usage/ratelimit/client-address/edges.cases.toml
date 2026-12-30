@@ -1,0 +1,26 @@
+schema = 1
+item = "ratelimit.client_address"
+category = "edges"
+about = "client_address finds {want} for {name}."
+spec = "readme ratelimit, contract, guide 5"
+since = "0.1.0"
+source = "ai"
+template = '''
+use ratelimit
+
+fn main() {
+    const forwarded: String? = {forwarded}
+    print(ratelimit.client_address("{peer}", forwarded, {trusted}))
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "peer", "forwarded", "trusted", "want"]
+rows = [
+  ["a client's address with its port",           "203.0.113.7:5123",  "none",                              "[]",                          "203.0.113.7"],
+  ["an IPv6 client with its port",               "[2001:db8::1]:443", "none",                              "[]",                          "2001:db8::1"],
+  ["an IPv6 client without a port",              "2001:db8::1",       "none",                              "[]",                          "2001:db8::1"],
+  ["a listed proxy with its port",               "10.0.0.1:443",      '"198.51.100.9"',                    '["10.0.0.1"]',                "198.51.100.9"],
+  ["two listed proxies in a row",                "10.0.0.1",          '"198.51.100.9, 10.0.0.2"',          '["10.0.0.1", "10.0.0.2"]',    "198.51.100.9"],
+  ["a listed proxy that sent no header",         "10.0.0.1",          "none",                              '["10.0.0.1"]',                "10.0.0.1"],
+  ["no proxies listed, so the peer counts",      "203.0.113.7",       '"1.2.3.4"',                         "[]",                          "203.0.113.7"],
+]

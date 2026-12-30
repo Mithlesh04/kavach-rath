@@ -1,0 +1,14 @@
+// Item: router.pattern.Piece
+// Category: forms
+// About: The three kinds of piece: fixed text, a named piece and the rest of the path.
+// Spec: readme router, decision 0004, kavach 2.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: [Static(text: "files"), Param(name: "id"), Rest(name: "path")]
+
+use router.pattern.{Piece}
+
+fn main() {
+    print([Piece.Static(text: "files"), Piece.Param(name: "id"), Piece.Rest(name: "path")])
+}

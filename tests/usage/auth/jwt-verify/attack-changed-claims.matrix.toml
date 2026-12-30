@@ -1,0 +1,42 @@
+schema = 1
+item = "auth.jwt.verify"
+category = "attack"
+about = "A {alg.name} token whose claims are swapped for ones that {change.name}, with the old signature, is refused with BadSignature."
+spec = "readme auth, guide 5"
+since = "0.1.0"
+source = "ai"
+uses = "auth.jwt.sign, std.base64.encode"
+strength = "full"
+template = '''
+use std.base64
+use std.crypto
+use auth.jwt
+
+fn main() {
+    const key = {alg.make}
+    const claims = jwt.Claims(sub: "anna", iss: "https://id.example.com", aud: ["orders"], exp: 2_000, roles: ["buyer"])
+    const parts = (jwt.sign(claims, key) catch e => panic(`{{e}}`)).split(".")
+    const body = base64.encode(`{change.body}`.bytes(), url: true, pad: false)
+    const check = jwt.Check(issuer: "https://id.example.com", audience: "orders", now: 1_500)
+    const _claims = jwt.verify(`{{parts[0]}}.{{body}}.{{parts[2]}}`, [key], check) catch e => {
+        print(e)
+        return
+    }
+    print("accepted")
+}
+'''
+expect_output = ["BadSignature"]
+
+[axes]
+alg = [
+  { name = "EdDSA", make = "jwt.ed25519_key(\"k1\", crypto.ed25519_secret()) catch e => panic(`{{e}}`)" },
+  { name = "ES256", make = "jwt.es256_key(\"k1\", crypto.p256_secret()) catch e => panic(`{{e}}`)" },
+  { name = "HS256", make = "jwt.hs256_key(\"k1\", crypto.random_bytes(32))" },
+]
+change = [
+  { name = "name another user",     body = '\{"sub":"liam","iss":"https://id.example.com","aud":"orders","exp":2000,"roles":["buyer"]}' },
+  { name = "add the admin role",    body = '\{"sub":"anna","iss":"https://id.example.com","aud":"orders","exp":2000,"roles":["buyer","admin"]}' },
+  { name = "push the expiry out",   body = '\{"sub":"anna","iss":"https://id.example.com","aud":"orders","exp":99999999,"roles":["buyer"]}' },
+  { name = "name another audience", body = '\{"sub":"anna","iss":"https://id.example.com","aud":"payments","exp":2000,"roles":["buyer"]}' },
+  { name = "keep only the user",    body = '\{"sub":"anna"}' },
+]

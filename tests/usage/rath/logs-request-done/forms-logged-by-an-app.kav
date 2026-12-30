@@ -1,0 +1,27 @@
+// Item: rath.logs.RequestDone
+// Category: forms
+// About: A program may log a RequestDone itself, at a level it picks, as a job runner answering requests would.
+// Spec: design security-model, kavach 14.12
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.log.warn
+// File: kavach.toml
+//     [package]
+//     name = "usage_case"
+//     version = "0.1.0"
+//     edition = "2026"
+//
+//     [dependencies]
+//     rath = { path = "{repo}/packages/rath", can = ["Net"] }
+//
+//     [log]
+//     console = true
+// expect output: WARN RequestDone(method: "POST", route: "/jobs", status: 202, ms: 40, request_id: "job-00000042", trace_id: "", user: "")
+
+use std.log
+use rath.logs
+
+fn main() {
+    log.warn(logs.RequestDone(method: "POST", route: "/jobs", status: 202, ms: 40, request_id: "job-00000042", trace_id: "", user: ""))
+}

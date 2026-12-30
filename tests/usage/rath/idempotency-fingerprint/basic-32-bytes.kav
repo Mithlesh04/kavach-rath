@@ -1,0 +1,16 @@
+// Item: rath.idempotency.fingerprint
+// Category: basic
+// About: The fingerprint of a request's body is 32 bytes.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.request
+// expect output: 32
+
+use rath
+use rath.idempotency
+
+fn main() {
+    print(idempotency.fingerprint(rath.request("POST", "/charges", body: `\{"amount":500}`)).len())
+}

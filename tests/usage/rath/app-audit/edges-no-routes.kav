@@ -1,0 +1,16 @@
+// Item: rath.App.audit
+// Category: edges
+// About: An app with no routes answers every path with a problem 404, so its audit finds nothing.
+// Spec: guide 8, guide 3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.ready
+// expect output: true
+
+use rath
+
+fn main() {
+    const app = rath.new().ready() catch e => panic(`{e}`)
+    print(app.audit().is_empty())
+}

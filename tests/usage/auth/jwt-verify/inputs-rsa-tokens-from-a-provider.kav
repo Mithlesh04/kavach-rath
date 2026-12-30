@@ -1,0 +1,25 @@
+// Item: auth.jwt.verify
+// Category: inputs
+// About: RS256 and PS256 tokens signed by another implementation are checked with the keys of the provider's key set.
+// Spec: readme auth, decision 0011
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fixture: auth_rsa_provider
+// Uses: auth.jwk.read_set
+// expect output: r1 anna
+// expect output: p1 anna
+
+use auth.jwt
+use auth.jwk
+use auth_rsa_provider
+
+fn main() {
+    const provider = auth_rsa_provider.rsa_provider()
+    const set = jwk.read_set(provider.jwks) catch e => panic(`{e}`)
+    const check = jwt.Check(issuer: "https://id.example.com", audience: "orders", now: 1_500)
+    for token in [provider.rs256_token, provider.ps256_token] {
+        const got = jwt.verify(token, set.keys, check) catch e => panic(`{e}`)
+        print(`{got.signed_by} {got.sub}`)
+    }
+}

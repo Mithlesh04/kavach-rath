@@ -1,0 +1,37 @@
+// Item: jobs.Handlers.cron
+// Category: recipes
+// About: A sales report runs at 09:00 on weekdays on India's clocks: planned on a Friday evening, it is due on Monday morning.
+// Spec: guide 10, readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.cron, jobs.plan, jobs.Queue.claim, std.time.zone, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.{Job, cron}
+use jobs.memory
+
+type ReportError = Down
+
+fn send_report(job: Job) ! ReportError {
+    if job.attempt > 3 {
+        fail ReportError.Down
+    }
+}
+
+test "Friday evening, so Monday at nine" uses Net, Clock, Random {
+    // 2026-01-02 is a Friday; 18:00 in India is 12:30 UTC.
+    const friday_evening = 1_767_225_600_000 + 86_400_000 + 12 * 3_600_000 + 1_800_000
+    time.freeze(friday_evening)
+    const india = time.zone("Asia/Kolkata") catch e => panic(`{e}`)
+    const work = jobs.handlers().cron<ReportError>("report", cron"0 9 * * MON-FRI", send_report, zone: india)
+    const queue = memory.new()
+    jobs.plan(queue, work) catch e => panic(`{e}`)
+    // Monday 2026-01-05 09:00 in India is 03:30 UTC.
+    const monday_nine = 1_767_225_600_000 + 4 * 86_400_000 + 3 * 3_600_000 + 1_800_000
+    assert (queue.claim(monday_nine - 1, 1_000, 10, ["report"], {:}) catch e => panic(`{e}`)).is_empty()
+    assert (queue.claim(monday_nine, 1_000, 10, ["report"], {:}) catch e => panic(`{e}`)).len() == 1
+}

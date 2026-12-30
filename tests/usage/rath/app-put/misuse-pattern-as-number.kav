@@ -1,0 +1,28 @@
+// Item: rath.App.put
+// Category: misuse
+// About: A route's pattern is text such as "/orders/:id"; a number is refused.
+// Spec: readme rath, decision 0004
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.ready, rath.App.handle, rath.request
+// Fix:
+//     const app = rath.new().put("/orders/:id", replace, public: true).ready() catch e => panic(`{e}`)
+// expect compile error
+
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type Replace {
+    id: Int
+    item: String
+}
+
+fn replace(input: Replace, _: Ctx<NoState>) -> Replace ! ApiError {
+    input
+}
+
+fn main() {
+    const app = rath.new().put(7, replace, public: true).ready() catch e => panic(`{e}`)      // error: type-mismatch
+    print(app.handle(rath.request("PUT", "/orders/7", body: `\{"item":"ink"}`)).status)
+}

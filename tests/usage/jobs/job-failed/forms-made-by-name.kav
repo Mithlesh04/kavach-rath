@@ -1,0 +1,14 @@
+// Item: jobs.JobFailed
+// Category: forms
+// About: A JobFailed is made with its fields named, in any order, and prints as a record in the order they are declared.
+// Spec: readme jobs, kavach 1.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: JobFailed(kind: "mail", id: "j-7", attempt: 1, error: "busy")
+
+use jobs.{JobFailed}
+
+fn main() {
+    print(JobFailed(error: "busy", attempt: 1, id: "j-7", kind: "mail"))
+}

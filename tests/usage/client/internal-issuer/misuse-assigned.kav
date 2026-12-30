@@ -1,0 +1,17 @@
+// Item: client.internal_issuer
+// Category: misuse
+// About: A package's constant can't be given a new value.
+// Spec: kavach 1.4, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const issuer = client.internal_issuer
+// expect compile error
+
+use client
+
+fn main() {
+    client.internal_issuer = "billing"     // error: cannot-change
+    print(client.internal_issuer)
+}

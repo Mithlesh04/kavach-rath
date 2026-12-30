@@ -1,0 +1,36 @@
+schema = 1
+item = "rath.App.delete"
+category = "inputs"
+about = "A DELETE route on {pattern} fills its input from {path}."
+spec = "guide 2, guide 4"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.App.ready, rath.App.handle, rath.request"
+template = '''
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type Removal {
+{fields}
+}
+
+fn remove(input: Removal, _: Ctx<NoState>) -> Removal ! ApiError {
+    input
+}
+
+fn main() {
+    const app = rath.new().delete("{pattern}", remove, public: true).ready() catch e => panic(`{{e}}`)
+    const answer = app.handle(rath.request("DELETE", "{path}"))
+    print(answer.status)
+    print(answer.body.text() ?? "")
+}
+'''
+expect_output = ["200", "{out}"]
+columns = ["case", "pattern", "fields", "path", "out"]
+rows = [
+  ["path-piece",       "/orders/:id",     "    id: Int",                               "/orders/7",                 '{"id":7}'],
+  ["query-flag",       "/orders/:id",     "    id: Int\n    force: Bool = false",      "/orders/7?force=true",      '{"id":7,"force":true}'],
+  ["query-left-out",   "/orders/:id",     "    id: Int\n    force: Bool = false",      "/orders/7",                 '{"id":7,"force":false}'],
+  ["query-list",       "/tags",           "    names: [String] = []",                  "/tags?names=a&names=b",     '{"names":["a","b"]}'],
+  ["rest-piece",       "/files/*path",    "    path: String",                          "/files/2026/old.txt",       '{"path":"2026/old.txt"}'],
+]

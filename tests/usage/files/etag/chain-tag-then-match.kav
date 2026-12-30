@@ -1,0 +1,16 @@
+// Item: files.etag
+// Category: chain
+// About: The tag etag makes is what a client sends back in if-none-match, and matches finds it there.
+// Spec: readme files, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: files.matches
+// expect output: true
+
+use files
+
+fn main() {
+    const tag = files.etag(20, 1_700_000_000_000)
+    print(files.matches(tag, tag))
+}

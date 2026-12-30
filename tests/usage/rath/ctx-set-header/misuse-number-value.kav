@@ -1,0 +1,20 @@
+// Item: rath.Ctx.set_header
+// Category: misuse
+// About: A header's value is text; a count must be turned into text first.
+// Spec: readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.context
+// Fix:
+//     ctx.set_header("x-total-count", `{total}`)
+// expect compile error
+
+use rath
+use rath.{User}
+
+fn main() {
+    const ctx = rath.context(0, User(id: "anna"))
+    const total = 42
+    ctx.set_header("x-total-count", total)        // error: type-mismatch
+}

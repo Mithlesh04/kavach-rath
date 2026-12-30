@@ -1,0 +1,20 @@
+// Item: config.from_env
+// Category: misuse
+// About: A `pub fn` that reads the environment through from_env must say uses Env; without it, the call is refused.
+// Spec: readme config, kavach 8.1, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     pub fn port() -> Int uses Env {
+// expect compile error
+
+use config
+
+pub fn port() -> Int {     // error: capability
+    config.from_env().int("SHOP_PORT", default: 8080)
+}
+
+fn main() {
+    print(port())
+}

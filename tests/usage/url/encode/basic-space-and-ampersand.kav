@@ -1,0 +1,14 @@
+// Item: url.encode
+// Category: basic
+// About: encode writes spaces and & as %XX, so the text is safe in a path piece or a query value.
+// Spec: readme url, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: tea%20%26%20cake
+
+use url
+
+fn main() {
+    print(url.encode("tea & cake"))
+}

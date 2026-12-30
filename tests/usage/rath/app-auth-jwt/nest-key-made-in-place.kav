@@ -1,0 +1,34 @@
+// Item: rath.App.auth_jwt
+// Category: nest
+// About: In a function that can fail, the key list is made inside the auth_jwt call with try.
+// Spec: guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.jwt.ed25519_key, auth.jwt.Claims, auth.jwt.sign, rath.App.get, rath.request
+// expect output: 401
+
+use std.crypto
+use auth.jwt
+use rath
+use rath.{ApiError, App, Ctx, NoInput, NoState}
+
+type Me {
+    id: String
+}
+
+fn me(_: NoInput, ctx: Ctx<NoState>) -> Me ! ApiError {
+    Me(id: ctx.user.id)
+}
+
+fn build() -> App<NoState> ! Error {
+    try rath.new()
+        .auth_jwt([try jwt.ed25519_key("2026-11", crypto.ed25519_secret())], "https://id.example.com", "orders")
+        .get("/me", me)
+        .ready()
+}
+
+fn main() {
+    const app = build() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/me")).status)
+}

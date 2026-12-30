@@ -1,0 +1,55 @@
+schema = 1
+item = "realtime.room.talk"
+category = "inputs"
+about = "talk takes {name}."
+spec = "readme realtime, contract"
+since = "0.1.0"
+source = "ai"
+uses = "realtime.socket, realtime.room.new_room, realtime.room.Room.send, std.http.serve, std.http.websocket_connect"
+needs = "net"
+template = '''
+use std.http
+use std.json
+use std.net
+use realtime
+use realtime.room
+use realtime.room.{Room}
+
+type Shout {
+    text: String
+}
+
+type Heard {
+    text: String
+}
+
+fn heard(ws: WebSocket) -> String uses Net {
+    match (ws.receive() catch e => panic(`{{e}}`)) ?? panic("closed") {
+        WsMessage.Text(text) => text,
+        WsMessage.Binary(_) => panic("binary"),
+    }
+}
+
+fn pass_on(hall: Room<Heard>, m: Shout) {
+    const _reached = hall.send(Heard(text: m.text))
+}
+
+fn main() {
+    const hall = room.new_room<Heard>()
+    {setup}
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{{e}}`)
+    const _server = spawn http.serve(listener, r => realtime.socket<Shout, Heard>(r, ws => try room.talk(hall, ws, {each}{capacity})))
+    const client = http.websocket_connect(`ws://{{listener.address()}}/hall`) catch e => panic(`{{e}}`)
+    client.send_text(json.stringify(json.of(Shout(text: "hi")), 0)) catch e => panic(`{{e}}`)
+    print(heard(client))
+    client.close()
+}
+'''
+expect_output = ['{"text":"hi"}']
+columns = ["name", "setup", "each", "capacity"]
+rows = [
+  ["each as a lambda and the default capacity",  "// nothing to set up",          "m => pass_on(hall, m)",  ""],
+  ["each held in a variable",                    "const each = (m: Shout) => pass_on(hall, m)", "each", ""],
+  ["a capacity of one",                          "// nothing to set up",          "m => pass_on(hall, m)",  ", capacity: 1"],
+  ["the largest capacity",                       "// nothing to set up",          "m => pass_on(hall, m)",  ", capacity: 65_536"],
+]

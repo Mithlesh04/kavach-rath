@@ -1,0 +1,16 @@
+// Item: auth.oidc.same_state
+// Category: basic
+// About: oidc.same_state says whether the state the provider sent back is the one this sign-in made.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: true
+// expect output: false
+
+use auth.oidc
+
+fn main() {
+    print(oidc.same_state("abc", "abc"))
+    print(oidc.same_state("abc", "abd"))
+}

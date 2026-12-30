@@ -1,0 +1,16 @@
+// Item: auth.apikey.check
+// Category: edges
+// About: check takes the given key first and the stored hash second; swapped, a right key fails.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.apikey.new_key
+// expect output: false
+
+use auth.apikey
+
+fn main() {
+    const made = apikey.new_key("shop_live")
+    print(apikey.check(made.hash, made.shown))
+}

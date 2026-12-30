@@ -1,0 +1,41 @@
+schema = 1
+item = "cors.check"
+category = "misuse"
+about = "The origin {origin} is not *. followed by a domain, so check refuses it."
+spec = "readme cors, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use cors
+use cors.{PolicyError}
+
+fn main() {
+    const policy = cors.check(cors.Policy(origins: ["{origin}"])) catch e => {
+        print(if e is PolicyError.BadOrigin { "BadOrigin" } else { "other" })
+        return
+    }
+    print(policy.origins)
+}
+'''
+fix = '''
+use cors
+use cors.{PolicyError}
+
+fn main() {
+    const policy = cors.check(cors.Policy(origins: ["https://*.shop.example"])) catch e => {
+        print(if e is PolicyError.BadOrigin { "BadOrigin" } else { "other" })
+        return
+    }
+    print(policy.origins)
+}
+'''
+expect_output = ["BadOrigin"]
+columns = ["origin"]
+rows = [
+  ["https://*"],
+  ["https://*."],
+  ["https://shop.*"],
+  ["https://*shop.example"],
+  ["https://a.*.example"],
+  ["https://"],
+]

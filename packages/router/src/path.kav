@@ -1,0 +1,66 @@
+// A request's path, cut into decoded segments, with the tricks attackers
+// use refused instead of "fixed": `..`, encoded slashes and empty pieces
+// are how path traversal and route-check bypasses start.
+
+use url
+use url.{UrlError}
+
+/// Why a request's path can't be matched to a route.
+pub(out) type PathError =
+    NotAbsolute |
+    EmptySegment |
+    DotSegment |
+    EncodedSlash |
+    Backslash |
+    BadEscape(error: UrlError)
+
+/// The segments of `path`, without its query or fragment, each
+/// percent-decoded. `/` has none.
+pub(out) fn segments(path: String) -> [String] ! PathError
+    example segments("/") == []
+    example segments("/orders/7?full=1") == ["orders", "7"]
+    example segments("/caf%C3%A9") == ["café"]
+    example segments("orders") fails PathError.NotAbsolute
+    example segments("/a//b") fails PathError.EmptySegment
+    example segments("/orders/") fails PathError.EmptySegment
+    example segments("/files/../secret") fails PathError.DotSegment
+    example segments("/files/%2e%2e/secret") fails PathError.DotSegment
+    example segments("/files/a%2Fb") fails PathError.EncodedSlash
+    example segments("/files/..%5Csecret") fails PathError.Backslash
+    example segments("/files/a%00b") fails PathError.BadEscape(error: UrlError.NulByte)
+    example segments(`/files/a\u{0}b`) fails PathError.BadEscape(error: UrlError.NulByte)
+{
+    let end = path.len()
+    if let q = path.index_of("?") {
+        end = q
+    }
+    if let h = path.index_of("#") {
+        end = end.min(h)
+    }
+    const plain = path[:end]
+    if not plain.starts_with("/") {
+        fail PathError.NotAbsolute
+    }
+    if plain == "/" {
+        return []
+    }
+    let out: [String] = []
+    for raw in plain[1:].split("/") {
+        if raw.is_empty() {
+            fail PathError.EmptySegment
+        }
+        const lower = raw.lower()
+        if lower.contains("%2f") {
+            fail PathError.EncodedSlash
+        }
+        if lower.contains("%5c") or raw.contains("\") {
+            fail PathError.Backslash
+        }
+        const seg = url.decode(raw) catch e => fail PathError.BadEscape(error: e)
+        if seg == "." or seg == ".." {
+            fail PathError.DotSegment
+        }
+        out.push(seg)
+    }
+    out
+}

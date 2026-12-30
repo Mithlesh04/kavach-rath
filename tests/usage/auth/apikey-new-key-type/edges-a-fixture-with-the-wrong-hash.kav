@@ -1,0 +1,17 @@
+// Item: auth.apikey.NewKey
+// Category: edges
+// About: A NewKey literal isn't checked: a fixture whose hash isn't its key's fails check.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.apikey.check
+// expect output: false
+
+use auth.apikey
+use auth.apikey.{NewKey}
+
+fn main() {
+    const fixture = NewKey(shown: "shop_test_abc", id: "shop_test_abc", hash: "0000")
+    print(apikey.check(fixture.shown, fixture.hash))
+}

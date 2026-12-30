@@ -1,0 +1,28 @@
+// Item: jobs.plan
+// Category: edges
+// About: Handlers with no schedule give plan nothing to add.
+// Spec: readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.Handlers.on, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.memory
+
+pub type Receipt {
+    pub order: String
+}
+
+type MailError = Down
+
+test "nothing to plan" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const queue = memory.new()
+    jobs.plan(queue, jobs.handlers()) catch e => panic(`{e}`)
+    jobs.plan(queue, jobs.handlers().on<Receipt, MailError>("receipt", (_, _) => {})) catch e => panic(`{e}`)
+    assert queue.size() == 0
+}

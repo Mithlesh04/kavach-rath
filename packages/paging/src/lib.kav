@@ -1,0 +1,77 @@
+// Pages of results, done safely: the page size is always capped, so no
+// request can ask for a million rows, and the cursor to the next page is
+// sealed (AES-256-GCM), so a client can neither read it nor forge one to
+// skip filters or reach other users' data. Pure: no capabilities.
+//
+//   const page = paging.read(input.cursor, key, purpose: "orders", now)?   // where to start
+//   const rows = …fetch paging.size(input.limit) + 1 rows after `page.after`…
+//   paging.Page(items: …, next: paging.next_cursor(key, "orders", last_id, now))
+
+use std.crypto
+use std.base64
+
+/// The most items a page holds.
+pub(out) const max_size = 100
+
+/// The size of a page when a client asks for none.
+pub const default_size = 20
+
+/// A page size from what a client asked for: the default for 0 or less, at
+/// most `max_size`.
+pub(out) fn size(asked: Int) -> Int
+    ensure result >= 1 and result <= max_size
+    example size(0) == 20
+    example size(1_000_000) == 100
+    example size(7) == 7
+{
+    if asked <= 0 { default_size } else { asked.min(max_size) }
+}
+
+/// A page of `T`s and the cursor to the next page (`none` on the last).
+pub(out) type Page<T> {
+    pub items: [T]
+    pub next: String?
+}
+
+/// Why a cursor is refused: not one this service made (or changed), made
+/// for another list, or too old.
+pub(out) type CursorError = Bad | WrongList | Expired
+
+/// How long a cursor stays good, in seconds: a day.
+pub const lifetime = 86_400
+
+/// A sealed cursor that resumes the list `purpose` after `position` (the
+/// last item's sort key, such as its id).
+pub(out) fn next_cursor(secret key: Bytes, purpose: String, position: String, now: Int) -> String ! CryptoError
+    require now >= 0 and now <= 253_402_300_799
+    require not purpose.contains(`\n`)
+{
+    const plain = `{now + lifetime}\n{purpose}\n{position}`.bytes()
+    base64.encode(try crypto.encrypt(key, plain), url: true, pad: false)
+}
+
+/// Where a cursor resumes the list `purpose`, or `""` for no cursor (the
+/// first page).
+pub(out) fn read(cursor: String?, secret key: Bytes, purpose: String, now: Int) -> String ! CursorError {
+    const text = cursor ?? return ""
+    if text.is_empty() {
+        return ""
+    }
+    if text.len() > 2_048 {
+        fail CursorError.Bad
+    }
+    const sealed = base64.decode(text, url: true) catch _ => fail CursorError.Bad
+    const plain = crypto.decrypt(key, sealed) catch _ => fail CursorError.Bad
+    const parts = (plain.text() ?? fail CursorError.Bad).split(`\n`)
+    if parts.len() < 3 {
+        fail CursorError.Bad
+    }
+    if parts[1] != purpose {
+        fail CursorError.WrongList
+    }
+    const expires = Int(parts[0]) catch _ => fail CursorError.Bad
+    if now >= expires {
+        fail CursorError.Expired
+    }
+    parts[2:].join(`\n`)
+}

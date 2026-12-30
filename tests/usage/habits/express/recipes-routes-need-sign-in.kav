@@ -1,0 +1,34 @@
+// Item: rath.App.ready
+// Category: recipes
+// About: In Express a route is open to anyone until a middleware checks; in Rath a route needs sign-in unless it says `public: true`, so an app with such a route and no `auth` refuses to start.
+// Spec: decision 0003, guide 5, design architecture
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.get, rath.StartError, rath.new
+// expect output: NoAuth(pattern: "/orders/:id")
+
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type OrderRef {
+    id: String
+}
+
+type Order {
+    id: String
+    item: String
+}
+
+fn get_order(input: OrderRef, _: Ctx<NoState>) -> Order ! ApiError {
+    Order(id: input.id, item: "pen")
+}
+
+fn main() {
+    const app = rath.new().get("/orders/:id", get_order)
+    const _ready = app.ready() catch e => {
+        print(e)
+        return
+    }
+    print("started")
+}

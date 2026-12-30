@@ -1,0 +1,20 @@
+// Item: problem.FieldError
+// Category: basic
+// About: A FieldError says where a request was wrong and what was expected there.
+// Spec: readme problem, contract, guide 2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: problem.invalid
+// expect output: qty
+// expect output: expected a number
+
+use problem
+use std.json
+
+fn main() {
+    const p = problem.invalid(JsonError.Invalid(problems: [JsonProblem(path: "qty", expected: "a number")]))
+    const fe = p.errors[0]
+    print(fe.path)
+    print(fe.problem)
+}

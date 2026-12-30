@@ -1,0 +1,19 @@
+// Item: url.Pair
+// Category: misuse
+// About: A Pair held in a const can't have a field changed; hold it in a let.
+// Spec: kavach 1.4, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     let pair = Pair(name: "q", value: "tea")
+//     pair.value = "coffee"
+// expect compile error
+
+use url.{Pair}
+
+fn main() {
+    const pair = Pair(name: "q", value: "tea")
+    pair.value = "coffee"      // error: cannot-change
+    print(pair)
+}

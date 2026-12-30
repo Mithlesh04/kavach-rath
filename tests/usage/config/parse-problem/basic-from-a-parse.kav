@@ -1,0 +1,19 @@
+// Item: config.parse.Problem
+// Category: basic
+// About: parse.int fails with a Problem naming the setting and what is wrong with it.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.parse.int
+// expect output: PORT: must be from 1 to 65535, not 0
+
+use config.parse
+
+fn main() {
+    const port = parse.int("PORT", "0", 1, 65_535) catch p => {
+        print(`{p.name}: {p.problem}`)
+        return
+    }
+    print(port)
+}

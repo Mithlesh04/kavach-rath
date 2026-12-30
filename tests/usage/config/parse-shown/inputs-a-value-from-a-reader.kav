@@ -1,0 +1,16 @@
+// Item: config.parse.shown
+// Category: inputs
+// About: The value shown may come from a reader's text.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map, config.Reader.text
+// expect output: "north-east"
+
+use config
+use config.parse
+
+fn main() {
+    print(parse.shown(config.from_map({"REGION": "north-east"}).text("REGION")))
+}

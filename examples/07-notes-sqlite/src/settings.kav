@@ -1,0 +1,25 @@
+// The service's settings, read once at start; every problem reported at once.
+
+use config
+use config.{ConfigError}
+
+/// What the service needs to run.
+pub type Settings {
+    pub port: Int
+    /// The SQLite file, made at the first start.
+    pub db_path: String
+    /// Server errors shown to the caller: for development only.
+    pub dev_errors: Bool
+}
+
+/// The settings, from the environment (and `.env` in development).
+pub fn load() -> Settings ! ConfigError uses Env {
+    const c = config.from_env()
+    const s = Settings(
+        port: c.int("PORT", default: 8107, min: 1, max: 65_535),
+        db_path: c.text("DATABASE_PATH", default: "notes.db"),
+        dev_errors: c.bool("DEV_ERRORS", default: false),
+    )
+    try c.done()
+    s
+}

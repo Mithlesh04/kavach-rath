@@ -1,0 +1,23 @@
+// Item: rath.sso.Keys.refresh
+// Category: misuse
+// About: A refresh calls the provider, so a `pub fn` calling it must say uses Net.
+// Spec: decision 0011, kavach 8.1, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     pub fn fetch_again(keys: sso.Keys, now_ms: Int) -> Bool uses Net {
+//         keys.refresh(now_ms) catch _ => false
+//     }
+// expect compile error
+
+use rath.sso
+
+pub fn fetch_again(keys: sso.Keys, now_ms: Int) -> Bool {     // error: capability
+    keys.refresh(now_ms) catch _ => false
+}
+
+fn main() {
+    const idp = sso.connect("https://id.example.com", 1_700_000_000_000) catch e => panic(`{e}`)
+    print(fetch_again(idp.keys, 1_700_000_060_000))
+}

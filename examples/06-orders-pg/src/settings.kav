@@ -1,0 +1,37 @@
+// The service's settings, read once at start; every problem reported at once.
+
+use config
+use config.{ConfigError}
+
+/// What the service needs to run.
+pub type Settings {
+    pub port: Int
+    /// The database, as `host:port`.
+    pub db_address: String
+    pub db_user: String
+    pub secret db_password: String
+    pub db_name: String
+    /// TLS to the database. Turn it off only for one on the same machine.
+    pub db_tls: Bool
+    /// How many connections the pool keeps open at most.
+    pub db_pool: Int
+    /// Server errors shown to the caller: for development only.
+    pub dev_errors: Bool
+}
+
+/// The settings, from the environment (and `.env` in development).
+pub fn load() -> Settings ! ConfigError uses Env {
+    const c = config.from_env()
+    const s = Settings(
+        port: c.int("PORT", default: 8106, min: 1, max: 65_535),
+        db_address: c.text("DATABASE_ADDRESS", default: "127.0.0.1:5432"),
+        db_user: c.text("DATABASE_USER", default: "shop"),
+        db_password: c.secret_text("DATABASE_PASSWORD"),
+        db_name: c.text("DATABASE_NAME", default: "shop"),
+        db_tls: c.bool("DATABASE_TLS", default: true),
+        db_pool: c.int("DATABASE_POOL", default: 10, min: 1, max: 1_000),
+        dev_errors: c.bool("DEV_ERRORS", default: false),
+    )
+    try c.done()
+    s
+}

@@ -1,0 +1,38 @@
+// Item: rath.App.auth
+// Category: basic
+// About: An app's auth function decides who a request is from; a signed-in route's handler sees that user.
+// Spec: guide 5, decision 0003
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.bearer, rath.User, rath.AuthError, rath.App.get, rath.App.ready, rath.App.handle, rath.request
+// expect output: 200
+// expect output: {"id":"anna"}
+
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+
+/// Who `/me` says is signed in.
+type Me {
+    id: String
+}
+
+fn me(_: NoInput, ctx: Ctx<NoState>) -> Me ! ApiError {
+    Me(id: ctx.user.id)
+}
+
+/// A fake sign-in: one known token.
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    if token != "t-anna" {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "anna")
+}
+
+fn main() {
+    const app = rath.new().auth(sign_in).get("/me", me).ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("GET", "/me", token: "t-anna"))
+    print(answer.status)
+    print(answer.body.text() ?? "")
+}

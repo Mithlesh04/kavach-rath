@@ -1,0 +1,23 @@
+schema = 1
+item = "files.safe_path"
+category = "attack"
+about = "safe_path refuses a path holding {name}."
+spec = "readme files, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use files
+
+fn main() {
+    print(files.safe_path(`{path}`) ?? "none")
+}
+'''
+expect_output = ["none"]
+columns = ["name", "path"]
+rows = [
+  ["a NUL byte",            'a\u{0}.txt'],
+  ["a line break",          'a\nb.txt'],
+  ["a carriage return",     'a\rb.txt'],
+  ["a tab",                 'a\tb.txt'],
+  ["a DEL character",       'a\u{7F}b.txt'],
+]

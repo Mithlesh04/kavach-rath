@@ -1,0 +1,18 @@
+// Item: auth.apikey.check
+// Category: misuse
+// About: The apikey module's hash helper isn't offered to other packages: check compares the hash itself, in constant time.
+// Spec: readme auth, kavach 10.1, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.apikey.new_key
+// Fix:
+//     print(apikey.check(made.shown, made.hash))
+// expect compile error
+
+use auth.apikey
+
+fn main() {
+    const made = apikey.new_key("shop_live")
+    print(apikey.hash_of(made.shown) == made.hash)     // error: private
+}

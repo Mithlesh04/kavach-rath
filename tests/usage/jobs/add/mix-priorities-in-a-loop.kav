@@ -1,0 +1,30 @@
+// Item: jobs.add
+// Category: mix
+// About: A loop adds mail with priorities from a dict; the claim takes the highest first, then the longest due.
+// Spec: readme jobs, guide 10
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, for, dict, jobs.Queue.claim, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.memory
+
+pub type Mail {
+    pub kind: String
+}
+
+test "a password reset before the newsletter" uses Net, Clock, Random {
+    const now = 1_767_225_600_000
+    time.freeze(now)
+    const queue = memory.new()
+    const priority = {"newsletter": -5, "receipt": 0, "password-reset": 10}
+    for kind in ["newsletter", "receipt", "password-reset"] {
+        const _id = jobs.add(queue, "mail", Mail(kind: kind), priority: priority[kind]) catch e => panic(`{e}`)
+    }
+    const order = queue.claim(now, 1_000, 3, ["mail"], {:}) catch e => panic(`{e}`)
+    assert order.map(job => job.payload) == [`\{"kind":"password-reset"}`, `\{"kind":"receipt"}`, `\{"kind":"newsletter"}`]
+}

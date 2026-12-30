@@ -1,0 +1,18 @@
+// Item: client.links.Links
+// Category: misuse
+// About: A Links's connections are private, so other code makes one with links.new.
+// Spec: contract, kavach 10.1, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const kept = links.new()
+// expect compile error
+
+use client.links
+use client.links.{Links}
+
+fn main() {
+    const kept = Links(held: Shared({:}))     // error: private
+    print(kept.size())
+}

@@ -1,0 +1,26 @@
+// Item: doctor.read
+// Category: places
+// About: An operator's route reports this machine's settings; the handler says uses Fs.read. check accepts it, and the case never runs it.
+// Spec: readme doctor, guide 1
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.get, rath.App.ready, doctor.check, doctor.report
+// Stages: check
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+use doctor
+
+type Health {
+    report: String
+}
+
+fn machine(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError uses Fs.read {
+    Health(report: doctor.report(doctor.check(doctor.read())))
+}
+
+fn main() {
+    const app = rath.new().get("/ops/machine", machine, roles: ["ops"]).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/ops/machine")).status)
+}

@@ -1,0 +1,23 @@
+schema = 1
+item = "uploads.shown"
+category = "edges"
+about = "shown keeps {want} characters of a name of {length} plain characters."
+spec = "readme uploads, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use uploads
+
+fn main() {
+    print(uploads.shown("x".repeat({length})).len())
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "length", "want"]
+rows = [
+  ["one-under-the-limit",   "199", "199"],
+  ["at-the-limit",          "200", "200"],
+  ["one-past-the-limit",    "201", "200"],
+  ["far-past-the-limit",    "300", "200"],
+  ["one-character",         "1",   "1"],
+]

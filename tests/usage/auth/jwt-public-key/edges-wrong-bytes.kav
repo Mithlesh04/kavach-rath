@@ -1,0 +1,24 @@
+// Item: auth.jwt.public_key
+// Category: edges
+// About: public_key takes any bytes; a key made from bytes that aren't the signer's checks nothing: its tokens fail with BadSignature.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.jwt.ed25519_key, auth.jwt.sign, auth.jwt.verify
+// expect output: BadSignature
+
+use std.crypto
+use auth.jwt
+
+fn main() {
+    const signer = jwt.ed25519_key("k1", crypto.ed25519_secret()) catch e => panic(`{e}`)
+    const wrong = jwt.public_key("k1", jwt.Algorithm.EdDSA, Bytes([1, 2]))
+    const token = jwt.sign(jwt.Claims(sub: "anna", iss: "https://id.example.com", aud: ["orders"], exp: 2_000), signer) catch e => panic(`{e}`)
+    const check = jwt.Check(issuer: "https://id.example.com", audience: "orders", now: 1_500)
+    const _claims = jwt.verify(token, [wrong], check) catch e => {
+        print(e)
+        return
+    }
+    print("accepted")
+}

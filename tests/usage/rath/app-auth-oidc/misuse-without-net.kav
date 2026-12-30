@@ -1,0 +1,33 @@
+// Item: rath.App.auth_oidc
+// Category: misuse
+// About: auth_oidc uses Net, so a `pub fn` that calls it must say `uses Net`.
+// Spec: readme rath, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.sso.Connected, rath.App.auth_session, auth.jwt.Claims
+// Fix:
+//     pub fn signed_in_app(provider: Connected) -> App<NoState> uses Net {
+// expect compile error
+
+use auth.jwt.{Claims}
+use rath
+use rath.sso
+use rath.sso.{Connected}
+use rath.{App, AuthError, NoState, User}
+
+fn find_user(claims: Claims, _: NoState) -> User ! AuthError {
+    User(id: claims.sub)
+}
+
+pub fn signed_in_app(provider: Connected) -> App<NoState> {     // error: capability
+    rath.new()
+        .auth_session("k".repeat(32).bytes())
+        .auth_oidc(provider, "shop", "s3cret", "https://shop.example.com/auth/callback", find_user)
+}
+
+fn main() uses Net {
+    const provider = sso.connect("https://id.example.com", 1_700_000_000_000) catch e => panic(`{e}`)
+    const app = signed_in_app(provider).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/auth/sign-in")).status)
+}

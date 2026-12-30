@@ -1,0 +1,41 @@
+// Item: rath.signon.start
+// Category: inputs
+// About: The provider's URL carries this app's client, the callback address, a state, a nonce and a PKCE challenge.
+// Spec: decision 0011, readme auth
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.sso.connect, rath.signon.Sso
+// Needs: net
+// Fixture: rath_provider
+// expect output: true
+// expect output: true
+// expect output: true
+// expect output: true
+// expect output: true
+// expect output: true
+
+use std.http
+use std.net
+use auth.jwt.{Claims}
+use rath.{AuthError, NoState, User}
+use rath.signon
+use rath.sso
+use rath_provider
+
+fn find_user(claims: Claims, _: NoState) -> User ! AuthError {
+    User(id: claims.sub)
+}
+
+fn main() {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const base = `http://{listener.address()}`
+    const published = Shared([rath_provider.new_key("k-1")])
+    const _server = spawn http.serve(listener, r => rath_provider.answer(r, base, base, published))
+    const idp = sso.connect(base, 1_700_000_000_000) catch e => panic(`{e}`)
+    const c = signon.Sso(idp: idp, client_id: "shop", client_secret: "s3cret", redirect: "http://localhost/auth/callback", after: "/orders", on_sign_in: find_user, seconds: 3_600)
+    const location = signon.start(c, "k".repeat(32).bytes(), 1_700_000_000_000).header("location") ?? ""
+    for part in ["&client_id=shop&", "&redirect_uri=", "&state=", "&nonce=", "&code_challenge=", "&code_challenge_method=S256"] {
+        print(location.contains(part))
+    }
+}

@@ -1,0 +1,44 @@
+// Item: router.Router.find
+// Category: recipes
+// About: A tiny dispatcher: routes lead to handlers in a list, and every other answer gets its status.
+// Spec: readme router, guide 3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: router.new, router.Router.route, match, list.join
+// expect output: 200 all notes
+// expect output: 200 note 12
+// expect output: 405 allow GET
+// expect output: 404
+// expect output: 400
+
+use router
+use router.{Found, RouteError, Router}
+
+fn all_notes(_: {String: String}) -> String {
+    "all notes"
+}
+
+fn one_note(params: {String: String}) -> String {
+    `note {params.get("id") ?? "?"}`
+}
+
+fn answer(routes: Router, handlers: [fn({String: String}) -> String], method: String, path: String) -> String {
+    match routes.find(method, path) {
+        Found.Matched(route, params) => `200 {handlers[route](params)}`,
+        Found.NotAllowed(allowed) => `405 allow {allowed.join(", ")}`,
+        Found.NotFound => "404",
+        Found.BadPath(_) => "400",
+    }
+}
+
+fn main() ! RouteError {
+    const handlers = [all_notes, one_note]
+    const r0 = try router.new().route("GET", "/notes", 0)
+    const routes = try r0.route("GET", "/notes/:id", 1)
+    print(answer(routes, handlers, "GET", "/notes"))
+    print(answer(routes, handlers, "GET", "/notes/12"))
+    print(answer(routes, handlers, "POST", "/notes/12"))
+    print(answer(routes, handlers, "GET", "/tags"))
+    print(answer(routes, handlers, "GET", "/notes/a%2Fb"))
+}

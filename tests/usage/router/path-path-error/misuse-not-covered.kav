@@ -1,0 +1,32 @@
+// Item: router.path.PathError
+// Category: misuse
+// About: A match on PathError must handle every variant; Backslash and BadEscape are missing here.
+// Spec: readme router, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     match e {
+//         PathError.NotAbsolute => 1,
+//         PathError.EmptySegment => 2,
+//         PathError.DotSegment => 3,
+//         PathError.EncodedSlash => 4,
+//         PathError.Backslash => 5,
+//         PathError.BadEscape(_) => 6,
+//     }
+// expect compile error
+
+use router.path.{PathError}
+
+fn code(e: PathError) -> Int {
+    match e {      // error: not-covered
+        PathError.NotAbsolute => 1,
+        PathError.EmptySegment => 2,
+        PathError.DotSegment => 3,
+        PathError.EncodedSlash => 4,
+    }
+}
+
+fn main() {
+    print(code(PathError.DotSegment))
+}

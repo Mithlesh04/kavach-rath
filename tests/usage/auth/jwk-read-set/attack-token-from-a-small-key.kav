@@ -1,0 +1,25 @@
+// Item: auth.jwk.read_set
+// Category: attack
+// About: A token signed by a 1024-bit RSA key in the provider's set is refused: read_set skipped the key as too small to trust.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fixture: auth_rsa_provider
+// Uses: auth.jwt.verify
+// expect output: UnknownKey
+
+use auth.jwt
+use auth.jwk
+use auth_rsa_provider
+
+fn main() {
+    const provider = auth_rsa_provider.rsa_provider()
+    const set = jwk.read_set(provider.jwks) catch e => panic(`{e}`)
+    const check = jwt.Check(issuer: "https://id.example.com", audience: "orders", now: 1_500)
+    const _claims = jwt.verify(provider.small_key_token, set.keys, check) catch e => {
+        print(e)
+        return
+    }
+    print("accepted")
+}

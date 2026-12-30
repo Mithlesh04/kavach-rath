@@ -1,0 +1,19 @@
+// Item: client.Built
+// Category: edges
+// About: A GET request is built with no body and no content-type: its input goes into the path and query.
+// Spec: readme client, readme contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.build
+// expect output: 0 false
+// expect output: /orders?status=Placed
+
+use std.json
+use client
+
+fn main() {
+    const built = client.build("GET", "/orders", json.of({"status": "Placed"}), "orders.internal:8443", "", "") catch e => panic(`{e}`)
+    print(`{built.body.len()} {built.headers.any(h => h.name == "content-type")}`)
+    print(built.headers.filter(h => h.name == ":path").map(h => h.value).join(""))
+}

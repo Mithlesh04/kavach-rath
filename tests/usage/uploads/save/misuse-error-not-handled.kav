@@ -1,0 +1,30 @@
+// Item: uploads.save
+// Category: misuse
+// About: save can refuse a form, so its UploadError must be handled, usually by answering with uploads.status.
+// Spec: readme uploads, kavach 5, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use std.http
+//     use uploads
+//
+//     fn photo(r: Request) -> Response uses Net, Fs {
+//         const got = uploads.save(r, "uploads") catch e => return http.text(uploads.status(e), `{e}`)
+//         http.text(201, `{got.files.len()}`)
+//     }
+//
+//     fn main() {
+//     }
+// expect compile error
+
+use std.http
+use uploads
+
+fn photo(r: Request) -> Response uses Net, Fs {
+    const got = uploads.save(r, "uploads")     // error: can-fail
+    http.text(201, `{got.files.len()}`)
+}
+
+fn main() {
+}

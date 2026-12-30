@@ -1,0 +1,25 @@
+// Item: config.from_env
+// Category: places
+// About: main loads the settings at start and, when they are wrong, prints every problem and exits with code 2, as the examples do.
+// Spec: readme config, guide 9
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.Reader.int, config.Reader.done, config.describe, std.cli.exit
+// Env: SHOP_PORT=0
+// expect output: settings are not right:
+// expect output:   SHOP_PORT must be from 1 to 65535, not 0
+// expect exit: 2
+
+use std.cli
+use config
+
+fn main() {
+    const c = config.from_env()
+    const port = c.int("SHOP_PORT", default: 8080, min: 1, max: 65_535)
+    c.done() catch e => {
+        print(config.describe(e))
+        cli.exit(2)
+    }
+    print(`listening on {port}`)
+}

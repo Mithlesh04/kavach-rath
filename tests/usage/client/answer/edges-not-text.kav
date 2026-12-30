@@ -1,0 +1,28 @@
+// Item: client.answer
+// Category: edges
+// About: A body that isn't UTF-8 text can't be read: answer fails with BadAnswer.
+// Spec: readme client, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: BadAnswer
+
+use client
+use client.{CallError}
+
+type Order {
+    pub id: String
+}
+
+type OrderError = NotFound
+
+fn main() {
+    const _order = client.answer<Order, OrderError>(200, Bytes([255, 254, 0])) catch e => {
+        print(match e {
+            CallError.BadAnswer(_) => "BadAnswer",
+            other => `{other}`,
+        })
+        return
+    }
+    print("read")
+}

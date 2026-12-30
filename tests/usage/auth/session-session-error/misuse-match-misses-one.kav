@@ -1,0 +1,28 @@
+// Item: auth.session.SessionError
+// Category: misuse
+// About: A match over SessionError covers all four variants, or has a `_` arm.
+// Spec: kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     fn status(e: SessionError) -> Int {
+//         match e {
+//             SessionError.Expired => 401,
+//             _ => 400,
+//         }
+//     }
+// expect compile error
+
+use auth.session.{SessionError}
+
+fn status(e: SessionError) -> Int {
+    match e {     // error: not-covered
+        SessionError.Expired => 401,
+        SessionError.Tampered => 400,
+    }
+}
+
+fn main() {
+    print(status(SessionError.Expired))
+}

@@ -1,0 +1,16 @@
+// Item: config.Reader.list
+// Category: chain
+// About: The list of admins is asked whether it holds a user, as the shop example's settings are used.
+// Spec: readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map, list.contains
+// expect output: true false
+
+use config
+
+fn main() {
+    const c = config.from_map({"ADMINS": "anna, liam"})
+    print(`{c.list("ADMINS", default: []).contains("anna")} {c.list("ADMINS", default: []).contains("mohan")}`)
+}

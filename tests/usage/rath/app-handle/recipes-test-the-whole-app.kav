@@ -1,0 +1,57 @@
+// Item: rath.App.handle
+// Category: recipes
+// About: A test of the whole app, as guide 8 writes it: sign-in refused without a token, then an order placed with one.
+// Spec: guide 8, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.app, rath.App.auth, rath.App.post, rath.App.ready, rath.request, rath.bearer
+// expect output: 401 201
+// expect test pass
+
+use rath
+use rath.{App, ApiError, AuthError, Ctx, User}
+
+type Shop {
+    name: String
+}
+
+type NewOrder {
+    item: String
+}
+
+type Order {
+    item: String
+    owner: String
+}
+
+fn create(input: NewOrder, ctx: Ctx<Shop>) -> Order ! ApiError {
+    Order(item: input.item, owner: ctx.user.id)
+}
+
+fn sign_in(r: Request, _: Shop) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    if token != "t-anna" {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "anna")
+}
+
+fn my_app() -> App<Shop> {
+    rath.app(Shop(name: "corner")).auth(sign_in).post("/orders", create, status: 201)
+}
+
+fn statuses() -> String {
+    const app = my_app().ready() catch e => panic(`{e}`)
+    const refused = app.handle(rath.request("POST", "/orders", body: `\{"item":"pen"}`))
+    const placed = app.handle(rath.request("POST", "/orders", body: `\{"item":"pen"}`, token: "t-anna"))
+    `{refused.status} {placed.status}`
+}
+
+test "orders need sign-in, and a signed-in user can place one" {
+    assert statuses() == "401 201"
+}
+
+fn main() {
+    print(statuses())
+}

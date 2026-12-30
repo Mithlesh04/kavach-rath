@@ -1,0 +1,31 @@
+schema = 1
+item = "jobs.Policy"
+category = "edges"
+about = "A Policy with {field} at its {name} ({value}) is allowed."
+spec = "contract, guide 10"
+since = "0.1.0"
+source = "ai"
+template = '''
+use jobs.{Policy}
+
+fn main() {
+    const p = Policy({field}: {value})
+    print(p.{field})
+}
+'''
+expect_output = ["{shown}"]
+columns = ["name", "field", "value", "shown"]
+rows = [
+  ["attempts-smallest", "attempts", "1", "1"],
+  ["attempts-largest", "attempts", "100", "100"],
+  ["base-smallest", "base_ms", "1", "1"],
+  ["base-equal-to-most", "base_ms", "3_600_000", "3600000"],
+  ["most-largest-seven-days", "most_ms", "604_800_000", "604800000"],
+  ["most-equal-to-base", "most_ms", "1_000", "1000"],
+  ["within-smallest", "within_ms", "1", "1"],
+  ["within-one-under-the-lease", "within_ms", "299_999", "299999"],
+  ["lease-largest-one-day", "lease_ms", "86_400_000", "86400000"],
+  ["lease-one-over-within", "lease_ms", "60_001", "60001"],
+  ["batch-largest", "batch", "1_000", "1000"],
+  ["idle-largest", "idle_ms", "60_000", "60000"],
+]

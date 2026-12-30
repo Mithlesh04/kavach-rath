@@ -1,0 +1,19 @@
+// Item: jobs.Queue.claim
+// Category: nest
+// About: The number of jobs a claim gives is read inside an interpolation.
+// Spec: decision 0013
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Queue.add
+// expect output: claimed 2 of 2
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    for n in 0..2 {
+        const _id = queue.add("mail", `{n}`, 0, "", 0) catch e => panic(`{e}`)
+    }
+    print(`claimed {(queue.claim(0, 1_000, 5, ["mail"], {:}) catch e => panic(`{e}`)).len()} of 2`)
+}

@@ -1,0 +1,16 @@
+// Item: jobs.next_slot
+// Category: inputs
+// About: The period and the offset come from Durations, as milliseconds.
+// Spec: contract, kavach 14.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 93600000
+
+use jobs
+
+fn main() {
+    const daily = 1.days
+    const two_am = 2.hours
+    print(jobs.next_slot(90_000_000, daily.ms, offset_ms: two_am.ms))
+}

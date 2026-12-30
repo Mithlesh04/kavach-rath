@@ -1,0 +1,15 @@
+// Item: auth.jwt.rsa_key
+// Category: nest
+// About: A field of the key rsa_key makes is read straight from the call.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 3
+
+use std.crypto
+use auth.jwt
+
+fn main() {
+    print(jwt.rsa_key("p1", jwt.Algorithm.PS256, crypto.random_bytes(256), Bytes([1, 0, 1])).exponent.len())
+}

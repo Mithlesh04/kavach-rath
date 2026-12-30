@@ -1,0 +1,23 @@
+// Item: jobs.Queue
+// Category: types
+// About: A record field typed Queue holds a memory queue, so the app's state doesn't name which queue it uses.
+// Spec: decision 0013, kavach 2.5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.memory.new, jobs.Queue.add, jobs.Queue.buried
+// expect output: 0 buried
+
+use jobs.{Queue}
+use jobs.memory
+
+type Services {
+    jobs: Queue
+}
+
+fn main() {
+    const services = Services(jobs: memory.new())
+    const _id = services.jobs.add("mail", "{}", 0, "", 0) catch e => panic(`{e}`)
+    const buried = services.jobs.buried(10) catch e => panic(`{e}`)
+    print(`{buried.len()} buried`)
+}

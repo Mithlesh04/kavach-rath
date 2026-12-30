@@ -1,0 +1,35 @@
+schema = 1
+item = "url.query"
+category = "attack"
+about = "{says}"
+spec = "readme url, contract, decision 0003"
+since = "0.1.0"
+source = "ai"
+template = '''
+use url
+use url.{UrlError}
+
+fn kind(e: UrlError) -> String {
+    match e {
+        UrlError.BadEscape(_) => "BadEscape",
+        UrlError.NotText => "NotText",
+        UrlError.NulByte => "NulByte",
+    }
+}
+
+fn main() {
+    const pairs = url.query("{qs}") catch e => {
+        print(kind(e))
+        return
+    }
+    print(pairs)
+}
+'''
+expect_output = ["{out}"]
+columns = ["case", "qs", "out", "says"]
+rows = [
+  ["nul-in-value",  "file=a%00.txt",     "NulByte", "A byte 0 that would cut a file name short is refused."],
+  ["nul-in-name",   "%00=1",             "NulByte", "A byte 0 in a name is refused."],
+  ["nul-after-plus", "q=+%00",           "NulByte", "A byte 0 after a form's space is refused."],
+  ["overlong-dots", "path=%C0%AE%C0%AE", "NotText", "Overlong UTF-8 dots are refused, never read as .."],
+]

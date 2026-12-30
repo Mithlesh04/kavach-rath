@@ -1,0 +1,16 @@
+// Item: config.Reader.secret_text
+// Category: nest
+// About: Whether the secret is empty is itself secret, so it is shown with reveal, which kavach audit lists.
+// Spec: readme config, kavach 8.7
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map, reveal
+// expect output: key given: true
+
+use config
+
+fn main() {
+    const c = config.from_map({"SESSION_KEY": "c2VjcmV0"})
+    print(`key given: {reveal(not c.secret_text("SESSION_KEY").is_empty())}`)
+}

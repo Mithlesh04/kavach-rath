@@ -1,0 +1,16 @@
+// Item: jobs.next
+// Category: stages
+// About: A try number of 0 written in the call always breaks require attempt >= 1, so check refuses it before the program runs.
+// Spec: contract, kavach 7.7, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Policy, jobs.Outcome
+// expect compile error
+
+use jobs
+use jobs.{Outcome, Policy}
+
+fn main() {
+    print(jobs.next(Policy(), 0, Outcome.Done))     // error: always-fails
+}

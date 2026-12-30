@@ -1,0 +1,14 @@
+// Item: uploads.extension
+// Category: basic
+// About: A saved JPEG gets the ending jpg.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: jpg
+
+use uploads
+
+fn main() {
+    print(uploads.extension(uploads.Kind.Jpeg))
+}

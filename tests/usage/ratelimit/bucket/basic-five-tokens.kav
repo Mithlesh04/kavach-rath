@@ -1,0 +1,15 @@
+// Item: ratelimit.Bucket
+// Category: basic
+// About: A Bucket holds tokens in thousandths and the moment it was last filled: 5,000 thousandths are five tokens.
+// Spec: readme ratelimit, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 5 tokens at 0
+
+use ratelimit
+
+fn main() {
+    const bucket = ratelimit.Bucket(milli: 5_000, at_ms: 0)
+    print(`{bucket.milli / 1_000} tokens at {bucket.at_ms}`)
+}

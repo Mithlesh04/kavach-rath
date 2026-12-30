@@ -1,0 +1,105 @@
+// The orders service. Placing an order takes three steps in three
+// services: the order is saved, its stock reserved, its payment taken.
+// A process can stop between any two, so each step can be done again
+// without doing it twice: the order by the user's own key for it, the
+// reservation and the charge by the order's id. When the client tries
+// again with the same key, orders finds the order and finishes what is
+// left. Nothing is lost, and nothing happens twice.
+
+use std.json
+use pg
+use pg.{PgError, Query, script, sql}
+use pg.migrations.{Migration}
+use auth.jwt.{Key}
+use client
+use client.{Retry}
+use rath
+use rath.{App, Ctx}
+use mesh
+use mesh.{Charge, MeshError, NewOrder, Order, OrderRef, Reservation}
+use peer
+use peer.{Peer}
+
+/// The schema.
+pub fn migrations() -> [Migration] {
+    [
+        Migration(version: 1, name: "orders", sql: script`
+            create table orders (
+                id bigint generated always as identity primary key,
+                owner text not null,
+                key text not null,
+                item text not null,
+                qty int not null check (qty between 1 and 100),
+                state text not null default 'placed',
+                unique (owner, key)
+            )`),
+    ]
+}
+
+/// The order with the user's key: saved now, or as it was saved before.
+fn opening() -> Query {
+    sql`
+        insert into orders (owner, key, item, qty) values ($1, $2, $3, $4)
+        on conflict (owner, key) do update set key = excluded.key
+        returning id, key, item, qty, state`
+}
+
+fn confirming() -> Query {
+    sql"update orders set state = 'confirmed' where id = $1 and owner = $2 returning id, key, item, qty, state"
+}
+
+fn finding() -> Query {
+    sql"select id, key, item, qty, state from orders where id = $1 and owner = $2"
+}
+
+/// The price of one item, in cents.
+const price = 250
+
+/// The service's state: its database, its way to the services it calls,
+/// and where they are.
+pub type Orders {
+    pool: pg.Pool
+    peer: Peer
+    stock: String
+    payments: String
+
+    fn one(self, q: Query, params: [Json]) -> Order? ! MeshError uses Net {
+        const rows = self.pool.using(db => try db.query<Order>(q, params), within: 2.seconds) catch e => fail MeshError.Unavailable(reason: pg.explain(e, q))
+        if rows.is_empty() { none } else { rows[0] }
+    }
+}
+
+/// Places an order for the signed-in user, or finishes the one placed
+/// with the same key.
+pub fn place(input: NewOrder, ctx: Ctx<Orders>) -> Order ! MeshError uses Net, Clock, Random {
+    const s = ctx.state
+    const user = ctx.user
+    const params = [json.of(user.id), json.of(input.key), json.of(input.item), json.of(input.qty)]
+    const order = try s.one(opening(), params) ?? fail MeshError.Unavailable(reason: "the order wasn't saved")
+    if order.item != input.item or order.qty != input.qty {
+        fail MeshError.KeyReused
+    }
+    if order.state == "confirmed" {
+        return order
+    }
+    const kept = s.peer.links()
+    const stock = try s.peer.to("stock", s.stock, user.id, user.roles)
+    const _reserved = client.call(stock, mesh.reserve(), Reservation(order_id: order.id, item: order.item, qty: order.qty), request_id: ctx.request_id, retry: Retry(attempts: 3), idempotency_key: `reserve-{order.id}`, deadline_ms: ctx.time_left_ms(), links: kept) catch e => fail peer.failed(e, "stock")
+    const payments = try s.peer.to("payments", s.payments, user.id, user.roles)
+    const _charged = client.call(payments, mesh.charge(), Charge(order_id: order.id, amount: order.qty * price), request_id: ctx.request_id, retry: Retry(attempts: 3), idempotency_key: `charge-{order.id}`, deadline_ms: ctx.time_left_ms(), links: kept) catch e => fail peer.failed(e, "payments")
+    try s.one(confirming(), [json.of(order.id), json.of(user.id)]) ?? fail MeshError.NotFound
+}
+
+/// One of the user's orders.
+pub fn get(input: OrderRef, ctx: Ctx<Orders>) -> Order ! MeshError uses Net {
+    try ctx.state.one(finding(), [json.of(input.id), json.of(ctx.user.id)]) ?? fail MeshError.NotFound
+}
+
+/// The orders service. Only the gateway may call it.
+pub fn service(pool: pg.Pool, peer: Peer, gateway_key: Key, stock: String, payments: String) -> App<Orders> uses Net, Clock, Random {
+    rath.app(Orders(pool: pool, peer: peer, stock: stock, payments: payments))
+        .auth_jwt([gateway_key], client.internal_issuer, "orders")
+        .trace(follow: true) // behind the gateway: continue its trace
+        .serve(mesh.place_order(), place, callers: ["gateway"])
+        .serve(mesh.get_order(), get, callers: ["gateway"])
+}

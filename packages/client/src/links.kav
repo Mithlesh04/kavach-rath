@@ -1,0 +1,54 @@
+// Connections to services, shared by every call and every task: one
+// HTTP/2 connection per service, made by the first call to it and again
+// when the server says it is going away (GOAWAY) or the connection breaks.
+// A call on a kept connection saves the TCP and TLS handshakes (one to
+// three round trips). Calls from many tasks go out on it at once, each
+// on its own stream. Keep one `Links` in the app's state and pass it to
+// every `call`.
+//
+//   const links = client.links.new()
+//   client.call(orders, shop.create_order(), input, links: links)
+
+use std.http.h2.{H2Client}
+
+/// The connections kept, one per service.
+pub(out) type Links {
+    held: Shared<{String: H2Client}>
+
+    /// The connection kept for `key`, unless the server is going away or
+    /// the connection broke.
+    pub fn find(self, key: String) -> H2Client? {
+        const c = self.held.get().get(key) ?? return none
+        if c.going_away() { none } else { c }
+    }
+
+    /// Keeps `fresh` for `key` and gives the connection to use. When a call
+    /// at the same moment kept one first, that one is used; one that is
+    /// going away is replaced. A connection no longer kept closes when its
+    /// last call lets it go (Kavach spec 14.11), so a call still on it
+    /// finishes.
+    pub fn keep(self, key: String, fresh: H2Client) -> H2Client {
+        self.held.update_with(all => {
+            const before = all.get(key)
+            const working = if let other = before { not other.going_away() } else { false }
+            if working {
+                (all, before ?? fresh)
+            } else {
+                let more = all
+                more[key] = fresh
+                (more, fresh)
+            }
+        })
+    }
+
+    /// How many connections are kept.
+    pub fn size(self) -> Int {
+        self.held.get().len()
+    }
+}
+
+/// No connections yet: each is made when a call first needs it.
+pub(out) fn new() -> Links {
+    const none_yet: {String: H2Client} = {:}
+    Links(held: Shared(none_yet))
+}

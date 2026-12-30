@@ -1,0 +1,19 @@
+// Item: jobs.cron
+// Category: stages
+// About: The text a cron literal refuses when compiling, known only while running, is no Cron at all; schedule.problems reads it and says what is wrong.
+// Spec: guide 10, contract, kavach 10.15
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.schedule.problems, LiteralProblem
+// expect output: hour is 0 to 23
+
+use jobs.schedule
+
+fn main() {
+    const from_a_form = ["0 24 * * *"]
+    const found = schedule.problems(from_a_form[0])
+    for p in found {
+        print(p.message)
+    }
+}

@@ -1,0 +1,18 @@
+// Item: jobs.Queue.add
+// Category: chain
+// About: The job a claim gives back has the id, kind and payload that add was given, on its first try.
+// Spec: decision 0013, readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Queue.claim, jobs.Job
+// expect output: true receipt {"order":"o-1"} 1
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const id = queue.add("receipt", `\{"order":"o-1"}`, 0, "", 0) catch e => panic(`{e}`)
+    const job = (queue.claim(0, 1_000, 1, ["receipt"], {:}) catch e => panic(`{e}`))[0]
+    print(`{job.id == id} {job.kind} {job.payload} {job.attempt}`)
+}

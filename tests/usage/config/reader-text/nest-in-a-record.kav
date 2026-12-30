@@ -1,0 +1,21 @@
+// Item: config.Reader.text
+// Category: nest
+// About: text is called inside the fields of a settings record, as the examples' settings do.
+// Spec: readme config, guide 9
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map
+// expect output: Dirs(public_dir: "site", upload_dir: "uploads")
+
+use config
+
+type Dirs {
+    public_dir: String
+    upload_dir: String
+}
+
+fn main() {
+    const c = config.from_map({"PUBLIC_DIR": "site"})
+    print(Dirs(public_dir: c.text("PUBLIC_DIR", default: "public"), upload_dir: c.text("UPLOAD_DIR", default: "uploads")))
+}

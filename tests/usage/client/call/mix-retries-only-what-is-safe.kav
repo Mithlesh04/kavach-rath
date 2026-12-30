@@ -1,0 +1,54 @@
+// Item: client.call
+// Category: mix
+// About: Against a service answering 503, a POST is sent once without an idempotency key and three times with one; a GET three times.
+// Spec: readme client, guide 7, design services
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: net
+// Uses: client.Retry, shared, std.http.serve, contract.route
+// expect output: POST 1
+// expect output: POST with a key 3
+// expect output: GET 3
+
+use std.http
+use std.json
+use std.net
+use client
+use client.{Retry, Target}
+use contract
+use contract.{Route}
+
+type Ask {
+    pub n: Int
+}
+
+type Seen {
+    pub text: String
+}
+
+type Never = Nope
+
+fn route(method: String) -> Route<Ask, Seen, Never> {
+    contract.route(method, "/busy")
+}
+
+fn sends(target: Target, hits: Shared<Int>, method: String, key: String) -> Int {
+    const _reset = hits.update(_ => 0)
+    const _seen = client.call(target, route(method), Ask(n: 1), retry: Retry(attempts: 3), idempotency_key: key) catch _ => Seen(text: "")
+    hits.get()
+}
+
+fn main() {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const target = Target(address: listener.address(), tls: false)
+    const hits = Shared(0)
+    const server = spawn http.serve(listener, _ => {
+        const _count = hits.update(n => n + 1)
+        http.json_response(503, json.of({"code": "Unavailable"}))
+    })
+    print(`POST {sends(target, hits, "POST", "")}`)
+    print(`POST with a key {sends(target, hits, "POST", "k-1")}`)
+    print(`GET {sends(target, hits, "GET", "")}`)
+    server.cancel()
+}

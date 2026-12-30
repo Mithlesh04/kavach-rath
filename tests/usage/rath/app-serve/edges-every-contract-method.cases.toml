@@ -1,0 +1,41 @@
+schema = 1
+item = "rath.App.serve"
+category = "edges"
+about = "serve takes the method {method} from the contract route: a {method} request is answered 200, a {other} one 405."
+spec = "readme contract, guide 7, guide 3"
+since = "0.1.0"
+source = "ai"
+uses = "contract.route, contract.Route, rath.new, rath.App.ready, rath.App.handle, rath.request"
+template = '''
+use contract
+use contract.{Route}
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type ThingRef {
+    id: Int
+}
+
+fn thing_route() -> Route<ThingRef, ThingRef, ApiError> {
+    contract.route("{method}", "/things/:id")
+}
+
+fn act(input: ThingRef, _: Ctx<NoState>) -> ThingRef ! ApiError {
+    input
+}
+
+fn main() {
+    const app = rath.new().serve(thing_route(), act, public: true).ready() catch e => panic(`{{e}}`)
+    print(app.handle(rath.request("{method}", "/things/7")).status)
+    print(app.handle(rath.request("{other}", "/things/7")).status)
+}
+'''
+expect_output = ["200", "405"]
+columns = ["method", "other"]
+rows = [
+  ["GET",    "POST"],
+  ["POST",   "GET"],
+  ["PUT",    "PATCH"],
+  ["PATCH",  "PUT"],
+  ["DELETE", "GET"],
+]

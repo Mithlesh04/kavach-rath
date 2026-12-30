@@ -1,0 +1,21 @@
+// Item: rath.Ctx.set_header
+// Category: misuse
+// About: set_header gives no value; read what was added with added_headers().
+// Spec: readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.context, rath.Ctx.added_headers
+// Fix:
+//     ctx.set_header("location", "/orders/8")
+//     print(ctx.added_headers().len())
+// expect compile error
+
+use rath
+use rath.{User}
+
+fn main() {
+    const ctx = rath.context(0, User(id: "anna"))
+    const added = ctx.set_header("location", "/orders/8")        // error: no-value
+    print(added)
+}

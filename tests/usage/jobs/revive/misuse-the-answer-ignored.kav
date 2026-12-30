@@ -1,0 +1,19 @@
+// Item: jobs.revive
+// Category: misuse
+// About: revive can fail with a JobError, so a call without try or catch is refused.
+// Spec: guide 10, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const found = jobs.revive(queue, "job-1") catch e => panic(`{e}`)
+// expect compile error
+
+use jobs
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const found = jobs.revive(queue, "job-1")     // error: can-fail
+    print(found)
+}

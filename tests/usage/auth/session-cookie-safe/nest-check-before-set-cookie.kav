@@ -1,0 +1,24 @@
+// Item: auth.session.cookie_safe
+// Category: nest
+// About: A value is checked with cookie_safe before it goes into set_cookie, so set_cookie's require holds.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.session.set_cookie, if
+// expect output: theme=dark; Path=/; Max-Age=60; SameSite=Lax; HttpOnly; Secure
+// expect output: skipped
+
+use auth.session
+
+fn theme_cookie(choice: String) -> String {
+    if not session.cookie_safe(choice) {
+        return "skipped"
+    }
+    session.set_cookie("theme", choice, 60)
+}
+
+fn main() {
+    print(theme_cookie("dark"))
+    print(theme_cookie("dark; Domain=evil.example"))
+}

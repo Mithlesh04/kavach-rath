@@ -1,0 +1,35 @@
+// Item: realtime.room.Room.send
+// Category: edges
+// About: A member whose task ended without leaving holds its inbox no more, so the next send drops it.
+// Spec: readme realtime
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: realtime.room.new_room, realtime.room.Room.join, realtime.room.Room.size
+// expect output: 2
+// expect output: 1
+// expect output: 1
+// expect output: Closed
+
+use realtime.room
+use realtime.room.{Room}
+
+type News = Shipped(id: Int) | Closed
+
+/// Joins and goes without leaving, as a task whose client went away is cancelled.
+fn joins_and_goes(news: Room<News>) {
+    const _member = news.join()
+}
+
+fn main() {
+    const news = room.new_room<News>()
+    const stays = news.join()
+    joins_and_goes(news)
+    print(news.size())
+    print(news.send(News.Closed))
+    print(news.size())
+    match stays.inbox.take() {
+        Taken.Item(value) => print(value),
+        Taken.Closed => print("closed"),
+    }
+}

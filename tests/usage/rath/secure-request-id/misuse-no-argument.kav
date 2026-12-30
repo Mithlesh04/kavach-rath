@@ -1,0 +1,16 @@
+// Item: rath.secure.request_id
+// Category: misuse
+// About: request_id needs the caller's id, or none, as its argument.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(secure.request_id(none).len())
+// expect compile error
+
+use rath.secure
+
+fn main() {
+    print(secure.request_id().len())        // error: arguments
+}

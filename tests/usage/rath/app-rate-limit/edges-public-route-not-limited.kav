@@ -1,0 +1,35 @@
+// Item: rath.App.rate_limit
+// Category: edges
+// About: A limit per user doesn't touch a public route, where nobody is signed in.
+// Spec: guide 5, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: ratelimit.Limit, rath.App.auth, rath.App.get, rath.request
+// expect output: 200
+// expect output: 200
+// expect output: 200
+
+use ratelimit
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+
+type Health {
+    ok: Bool
+}
+
+fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    User(id: reveal(rath.bearer(r) ?? fail AuthError.Missing))
+}
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 1)
+    const app = rath.new().auth(sign_in).get("/health", health, public: true).rate_limit(limit).ready() catch e => panic(`{e}`)
+    for _ in 0..3 {
+        print(app.handle(rath.request("GET", "/health")).status)
+    }
+}

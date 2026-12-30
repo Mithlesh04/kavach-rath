@@ -1,0 +1,43 @@
+// Item: rath.app
+// Category: chain
+// About: rath.app's result chains into auth and routes, and the auth check gets the same state as the handlers.
+// Spec: readme rath, guide 2, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.auth, rath.App.get, rath.App.ready, rath.App.handle, rath.request, rath.bearer
+// expect output: {"owner":"anna","shop":"corner"}
+
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, User}
+
+/// The shop's state: its name and the one token it knows.
+type Shop {
+    name: String
+    token: String
+}
+
+type Mine {
+    owner: String
+    shop: String
+}
+
+fn mine(_: NoInput, ctx: Ctx<Shop>) -> Mine ! ApiError {
+    Mine(owner: ctx.user.id, shop: ctx.state.name)
+}
+
+fn sign_in(r: Request, shop: Shop) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    if token != shop.token {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "anna")
+}
+
+fn main() {
+    const app = rath.app(Shop(name: "corner", token: "t-anna"))
+        .auth(sign_in)
+        .get("/me", mine)
+        .ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/me", token: "t-anna")).body.text() ?? "")
+}

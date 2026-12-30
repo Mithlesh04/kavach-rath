@@ -1,0 +1,23 @@
+// Item: jobs.Queue.revive
+// Category: basic
+// About: revive gives true for a buried job, which is then due at the time given, on its first try.
+// Spec: decision 0013, readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.memory.new, jobs.Queue.add, jobs.Queue.bury, jobs.Queue.claim
+// expect output: true
+// expect output: 0
+// expect output: [1]
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const id = queue.add("mail", "{}", 0, "", 0) catch e => panic(`{e}`)
+    const _tried = queue.claim(0, 1_000, 1, ["mail"], {:}) catch e => panic(`{e}`)
+    queue.bury(id, "broken") catch e => panic(`{e}`)
+    print(queue.revive(id, 10) catch e => panic(`{e}`))
+    print((queue.claim(9, 1_000, 1, ["mail"], {:}) catch e => panic(`{e}`)).len())
+    print((queue.claim(10, 1_000, 1, ["mail"], {:}) catch e => panic(`{e}`)).map(job => job.attempt))
+}

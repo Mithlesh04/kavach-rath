@@ -1,0 +1,20 @@
+// Item: client.internal_token
+// Category: stages
+// About: A lifetime written as 600 seconds always breaks require seconds > 0 and seconds <= 300, so it is refused while compiling.
+// Spec: readme client, decision 0006, kavach 7.7
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const token = client.internal_token(billing, "orders", "anna", [], 1_000, seconds: 300) catch e => panic(`{e}`)
+// expect compile error
+
+use std.crypto
+use auth.jwt
+use client
+
+fn main() {
+    const billing = jwt.ed25519_key("billing", crypto.ed25519_secret()) catch e => panic(`{e}`)
+    const token = client.internal_token(billing, "orders", "anna", [], 1_000, seconds: 600) catch e => panic(`{e}`)     // error: always-fails
+    print(token.len() > 0)
+}

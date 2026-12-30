@@ -1,0 +1,22 @@
+// Item: doctor.check
+// Category: attack
+// About: A command line with no switch turned off doesn't hide a weakness the kernel calls Vulnerable: the security fixes are a problem.
+// Spec: readme doctor, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: doctor.Facts, doctor.has_problems
+// expect output: Problem off (spectre_v2)
+// expect output: true
+
+use doctor
+use doctor.{Facts, Level}
+
+fn main() {
+    const facts = Facts(os: "linux", cmdline: "BOOT_IMAGE=/vmlinuz root=/dev/sda1 quiet", vulnerabilities: ["meltdown: Not affected", "spectre_v2: Vulnerable"])
+    const findings = doctor.check(facts)
+    for f in findings.filter(f => f.level != Level.Unknown) {
+        print(`{f.level} {f.found}`)
+    }
+    print(doctor.has_problems(findings))
+}

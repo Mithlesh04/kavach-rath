@@ -1,0 +1,28 @@
+schema = 1
+item = "url.decode"
+category = "attack"
+about = "{says}"
+spec = "readme url, contract, decision 0003"
+since = "0.1.0"
+source = "ai"
+template = '''
+use url
+
+fn main() {
+    const text = url.decode("{raw}", plus: {plus}) catch e => {
+        print(e)
+        return
+    }
+    print(text)
+}
+'''
+expect_output = ["{out}"]
+columns = ["case", "raw", "plus", "out", "says"]
+rows = [
+  ["nul-in-file-name", "report.pdf%00.exe",  "false", "NulByte",          "An escaped byte 0 hiding a second file name is refused, not cut off."],
+  ["nul-in-form",      "a+%00",              "true",  "NulByte",          "A byte 0 in a form value is refused."],
+  ["overlong-slash",   "%C0%AF",             "false", "NotText",          "An overlong UTF-8 slash is not text: refused, never read as /."],
+  ["overlong-dots",    "%C0%AE%C0%AE",       "false", "NotText",          "Overlong UTF-8 dots are refused, never read as .."],
+  ["surrogate",        "%ED%A0%80",          "false", "NotText",          "UTF-8 for a lone surrogate is not text."],
+  ["percent-before",   "%%2e%2e",            "false", "BadEscape(at: 0)", "A stray % before escaped dots is a bad escape, not skipped."],
+]

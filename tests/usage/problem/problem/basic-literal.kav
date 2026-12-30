@@ -1,0 +1,15 @@
+// Item: problem.Problem
+// Category: basic
+// About: A Problem is an error answer: a status, its title and a code for programs to match on.
+// Spec: readme problem, contract, guide 3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 409 Conflict OutOfStock
+
+use problem.{Problem}
+
+fn main() {
+    const p = Problem(status: 409, title: "Conflict", code: "OutOfStock")
+    print(`{p.status} {p.title} {p.code}`)
+}

@@ -1,0 +1,27 @@
+schema = 1
+item = "auth.discovery.read_provider"
+category = "fails"
+about = "A document {case} can't be used: read_provider fails with {shown}."
+spec = "readme auth, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use auth.discovery
+
+fn main() {
+    const _p = discovery.read_provider(`{text}`, "https://id.example.com") catch e => {
+        print(e)
+        return
+    }
+    print("read")
+}
+'''
+expect_output = ["{shown}"]
+columns = ["case", "text", "shown"]
+rows = [
+  ["that-is-not-json",       "<html>",  "NotJson"],
+  ["that-is-a-list",         "[]",      'Missing(field: "issuer")'],
+  ["without-an-issuer",      '\{"authorization_endpoint":"https://id.example.com/authorize"}', 'Missing(field: "issuer")'],
+  ["without-a-token-endpoint", '\{"issuer":"https://id.example.com","authorization_endpoint":"https://id.example.com/authorize","jwks_uri":"https://id.example.com/keys"}', 'Missing(field: "token_endpoint")'],
+  ["without-keys",           '\{"issuer":"https://id.example.com","authorization_endpoint":"https://id.example.com/authorize","token_endpoint":"https://id.example.com/token"}', 'Missing(field: "jwks_uri")'],
+]

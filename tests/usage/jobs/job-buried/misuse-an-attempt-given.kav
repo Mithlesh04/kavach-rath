@@ -1,0 +1,16 @@
+// Item: jobs.JobBuried
+// Category: misuse
+// About: JobBuried has no attempt field (the count is in its error); giving one is refused.
+// Spec: readme jobs, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(JobBuried(kind: "charge", id: "j-9", error: "card declined (after 5 tries)"))
+// expect compile error
+
+use jobs.{JobBuried}
+
+fn main() {
+    print(JobBuried(kind: "charge", id: "j-9", attempt: 5, error: "card declined"))     // error: arguments
+}

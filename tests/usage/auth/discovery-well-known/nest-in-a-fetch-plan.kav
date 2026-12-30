@@ -1,0 +1,14 @@
+// Item: auth.discovery.well_known
+// Category: nest
+// About: The settings address is built inside the text a service logs before fetching it.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: fetching https://id.example.com/.well-known/openid-configuration
+
+use auth.discovery
+
+fn main() {
+    print(`fetching {discovery.well_known("https://id.example.com")}`)
+}

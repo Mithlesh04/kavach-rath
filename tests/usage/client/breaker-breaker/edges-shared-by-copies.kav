@@ -1,0 +1,18 @@
+// Item: client.breaker.Breaker
+// Category: edges
+// About: Copies of a Breaker share one state: a failure recorded through one copy opens the other.
+// Spec: readme client, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.breaker.new_breaker, shared
+// expect output: true
+
+use client.breaker
+
+fn main() {
+    const kept = breaker.new_breaker(failures: 1)
+    const handed_on = kept
+    handed_on.record(false, 1_000)
+    print(kept.is_open())
+}

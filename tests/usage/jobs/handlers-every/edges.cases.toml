@@ -1,0 +1,26 @@
+schema = 1
+item = "jobs.Handlers.every"
+category = "edges"
+about = "A schedule {name} (every {every} ms, offset {offset} ms) is allowed."
+spec = "contract, guide 10"
+since = "0.1.0"
+source = "ai"
+uses = "jobs.handlers, jobs.Handlers.kinds"
+template = '''
+use jobs
+
+type TickError = Down
+
+fn main() {
+    const work = jobs.handlers().every<TickError>("tick", {every}, _ => {}, offset_ms: {offset})
+    print(work.kinds())
+}
+'''
+expect_output = ['["tick"]']
+columns = ["name", "every", "offset"]
+rows = [
+  ["every-second", "1_000", "0"],
+  ["every-year", "31_536_000_000", "0"],
+  ["with-the-largest-offset", "60_000", "59_999"],
+  ["yearly-with-the-largest-offset", "31_536_000_000", "31_535_999_999"],
+]

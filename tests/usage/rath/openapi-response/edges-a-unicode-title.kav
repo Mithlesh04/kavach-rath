@@ -1,0 +1,17 @@
+// Item: rath.openapi.response
+// Category: edges
+// About: A title outside ASCII is kept as it is.
+// Spec: guide 4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.json.parse
+// expect output: 東京の本屋 API
+
+use std.json
+use rath.openapi
+
+fn main() {
+    const doc = json.parse(openapi.response("東京の本屋 API", "1.0.0", []).body.text() ?? "") catch _ => json.of(0)
+    print(doc["info"]["title"].text() ?? "")
+}

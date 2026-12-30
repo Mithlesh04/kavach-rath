@@ -1,0 +1,14 @@
+// Item: config.parse.Problem
+// Category: forms
+// About: A Problem is made with its name and problem, and prints as a record.
+// Spec: contract, kavach 1.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: Problem(name: "REGION", problem: "is not set")
+
+use config.parse.{Problem}
+
+fn main() {
+    print(Problem(name: "REGION", problem: "is not set"))
+}

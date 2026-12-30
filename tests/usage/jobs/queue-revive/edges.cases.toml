@@ -1,0 +1,26 @@
+schema = 1
+item = "jobs.Queue.revive"
+category = "edges"
+about = "revive of {name} gives {found}."
+spec = "decision 0013"
+since = "0.1.0"
+source = "ai"
+uses = "jobs.memory.new, jobs.Queue.add, jobs.Queue.bury"
+template = '''
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const id = queue.add("mail", "{{}}", 0, "", 0) catch e => panic(`{{e}}`)
+    {steps}
+    print(queue.revive({which}, 0) catch e => panic(`{{e}}`))
+}
+'''
+expect_output = ["{found}"]
+columns = ["name", "steps", "which", "found"]
+rows = [
+  ["a-buried-job", "queue.bury(id, \"broken\") catch e => panic(`{e}`)", "id", "true"],
+  ["a-job-still-waiting", "print(id.is_empty())", "id", "false\nfalse"],
+  ["an-id-no-job-has", "queue.bury(id, \"broken\") catch e => panic(`{e}`)", "id + \"-other\"", "false"],
+  ["a-job-revived-already", "queue.bury(id, \"broken\") catch e => panic(`{e}`)\n    const _first = queue.revive(id, 0) catch e => panic(`{e}`)", "id", "false"],
+]

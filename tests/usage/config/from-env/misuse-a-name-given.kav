@@ -1,0 +1,16 @@
+// Item: config.from_env
+// Category: misuse
+// About: from_env takes no arguments; the setting's name goes to the getter.
+// Spec: readme config, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(config.from_env().int("SHOP_PORT", default: 8080))
+// expect compile error
+
+use config
+
+fn main() {
+    print(config.from_env("SHOP_PORT").int("SHOP_PORT", default: 8080))     // error: arguments
+}

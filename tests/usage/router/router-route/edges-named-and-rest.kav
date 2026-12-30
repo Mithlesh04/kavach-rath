@@ -1,0 +1,24 @@
+// Item: router.Router.route
+// Category: edges
+// About: A pattern with a named piece and a rest piece gives both, by name.
+// Spec: readme router, decision 0004
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: router.new, router.Router.find, match
+// expect output: anna
+// expect output: photos/2026/a.jpg
+
+use router
+use router.{Found, RouteError}
+
+fn main() ! RouteError {
+    const routes = try router.new().route("GET", "/u/:user/*file", 1)
+    match routes.find("GET", "/u/anna/photos/2026/a.jpg") {
+        Found.Matched(_, params) => {
+            print(params["user"] ?? "")
+            print(params["file"] ?? "")
+        },
+        other => print(other),
+    }
+}

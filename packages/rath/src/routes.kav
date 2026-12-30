@@ -1,0 +1,58 @@
+// Adding routes to an app: typed handlers by method, a contract's
+// routes, and raw routes for files, uploads and sockets.
+
+use std.json
+use contract.{Route}
+use input
+use openapi.{Operation}
+use typed
+use rath.{App, Ctx, Entry, Status}
+
+extend<S> App<S> {
+    /// `GET pattern` answered by `handler`. With `roles`, the user needs one
+    /// of them.
+    pub fn get<P, R, E: Status>(self, pattern: String, handler: fn(P, Ctx<S>) -> R ! E, public: Bool = false, roles: [String] = [], callers: [String] = []) -> App<S> {
+        self.with_route(typed.entry<P, R, E, S>("GET", pattern, handler, public, 200, roles: roles) with { callers: callers })
+    }
+
+    /// `POST pattern` answered by `handler`; `status` is the success status.
+    pub fn post<P, R, E: Status>(self, pattern: String, handler: fn(P, Ctx<S>) -> R ! E, public: Bool = false, status: Int = 200, roles: [String] = [], callers: [String] = []) -> App<S> {
+        self.with_route(typed.entry<P, R, E, S>("POST", pattern, handler, public, status, roles: roles) with { callers: callers })
+    }
+
+    /// `PUT pattern` answered by `handler`.
+    pub fn put<P, R, E: Status>(self, pattern: String, handler: fn(P, Ctx<S>) -> R ! E, public: Bool = false, roles: [String] = [], callers: [String] = []) -> App<S> {
+        self.with_route(typed.entry<P, R, E, S>("PUT", pattern, handler, public, 200, roles: roles) with { callers: callers })
+    }
+
+    /// `PATCH pattern` answered by `handler`.
+    pub fn patch<P, R, E: Status>(self, pattern: String, handler: fn(P, Ctx<S>) -> R ! E, public: Bool = false, roles: [String] = [], callers: [String] = []) -> App<S> {
+        self.with_route(typed.entry<P, R, E, S>("PATCH", pattern, handler, public, 200, roles: roles) with { callers: callers })
+    }
+
+    /// `DELETE pattern` answered by `handler`.
+    pub fn delete<P, R, E: Status>(self, pattern: String, handler: fn(P, Ctx<S>) -> R ! E, public: Bool = false, roles: [String] = [], callers: [String] = []) -> App<S> {
+        self.with_route(typed.entry<P, R, E, S>("DELETE", pattern, handler, public, 200, roles: roles) with { callers: callers })
+    }
+
+    /// The contract route `route` (package `contract`) answered by `handler`.
+    /// With `callers`, only those services may call it (internal tokens).
+    pub fn serve<P, R, E: Status>(self, route: Route<P, R, E>, handler: fn(P, Ctx<S>) -> R ! E, public: Bool = false, status: Int = 200, roles: [String] = [], callers: [String] = []) -> App<S> {
+        self.with_route(typed.entry<P, R, E, S>(route.method, route.pattern, handler, public, status, roles: roles) with { callers: callers })
+    }
+
+    /// A route answered by a function of the raw request, for files,
+    /// streams, WebSockets and server-sent events. It gets the path's named
+    /// pieces; it is not in the API description.
+    pub fn raw(self, method: String, pattern: String, handler: fn(Request, {String: String}, Ctx<S>) -> Response, public: Bool = false, roles: [String] = [], callers: [String] = []) -> App<S> {
+        const op = Operation(method: method, pattern: pattern, public: public, status: 200, input: json.of(0), output: json.of(0), error: json.of(0))
+        self.with_route(Entry(method: method, pattern: pattern, public: public, roles: roles, callers: callers, run: handler, op: op, documented: false))
+    }
+
+    /// The app with a route built by `rath.typed.entry<P, R, E, S>(…)`.
+    pub fn with_route(self, e: Entry<S>) -> App<S> {
+        let entries = self.entries
+        entries.push(e)
+        self with { entries: entries }
+    }
+}

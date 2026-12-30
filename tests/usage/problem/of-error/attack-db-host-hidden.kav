@@ -1,0 +1,20 @@
+// Item: problem.of_error
+// Category: attack
+// About: A 503 made from an error naming a database host answers with its code only: the host never reaches the body.
+// Spec: readme problem, contract, guide 3, decision 0003
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: problem.response, std.json.of
+// expect output: {"type":"about:blank","title":"Service Unavailable","status":503,"code":"Unavailable"}
+
+use problem
+use std.json
+
+type StoreError = Unavailable(reason: String)
+
+fn main() {
+    const e = StoreError.Unavailable(reason: "pg at 10.1.2.3:5432 refused the password for admin")
+    const answer = problem.response(problem.of_error(503, json.of(e)))
+    print(answer.body.text() ?? "")
+}

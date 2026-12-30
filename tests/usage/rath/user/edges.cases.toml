@@ -1,0 +1,27 @@
+schema = 1
+item = "rath.User"
+category = "edges"
+about = "A User with {case} keeps its id and roles exactly as given."
+spec = "readme rath, kavach 1.11"
+since = "0.1.0"
+source = "ai"
+template = '''
+use rath.{User}
+
+fn main() {
+    const user = User(id: "{id}", roles: {roles})
+    print(user.id)
+    print(user.roles.len())
+}
+'''
+expect_output = ["{id}", "{roles_len}"]
+columns = ["case", "id", "roles", "roles_len"]
+rows = [
+  ["an-empty-id",            "",                                      "[]",                                       "0"],
+  ["a-one-letter-id",        "a",                                     "[]",                                       "0"],
+  ["a-japanese-id",        "アンナ",                                   '["購入者"]',                               "1"],
+  ["a-uuid-id",              "0f8fad5b-d9cb-469f-a165-70867728950e",  '["buyer"]',                                "1"],
+  ["a-role-repeated",        "anna",                                  '["admin", "admin"]',                       "2"],
+  ["an-empty-role",          "anna",                                  '[""]',                                     "1"],
+  ["many-roles",             "anna",                                  '["a", "b", "c", "d", "e", "f", "g", "h"]', "8"],
+]

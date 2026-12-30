@@ -1,0 +1,26 @@
+// Item: realtime.room.Room
+// Category: misuse
+// About: A Room has private fields, so only new_room makes one.
+// Spec: readme realtime, kavach 10.1, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use realtime.room
+//
+//     type News = Shipped(id: Int) | Closed
+//
+//     fn main() {
+//         const news = room.new_room<News>(most: 5)
+//         print(news.size())
+//     }
+// expect compile error
+
+use realtime.room
+
+type News = Shipped(id: Int) | Closed
+
+fn main() {
+    const news = room.Room<News>(most: 5)     // error: private
+    print(news.size())
+}

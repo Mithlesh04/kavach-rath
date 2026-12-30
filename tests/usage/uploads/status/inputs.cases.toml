@@ -1,0 +1,23 @@
+schema = 1
+item = "uploads.status"
+category = "inputs"
+about = "status takes the error as {name}."
+spec = "readme uploads, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use uploads
+use uploads.{UploadError}
+
+fn main() {
+    {setup}
+    print(uploads.status({error}))
+}
+'''
+expect_output = ["415"]
+columns = ["name", "setup", "error"]
+rows = [
+  ["a literal",                   "// the error is written out",                                  'UploadError.NotAllowed(field: "avatar")'],
+  ["a variable",                  'const refused = UploadError.NotAllowed(field: "avatar")',      "refused"],
+  ["a function's result",         'const why = () => UploadError.NotAllowed(field: "photo")',     "why()"],
+]

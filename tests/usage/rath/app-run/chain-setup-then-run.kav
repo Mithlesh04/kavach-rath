@@ -1,0 +1,28 @@
+// Item: rath.App.run
+// Category: chain
+// About: run ends the chain that builds the app; an unsafe CORS policy set earlier in the chain stops the start.
+// Spec: readme rath, guide 5, decision 0003, readme cors
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.cors, rath.App.get, cors.Policy, rath.StartError
+// expect output: BadCors(error: AnyOriginWithCredentials)
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+use cors
+
+type Health {
+    ok: Bool
+}
+
+fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+fn main() uses Net {
+    rath.new()
+        .cors(cors.Policy(origins: ["*"], credentials: true))
+        .get("/health", health, public: true)
+        .run("127.0.0.1:8080") catch e => print(e)
+}

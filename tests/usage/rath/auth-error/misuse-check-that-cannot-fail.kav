@@ -1,0 +1,23 @@
+// Item: rath.AuthError
+// Category: misuse
+// About: An auth check that fails with AuthError must say so in its type, `-> User ! AuthError`; without the `!` the fail is refused.
+// Spec: guide 5, readme rath, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.bearer
+// Fix:
+//     fn sign_in(r: Request, _: Int) -> User ! AuthError {
+// expect compile error
+
+use rath
+use rath.{AuthError, User}
+
+fn sign_in(r: Request, _: Int) -> User {
+    const token = rath.bearer(r) ?? fail AuthError.Missing      // error: can-fail
+    User(id: token)
+}
+
+fn main() {
+    print(sign_in(rath.request("GET", "/", token: "t-anna"), 0).id)
+}

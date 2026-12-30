@@ -1,0 +1,17 @@
+// Item: auth.jwk.KeySet
+// Category: misuse
+// About: A KeySet literal names both its keys and what was skipped.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const set = KeySet(keys: [], skipped: [])
+// expect compile error
+
+use auth.jwk.{KeySet}
+
+fn main() {
+    const set = KeySet(keys: [])     // error: arguments
+    print(set.keys.len())
+}

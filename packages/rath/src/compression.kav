@@ -1,0 +1,143 @@
+// Compressed answers (`App.compress`): a text answer of at least a set
+// size goes out in the format the client wants most of brotli, zstd and
+// gzip, at a level quick enough for answers made per request. Images,
+// archives, small answers and streamed answers (files, event streams) go
+// out as they are. A handler keeps one answer as it is by setting
+// `cache-control: no-transform`, for an answer that holds a secret beside
+// what the request sent (see BREACH in the guide).
+
+use std.compress
+use std.compress.{Format}
+
+/// The format to answer in, given the client's `accept-encoding`: the one
+/// it gives the highest weight (`q`), brotli then zstd then gzip when two
+/// are equal; `none` when it accepts none of them.
+pub fn pick(accept: String?) -> Format?
+    example pick("gzip, deflate, br, zstd") == Format.Brotli
+    example pick("gzip;q=1.0, br;q=0.5") == Format.Gzip
+    example pick("br;q=0, *") == Format.Zstd
+    example pick("x-gzip") == Format.Gzip
+    example pick("identity") == none
+    example pick("*;q=0") == none
+    example pick(none) == none
+{
+    const wanted = accept ?? return none
+    let best: Format? = none
+    let best_weight = 0
+    for format in [Format.Brotli, Format.Zstd, Format.Gzip] {
+        const w = weight(wanted, format.name())
+        if w > best_weight {
+            best = format
+            best_weight = w
+        }
+    }
+    best
+}
+
+/// The weight, in thousandths, `accept` gives the coding `name`: its own
+/// `q`, else that of `*`, else 0. `gzip` also answers to `x-gzip`.
+fn weight(accept: String, name: String) -> Int
+    example weight("br", "br") == 1_000
+    example weight("BR ; q=0.25", "br") == 250
+    example weight("*;q=0.5, gzip;q=0", "gzip") == 0
+    example weight("*;q=0.5", "zstd") == 500
+    example weight("gzip", "zstd") == 0
+{
+    let own: Int? = none
+    let any: Int? = none
+    for part in accept.split(",") {
+        const pieces = part.split(";")
+        const coding = pieces[0].trim().lower()
+        let q = 1_000
+        for p in pieces[1:] {
+            const kv = p.trim().lower()
+            if kv.starts_with("q=") {
+                q = thousandths(kv[2:])
+            }
+        }
+        if coding == name or (name == "gzip" and coding == "x-gzip") {
+            own = q
+        } else if coding == "*" {
+            any = q
+        }
+    }
+    own ?? any ?? 0
+}
+
+/// A `q` value in thousandths: `"0.5"` is 500. One that isn't a number
+/// from 0 to 1 counts as 0, so it can't be preferred.
+fn thousandths(q: String) -> Int
+    example thousandths("1") == 1_000
+    example thousandths("1.000") == 1_000
+    example thousandths("0.5") == 500
+    example thousandths("0.125") == 125
+    example thousandths("0") == 0
+    example thousandths("2") == 0
+    example thousandths("0.5x") == 0
+{
+    const parts = q.trim().split(".")
+    if parts.len() > 2 {
+        return 0
+    }
+    const whole = Int(parts[0]) catch _ => return 0
+    let fraction = 0
+    if parts.len() == 2 {
+        const digits = parts[1]
+        if digits.len() > 3 or (not digits.is_empty() and not digits.chars().all(c => c >= '0' and c <= '9')) {
+            return 0
+        }
+        fraction = Int((digits + "000")[:3]) catch _ => return 0
+    }
+    const total = whole * 1_000 + fraction
+    if whole < 0 or total > 1_000 { 0 } else { total }
+}
+
+/// Whether an answer of `content_type` is text worth compressing.
+pub fn fits(content_type: String?) -> Bool
+    example fits("application/json")
+    example fits("text/html; charset=utf-8")
+    example fits("application/problem+json")
+    example fits("image/svg+xml")
+    example not fits("image/png")
+    example not fits("text/event-stream")
+    example not fits(none)
+{
+    const kind = (content_type ?? return false).split(";")[0].trim().lower()
+    if kind == "text/event-stream" {
+        return false
+    }
+    kind.starts_with("text/") or kind == "application/json" or kind == "application/javascript" or kind == "application/xml" or kind == "application/x-ndjson" or kind.ends_with("+json") or kind.ends_with("+xml")
+}
+
+/// `response` to request `r`, compressed when that is worth it. Every
+/// answer that could have been compressed says `vary: accept-encoding`,
+/// so a cache keeps one copy per format; a strong `etag` becomes weak,
+/// since the bytes differ from the uncompressed ones.
+pub fn apply(r: Request, response: Response, min_bytes: Int) -> Response
+    require min_bytes >= 1
+{
+    // HEAD is compressed as GET is, so its headers say what GET would send.
+    if response.status < 200 or response.status == 204 or response.status == 206 or response.status == 304 {
+        return response
+    }
+    if let _streamed = response.stream {
+        return response
+    }
+    if response.body.len() < min_bytes or not fits(response.header("content-type")) or response.header("content-encoding") != none {
+        return response
+    }
+    if (response.header("cache-control") ?? "").lower().contains("no-transform") {
+        return response
+    }
+    let headers = response.headers
+    headers.push(Header(name: "vary", value: "accept-encoding"))
+    const format = pick(r.header("accept-encoding")) ?? return response with { headers: headers }
+    const level: Int? = if format == Format.Brotli { 4 } else { none }
+    const packed = compress.encode(response.body, format, level: level)
+    if packed.len() >= response.body.len() {
+        return response with { headers: headers }
+    }
+    let sent = headers.filter(h => h.name.lower() != "content-length").map(h => if h.name.lower() == "etag" and not h.value.starts_with("W/") { Header(name: h.name, value: `W/{h.value}`) } else { h })
+    sent.push(Header(name: "content-encoding", value: format.name()))
+    response with { headers: sent, body: packed }
+}

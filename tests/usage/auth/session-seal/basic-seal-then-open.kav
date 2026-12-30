@@ -1,0 +1,21 @@
+// Item: auth.session.seal
+// Category: basic
+// About: session.seal turns a value into cookie-safe text that opens with the same key and purpose before it expires.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.session.open, auth.session.cookie_safe
+// expect output: true
+// expect output: user:anna
+
+use std.crypto
+use auth.session
+
+fn main() {
+    const key = crypto.aes_key()
+    const text = session.seal(key, "__Host-sid", "user:anna".bytes(), 2_000) catch e => panic(`{e}`)
+    print(session.cookie_safe(text))
+    const value = session.open(key, "__Host-sid", text, 1_999) catch e => panic(`{e}`)
+    print(value.text() ?? "")
+}

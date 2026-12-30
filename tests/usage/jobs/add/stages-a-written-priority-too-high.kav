@@ -1,0 +1,21 @@
+// Item: jobs.add
+// Category: stages
+// About: A priority of 5000 written in the call always breaks require priority <= 1_000, so check refuses it before the program runs.
+// Spec: contract, guide 10, kavach 7.7, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect compile error
+
+use jobs
+use jobs.memory
+
+pub type Mail {
+    pub to: String
+}
+
+fn main() {
+    const queue = memory.new()
+    const id = jobs.add(queue, "mail", Mail(to: "anna"), priority: 5_000) catch e => panic(`{e}`)     // error: always-fails
+    print(id)
+}

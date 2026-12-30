@@ -1,0 +1,25 @@
+schema = 1
+item = "ratelimit.full"
+category = "inputs"
+about = "full takes the moment as {name}."
+spec = "readme ratelimit, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use ratelimit
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 10, window_ms: 1_000, burst: 5)
+    {setup}
+    const bucket = ratelimit.full(limit, {now})
+    print(`{{bucket.milli}} {{bucket.at_ms}}`)
+}
+'''
+expect_output = ["5000 {at}"]
+columns = ["name", "setup", "now", "at"]
+rows = [
+  ["a literal",               "// the moment is written out",     "1_000",            "1000"],
+  ["a variable",              "const now_ms = 2_500",             "now_ms",           "2500"],
+  ["an expression",           "// the moment is worked out",      "60 * 1_000",       "60000"],
+  ["a function's result",     "const start_of_day = () => 86_400_000", "start_of_day()",   "86400000"],
+]

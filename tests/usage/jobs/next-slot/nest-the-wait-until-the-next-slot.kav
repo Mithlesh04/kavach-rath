@@ -1,0 +1,15 @@
+// Item: jobs.next_slot
+// Category: nest
+// About: next_slot inside a subtraction gives how long to wait for the next slot.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: wait 500 ms
+
+use jobs
+
+fn main() {
+    const now = 1_500
+    print(`wait {jobs.next_slot(now, 1_000) - now} ms`)
+}

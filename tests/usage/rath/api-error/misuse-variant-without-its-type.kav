@@ -1,0 +1,26 @@
+// Item: rath.ApiError
+// Category: misuse
+// About: A variant is written with its type: ApiError.NotFound, not NotFound alone.
+// Spec: guide 3, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     fail ApiError.NotFound
+// expect compile error
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Order {
+    id: Int
+}
+
+fn find(_: NoInput, _: Ctx<NoState>) -> Order ! ApiError {
+    fail NotFound        // error: variant
+}
+
+fn main() {
+    const app = rath.new().get("/order", find, public: true).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/order")).status)
+}

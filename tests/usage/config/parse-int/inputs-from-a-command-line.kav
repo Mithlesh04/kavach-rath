@@ -1,0 +1,22 @@
+// Item: config.parse.int
+// Category: inputs
+// About: The text may come from a program's arguments, with the option's name as the problem's name.
+// Spec: contract, kavach 14.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.cli.args
+// args: 12
+// expect output: 12 workers
+
+use std.cli
+use config.parse
+
+fn main() {
+    const given = cli.args()
+    const workers = parse.int("--workers", given[0], 1, 64) catch p => {
+        print(`{p.name} {p.problem}`)
+        return
+    }
+    print(`{workers} workers`)
+}

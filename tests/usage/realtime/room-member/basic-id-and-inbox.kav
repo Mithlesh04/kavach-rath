@@ -1,0 +1,26 @@
+// Item: realtime.room.Member
+// Category: basic
+// About: A Member is its id in the room and its inbox, a channel the room's messages arrive on.
+// Spec: readme realtime
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: realtime.room.new_room, realtime.room.Room.join, realtime.room.Room.send
+// expect output: true
+// expect output: Shipped(id: 5)
+
+use realtime.room
+use realtime.room.{Member}
+
+type News = Shipped(id: Int) | Closed
+
+fn main() {
+    const news = room.new_room<News>()
+    const member: Member<News> = news.join()
+    const _reached = news.send(News.Shipped(id: 5))
+    print(member.id >= 0)
+    match member.inbox.take() {
+        Taken.Item(value) => print(value),
+        Taken.Closed => print("closed"),
+    }
+}

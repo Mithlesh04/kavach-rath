@@ -1,0 +1,14 @@
+// Item: ratelimit.client_address
+// Category: attack
+// About: Behind a listed proxy, addresses a client puts at the left of x-forwarded-for are ignored: the header is read from the right.
+// Spec: readme ratelimit, contract, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 198.51.100.9
+
+use ratelimit
+
+fn main() {
+    print(ratelimit.client_address("10.0.0.1:443", "6.6.6.6, 7.7.7.7, 198.51.100.9", ["10.0.0.1"]))
+}

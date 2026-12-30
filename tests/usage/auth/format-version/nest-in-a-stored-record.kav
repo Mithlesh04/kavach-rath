@@ -1,0 +1,21 @@
+// Item: auth.format_version
+// Category: nest
+// About: The format version is stored beside a sealed session, so a later format can tell old values apart.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: record
+// expect output: v1 u-7
+
+use auth
+
+type Saved {
+    format: Int
+    user: String
+}
+
+fn main() {
+    const saved = Saved(format: auth.format_version, user: "u-7")
+    print(`v{saved.format} {saved.user}`)
+}

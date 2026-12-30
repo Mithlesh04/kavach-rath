@@ -1,0 +1,24 @@
+// Item: rath.Ctx
+// Category: forms
+// About: Outside a request, rath.context makes a Ctx with a state, a user and the request id "test-request" unless one is given.
+// Spec: guide 8, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.context, rath.User
+// expect output: 3
+// expect output: liam
+// expect output: test-request
+// expect output: job-42
+
+use rath
+use rath.{User}
+
+fn main() {
+    const plain = rath.context(3, User(id: "liam"))
+    print(plain.state)
+    print(plain.user.id)
+    print(plain.request_id)
+    const named = rath.context(3, User(id: "liam"), request_id: "job-42")
+    print(named.request_id)
+}

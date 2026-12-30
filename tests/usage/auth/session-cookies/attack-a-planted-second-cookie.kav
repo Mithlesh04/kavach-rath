@@ -1,0 +1,15 @@
+// Item: auth.session.cookies
+// Category: attack
+// About: When a name comes twice, the first wins: a second cookie of the same name can't replace the first.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: real 1
+
+use auth.session
+
+fn main() {
+    const jar = session.cookies("__Host-sid=real; __Host-sid=planted")
+    print(`{jar.get("__Host-sid") ?? ""} {jar.len()}`)
+}

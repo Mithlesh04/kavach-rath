@@ -1,0 +1,24 @@
+// An identity provider that signs with RSA, as most do, for the usage cases
+// of auth.jwk and auth.jwt: its key set, with two 2048-bit keys (r1, RS256;
+// p1, PS256) and a 1024-bit one too small to trust (s1, RS256), and a token
+// each key signed with Python's cryptography package. The tokens are for anna, issued by
+// https://id.example.com for "orders", valid until 2000. The same values
+// as packages/auth/src/jwk.test.kav.
+
+/// The provider's key set and its tokens.
+pub type RsaProvider {
+    pub jwks: String
+    pub rs256_token: String
+    pub ps256_token: String
+    pub small_key_token: String
+}
+
+/// The provider.
+pub fn rsa_provider() -> RsaProvider {
+    RsaProvider(
+        jwks: `\{"keys":[\{"kty":"RSA","kid":"r1","use":"sig","alg":"RS256","n":"0FXzddBZFx9hNWMCJz_4QvxOfQmMphoD7546yiKqdSGiZ_LxqoYEXcXV8THlzcgUjVFxJtOKDXp5c_CxUOvFPJF06erTkQ-HflJysQ0XM6Hi2bGNTzTgSaVOGECAQLyk0vckwA033njuRIA6j7uIlEx0vpuK8qsfw2rrCb0xzOTXhrRvUl3101WDxWexGHfrxgHsBDPTmfrhLjTReIcUUW-jPVCUgLPDYwraIfI8Gu6Q41EA2e2PzE6mLz9OqKeUUazUzH08vKjiQZntadnWxe3W_K2F0mXK8bf7Ml5ujyEtJOzuHJPrBbup-ifKkG3dhD2hUWtacSBZOh9WRLPYow","e":"AQAB"},\{"kty":"RSA","kid":"p1","use":"sig","alg":"PS256","n":"qmJe3SoD5XQtng8pq1U2D_CGe1XJNa_BCnH2nXxsrWDlI1OHIh7hEa4YngG_t40Lbz9o5M-Gsm50fPn8Sk5_hfJ8pyH0FCcpVbv7h6pNDaN_8Ujy9tsNc_Mw-99Cj3LJDUbxwxBS3MCi-MDBPsLtMjPpFyBrZwYUH8pmb4ytfWnlMYZWeXAg3OkcYCSXdixbp0NKAVLbZjlT8WjfNO9MdAWO0weWu3sjSkDZYg5nAp60hvqHTSj3o5o2AYDfwXq9Fo7xSI-RSWGoPix6FC6Y41PDfV_btFySRwCAwwbLnBrXNUuTJQ4_NaKlUprS5vYRccqeGViJNmFhFl0rY4TVSQ","e":"AQAB"},\{"kty":"RSA","kid":"s1","use":"sig","alg":"RS256","n":"wOUclYMRLv7-uHDe2fBo1iwePRvVWGnfYbXhLYiYBXbdCMH9s15SlELDnTmemVsOtjFV6kPv8yKcn_UEriOWBPAbh7Xm_J1-_FHWBR30VbbsHg2g-31daM-XjAPL1mH_GASVmKtvHzAbJvht3xBfJgoJpC4F5kgKe9w6mzy0nmU","e":"AQAB"}]}`,
+        rs256_token: "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InIxIn0.eyJzdWIiOiJhbm5hIiwiaXNzIjoiaHR0cHM6Ly9pZC5leGFtcGxlLmNvbSIsImF1ZCI6Im9yZGVycyIsImV4cCI6MjAwMCwiaWF0IjoxMDAwfQ.BO2ngYlU4y2SpSMOFzjaSo2abCrciH3XXdq7IK-yxIVcbmC_zQUiz6JZ1XMaNaanQZxWy0Qlt_ViGV0RHfMxo5am2g0n7LY_2Q7Ka3EXYKRAu7-BpoYpA3ohgPYSciGMrLE4LkZ9G-BMyKdPM7-tRmBwvq-5yQto-5S2VYvfXIluJ0f9Pkg9GIlAAnCCj7RcOUPoHdJUL9JTTqiiqtb_eBp4AZA49-pmZUl-5HLVIElyXAYlkOhby8BVx-3XTbLEvntcw6m_L03jKuvlNSIZZ2kbkotHVPZb3q-_ShC4K_2Ve5Gj6XWowlvOMI-p4a_nGnC9ssRPs_YyWblFzGrOrQ",
+        ps256_token: "eyJhbGciOiJQUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InAxIn0.eyJzdWIiOiJhbm5hIiwiaXNzIjoiaHR0cHM6Ly9pZC5leGFtcGxlLmNvbSIsImF1ZCI6Im9yZGVycyIsImV4cCI6MjAwMCwiaWF0IjoxMDAwfQ.gI3SQ2grwlD2ROC7BKY0LQNjOAG_V6pAxV1v_WvNL-1LPbVA_P3WdnAomq58mPDIeDOF5w2lWmGhBDIcAaC5HvWcpIXVh-AlzGBNkzMlLVfB0Zhe8RVqBVFkinn8ycs86TA226U7COWMG5jg9seoLPNM28wFZJTfU-RA08eUWuqTaWosWwxEQuNzNbMFFVB1wNyxZJs_EVkYSfNFwzJC3eqyD_7-HEv_BaUHANtHFNVmXa4H5auokwlGIFYYfdX2B3A1-Rhld9YD1TcM8MFEZVxyBtmlj7bhRvq_ywPGVIRMDyBMvlxBTtpi3oiF_cumcAGNZzBz4FP09bEJwom-ng",
+        small_key_token: "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InMxIn0.eyJzdWIiOiJhbm5hIiwiaXNzIjoiaHR0cHM6Ly9pZC5leGFtcGxlLmNvbSIsImF1ZCI6Im9yZGVycyIsImV4cCI6MjAwMCwiaWF0IjoxMDAwfQ.QQILvIljkWSnN_9It7RlmKvoyQUXUlEDnoouQ_HSIuxYPU3FZH42mezxsCczMWE_MeWRr00tNt9vx9XpwgoOW-ICoDHbFLpIKpih_TIJjoeDtwx6Bzesfbqm3wp4sZnSUsAGQYMmzjYf-5Z1ufXjVg637DuXXE7UKHQmBBGjHEc",
+    )
+}

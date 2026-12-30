@@ -1,0 +1,15 @@
+// Item: jobs.schedule.next
+// Category: fails
+// About: Text with a problem, here an hour of 24 known only while running, breaks next's require that it has no problems, and the program panics.
+// Spec: contract, kavach 7.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect panic: contract failed
+
+use jobs.schedule
+
+fn main() {
+    const typed = ["0 24 * * *"]
+    print(schedule.next(typed[0], 0))
+}

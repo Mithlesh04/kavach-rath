@@ -1,0 +1,18 @@
+// Item: rath.logs.failed
+// Category: misuse
+// About: The error is passed as text: an error value is written with its printed form.
+// Spec: design security-model, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.ApiError
+// Fix:
+//     logs.failed("/orders", "req-00000001", "", `{ApiError.Unavailable}`)
+// expect compile error
+
+use rath.{ApiError}
+use rath.logs
+
+fn main() {
+    logs.failed("/orders", "req-00000001", "", ApiError.Unavailable)        // error: type-mismatch
+}

@@ -1,0 +1,47 @@
+schema = 1
+item = "files.serve"
+category = "mix"
+about = "In an app serving /files/*path, a {method.name} for {kind.name} is answered {kind.status}, and any method but GET 405."
+spec = "readme files, contract, guide 3"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.App.raw, rath.App.handle, rath.request"
+needs = "files"
+strength = "pairwise"
+files = { "public/css/site.css" = '''
+body { color: teal }
+''', "public/about.html" = '''
+<h1>about</h1>
+''', "public/docs/index.html" = '''
+<h1>docs</h1>
+''', "public/.env" = '''
+SECRET=1
+''' }
+template = '''
+use rath
+use files
+
+fn main() {
+    const app = rath.new()
+        .raw("GET", "/files/*path", (r, p, _) => files.serve(r, "public", p["path"] ?? ""), public: true)
+        .ready() catch e => panic(`{{e}}`)
+    print(app.handle(rath.request("{method.name}", "{kind.path}")).status)
+}
+'''
+expect_output = ["{kind.status}"]
+
+[axes]
+kind = [
+  { name = "a stylesheet",                 path = "/files/css/site.css",  status = "200" },
+  { name = "a page",                       path = "/files/about.html",    status = "200" },
+  { name = "a folder with an index page",  path = "/files/docs",          status = "200" },
+  { name = "a file that isn't there",      path = "/files/none.txt",      status = "404" },
+  { name = "a hidden file",                path = "/files/.env",          status = "404" },
+]
+method = [
+  { name = "GET" },
+  { name = "POST",   expect_output = ["405"] },
+  { name = "PUT",    expect_output = ["405"] },
+  { name = "PATCH",  expect_output = ["405"] },
+  { name = "DELETE", expect_output = ["405"] },
+]

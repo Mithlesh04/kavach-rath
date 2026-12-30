@@ -1,0 +1,16 @@
+// Item: rath.input.kind
+// Category: basic
+// About: input.kind gives the JSON type a field's schema asks for: an Int field asks for an integer.
+// Spec: contract, kavach 2.12
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.json.of
+// expect output: integer
+
+use std.json
+use rath.input
+
+fn main() {
+    print(input.kind(json.of({"type": "integer"})))
+}

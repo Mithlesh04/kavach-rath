@@ -1,0 +1,23 @@
+// Item: jobs.add
+// Category: misuse
+// About: after_ms is whole milliseconds; a Duration is refused (write its .ms).
+// Spec: readme jobs, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const id = jobs.add(queue, "reminder", Reminder(order: "o-1"), after_ms: 1.days.ms) catch e => panic(`{e}`)
+// expect compile error
+
+use jobs
+use jobs.memory
+
+pub type Reminder {
+    pub order: String
+}
+
+fn main() {
+    const queue = memory.new()
+    const id = jobs.add(queue, "reminder", Reminder(order: "o-1"), after_ms: 1.days) catch e => panic(`{e}`)     // error: type-mismatch
+    print(id)
+}

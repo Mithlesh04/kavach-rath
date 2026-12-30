@@ -1,0 +1,32 @@
+// An HTML form with files, as a browser sends it (`multipart/form-data`),
+// for the usage cases of the uploads package. Each part may carry a file
+// name and a content type, which the uploads package must not trust.
+
+use std.http
+
+/// One part of a form: a plain field, or a file when `filename` is given.
+pub type FormItem {
+    pub name: String
+    pub filename: String? = none
+    pub content_type: String = ""
+    pub data: Bytes
+}
+
+/// A POST of `items` as `multipart/form-data`, with the boundary `XyZ`.
+pub fn form_request(items: [FormItem]) -> Request {
+    const crlf = `\r\n`
+    let body = Bytes([])
+    for item in items {
+        let head = `--XyZ{crlf}content-disposition: form-data; name="{item.name}"`
+        if let f = item.filename {
+            head = `{head}; filename="{f}"`
+        }
+        head = `{head}{crlf}`
+        if not item.content_type.is_empty() {
+            head = `{head}content-type: {item.content_type}{crlf}`
+        }
+        body = body + `{head}{crlf}`.bytes() + item.data + crlf.bytes()
+    }
+    body = body + `--XyZ--{crlf}`.bytes()
+    Request(method: "POST", path: "/upload", headers: [Header(name: "content-type", value: "multipart/form-data; boundary=XyZ")], body: body)
+}

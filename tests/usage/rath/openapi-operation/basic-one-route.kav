@@ -1,0 +1,17 @@
+// Item: rath.openapi.Operation
+// Category: basic
+// About: An operation describes one route to the OpenAPI document: method, pattern, whether public, status and schemas.
+// Spec: decision 0005, guide 4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.json.of
+// expect output: GET /orders/:id false 200
+
+use std.json
+use rath.openapi
+
+fn main() {
+    const op = openapi.Operation(method: "GET", pattern: "/orders/:id", public: false, status: 200, input: json.of(0), output: json.of(0), error: json.of(0))
+    print(`{op.method} {op.pattern} {op.public} {op.status}`)
+}

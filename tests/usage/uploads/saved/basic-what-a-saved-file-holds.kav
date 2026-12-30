@@ -1,0 +1,17 @@
+// Item: uploads.Saved
+// Category: basic
+// About: A Saved file holds its form field, the name the user gave (only to show), its kind, where it was saved and its size.
+// Spec: readme uploads, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: photo cat.png Png 16
+// expect output: uploads/k3j9x.png
+
+use uploads
+
+fn main() {
+    const file = uploads.Saved(field: "photo", shown_name: "cat.png", kind: uploads.Kind.Png, path: "uploads/k3j9x.png", size: 16)
+    print(`{file.field} {file.shown_name} {file.kind} {file.size}`)
+    print(file.path)
+}

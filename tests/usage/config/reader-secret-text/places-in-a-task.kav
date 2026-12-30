@@ -1,0 +1,21 @@
+// Item: config.Reader.secret_text
+// Category: places
+// About: A spawned task reads the key and says only whether it is set, shown with reveal; the key itself never leaves the task.
+// Spec: readme config, kavach 8.7, kavach 9.2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: spawn, config.from_env, reveal
+// Env: SHOP_API_KEY=sk_test_123
+// expect output: true
+
+use config
+
+fn has_api_key() -> Bool uses Env {
+    reveal(not config.from_env().secret_text("SHOP_API_KEY").is_empty())
+}
+
+fn main() {
+    const task = spawn has_api_key()
+    print(task.wait() catch e => panic(`{e}`))
+}

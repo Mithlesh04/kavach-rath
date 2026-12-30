@@ -1,0 +1,15 @@
+// Item: client.links.Links.find
+// Category: edges
+// About: An empty key finds nothing in a new Links.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.links.new
+// expect output: true
+
+use client.links
+
+fn main() {
+    print(links.new().find("") == none)
+}

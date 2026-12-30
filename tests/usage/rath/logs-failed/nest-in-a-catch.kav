@@ -1,0 +1,36 @@
+// Item: rath.logs.failed
+// Category: nest
+// About: Called from a catch, logging the error a call failed with.
+// Spec: design security-model
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// File: kavach.toml
+//     [package]
+//     name = "usage_case"
+//     version = "0.1.0"
+//     edition = "2026"
+//
+//     [dependencies]
+//     rath = { path = "{repo}/packages/rath", can = ["Net"] }
+//
+//     [log]
+//     console = true
+// expect output: ERROR HandlerFailed(route: "/orders", request_id: "req-00000001", trace_id: "", error: "Down(host: \"db.internal\")")
+// expect output: 0
+
+use rath.logs
+
+type DbError = Down(host: String)
+
+fn count_orders() -> Int ! DbError {
+    fail DbError.Down(host: "db.internal")
+}
+
+fn main() {
+    const n = count_orders() catch e => {
+        logs.failed("/orders", "req-00000001", "", `{e}`)
+        0
+    }
+    print(n)
+}

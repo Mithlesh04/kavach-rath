@@ -1,0 +1,53 @@
+schema = 1
+item = "rath.App.serve"
+category = "attack"
+about = "A contract route served with callers {callers} refuses a call from {who} with 403, and the handler never runs."
+spec = "guide 7, readme rath, guide 3"
+since = "0.1.0"
+source = "ai"
+uses = "contract.route, rath.App.auth, rath.User, rath.bearer, rath.request"
+template = '''
+use contract
+use contract.{Route}
+use rath
+use rath.{ApiError, AuthError, Ctx, NoState, User}
+
+type NewOrder {
+    item: String
+}
+
+fn create_order() -> Route<NewOrder, NewOrder, ApiError> {
+    contract.route("POST", "/orders")
+}
+
+fn create(input: NewOrder, _: Ctx<NoState>) -> NewOrder ! ApiError {
+    print("the handler ran")
+    input
+}
+
+/// A fake sign-in: a token `user` is a user's own, any other names the
+/// calling service, for the user anna.
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    const token = reveal(rath.bearer(r) ?? fail AuthError.Missing)
+    if token == "user" {
+        return User(id: "anna", roles: ["admin"])
+    }
+    User(id: "anna", roles: ["admin"], via: token)
+}
+
+fn main() {
+    const app = rath.new()
+        .auth(sign_in)
+        .serve(create_order(), create, status: 201, roles: ["admin"], callers: {callers})
+        .ready() catch e => panic(`{{e}}`)
+    print(app.handle(rath.request("POST", "/orders", body: `\{"item":"pen"}`, token: "{token}")).status)
+}
+'''
+expect_output = ["403"]
+columns = ["case", "callers", "who", "token"]
+rows = [
+  ["service-not-listed",    '["billing"]',                                   "the reports service, claiming the admin role",     "reports"],
+  ["a-user-not-a-service",  '["billing"]',                                   "a signed-in user with the role but no service",     "user"],
+  ["name-with-suffix",      '["billing"]',                                   "billing.dev.svc.cluster.local",                     "billing.dev.svc.cluster.local"],
+  ["other-namespace",       '["spiffe://cluster.local/ns/prod/sa/billing"]', "the same service account in another namespace",    "spiffe://cluster.local/ns/dev/sa/billing"],
+]

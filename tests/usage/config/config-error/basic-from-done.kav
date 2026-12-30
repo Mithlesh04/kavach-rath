@@ -1,0 +1,21 @@
+// Item: config.ConfigError
+// Category: basic
+// About: done fails with ConfigError.Invalid, holding each problem in the order the settings were read.
+// Spec: readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map, config.Reader.int, config.Reader.text, config.Reader.done, match
+// expect output: ["PORT", "DB_ADDRESS"]
+
+use config
+use config.{ConfigError}
+
+fn main() {
+    const c = config.from_map({"PORT": "eighty"})
+    const _port = c.int("PORT")
+    const _address = c.text("DB_ADDRESS")
+    c.done() catch e => match e {
+        ConfigError.Invalid(problems) => print(problems.map(p => p.name)),
+    }
+}

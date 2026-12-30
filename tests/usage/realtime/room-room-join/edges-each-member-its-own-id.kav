@@ -1,0 +1,23 @@
+// Item: realtime.room.Room.join
+// Category: edges
+// About: Each member that joins has its own id, so leave takes out only that one.
+// Spec: readme realtime
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: realtime.room.new_room, realtime.room.Room.leave, realtime.room.Room.size
+// expect output: true
+// expect output: 1
+
+use realtime.room
+
+type News = Shipped(id: Int) | Closed
+
+fn main() {
+    const news = room.new_room<News>()
+    const anna = news.join()
+    const liam = news.join()
+    print(anna.id != liam.id)
+    news.leave(anna.id)
+    print(news.size())
+}

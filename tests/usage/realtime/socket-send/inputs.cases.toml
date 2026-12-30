@@ -1,0 +1,44 @@
+schema = 1
+item = "realtime.Socket.send"
+category = "inputs"
+about = "send writes {name} as JSON text."
+spec = "readme realtime, contract, kavach 2.12"
+since = "0.1.0"
+source = "ai"
+uses = "realtime.socket, std.http.serve, std.http.websocket_connect"
+needs = "net"
+template = '''
+use std.http
+use std.net
+use realtime
+use realtime.{Socket}
+
+type ChatOut = Echo(text: String) | Bye
+
+fn greet(ws: Socket<String, ChatOut>) ! NetError uses Net {
+    {setup}
+    try ws.send({value})
+}
+
+fn heard(ws: WebSocket) -> String uses Net {
+    match (ws.receive() catch e => panic(`{{e}}`)) ?? panic("closed") {
+        WsMessage.Text(text) => text,
+        WsMessage.Binary(_) => panic("binary"),
+    }
+}
+
+fn main() {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{{e}}`)
+    const _server = spawn http.serve(listener, r => realtime.socket<String, ChatOut>(r, ws => try greet(ws)))
+    const client = http.websocket_connect(`ws://{{listener.address()}}/chat`) catch e => panic(`{{e}}`)
+    print(heard(client))
+    client.close()
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "setup", "value", "want"]
+rows = [
+  ["a variant with a field, written out",   "// the message is written out",           'ChatOut.Echo(text: "hi")', '{"Echo":{"text":"hi"}}'],
+  ["a variant with no fields",              "// the message is written out",           "ChatOut.Bye",              '"Bye"'],
+  ["a variable",                            'const reply = ChatOut.Echo(text: "hi")',  "reply",                    '{"Echo":{"text":"hi"}}'],
+]

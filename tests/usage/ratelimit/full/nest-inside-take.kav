@@ -1,0 +1,16 @@
+// Item: ratelimit.full
+// Category: nest
+// About: A new client's bucket is made with full right inside the call to take.
+// Spec: readme ratelimit, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: ratelimit.take
+// expect output: 4
+
+use ratelimit
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 10, window_ms: 1_000, burst: 5)
+    print(ratelimit.take(limit, ratelimit.full(limit, 0), 0).remaining)
+}

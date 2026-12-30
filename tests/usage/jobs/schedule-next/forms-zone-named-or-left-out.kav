@@ -1,0 +1,19 @@
+// Item: jobs.schedule.next
+// Category: forms
+// About: Without a zone, 09:00 is on UTC's clocks; with India's zone, 09:00 there is 03:30 UTC.
+// Spec: contract, guide 10, kavach 14.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.time.zone
+// expect output: 32400000
+// expect output: 12600000
+
+use std.time
+use jobs.schedule
+
+fn main() {
+    const india = time.zone("Asia/Kolkata") catch e => panic(`{e}`)
+    print(schedule.next("0 9 * * *", 0))
+    print(schedule.next("0 9 * * *", 0, zone: india))
+}

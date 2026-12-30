@@ -1,0 +1,16 @@
+// Item: rath.signin.max_session
+// Category: basic
+// About: The longest a session lasts, in seconds: 400 days, the most browsers keep a cookie.
+// Spec: contract, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 34560000
+// expect output: 400
+
+use rath.signin
+
+fn main() {
+    print(signin.max_session)
+    print(signin.max_session / 86_400)
+}

@@ -1,0 +1,14 @@
+// Item: config.parse.shown
+// Category: basic
+// About: shown puts a short value in quotes.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: "80a"
+
+use config.parse
+
+fn main() {
+    print(parse.shown("80a"))
+}

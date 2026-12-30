@@ -1,0 +1,24 @@
+// Item: files.serve
+// Category: attack
+// About: A double-encoded climb is decoded once by the router, so serve gets a name holding % and finds nothing: 404, never the file above.
+// Spec: readme files, readme router, design security-model
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.raw, rath.App.handle, rath.request
+// Needs: files
+// File: secret
+//     top secret
+// File: public/a.txt
+//     a
+// expect output: 404
+
+use rath
+use files
+
+fn main() {
+    const app = rath.new()
+        .raw("GET", "/files/*path", (r, p, _) => files.serve(r, "public", p["path"] ?? ""), public: true)
+        .ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/files/%252e%252e/secret")).status)
+}

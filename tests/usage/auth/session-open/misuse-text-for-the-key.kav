@@ -1,0 +1,17 @@
+// Item: auth.session.open
+// Category: misuse
+// About: The key is the 32 bytes from crypto.aes_key, not a password.
+// Spec: readme auth, guide 5, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const value = session.open(crypto.aes_key(), "__Host-sid", "abc", 1_000) catch e => panic(`{e}`)
+// expect compile error
+
+use auth.session
+
+fn main() {
+    const value = session.open("my-session-password", "__Host-sid", "abc", 1_000) catch e => panic(`{e}`)     // error: type-mismatch
+    print(value.len())
+}

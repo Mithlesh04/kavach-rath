@@ -1,0 +1,46 @@
+// Facts of made-up machines for the doctor usage cases, written by hand so
+// no case reads the machine it runs on.
+
+use doctor.{Facts}
+
+/// A server nobody tuned: the doctor package's own test machine. With
+/// latency, two problems (open files, security fixes off), three fine
+/// settings and six to change.
+pub fn untuned() -> Facts {
+    Facts(
+        os: "linux",
+        limits: "Max open files            1024                 524288               files",
+        somaxconn: "128",
+        syn_backlog: "4096",
+        port_range: `32768\t60999`,
+        clocksource: "tsc",
+        cmdline: "BOOT_IMAGE=/vmlinuz root=/dev/sda1 mitigations=off",
+        vulnerabilities: ["meltdown: Vulnerable", "spectre_v2: Vulnerable", "mds: Not affected"],
+        governors: ["powersave", "powersave"],
+        isolated: "",
+        busy_read: "0",
+        busy_poll: "0",
+        swappiness: "60",
+        huge_pages: "[always] madvise never",
+    )
+}
+
+/// A server tuned as the doctor's fixes say: every setting fine.
+pub fn tuned() -> Facts {
+    Facts(
+        os: "linux",
+        limits: "Max open files            65536                65536                files",
+        somaxconn: "4096",
+        syn_backlog: "4096",
+        port_range: "10000 65535",
+        clocksource: "tsc",
+        cmdline: "BOOT_IMAGE=/vmlinuz root=/dev/sda1 quiet",
+        vulnerabilities: ["meltdown: Not affected", "spectre_v2: Mitigation: Retpolines"],
+        governors: ["performance", "performance"],
+        isolated: "2-3",
+        busy_read: "50",
+        busy_poll: "50",
+        swappiness: "1",
+        huge_pages: "always [madvise] never",
+    )
+}

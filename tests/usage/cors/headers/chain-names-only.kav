@@ -1,0 +1,16 @@
+// Item: cors.headers
+// Category: chain
+// About: The header names are taken from the list headers gives.
+// Spec: readme cors, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: list.map
+// expect output: ["vary", "access-control-allow-origin", "access-control-allow-credentials"]
+
+use cors
+
+fn main() {
+    const policy = cors.Policy(origins: ["https://shop.example"], credentials: true)
+    print(cors.headers(policy, "https://shop.example").map(h => h.name))
+}

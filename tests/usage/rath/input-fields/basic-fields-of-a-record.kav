@@ -1,0 +1,21 @@
+// Item: rath.input.fields
+// Category: basic
+// About: input.fields gives an input record's fields by name, from its JSON schema, in the order they are declared.
+// Spec: contract, kavach 2.12
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.json.schema
+// expect output: ["item", "qty"]
+
+use std.json
+use rath.input
+
+type NewOrder {
+    item: String
+    qty: Int
+}
+
+fn main() {
+    print(input.fields(json.schema<NewOrder>()).keys())
+}

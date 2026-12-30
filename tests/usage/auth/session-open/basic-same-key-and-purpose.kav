@@ -1,0 +1,19 @@
+// Item: auth.session.open
+// Category: basic
+// About: session.open gives back the value sealed with the same key and purpose, before it expires.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.session.seal
+// expect output: user:anna
+
+use std.crypto
+use auth.session
+
+fn main() {
+    const key = crypto.aes_key()
+    const text = session.seal(key, "__Host-sid", "user:anna".bytes(), 2_000) catch e => panic(`{e}`)
+    const value = session.open(key, "__Host-sid", text, 1_999) catch e => panic(`{e}`)
+    print(value.text() ?? "")
+}

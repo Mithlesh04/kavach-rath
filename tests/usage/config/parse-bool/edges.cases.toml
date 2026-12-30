@@ -1,0 +1,26 @@
+schema = 1
+item = "config.parse.bool"
+category = "edges"
+about = "parse.bool reads \"{raw}\" ({name}) as {want}."
+spec = "contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use config.parse
+
+fn main() {
+    print(parse.bool("FLAG", "{raw}") catch p => panic(p.problem))
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "raw", "want"]
+rows = [
+  ["true", "true", "true"],
+  ["one", "1", "true"],
+  ["yes-in-capitals", "YES", "true"],
+  ["on-with-spaces", " On ", "true"],
+  ["false-in-capitals", "FALSE", "false"],
+  ["zero", "0", "false"],
+  ["no", "no", "false"],
+  ["off", "off", "false"],
+]

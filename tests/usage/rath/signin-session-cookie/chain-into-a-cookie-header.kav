@@ -1,0 +1,34 @@
+// Item: rath.signin.session_cookie
+// Category: chain
+// About: The set-cookie value is cut to its name=value part and sent back as a cookie header, which signs the user in.
+// Spec: guide 5, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.auth_session, rath.App.get, rath.App.handle, rath.request, rath.User
+// expect output: 200
+// expect output: {"id":"anna"}
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState, User}
+use rath.signin
+
+type Me {
+    id: String
+}
+
+fn me(_: NoInput, ctx: Ctx<NoState>) -> Me ! ApiError {
+    Me(id: ctx.user.id)
+}
+
+fn session_key() -> Bytes {
+    "k".repeat(32).bytes()
+}
+
+fn main() {
+    const app = rath.new().auth_session(session_key()).get("/me", me).ready() catch e => panic(`{e}`)
+    const cookie = (signin.session_cookie(session_key(), User(id: "anna"), 3_600, "__Host-sid") catch e => panic(`{e}`)).split(";")[0]
+    const answer = app.handle(rath.request("GET", "/me", headers: [Header(name: "cookie", value: cookie)]))
+    print(answer.status)
+    print(answer.body.text() ?? "")
+}

@@ -1,0 +1,42 @@
+// Item: auth.oidc.check_id_token
+// Category: recipes
+// About: A whole sign-in: start, keep the state, nonce and verifier in a sealed cookie, check the state on the way back, exchange the code, check the ID token.
+// Spec: readme auth, decision 0011
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.oidc.start, auth.oidc.same_state, auth.oidc.token_form, auth.session.seal, auth.session.open, auth.jwt.es256_key, auth.jwt.sign
+// expect output: true
+// expect output: signed in https://id.example.com user-7
+
+use std.crypto
+use auth.jwt
+use auth.oidc
+use auth.session
+
+fn main() {
+    const cookie_key = crypto.aes_key()
+    const provider = jwt.es256_key("p-1", crypto.p256_secret()) catch e => panic(`{e}`)
+    // 1. Send the user to s.url; keep the rest in a sealed cookie for ten minutes.
+    const s = oidc.start("https://id.example.com/authorize", "shop", "https://shop.example.com/auth/callback")
+    const kept_text = [s.state, s.nonce, s.verifier].join(" ")
+    const cookie = session.seal(cookie_key, "__Host-oidc", kept_text.bytes(), 2_100) catch e => panic(`{e}`)
+    // 2. The provider sends the user back with a code and the state it was given.
+    const given_state = s.state
+    const opened = session.open(cookie_key, "__Host-oidc", cookie, 1_500) catch e => panic(`{e}`)
+    const kept = (opened.text() ?? "").split(" ")
+    if not oidc.same_state(kept[0], given_state) {
+        print("refused")
+        return
+    }
+    // 3. Exchange the code with the verifier; here the provider's answer is made in place.
+    const form = oidc.token_form("code-42", "https://shop.example.com/auth/callback", "shop", kept[2])
+    print(form.contains("code_verifier="))
+    const id_token = jwt.sign(jwt.Claims(sub: "user-7", iss: "https://id.example.com", aud: ["shop"], exp: 2_000, nonce: s.nonce), provider) catch e => panic(`{e}`)
+    // 4. Check the ID token with the provider's keys and the kept nonce.
+    const claims = oidc.check_id_token(id_token, [provider], "https://id.example.com", "shop", kept[1], 1_500) catch e => {
+        print(e)
+        return
+    }
+    print(`signed in {claims.iss} {claims.sub}`)
+}

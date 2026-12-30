@@ -1,0 +1,24 @@
+// Item: router.pattern.Piece
+// Category: basic
+// About: A match on each Piece writes a route pattern back as text.
+// Spec: readme router, decision 0004
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: match, list.map, list.join
+// expect output: /orders/:id/*rest
+
+use router.pattern.{Piece}
+
+fn text(piece: Piece) -> String {
+    match piece {
+        Piece.Static(text) => text,
+        Piece.Param(name) => `:{name}`,
+        Piece.Rest(name) => `*{name}`,
+    }
+}
+
+fn main() {
+    const pieces = [Piece.Static(text: "orders"), Piece.Param(name: "id"), Piece.Rest(name: "rest")]
+    print("/" + pieces.map(p => text(p)).join("/"))
+}

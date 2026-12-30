@@ -1,0 +1,27 @@
+schema = 1
+item = "problem.of_status"
+category = "edges"
+about = "of_status({status}) has the title {title} and the code {code}."
+spec = "readme problem, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use problem
+
+fn main() {
+    const p = problem.of_status({status})
+    print(`{{p.status}} {{p.title}} {{p.code}}`)
+}
+'''
+expect_output = ["{status} {title} {code}"]
+columns = ["status", "title", "code"]
+rows = [
+  ["400", "Bad Request",                     "BadRequest"],
+  ["413", "Content Too Large",               "ContentTooLarge"],
+  ["422", "Unprocessable Content",           "UnprocessableContent"],
+  ["431", "Request Header Fields Too Large", "RequestHeaderFieldsTooLarge"],
+  ["418", "Client Error",                    "ClientError"],
+  ["500", "Internal Server Error",           "InternalServerError"],
+  ["504", "Gateway Timeout",                 "GatewayTimeout"],
+  ["599", "Server Error",                    "ServerError"],
+]

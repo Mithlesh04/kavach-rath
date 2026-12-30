@@ -1,0 +1,22 @@
+// Item: jobs.Queue.claim
+// Category: basic
+// About: claim gives the jobs due by now, oldest first, each on its first try; a job due later stays.
+// Spec: decision 0013, readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.memory.new, jobs.Queue.add, jobs.Job
+// expect output: ["early", "late"]
+// expect output: [1, 1]
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const _late = queue.add("mail", "late", 300, "", 0) catch e => panic(`{e}`)
+    const _early = queue.add("mail", "early", 100, "", 0) catch e => panic(`{e}`)
+    const _future = queue.add("mail", "future", 9_000, "", 0) catch e => panic(`{e}`)
+    const got = queue.claim(500, 60_000, 10, ["mail"], {:}) catch e => panic(`{e}`)
+    print(got.map(job => job.payload))
+    print(got.map(job => job.attempt))
+}

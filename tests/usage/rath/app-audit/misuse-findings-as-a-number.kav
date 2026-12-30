@@ -1,0 +1,19 @@
+// Item: rath.App.audit
+// Category: misuse
+// About: audit gives a list of findings, not a count; keeping it as an Int is refused.
+// Spec: readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.ready
+// Fix:
+//     const found: Int = app.audit().len()
+// expect compile error
+
+use rath
+
+fn main() {
+    const app = rath.new().ready() catch e => panic(`{e}`)
+    const found: Int = app.audit()      // error: type-mismatch
+    print(found)
+}

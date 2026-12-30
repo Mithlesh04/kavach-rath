@@ -1,0 +1,30 @@
+// Item: jobs.plan
+// Category: recipes
+// About: A deploy step plans the app's schedules, then reports how many jobs wait, before any worker starts.
+// Spec: readme jobs, guide 10
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.Handlers, jobs.cron, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.{Handlers, cron}
+use jobs.memory
+
+type OpsError = Down
+
+fn schedules() -> Handlers {
+    jobs.handlers()
+        .cron<OpsError>("prune-buried", cron"0 3 * * *", _ => {})
+        .every<OpsError>("refresh-prices", 300_000, _ => {})
+}
+
+test "the deploy plans two schedules" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const queue = memory.new()
+    jobs.plan(queue, schedules()) catch e => panic(`{e}`)
+    assert queue.size() == 2
+}

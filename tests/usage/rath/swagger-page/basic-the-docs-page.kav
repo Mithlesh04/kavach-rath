@@ -1,0 +1,22 @@
+// Item: rath.swagger.page
+// Category: basic
+// About: The docs page is an HTML answer with its own strict content policy, not to be cached stale.
+// Spec: contract, decision 0005, guide 4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.swagger.policy
+// expect output: 200
+// expect output: text/html; charset=utf-8
+// expect output: true
+// expect output: no-cache
+
+use rath.swagger
+
+fn main() {
+    const page = swagger.page("Shop", "/docs/setup.js")
+    print(page.status)
+    print(page.header("content-type") ?? "none")
+    print(page.header("content-security-policy") == swagger.policy)
+    print(page.header("cache-control") ?? "none")
+}

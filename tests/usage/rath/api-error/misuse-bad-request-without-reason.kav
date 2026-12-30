@@ -1,0 +1,33 @@
+// Item: rath.ApiError
+// Category: misuse
+// About: BadRequest needs a reason, which the client gets in data.
+// Spec: guide 3, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     fail ApiError.BadRequest(reason: "the name is empty")
+// expect compile error
+
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type Greet {
+    name: String
+}
+
+type Hello {
+    message: String
+}
+
+fn greet(input: Greet, _: Ctx<NoState>) -> Hello ! ApiError {
+    if input.name.is_empty() {
+        fail ApiError.BadRequest        // error: arguments
+    }
+    Hello(message: `hello, {input.name}`)
+}
+
+fn main() {
+    const app = rath.new().get("/greet/:name", greet, public: true).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/greet/anna")).status)
+}

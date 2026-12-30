@@ -1,0 +1,37 @@
+// Item: rath.signin.session_cookie
+// Category: mix
+// About: The user's roles are sealed in the cookie: an admin's cookie reaches a route for admins, a buyer's gets 403.
+// Spec: guide 5, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.auth_session, rath.App.get, rath.App.handle, rath.request, rath.User
+// expect output: 200
+// expect output: 403
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState, User}
+use rath.signin
+
+type Done {
+    ok: Bool
+}
+
+fn report(_: NoInput, _: Ctx<NoState>) -> Done ! ApiError {
+    Done(ok: true)
+}
+
+fn session_key() -> Bytes {
+    "k".repeat(32).bytes()
+}
+
+fn as_user(user: User) -> Request {
+    const cookie = (signin.session_cookie(session_key(), user, 3_600, "__Host-sid") catch e => panic(`{e}`)).split(";")[0]
+    rath.request("GET", "/admin/report", headers: [Header(name: "cookie", value: cookie)])
+}
+
+fn main() {
+    const app = rath.new().auth_session(session_key()).get("/admin/report", report, roles: ["admin"]).ready() catch e => panic(`{e}`)
+    print(app.handle(as_user(User(id: "liam", roles: ["admin"]))).status)
+    print(app.handle(as_user(User(id: "anna", roles: ["buyer"]))).status)
+}

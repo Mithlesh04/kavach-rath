@@ -1,0 +1,17 @@
+// Item: doctor.read
+// Category: places
+// About: A spawned task reads the machine while the program goes on; check accepts it, and the case never runs it.
+// Spec: readme doctor, kavach 9.2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: spawn, doctor.check
+// Stages: check
+
+use doctor
+
+fn main() {
+    const reading = spawn doctor.read()
+    const facts = reading.wait() catch e => panic(`{e}`)
+    print(doctor.check(facts).len())
+}

@@ -1,0 +1,23 @@
+schema = 1
+item = "problem.Problem"
+category = "edges"
+about = "A Problem may have the status {status}, {says}."
+spec = "readme problem, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use problem.{Problem}
+
+fn main() {
+    const p = Problem(status: {status}, title: "Error", code: "Error")
+    print(p.status)
+}
+'''
+expect_output = ["{status}"]
+columns = ["status", "says"]
+rows = [
+  ["400", "the smallest"],
+  ["401", "one above the smallest"],
+  ["598", "one below the largest"],
+  ["599", "the largest"],
+]

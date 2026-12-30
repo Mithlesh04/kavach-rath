@@ -1,0 +1,18 @@
+// Item: rath.App.dev_errors
+// Category: misuse
+// About: on is a Bool; a setting's text must be turned into one first.
+// Spec: readme rath, guide 3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const app = rath.new().dev_errors(on: mode == "development").ready() catch e => panic(`{e}`)
+// expect compile error
+
+use rath
+
+fn main() {
+    const mode = "development"
+    const app = rath.new().dev_errors(on: mode).ready() catch e => panic(`{e}`)      // error: type-mismatch
+    print(app.handle(rath.request("GET", "/")).status)
+}

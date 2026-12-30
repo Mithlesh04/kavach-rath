@@ -1,0 +1,19 @@
+// Item: jobs.Queue.bury
+// Category: misuse
+// About: bury takes the id, then why; the reason alone, with no id, is refused.
+// Spec: decision 0013, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     queue.bury(id, "broken") catch e => panic(`{e}`)
+// expect compile error
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const id = queue.add("mail", "{}", 0, "", 0) catch e => panic(`{e}`)
+    queue.bury("broken") catch e => panic(`{e}`)     // error: arguments
+    print(id)
+}

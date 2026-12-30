@@ -1,0 +1,19 @@
+// Item: jobs.Policy
+// Category: stages
+// About: attempts worked out while running (from a list) that breaks the invariant panics when the Policy is made.
+// Spec: contract, kavach 7.3, kavach 7.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect panic: contract failed
+
+use jobs.{Policy}
+
+fn tries_from(answers: [Int]) -> Int {
+    answers[answers.len() - 1]
+}
+
+fn main() {
+    const p = Policy(attempts: tries_from([3, 0]))
+    print(p.attempts)
+}

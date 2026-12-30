@@ -1,0 +1,33 @@
+// Item: realtime.socket
+// Category: attack
+// About: An upgrade from the null origin is refused with 403 even when every origin is trusted.
+// Spec: readme realtime, contract, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: realtime.Socket.send
+// expect output: 403
+
+use std.http
+use realtime
+use realtime.{Socket}
+
+type Heard {
+    text: String
+}
+
+fn greet(ws: Socket<String, Heard>) ! NetError uses Net {
+    try ws.send(Heard(text: "welcome"))
+}
+
+fn main() {
+    const r = Request(method: "GET", path: "/chat", headers: [
+        Header(name: "host", value: "chat.example.com"),
+        Header(name: "origin", value: "null"),
+        Header(name: "upgrade", value: "websocket"),
+        Header(name: "connection", value: "Upgrade"),
+        Header(name: "sec-websocket-key", value: "dGhlIHNhbXBsZSBub25jZQ=="),
+        Header(name: "sec-websocket-version", value: "13"),
+    ], body: Bytes([]))
+    print(realtime.socket<String, Heard>(r, ws => try greet(ws), trusted: ["*"]).status)
+}

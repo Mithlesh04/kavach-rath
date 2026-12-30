@@ -1,0 +1,17 @@
+// Item: doctor.Facts
+// Category: misuse
+// About: A reading is the text Linux writes, not a number: the rules read the number themselves.
+// Spec: readme doctor, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const f = Facts(os: "linux", swappiness: "60")
+// expect compile error
+
+use doctor.{Facts}
+
+fn main() {
+    const f = Facts(os: "linux", swappiness: 60)     // error: type-mismatch
+    print(f.os)
+}

@@ -1,0 +1,23 @@
+schema = 1
+item = "ratelimit.full"
+category = "edges"
+about = "full fills a bucket for {name}."
+spec = "readme ratelimit, contract"
+since = "0.1.0"
+source = "ai"
+uses = "ratelimit.latest"
+template = '''
+use ratelimit
+
+fn main() {
+    const bucket = ratelimit.full(ratelimit.Limit(requests: 1, window_ms: 1_000, burst: {burst}), {now})
+    print(`{{bucket.milli}} {{bucket.at_ms}}`)
+}
+'''
+expect_output = ["{milli} {at}"]
+columns = ["name", "burst", "now", "milli", "at"]
+rows = [
+  ["a burst of one",                  "1",         "0",                  "1000",       "0"],
+  ["the largest burst",               "1_000_000", "0",                  "1000000000", "0"],
+  ["the last moment, latest",         "1",         "ratelimit.latest",   "1000",       "253402300799999"],
+]

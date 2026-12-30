@@ -1,0 +1,22 @@
+// Item: ratelimit.full
+// Category: misuse
+// About: A moment written out as a negative number always breaks full's require, so the call is refused while compiling.
+// Spec: contract, kavach 7.7, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use ratelimit
+//
+//     fn main() {
+//         const bucket = ratelimit.full(ratelimit.Limit(requests: 1, window_ms: 1_000, burst: 1), 0)
+//         print(bucket.milli)
+//     }
+// expect compile error
+
+use ratelimit
+
+fn main() {
+    const bucket = ratelimit.full(ratelimit.Limit(requests: 1, window_ms: 1_000, burst: 1), -1)     // error: always-fails
+    print(bucket.milli)
+}

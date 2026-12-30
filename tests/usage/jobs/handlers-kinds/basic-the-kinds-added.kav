@@ -1,0 +1,22 @@
+// Item: jobs.Handlers.kinds
+// Category: basic
+// About: kinds() lists every kind with a handler: those added with on and those on a schedule.
+// Spec: readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.handlers, jobs.Handlers.on, jobs.Handlers.every
+// expect output: ["receipt", "tick"]
+
+use jobs
+
+pub type Receipt {
+    pub order: String
+}
+
+type WorkError = Failed
+
+fn main() {
+    const work = jobs.handlers().on<Receipt, WorkError>("receipt", (_, _) => {}).every<WorkError>("tick", 60_000, _ => {})
+    print(work.kinds().sort())
+}

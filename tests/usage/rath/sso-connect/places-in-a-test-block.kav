@@ -1,0 +1,27 @@
+// Item: rath.sso.connect
+// Category: places
+// About: A test that uses Net connects to a fake provider served in the same process.
+// Spec: decision 0011, kavach 11.8
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.sso.Keys.current
+// Needs: net
+// Fixture: rath_provider
+// Stages: check, fmt, test
+// expect test pass
+
+use std.http
+use std.net
+use rath.sso
+use rath_provider
+
+test "the fake provider can be connected to" uses Net {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const base = `http://{listener.address()}`
+    const published = Shared([rath_provider.new_key("k-1")])
+    const _server = spawn http.serve(listener, r => rath_provider.answer(r, base, base, published))
+    const idp = sso.connect(base, 1_700_000_000_000) catch e => panic(`{e}`)
+    assert idp.provider.issuer == base
+    assert idp.keys.current().len() == 1
+}

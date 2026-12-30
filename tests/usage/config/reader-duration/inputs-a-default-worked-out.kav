@@ -1,0 +1,16 @@
+// Item: config.Reader.duration
+// Category: inputs
+// About: The default may be an expression: twice a base wait.
+// Spec: readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map
+// expect output: 4000
+
+use config
+
+fn main() {
+    const base = 2.seconds
+    print(config.from_map({:}).duration("RETRY_WAIT", default: base + base).ms)
+}

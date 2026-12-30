@@ -1,0 +1,31 @@
+// Item: jobs.add
+// Category: forms
+// About: after_ms, key and priority are named options: given in any order, or left out for their defaults.
+// Spec: readme jobs, guide 10
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.Queue.claim, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.memory
+
+pub type Mail {
+    pub to: String
+}
+
+test "options by name" uses Net, Clock, Random {
+    const now = 1_767_225_600_000
+    time.freeze(now)
+    const queue = memory.new()
+    const _plain = jobs.add(queue, "mail", Mail(to: "plain")) catch e => panic(`{e}`)
+    const _later = jobs.add(queue, "mail", Mail(to: "later"), after_ms: 60_000) catch e => panic(`{e}`)
+    const _urgent = jobs.add(queue, "mail", Mail(to: "urgent"), priority: 10, key: "reset:anna") catch e => panic(`{e}`)
+    const now_due = queue.claim(now, 1_000, 10, ["mail"], {:}) catch e => panic(`{e}`)
+    assert now_due.map(job => job.payload) == [`\{"to":"urgent"}`, `\{"to":"plain"}`]
+    const then_due = queue.claim(now + 60_000, 1_000, 10, ["mail"], {:}) catch e => panic(`{e}`)
+    assert then_due.map(job => job.payload) == [`\{"to":"later"}`]
+}

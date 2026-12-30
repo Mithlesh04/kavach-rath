@@ -1,0 +1,16 @@
+// Item: auth.discovery.DiscoveryError
+// Category: edges
+// About: Missing and NotHttps name the field, so two of them with different fields are different errors.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: false true
+
+use auth.discovery.{DiscoveryError}
+
+fn main() {
+    const a = DiscoveryError.NotHttps(field: "token_endpoint") == DiscoveryError.NotHttps(field: "jwks_uri")
+    const b = DiscoveryError.Missing(field: "issuer") == DiscoveryError.Missing(field: "issuer")
+    print(`{a} {b}`)
+}

@@ -1,0 +1,25 @@
+schema = 1
+item = "rath.session_cookie"
+category = "edges"
+about = "rath.session_cookie for {case} ({seconds} seconds) is made, with that Max-Age."
+spec = "contract, readme rath"
+since = "0.1.0"
+source = "ai"
+uses = "rath.User"
+template = '''
+use rath
+use rath.{User}
+
+fn main() {
+    const key = "k".repeat(32).bytes()
+    const cookie = rath.session_cookie(key, User(id: "u1"), {seconds}) catch e => panic(`{{e}}`)
+    print(cookie.contains("; Max-Age={plain};"))
+}
+'''
+expect_output = ["true"]
+columns = ["case", "seconds", "plain"]
+rows = [
+  ["the-shortest",               "1",           "1"],
+  ["one-under-the-longest",      "34_559_999",  "34559999"],
+  ["the-longest-400-days",       "34_560_000",  "34560000"],
+]

@@ -1,0 +1,39 @@
+schema = 1
+item = "rath.logs.request"
+category = "inputs"
+about = "A request answered {status} is logged at {level}: server errors as error, others as info."
+spec = "design security-model, design architecture, kavach 14.12"
+since = "0.1.0"
+source = "ai"
+uses = "rath.logs.RequestDone"
+files = { "kavach.toml" = '''
+[package]
+name = "usage_case"
+version = "0.1.0"
+edition = "2026"
+
+[dependencies]
+rath = { path = "{repo}/packages/rath", can = ["Net"] }
+
+[log]
+console = true
+''' }
+template = '''
+use rath.logs
+
+fn main() {
+    logs.request("POST", "/orders", {status}, 3, "req-00000001", "", "")
+}
+'''
+expect_output = ["{level} RequestDone(method: \"POST\", route: \"/orders\", status: {status}, ms: 3, request_id: \"req-00000001\", trace_id: \"\", user: \"\")"]
+columns = ["status", "level"]
+rows = [
+  ["200", "INFO"],
+  ["201", "INFO"],
+  ["404", "INFO"],
+  ["429", "INFO"],
+  ["499", "INFO"],
+  ["500", "ERROR"],
+  ["503", "ERROR"],
+  ["599", "ERROR"],
+]

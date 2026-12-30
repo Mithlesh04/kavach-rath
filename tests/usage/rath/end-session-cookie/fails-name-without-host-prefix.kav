@@ -1,0 +1,19 @@
+// Item: rath.end_session_cookie
+// Category: fails
+// About: A cookie name without the __Host- prefix breaks the contract and panics.
+// Spec: contract, guide 5, kavach 7.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.cookie_ok
+// expect panic: contract failed: require cookie_ok(cookie)
+
+use rath
+
+fn end(name: String) -> String {
+    rath.end_session_cookie(cookie: name)
+}
+
+fn main() {
+    print(end("sid"))
+}

@@ -1,0 +1,39 @@
+schema = 1
+item = "rath.App.post"
+category = "edges"
+about = "A POST route whose input is NewOrder takes {how} and answers it back."
+spec = "guide 2, kavach 2.12"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.App.ready, rath.App.handle"
+template = '''
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type NewOrder {
+    item: String
+    qty: Int
+}
+
+fn create(input: NewOrder, _: Ctx<NoState>) -> NewOrder ! ApiError {
+    input
+}
+
+fn main() {
+    const app = rath.new().post("/orders", create, public: true, status: 201).ready() catch e => panic(`{{e}}`)
+    const r = Request(method: "POST", path: "/orders", headers: [Header(name: "content-type", value: "{type}")], body: `{body}`.bytes())
+    const answer = app.handle(r)
+    print(answer.status)
+    print(answer.body.text() ?? "")
+}
+'''
+expect_output = ["201", "{out}"]
+columns = ["case", "how", "type", "body", "out"]
+rows = [
+  ["fields-in-other-order", "fields in another order",            "application/json",                '\{"qty":2,"item":"pen"}',                    '{"item":"pen","qty":2}'],
+  ["spaces-and-lines",      "spaces and line breaks in the body",  "application/json",                '\{ "item" : "pen" ,\n "qty" : 2 }',         '{"item":"pen","qty":2}'],
+  ["empty-text",            "an empty item",                       "application/json",                '\{"item":"","qty":0}',                       '{"item":"","qty":0}'],
+  ["japanese",            "an item past ASCII",                  "application/json",                '\{"item":"日本語","qty":1}',                    '{"item":"日本語","qty":1}'],
+  ["largest-int",           "the largest Int",                     "application/json",                '\{"item":"pen","qty":9223372036854775807}', '{"item":"pen","qty":9223372036854775807}'],
+  ["negative",              "a negative qty, with no invariant",   "application/json",                '\{"item":"pen","qty":-1}',                   '{"item":"pen","qty":-1}'],
+  ["charset",               "a content type with a charset",       "application/json; charset=utf-8", '\{"item":"pen","qty":2}',                    '{"item":"pen","qty":2}'],]

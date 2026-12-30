@@ -1,0 +1,95 @@
+// Kept connections against a server in this process, on a local port: the
+// server answers with the address each request came from, so calls on one
+// connection all show the same one.
+
+use std.http
+use std.json
+use std.net
+use std.time
+use client
+use client.{Target}
+use contract
+use contract.{Route}
+
+/// What a call sends.
+type Ask {
+    n: Int
+}
+
+/// What the test server answers: the address the call came from.
+type Seen {
+    peer: String
+}
+
+/// Whether a call's answer waited until all four calls had arrived, and
+/// the address it came from.
+type Together {
+    all: Bool
+    peer: String
+}
+
+/// The route's error; the test server never sends it.
+type Never = Nope
+
+fn seen() -> Route<Ask, Seen, Never> {
+    contract.route("GET", "/seen")
+}
+
+fn together() -> Route<Ask, Together, Never> {
+    contract.route("GET", "/together")
+}
+
+test "calls share one kept connection, from every task; a call without links has its own" uses Net, Clock, Random {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const target = Target(address: listener.address(), tls: false)
+    // The test cancels the server when it ends (Kavach spec 11.8).
+    const _server = spawn http.serve(listener, r => http.json_response(200, json.of(Seen(peer: r.peer))))
+    const kept = new()
+    const first = client.call(target, seen(), Ask(n: 1), links: kept) catch e => panic(`{e}`)
+    let tasks: [Task<Seen>] = []
+    for n in 2..6 {
+        tasks.push(spawn client.call(target, seen(), Ask(n: n), links: kept))
+    }
+    for t in tasks {
+        const again = t.wait() catch e => panic(`{e}`)
+        assert again.peer == first.peer
+    }
+    assert kept.size() == 1
+    const alone = client.call(target, seen(), Ask(n: 9)) catch e => panic(`{e}`)
+    assert alone.peer != first.peer
+}
+
+/// The second test's server: `/seen` as in the first, and `/together`
+/// answered only once four calls have arrived (or after 3 s).
+fn answer_together(r: Request, arrived: Shared<Int>) -> Response uses Clock {
+    if r.path == "/seen" {
+        return http.json_response(200, json.of(Seen(peer: r.peer)))
+    }
+    const _now = arrived.update(n => n + 1)
+    let waited = 0
+    while arrived.get() < 4 and waited < 300 {
+        time.sleep_ms(10)
+        waited += 1
+    }
+    http.json_response(200, json.of(Together(all: arrived.get() >= 4, peer: r.peer)))
+}
+
+test "calls on one kept connection are open at once: none waits for another's answer" uses Net, Clock, Random {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const target = Target(address: listener.address(), tls: false)
+    const arrived = Shared(0)
+    // Calls that took turns would see `all: false`.
+    const _server = spawn http.serve(listener, r => answer_together(r, arrived))
+    const kept = new()
+    const first = client.call(target, seen(), Ask(n: 0), links: kept) catch e => panic(`{e}`)
+    let tasks: [Task<Together>] = []
+    for n in 1..5 {
+        tasks.push(spawn client.call(target, together(), Ask(n: n), links: kept))
+    }
+    for t in tasks {
+        const got = t.wait() catch e => panic(`{e}`)
+        assert got.all
+        assert got.peer == first.peer
+    }
+    assert kept.size() == 1
+}

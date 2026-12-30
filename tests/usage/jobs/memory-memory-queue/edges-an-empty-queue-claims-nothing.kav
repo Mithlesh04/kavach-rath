@@ -1,0 +1,18 @@
+// Item: jobs.memory.MemoryQueue
+// Category: edges
+// About: An empty memory queue gives no jobs to a claim and no buried jobs.
+// Spec: readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.memory.new, jobs.Queue.claim, jobs.Queue.buried
+// expect output: 0
+// expect output: 0
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    print((queue.claim(1_000, 1_000, 10, ["mail"], {:}) catch e => panic(`{e}`)).len())
+    print((queue.buried(10) catch e => panic(`{e}`)).len())
+}

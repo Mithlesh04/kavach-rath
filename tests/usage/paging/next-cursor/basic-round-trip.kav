@@ -1,0 +1,17 @@
+// Item: paging.next_cursor
+// Category: basic
+// About: next_cursor seals where a list stopped; read gives that place back for the same list.
+// Spec: readme paging, guide 2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: paging.read
+// expect output: inv-9
+
+use paging
+
+fn main() {
+    const key = "k".repeat(32).bytes()
+    const cursor = paging.next_cursor(key, "invoices", "inv-9", 5_000) catch e => panic(`{e}`)
+    print(paging.read(cursor, key, "invoices", 5_000) catch e => panic(`{e}`))
+}

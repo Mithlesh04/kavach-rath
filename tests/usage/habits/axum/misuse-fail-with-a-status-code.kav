@@ -1,0 +1,59 @@
+// Item: rath.ApiError
+// Category: misuse
+// About: An Axum habit: `Err(StatusCode::NOT_FOUND)`, an HTTP status as the error; a Rath handler fails with a value of its error type, `fail ApiError.NotFound`, and the type says the status.
+// Spec: guide 3, decision 0002, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: fail, rath.Ctx, rath.App.get, rath.request
+// Fix:
+//     use rath
+//     use rath.{ApiError, Ctx, NoState}
+//
+//     /// The `:id` piece of the path.
+//     type ProfileRef {
+//         id: Int
+//     }
+//
+//     type Profile {
+//         id: Int
+//         name: String
+//     }
+//
+//     fn get_profile(input: ProfileRef, _: Ctx<NoState>) -> Profile ! ApiError {
+//         if input.id != 1 {
+//             fail ApiError.NotFound
+//         }
+//         Profile(id: 1, name: "anna")
+//     }
+//
+//     fn main() {
+//         const app = rath.new().get("/profiles/:id", get_profile, public: true).ready() catch e => panic(`{e}`)
+//         print(app.handle(rath.request("GET", "/profiles/2")).status)
+//     }
+// expect compile error
+
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+/// The `:id` piece of the path.
+type ProfileRef {
+    id: Int
+}
+
+type Profile {
+    id: Int
+    name: String
+}
+
+fn get_profile(input: ProfileRef, _: Ctx<NoState>) -> Profile ! ApiError {
+    if input.id != 1 {
+        fail 404                    // error: type-mismatch
+    }
+    Profile(id: 1, name: "anna")
+}
+
+fn main() {
+    const app = rath.new().get("/profiles/:id", get_profile, public: true).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/profiles/2")).status)
+}

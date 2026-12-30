@@ -1,0 +1,19 @@
+// Item: jobs.Queue.retry
+// Category: edges
+// About: A job claimed with a long lease and then retried is due at its new time, not held until the old lease ends.
+// Spec: decision 0013
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Queue.claim
+// expect output: 1
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const id = queue.add("mail", "{}", 0, "", 0) catch e => panic(`{e}`)
+    const _first = queue.claim(0, 3_600_000, 1, ["mail"], {:}) catch e => panic(`{e}`)
+    queue.retry(id, 100, "busy") catch e => panic(`{e}`)
+    print((queue.claim(100, 1_000, 1, ["mail"], {:}) catch e => panic(`{e}`)).len())
+}

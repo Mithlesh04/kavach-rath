@@ -1,0 +1,16 @@
+// Item: config.parse.bool
+// Category: misuse
+// About: parse.bool reads text; a Bool is refused.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(parse.bool("DEBUG", "true") catch p => panic(p.problem))
+// expect compile error
+
+use config.parse
+
+fn main() {
+    print(parse.bool("DEBUG", true) catch p => panic(p.problem))     // error: type-mismatch
+}

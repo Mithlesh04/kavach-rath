@@ -1,0 +1,24 @@
+// Item: client.links.Links.keep
+// Category: chain
+// About: The connection keep gives is asked, in one chain, whether the server is going away.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: net
+// Uses: std.http.h2.connect, std.net.connect
+// expect output: false
+
+use std.http
+use std.http.h2
+use std.json
+use std.net
+use client.links
+
+fn main() {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const server = spawn http.serve(listener, _ => http.json_response(200, json.of({"ok": true})))
+    const conn = net.connect(listener.address()) catch e => panic(`{e}`)
+    print(links.new().keep("orders", h2.connect(conn) catch e => panic(`{e}`)).going_away())
+    server.cancel()
+}

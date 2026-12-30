@@ -1,0 +1,23 @@
+schema = 1
+item = "jobs.schedule.every"
+category = "edges"
+about = "schedule.every({every}, {offset}) is allowed: {name}."
+spec = "contract"
+since = "0.1.0"
+source = "ai"
+uses = "jobs.schedule.Schedule"
+template = '''
+use jobs.schedule
+use jobs.schedule.{Schedule}
+
+fn main() {
+    print(schedule.every({every}, {offset}) is Schedule.Every)
+}
+'''
+expect_output = ["true"]
+columns = ["name", "every", "offset"]
+rows = [
+  ["the-shortest-period", "1_000", "0"],
+  ["the-longest-period", "31_536_000_000", "0"],
+  ["the-largest-offset", "1_000", "999"],
+]

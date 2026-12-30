@@ -1,0 +1,33 @@
+// Item: jobs.step
+// Category: places
+// About: main runs rounds until none is left, as a one-off command drains a queue; the jobs are due at once, so the count doesn't depend on the clock.
+// Spec: readme jobs, kavach 8.1
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: while, jobs.Queue.add
+// expect output: ran 3 jobs
+
+use jobs
+use jobs.memory
+
+pub type Ping {
+    pub n: Int
+}
+
+type PingError = Down
+
+fn main() {
+    const queue = memory.new()
+    for n in 0..3 {
+        const _id = queue.add("ping", `\{"n":{n}}`, 0, "", 0) catch e => panic(`{e}`)
+    }
+    const work = jobs.handlers().on<Ping, PingError>("ping", (_, _) => {})
+    let total = 0
+    let ran = jobs.step(queue, work) catch e => panic(`{e}`)
+    while ran > 0 {
+        total += ran
+        ran = jobs.step(queue, work) catch e => panic(`{e}`)
+    }
+    print(`ran {total} jobs`)
+}

@@ -1,0 +1,342 @@
+// Cron expressions: the text of a `cron"…"` literal, read when the
+// program is compiled (`problems`) and when a schedule's next run is
+// worked out (`next`). Five fields, minute hour day month weekday:
+//
+//   field     allowed            also
+//   minute    0-59
+//   hour      0-23
+//   day       1-31
+//   month     1-12               JAN-DEC
+//   weekday   0-7 (0, 7 Sunday)  SUN-SAT
+//
+// Each field is `*`, a number, a range `a-b`, a step `*/n`, `a-b/n` or
+// `a/n` (from `a` to the end), or a list of them with commas. As in every
+// cron since Vixie's, a day must match both the day and the weekday
+// fields, except when both are given without `*`: then a day that matches
+// either one runs (`0 0 1,15 * MON` is the 1st, the 15th, and Mondays). `@hourly`, `@daily`
+// (`@midnight`), `@weekly`, `@monthly` and `@yearly` (`@annually`) stand
+// for their usual expressions. Also the schedules a kind can have: every so
+// often, or by a cron expression in a zone.
+
+use std.time
+use std.time.{Date, DateTime, Time, Zone}
+
+/// Which values each field allows. `days_any` and `weekdays_any`: the
+/// field was written with `*`.
+type Spec {
+    minutes: [Bool]
+    hours: [Bool]
+    days: [Bool]
+    months: [Bool]
+    weekdays: [Bool]
+    days_any: Bool
+    weekdays_any: Bool
+
+    // Indexed by value: minute 0-59, hour 0-23, day 1-31, month 1-12,
+    // weekday 0-6 (Sunday 0).
+    invariant minutes.len() == 60 and hours.len() == 24 and days.len() == 32
+    invariant months.len() == 13 and weekdays.len() == 7
+}
+
+/// A field of the expression: its text and where it starts.
+type Field {
+    text: String
+    at: Int
+}
+
+/// What reading an expression gives: the values, and what is wrong.
+type Read {
+    spec: Spec
+    problems: [LiteralProblem]
+}
+
+/// A cron expression, checked when the program is compiled:
+/// `cron"0 9 * * MON-FRI"` is 09:00 on weekdays. Five fields, minute hour
+/// day month weekday, each `*`, a number, a range `a-b`, a step `*/15`, or
+/// a list of them; months and weekdays by name too; and `@hourly`,
+/// `@daily`, `@weekly`, `@monthly`, `@yearly` (above).
+pub(out) type Cron {
+    text: String
+}
+
+/// The `cron"…"` literal (Kavach spec 10.15).
+pub(out) literal cron: Cron check problems
+
+/// When a scheduled kind runs: `offset_ms` past each multiple of
+/// `every_ms` since the Unix epoch, or when a cron expression matches the
+/// clocks of a zone (UTC when none).
+pub(out) type Schedule = Every(slot: Slot) | At(when: Cron, zone: Zone?)
+
+/// Every `every_ms`, `offset_ms` past each multiple of it.
+pub(out) type Slot {
+    every_ms: Int
+    offset_ms: Int
+
+    invariant every_ms >= 1_000 and every_ms <= 31_536_000_000
+    invariant offset_ms >= 0 and offset_ms < every_ms
+}
+
+/// A schedule every `every_ms`, `offset_ms` past each multiple of it.
+pub(out) fn every(every_ms: Int, offset_ms: Int) -> Schedule
+    require every_ms >= 1_000 and every_ms <= 31_536_000_000
+    require offset_ms >= 0 and offset_ms < every_ms
+    example next_run(every(60_000, 30_000), 31_536_000_000) == 31_536_030_000
+{
+    Schedule.Every(slot: Slot(every_ms: every_ms, offset_ms: offset_ms))
+}
+
+/// The first moment after `now_ms` that `s` runs at.
+pub fn next_run(s: Schedule, now_ms: Int) -> Int
+    // A real clock: past the longest offset (1971), before the year 10000.
+    require now_ms >= 31_536_000_000 and now_ms <= 253_402_300_799_999
+    example next_run(Schedule.Every(slot: Slot(every_ms: 60_000, offset_ms: 0)), 31_536_000_000) == 31_536_060_000
+    example next_run(Schedule.At(when: cron"0 0 * * *", zone: none), 31_536_000_000) == 31_622_400_000
+{
+    match s {
+        Schedule.Every(slot) => next_slot(now_ms, slot.every_ms, offset_ms: slot.offset_ms),
+        Schedule.At(when, zone) => next(when.text, now_ms, zone: zone),
+    }
+}
+
+/// The first moment after `now_ms` that is `offset_ms` past a multiple of
+/// `every_ms`.
+pub(out) fn next_slot(now_ms: Int, every_ms: Int, offset_ms: Int = 0) -> Int
+    require every_ms >= 1 and every_ms <= 1_000_000_000_000
+    require offset_ms >= 0 and offset_ms < every_ms
+    require now_ms >= offset_ms and now_ms <= 1_000_000_000_000_000
+    example next_slot(1_500, 1_000) == 2_000
+    example next_slot(2_000, 1_000) == 3_000
+    example next_slot(90_000_000, 86_400_000, offset_ms: 7_200_000) == 93_600_000
+    example next_slot(93_600_000, 86_400_000, offset_ms: 7_200_000) == 180_000_000
+{
+    ((now_ms - offset_ms) / every_ms + 1) * every_ms + offset_ms
+}
+
+/// The problems in a cron expression, for the `cron"…"` literal.
+pub(out) fn problems(text: String) -> [LiteralProblem]
+    example problems("0 3 * * MON-FRI").is_empty()
+    example problems("*/15 * * * *").is_empty()
+    example problems("@daily").is_empty()
+    example problems("0 24 * * *")[0].message == "hour is 0 to 23"
+    example problems("0 3 * *")[0].message == "a cron expression has five fields: minute hour day month weekday"
+    example problems("0 0 30 2 *")[0].message == "no month here has that day, so it never runs"
+{
+    read(text).problems
+}
+
+/// The first moment after `now_ms`, on the clocks of `zone` (UTC when
+/// none), that `text` matches. A time the clocks skip moves later by the
+/// gap; a time they repeat is its earlier moment, as `Zone.moment` does
+/// (Kavach spec 14.4).
+pub(out) fn next(text: String, now_ms: Int, zone: Zone? = none) -> Int
+    require problems(text).is_empty()
+    // From 1970 to the end of year 9999.
+    require now_ms >= 0 and now_ms <= 253_402_300_799_999
+    example next("0 3 * * *", 0) == 10_800_000
+    example next("0 3 * * *", 10_800_000) == 97_200_000
+    example next("*/15 * * * *", 60_000) == 900_000
+    example next("0 0 * * MON", 0) == 345_600_000
+    example next("0 0 */2 * *", 0) == 172_800_000
+    example next("0 0 * * */2", 0) == 172_800_000
+    example next("0 0 1,15 * MON", 0) == 345_600_000
+    example next("0 0 29 2 */7", 0) == 194_400_000_000
+    example next("0 0 29 2 SUN", 0) == 2_678_400_000
+{
+    const s = read(text).spec
+    let day = if let z = zone { z.at(now_ms).date } else { time.utc(now_ms).date }
+    // The calendar repeats every 400 years (146,097 days, whole weeks), so
+    // every date that exists falls on each weekday within them; `problems`
+    // refuses a date that never exists. A rare one (February 29 that is a
+    // Sunday) comes once in 28 years.
+    for _ in 0..146_097 {
+        if day_matches(s, day) {
+            for h in 0..24 {
+                if not s.hours[h] {
+                    continue
+                }
+                for m in 0..60 {
+                    if not s.minutes[m] {
+                        continue
+                    }
+                    const dt = DateTime(date: day, time: Time(hour: h, minute: m, second: 0, ms: 0))
+                    const at = if let z = zone { z.moment(dt) } else { dt.utc_ms() }
+                    if at > now_ms {
+                        return at
+                    }
+                }
+            }
+        }
+        day = day.add_days(1)
+    }
+    panic(`cron "{text}" never runs`)
+}
+
+/// Whether `day` is one `s` runs on.
+fn day_matches(s: Spec, day: Date) -> Bool {
+    if not s.months[day.month] {
+        return false
+    }
+    const by_day = s.days[day.day]
+    const by_weekday = s.weekdays[weekday_number(day)]
+    if s.days_any or s.weekdays_any { by_day and by_weekday } else { by_day or by_weekday }
+}
+
+/// Sunday 0 to Saturday 6, as cron counts.
+fn weekday_number(day: Date) -> Int
+    example weekday_number(Date(year: 1970, month: 1, day: 1)) == 4
+    example weekday_number(Date(year: 2026, month: 11, day: 15)) == 0
+    example weekday_number(Date(year: 1969, month: 12, day: 31)) == 3
+{
+    // 1970-01-01 was a Thursday.
+    (Date(year: 1970, month: 1, day: 1).days_until(day) % 7 + 11) % 7
+}
+
+/// Reads an expression.
+fn read(text: String) -> Read
+    example read("@daily").spec.hours[0] and not read("@daily").spec.hours[1]
+    example read("0 9 * * MON-FRI").spec.weekdays == [false, true, true, true, true, true, false]
+    example read("0 9 * * 7").spec.weekdays[0]
+{
+    // A macro's fields have no place in the text: problems point at all of it.
+    const is_macro = text.trim().starts_with("@")
+    const fields = if is_macro { split(expand(text.trim())) } else { split(text) }
+    const place = (f: Field) => if is_macro { Field(text: f.text, at: 0) } else { f }
+    let found: [LiteralProblem] = []
+    if fields.len() != 5 {
+        found.push(LiteralProblem(at: 0, length: text.len().max(1), message: "a cron expression has five fields: minute hour day month weekday", hint: "0 3 * * * runs at 03:00 each day"))
+        return Read(spec: empty(), problems: found)
+    }
+    const (minutes, a) = values(place(fields[0]), "minute", 0, 59, [])
+    const (hours, b) = values(place(fields[1]), "hour", 0, 23, [])
+    const (days, c) = values(place(fields[2]), "day", 1, 31, [])
+    const (months, d) = values(place(fields[3]), "month", 1, 12, ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"])
+    const (weekdays, e) = values(place(fields[4]), "weekday", 0, 7, ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"])
+    found += a + b + c + d + e
+    let seven = weekdays[:7]
+    seven[0] = weekdays[0] or weekdays[7]
+    const spec = Spec(minutes: minutes, hours: hours, days: days, months: months, weekdays: seven,
+        days_any: fields[2].text.starts_with("*"), weekdays_any: fields[4].text.starts_with("*"))
+    // Both fields must match (one starts with `*`): the day must exist.
+    if found.is_empty() and (spec.days_any or spec.weekdays_any) and not some_month_has(spec) {
+        found.push(LiteralProblem(at: place(fields[2]).at, length: fields[2].text.len(), message: "no month here has that day, so it never runs"))
+    }
+    Read(spec: spec, problems: found)
+}
+
+/// Whether some allowed month has some allowed day (February 29 counts).
+fn some_month_has(s: Spec) -> Bool {
+    for month in 1..13 {
+        if s.months[month] {
+            for day in 1..(time.days_in_month(2024, month) + 1) {
+                if s.days[day] {
+                    return true
+                }
+            }
+        }
+    }
+    false
+}
+
+/// A macro's expression; any other text as it is.
+fn expand(text: String) -> String
+    example expand("@daily") == "0 0 * * *"
+    example expand("5 4 * * *") == "5 4 * * *"
+{
+    const macros = {"@yearly": "0 0 1 1 *", "@annually": "0 0 1 1 *", "@monthly": "0 0 1 * *", "@weekly": "0 0 * * 0", "@daily": "0 0 * * *", "@midnight": "0 0 * * *", "@hourly": "0 * * * *"}
+    macros.get(text.lower()) ?? text
+}
+
+/// The fields of `text`, split at spaces and tabs.
+fn split(text: String) -> [Field]
+    example split(`0  3 * *\t*`).len() == 5
+    example split(" 5 4").map(f => f.at) == [1, 3]
+{
+    let fields: [Field] = []
+    let current = ""
+    let start = 0
+    for (i, c) in text.chars().enumerate() {
+        const s = `{c}`
+        if s == " " or s == `\t` {
+            if not current.is_empty() {
+                fields.push(Field(text: current, at: start))
+                current = ""
+            }
+        } else {
+            if current.is_empty() {
+                start = i
+            }
+            current = current + s
+        }
+    }
+    if not current.is_empty() {
+        fields.push(Field(text: current, at: start))
+    }
+    fields
+}
+
+/// The values field `f` allows, from `low` to `high` (`names[i]` is
+/// `low + i`), as a list indexed by value, and its problems.
+fn values(f: Field, what: String, low: Int, high: Int, names: [String]) -> ([Bool], [LiteralProblem])
+    require low >= 0 and low <= high and high <= 59
+    require names.len() <= high - low + 1
+    // A place in a literal's text.
+    require f.at >= 0 and f.at <= 1_000_000
+    example values(Field(text: "*/20", at: 0), "minute", 0, 59, []).0.count(on => on) == 3
+    example values(Field(text: "MON-WED,5", at: 0), "weekday", 0, 7, ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"]).0.count(on => on) == 4
+    example values(Field(text: "1-99", at: 4), "hour", 0, 23, []).1[0].at == 4
+{
+    let allowed = (0..high + 1).map(_ => false)
+    let found: [LiteralProblem] = []
+    let at = f.at
+    for item in f.text.split(",") {
+        const wrong = (message: String) => LiteralProblem(at: at, length: item.len().max(1), message: message)
+        const parts = item.split("/")
+        // Past the range, a step gives the first value alone.
+        const step = if parts.len() == 2 { (Int(parts[1]) catch 0).min(100) } else { 1 }
+        if parts.len() > 2 or step < 1 {
+            found.push(wrong("a step is `/` and a number from 1"))
+        } else {
+            const range = parts[0]
+            let first = low
+            let last = high
+            if range != "*" {
+                const ends = range.split("-")
+                first = number(ends[0], low, names) ?? -1
+                last = if ends.len() == 2 { number(ends[1], low, names) ?? -1 } else if parts.len() == 2 { high } else { first }
+                if ends.len() > 2 or first < low or last > high or last < low or first > last {
+                    found.push(wrong(`{what} is {low} to {high}`))
+                    first = 1
+                    last = 0
+                }
+            }
+            let v = first
+            while v <= last {
+                allowed[v] = true
+                v += step
+            }
+        }
+        at += item.len() + 1
+    }
+    (allowed, found)
+}
+
+/// The value of `text`: a number, or a name (`names[i]` is `low + i`).
+fn number(text: String, low: Int, names: [String]) -> Int?
+    example number("12", 1, []) == 12
+    example number("feb", 1, ["JAN", "FEB"]) == 2
+    example number("x", 0, []) == none
+{
+    if let i = names.index_of(text.upper()) {
+        return low + i
+    }
+    if text.is_empty() or text.len() > 4 {
+        return none
+    }
+    const n = Int(text) catch -1
+    if n < 0 { none } else { n }
+}
+
+/// Nothing allowed, for an expression too broken to read.
+fn empty() -> Spec {
+    Spec(minutes: (0..60).map(_ => false), hours: (0..24).map(_ => false), days: (0..32).map(_ => false), months: (0..13).map(_ => false), weekdays: (0..7).map(_ => false), days_any: false, weekdays_any: false)
+}

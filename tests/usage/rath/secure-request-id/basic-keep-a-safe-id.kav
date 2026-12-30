@@ -1,0 +1,14 @@
+// Item: rath.secure.request_id
+// Category: basic
+// About: A caller's request id of safe characters is kept as it is.
+// Spec: contract, decision 0003
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: abc-123_XYZ
+
+use rath.secure
+
+fn main() {
+    print(secure.request_id("abc-123_XYZ"))
+}

@@ -1,0 +1,21 @@
+// Item: client.breaker.Breaker.record
+// Category: basic
+// About: record counts each call's result; the breaker opens at its number of failures in a row.
+// Spec: readme client, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.breaker.new_breaker, client.breaker.Breaker.is_open
+// expect output: false false true
+
+use client.breaker
+
+fn main() {
+    const b = breaker.new_breaker(failures: 3)
+    b.record(false, 1_000)
+    const after_one = b.is_open()
+    b.record(false, 2_000)
+    const after_two = b.is_open()
+    b.record(false, 3_000)
+    print(`{after_one} {after_two} {b.is_open()}`)
+}

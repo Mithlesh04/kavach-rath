@@ -1,0 +1,17 @@
+// Item: doctor.report
+// Category: inputs
+// About: The findings check gives for a low listen backlog are reported with why and the fix.
+// Spec: readme doctor
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: doctor.check, doctor.Facts, doctor.Level
+// expect output: true
+
+use doctor
+use doctor.{Facts, Level}
+
+fn main() {
+    const findings = doctor.check(Facts(os: "linux", somaxconn: "128")).filter(f => f.level != Level.Unknown)
+    print(doctor.report(findings) == `advice   listen backlog (net.core.somaxconn): 128, want at least 4096\n         connections arriving at once past it are dropped\n         fix: sysctl -w net.core.somaxconn=4096\n`)
+}

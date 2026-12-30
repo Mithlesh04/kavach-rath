@@ -1,0 +1,75 @@
+// A small shop: accounts with passwords and session cookies, orders, and an
+// admin view; a storefront's static files; photo uploads; settings from
+// the environment; features in their own folders.
+// Run: SESSION_KEY=<a key> kavach run --native src/main.kav
+// A key: run once with NEW_KEY=1 to print one.
+
+use std.base64
+use std.cli
+use std.fs
+use std.http
+use std.json
+use std.time
+use config
+use cors
+use files
+use uploads
+use rath
+use rath.{ApiError, Ctx, NoInput}
+use settings
+use app.{Shop}
+use users.handlers
+use users.store
+use orders.handlers as order_handlers
+use orders.store as order_store
+
+/// What `/health` says.
+type Health {
+    ok: Bool
+}
+
+/// Saves a signed-in user's photo: one image of up to 2 MB, under a
+/// random name.
+fn photo(r: Request, dir: String) -> Response uses Net, Fs {
+    const got = uploads.save(r, dir, uploads.Rules(max_bytes: 2_000_000, max_files: 1)) catch e => return http.text(uploads.status(e), `{e}`)
+    http.json_response(201, json.of({"saved": got.files.len()}))
+}
+
+/// Whether the shop is up; for load balancers.
+fn health(_: NoInput, ctx: Ctx<Shop>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+fn main() ! Error uses Net, Env, Console, Fs, Clock {
+    if (env("NEW_KEY") catch _ => "") != "" {
+        print(`SESSION_KEY={settings.new_session_key()}`)
+        return
+    }
+    const s = settings.load() catch e => {
+        print(config.describe(e))
+        cli.exit(2)
+    }
+    const key = try base64.decode(reveal(s.session_key))
+    try fs.create_dir(s.upload_dir)
+    // Parts left by uploads cut off before the last start, an hour old.
+    const _swept = uploads.sweep(s.upload_dir, time.now_ms() - 3_600_000) catch _ => 0
+    const shop = Shop(users: store.new_users(), orders: order_store.new_orders(), session_key: key, admins: s.admins)
+    try rath.app(shop)
+        .auth_session(key)
+        .cors(cors.Policy(origins: s.origins, credentials: true))
+        .get("/health", health, public: true)
+        .post("/sign-up", handlers.sign_up, public: true, status: 201)
+        .post("/sign-in", handlers.sign_in, public: true)
+        .post("/sign-out", handlers.sign_out)
+        .get("/me", handlers.me)
+        .get("/orders", order_handlers.mine)
+        .post("/orders", order_handlers.place, status: 201)
+        .delete("/orders/:id", order_handlers.cancel)
+        .get("/admin/orders", order_handlers.every, roles: ["admin"])
+        .docs("/docs", public: true, title: "Shop", version: "1.0.0")
+        .compress()
+        .raw("GET", "/assets/*path", (r, p, _) => files.serve(r, s.public_dir, p["path"] ?? ""), public: true)
+        .raw("GET", "/", (r, _, _) => files.serve(r, s.public_dir, ""), public: true)
+        .raw("POST", "/photos", (r, _, _) => photo(r, s.upload_dir))
+        .run(`127.0.0.1:{s.port}`)
+}

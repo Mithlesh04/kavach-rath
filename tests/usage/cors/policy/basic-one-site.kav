@@ -1,0 +1,21 @@
+// Item: cors.Policy
+// Category: basic
+// About: A policy naming one site gets safe defaults: no cookies, two request headers, nothing exposed, two hours.
+// Spec: readme cors, contract, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: false
+// expect output: ["content-type", "authorization"]
+// expect output: []
+// expect output: 7200
+
+use cors
+
+fn main() {
+    const policy = cors.Policy(origins: ["https://shop.example"])
+    print(policy.credentials)
+    print(policy.headers)
+    print(policy.expose)
+    print(policy.max_age)
+}

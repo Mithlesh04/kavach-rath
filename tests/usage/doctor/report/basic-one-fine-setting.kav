@@ -1,0 +1,16 @@
+// Item: doctor.report
+// Category: basic
+// About: A fine setting is reported as one line: the level padded, the name and what was found.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: doctor.Finding, doctor.Level
+// expect output: true
+
+use doctor
+use doctor.{Finding, Level}
+
+fn main() {
+    print(doctor.report([Finding(name: "clock source", level: Level.Fine, found: "tsc")]) == `fine     clock source: tsc\n`)
+}

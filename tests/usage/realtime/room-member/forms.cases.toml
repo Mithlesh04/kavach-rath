@@ -1,0 +1,28 @@
+schema = 1
+item = "realtime.room.Member"
+category = "forms"
+about = "A Member is {name}, and its inbox gets a message."
+spec = "readme realtime, kavach 9.4"
+since = "0.1.0"
+source = "ai"
+uses = "realtime.room.new_room, realtime.room.Room.join, realtime.room.Room.send, Channel"
+template = '''
+{imports}
+
+type News = Shipped(id: Int) | Closed
+
+fn main() {
+    {make}
+    {give}
+    match member.inbox.take() {
+        Taken.Item(value) => print(value),
+        Taken.Closed => print("closed"),
+    }
+}
+'''
+expect_output = ["Shipped(id: 5)"]
+columns = ["name", "imports", "make", "give"]
+rows = [
+  ["given by join",                "use realtime.room",            "const news = room.new_room<News>()\n    const member = news.join()",                                   "const _reached = news.send(News.Shipped(id: 5))"],
+  ["made by hand from a channel",  "use realtime.room.{Member}",   "const (to, inbox) = Channel<News>(capacity: 4)\n    const member = Member<News>(id: 1, inbox: inbox)", "to.put(News.Shipped(id: 5))"],
+]

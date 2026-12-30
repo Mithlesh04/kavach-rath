@@ -1,0 +1,20 @@
+// Item: router.Router
+// Category: edges
+// About: route gives a new Router; the one it was called on keeps its routes as they were.
+// Spec: readme router, kavach 6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: router.new, router.Router.route, router.Router.find
+// expect output: NotFound
+// expect output: Matched(route: 1, params: {:})
+
+use router
+use router.{RouteError}
+
+fn main() ! RouteError {
+    const before = router.new()
+    const after = try before.route("GET", "/about", 1)
+    print(before.find("GET", "/about"))
+    print(after.find("GET", "/about"))
+}

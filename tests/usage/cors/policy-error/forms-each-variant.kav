@@ -1,0 +1,18 @@
+// Item: cors.PolicyError
+// Category: forms
+// About: Each variant of PolicyError written by hand.
+// Spec: readme cors, kavach 2.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: [AnyOriginWithCredentials, BadOrigin(origin: "a.example", reason: "no scheme"), BadMaxAge(seconds: -1)]
+
+use cors.{PolicyError}
+
+fn main() {
+    print([
+        PolicyError.AnyOriginWithCredentials,
+        PolicyError.BadOrigin(origin: "a.example", reason: "no scheme"),
+        PolicyError.BadMaxAge(seconds: -1),
+    ])
+}

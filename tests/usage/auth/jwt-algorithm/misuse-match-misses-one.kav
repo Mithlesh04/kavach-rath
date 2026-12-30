@@ -1,0 +1,33 @@
+// Item: auth.jwt.Algorithm
+// Category: misuse
+// About: A match over Algorithm must cover all five algorithms.
+// Spec: kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     fn name(a: Algorithm) -> String {
+//         match a {
+//             Algorithm.EdDSA => "Ed25519",
+//             Algorithm.ES256 => "P-256",
+//             Algorithm.HS256 => "HMAC",
+//             Algorithm.RS256 => "RSA",
+//             Algorithm.PS256 => "RSA-PSS",
+//         }
+//     }
+// expect compile error
+
+use auth.jwt.{Algorithm}
+
+fn name(a: Algorithm) -> String {
+    match a {     // error: not-covered
+        Algorithm.EdDSA => "Ed25519",
+        Algorithm.ES256 => "P-256",
+        Algorithm.HS256 => "HMAC",
+        Algorithm.RS256 => "RSA",
+    }
+}
+
+fn main() {
+    print(name(Algorithm.EdDSA))
+}

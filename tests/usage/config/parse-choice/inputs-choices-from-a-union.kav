@@ -1,0 +1,18 @@
+// Item: config.parse.choice
+// Category: inputs
+// About: The choices are the names of a union's variants, written by the program, so the setting and the type agree.
+// Spec: contract, kavach 2.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: list.map
+// expect output: Large
+
+use config.parse
+
+type Size = Small | Medium | Large
+
+fn main() {
+    const names = [Size.Small, Size.Medium, Size.Large].map(s => `{s}`)
+    print(parse.choice("SIZE", "large", names) catch p => panic(p.problem))
+}

@@ -1,0 +1,28 @@
+// Item: jobs.Cron
+// Category: types
+// About: A record of a job's settings holds its Cron beside its kind, and the schedule is made from it.
+// Spec: guide 10, kavach 10.15
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.cron, jobs.Handlers.cron, jobs.Handlers.kinds
+// expect output: ["digest", "prune"]
+
+use jobs
+use jobs.{Cron, Handlers, cron}
+
+type Scheduled {
+    kind: String
+    when: Cron
+}
+
+type OpsError = Down
+
+fn main() {
+    const all = [Scheduled(kind: "prune", when: cron"0 3 * * *"), Scheduled(kind: "digest", when: cron"0 8 * * MON")]
+    let work: Handlers = jobs.handlers()
+    for s in all {
+        work = work.cron<OpsError>(s.kind, s.when, _ => {})
+    }
+    print(work.kinds().sort())
+}

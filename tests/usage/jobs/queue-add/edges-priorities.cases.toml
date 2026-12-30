@@ -1,0 +1,27 @@
+schema = 1
+item = "jobs.Queue.add"
+category = "edges"
+about = "Jobs added with priorities {low} and {high}, the higher one due later, are claimed higher first: {name}."
+spec = "decision 0013, guide 10"
+since = "0.1.0"
+source = "ai"
+uses = "jobs.memory.new, jobs.Queue.claim"
+template = '''
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const _low = queue.add("mail", "low", 0, "", {low}) catch e => panic(`{{e}}`)
+    const _high = queue.add("mail", "high", 50, "", {high}) catch e => panic(`{{e}}`)
+    const got = queue.claim(100, 1_000, 2, ["mail"], {{:}}) catch e => panic(`{{e}}`)
+    print(got.map(job => job.payload))
+}
+'''
+expect_output = ['["high", "low"]']
+columns = ["name", "low", "high"]
+rows = [
+  ["the-lowest-and-the-highest", "-1_000", "1_000"],
+  ["zero-and-one", "0", "1"],
+  ["below-zero", "-5", "-4"],
+  ["one-below-the-highest", "999", "1_000"],
+]

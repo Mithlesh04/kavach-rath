@@ -1,0 +1,25 @@
+// Item: auth.jwt.verify
+// Category: attack
+// About: A token signed by another key that claims the trusted key's kid is refused with BadSignature.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.jwt.ed25519_key, auth.jwt.sign
+// expect output: BadSignature
+
+use std.crypto
+use auth.jwt
+
+fn main() {
+    const trusted = jwt.ed25519_key("k1", crypto.ed25519_secret()) catch e => panic(`{e}`)
+    const forger = jwt.ed25519_key("k1", crypto.ed25519_secret()) catch e => panic(`{e}`)
+    const claims = jwt.Claims(sub: "mallory", iss: "https://id.example.com", aud: ["orders"], exp: 2_000, roles: ["admin"])
+    const token = jwt.sign(claims, forger) catch e => panic(`{e}`)
+    const check = jwt.Check(issuer: "https://id.example.com", audience: "orders", now: 1_500)
+    const _claims = jwt.verify(token, [trusted], check) catch e => {
+        print(e)
+        return
+    }
+    print("accepted")
+}

@@ -1,0 +1,43 @@
+// Item: rath.App.serve
+// Category: misuse
+// About: The handler must have the contract route's input, result and error types; a handler returning another result type is refused.
+// Spec: guide 7, readme contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: contract.route, contract.Route, rath.new, rath.App.ready
+// Fix:
+//     fn create(input: NewOrder, _: Ctx<NoState>) -> Order ! ApiError {
+//         Order(item: input.item)
+//     }
+// expect compile error
+
+use contract
+use contract.{Route}
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type NewOrder {
+    item: String
+}
+
+type Order {
+    item: String
+}
+
+type Receipt {
+    text: String
+}
+
+fn create_order() -> Route<NewOrder, Order, ApiError> {
+    contract.route("POST", "/orders")
+}
+
+fn create(input: NewOrder, _: Ctx<NoState>) -> Receipt ! ApiError {
+    Receipt(text: input.item)
+}
+
+fn main() {
+    const app = rath.new().serve(create_order(), create, public: true).ready() catch e => panic(`{e}`)      // error: type-mismatch
+    print(app.handle(rath.request("POST", "/orders", body: `\{"item":"pen"}`)).status)
+}

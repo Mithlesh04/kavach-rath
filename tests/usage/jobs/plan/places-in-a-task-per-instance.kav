@@ -1,0 +1,30 @@
+// Item: jobs.plan
+// Category: places
+// About: Four tasks, as four instances starting at once, each plan the same schedule; the key keeps it to one job.
+// Spec: readme jobs, decision 0013, kavach 9.2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, spawn, jobs.Handlers.every, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.memory
+
+type ReportError = Down
+
+test "four instances, one job" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const queue = memory.new()
+    const work = jobs.handlers().every<ReportError>("report", 86_400_000, _ => {})
+    const a = spawn jobs.plan(queue, work)
+    const b = spawn jobs.plan(queue, work)
+    const c = spawn jobs.plan(queue, work)
+    const d = spawn jobs.plan(queue, work)
+    for task in [a, b, c, d] {
+        task.wait() catch e => panic(`{e}`)
+    }
+    assert queue.size() == 1
+}

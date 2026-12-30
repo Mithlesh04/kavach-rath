@@ -1,0 +1,128 @@
+// Single sign-on's calls to the identity provider (decision 0011): its
+// settings (discovery), its keys, and the exchange of a sign-in's code for
+// an ID token. The checks themselves are in the `auth` package; this module
+// only fetches. Keys are kept in memory and fetched again at most once a
+// minute, and only when a token names a key the set doesn't have (the
+// provider rotated its keys), so a slow provider can't slow every sign-in.
+
+use std.base64
+use std.http
+use std.json
+use auth.discovery
+use auth.discovery.{Provider}
+use auth.jwk
+use auth.jwt
+use auth.jwt.{JwtError, Key}
+use auth.oidc
+use auth.oidc.{OidcError}
+use url
+
+/// Why a call to the provider failed. Never shown to the browser.
+pub(out) type SsoError =
+    Unreachable(what: String) |
+    Refused(what: String, status: Int) |
+    BadAnswer(what: String, reason: String)
+
+/// The text of a `GET` of `address`, which must answer 200.
+fn fetch(address: String, what: String) -> String ! SsoError uses Net {
+    const answer = http.request("GET", address, headers: [Header(name: "accept", value: "application/json")]) catch _ => fail SsoError.Unreachable(what: what)
+    if answer.status != 200 {
+        fail SsoError.Refused(what: what, status: answer.status)
+    }
+    answer.body.text() ?? fail SsoError.BadAnswer(what: what, reason: "not text")
+}
+
+/// The provider whose issuer is `issuer`, from its discovery document.
+pub fn discover(issuer: String) -> Provider ! SsoError uses Net {
+    const text = try fetch(discovery.well_known(issuer), "discovery")
+    discovery.read_provider(text, issuer) catch e => fail SsoError.BadAnswer(what: "discovery", reason: `{e}`)
+}
+
+/// A provider and its keys, ready for sign-ins.
+pub(out) type Connected {
+    pub provider: Provider
+    pub keys: Keys
+}
+
+/// The provider whose issuer is `issuer`, with its keys, fetched now: at
+/// start, so a provider that can't be reached stops the start.
+pub(out) fn connect(issuer: String, now_ms: Int) -> Connected ! SsoError uses Net
+    require now_ms >= 0 and now_ms <= 253_402_300_799_999
+{
+    const provider = try discover(issuer)
+    Connected(provider: provider, keys: try keys_of(provider, now_ms))
+}
+
+/// A provider's signing keys, shared by every task and core.
+pub(out) type Keys {
+    jwks_uri: String
+    keys: Shared<[Key]>
+    fetched_ms: Shared<Int>
+
+    /// The keys held now.
+    pub fn current(self) -> [Key] {
+        self.keys.get()
+    }
+
+    /// Fetches the keys again, unless that was done less than a minute
+    /// before `now_ms`; gives whether it did.
+    pub fn refresh(self, now_ms: Int) -> Bool ! SsoError uses Net
+        require now_ms >= 0 and now_ms <= 253_402_300_799_999
+    {
+        const due = self.fetched_ms.update_with(last => if now_ms - last >= 60_000 { (now_ms, true) } else { (last, false) })
+        if not due {
+            return false
+        }
+        const set = jwk.read_set(try fetch(self.jwks_uri, "keys")) catch e => fail SsoError.BadAnswer(what: "keys", reason: `{e}`)
+        const _ = self.keys.update(_ => set.keys)
+        true
+    }
+}
+
+/// The keys of `provider`, fetched now.
+pub fn keys_of(provider: Provider, now_ms: Int) -> Keys ! SsoError uses Net
+    require now_ms >= 0 and now_ms <= 253_402_300_799_999
+{
+    const none_yet: [Key] = []
+    const k = Keys(jwks_uri: provider.jwks_uri, keys: Shared(none_yet), fetched_ms: Shared(now_ms - 60_000))
+    const _ = try k.refresh(now_ms)
+    k
+}
+
+/// The ID token for a sign-in's `code`, from the provider's token
+/// endpoint. The client authenticates with HTTP basic auth (RFC 6749 2.3.1:
+/// id and secret form-encoded first); the reveal is visible in `kavach audit`.
+pub fn exchange(provider: Provider, client_id: String, secret client_secret: String, code: String, redirect_uri: String, verifier: String) -> String ! SsoError uses Net {
+    const basic = base64.encode(`{url.encode(client_id)}:{url.encode(reveal(client_secret))}`.bytes())
+    const headers = [
+        Header(name: "content-type", value: "application/x-www-form-urlencoded"),
+        Header(name: "accept", value: "application/json"),
+        Header(name: "authorization", value: `Basic {basic}`),
+    ]
+    const body = oidc.token_form(code, redirect_uri, client_id, verifier).bytes()
+    const answer = http.request("POST", provider.token_endpoint, headers: headers, body: body) catch _ => fail SsoError.Unreachable(what: "token")
+    if answer.status != 200 {
+        fail SsoError.Refused(what: "token", status: answer.status)
+    }
+    const doc = json.parse(answer.body.text() ?? "") catch _ => fail SsoError.BadAnswer(what: "token", reason: "not JSON")
+    doc["id_token"].text() ?? fail SsoError.BadAnswer(what: "token", reason: "no id_token")
+}
+
+/// The claims of `id_token`, checked with `keys`; when it names a key the
+/// set doesn't have, the keys are fetched again (at most once a minute)
+/// and it is checked once more.
+pub(out) fn verified(id_token: String, keys: Keys, provider: Provider, client_id: String, nonce: String, now_ms: Int) -> jwt.Claims ! OidcError uses Net
+    require now_ms >= 0 and now_ms <= 253_402_300_799_999
+{
+    const first = oidc.check_id_token(id_token, keys.current(), provider.issuer, client_id, nonce, now_ms / 1_000) catch e => {
+        if e != OidcError.Token(error: JwtError.UnknownKey) {
+            fail e
+        }
+        const fetched = keys.refresh(now_ms) catch _ => false
+        if not fetched {
+            fail e
+        }
+        try oidc.check_id_token(id_token, keys.current(), provider.issuer, client_id, nonce, now_ms / 1_000)
+    }
+    first
+}

@@ -1,0 +1,31 @@
+// Item: rath.signin.session_cookie
+// Category: edges
+// About: A POST with the cookie but neither origin nor sec-fetch-site isn't from a browser, so it is answered.
+// Spec: decision 0007
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.auth_session, rath.App.post, rath.App.handle, rath.request, rath.User
+// expect output: 200
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState, User}
+use rath.signin
+
+type Done {
+    ok: Bool
+}
+
+fn touch(_: NoInput, _: Ctx<NoState>) -> Done ! ApiError {
+    Done(ok: true)
+}
+
+fn session_key() -> Bytes {
+    "k".repeat(32).bytes()
+}
+
+fn main() {
+    const app = rath.new().auth_session(session_key()).post("/notes", touch).ready() catch e => panic(`{e}`)
+    const cookie = (signin.session_cookie(session_key(), User(id: "anna"), 3_600, "__Host-sid") catch e => panic(`{e}`)).split(";")[0]
+    print(app.handle(rath.request("POST", "/notes", headers: [Header(name: "cookie", value: cookie)])).status)
+}

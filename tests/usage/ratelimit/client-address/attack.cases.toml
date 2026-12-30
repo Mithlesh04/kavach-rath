@@ -1,0 +1,25 @@
+schema = 1
+item = "ratelimit.client_address"
+category = "attack"
+about = "A client connecting straight to the app that sends x-forwarded-for of {name} is still known by its own address, so it can't pick its own bucket."
+spec = "readme ratelimit, contract, guide 5, design security-model"
+since = "0.1.0"
+source = "ai"
+template = '''
+use ratelimit
+
+fn main() {
+    print(ratelimit.client_address("203.0.113.7:5001", "{forged}", ["10.0.0.1"]))
+}
+'''
+expect_output = ["203.0.113.7"]
+columns = ["name", "forged"]
+rows = [
+  ["another client's address",             "1.2.3.4"],
+  ["a chain ending in the listed proxy",   "1.2.3.4, 10.0.0.1"],
+  ["the listed proxy's own address",       "10.0.0.1"],
+  ["the server's loopback",                "127.0.0.1"],
+  ["many addresses",                       "1.1.1.1, 2.2.2.2, 3.3.3.3"],
+  ["an IPv6 loopback",                     "::1"],
+  ["an address with a port",               "198.51.100.9:443"],
+]

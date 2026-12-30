@@ -1,0 +1,29 @@
+// Item: rath.Ctx.time_left_ms
+// Category: basic
+// About: A caller's x-timeout-ms of 800 reaches the handler as at most 800 milliseconds left, and more than none.
+// Spec: readme rath, guide 7
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.get, rath.App.handle, rath.request, std.json.parse
+// expect output: true
+
+use std.json
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+/// How long the handler had left.
+type Left {
+    ms: Int
+}
+
+fn time_left(_: NoInput, ctx: Ctx<NoState>) -> Left ! ApiError {
+    Left(ms: ctx.time_left_ms() ?? -1)
+}
+
+fn main() {
+    const app = rath.new().get("/left", time_left, public: true).ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("GET", "/left", headers: [Header(name: "x-timeout-ms", value: "800")]))
+    const left = (json.parse(answer.body.text() ?? "") catch _ => json.of(0))["ms"].int() ?? -2
+    print(left > 0 and left <= 800)
+}

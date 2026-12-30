@@ -1,0 +1,17 @@
+// Item: paging.max_size
+// Category: misuse
+// About: max_size is a constant of the package: a program can't raise it.
+// Spec: readme paging, kavach 1.13, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(paging.size(500))
+// expect compile error
+
+use paging
+
+fn main() {
+    paging.max_size = 500      // error: cannot-change
+    print(paging.size(500))
+}

@@ -1,0 +1,20 @@
+// Item: jobs.cron
+// Category: places
+// About: A cron literal can be a module constant of type Cron, made when compiling.
+// Spec: guide 10, kavach 10.15
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Cron, jobs.Handlers.cron
+// expect output: ["prune-buried"]
+
+use jobs
+use jobs.{Cron, cron}
+
+const nightly: Cron = cron"0 3 * * *"
+
+type OpsError = Down
+
+fn main() {
+    print(jobs.handlers().cron<OpsError>("prune-buried", nightly, _ => {}).kinds())
+}

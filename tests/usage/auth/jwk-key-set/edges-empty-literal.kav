@@ -1,0 +1,15 @@
+// Item: auth.jwk.KeySet
+// Category: edges
+// About: A KeySet literal may hold no keys, though read_set never gives one: it fails with NoUsableKeys instead.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 0 0
+
+use auth.jwk.{KeySet}
+
+fn main() {
+    const empty = KeySet(keys: [], skipped: [])
+    print(`{empty.keys.len()} {empty.skipped.len()}`)
+}

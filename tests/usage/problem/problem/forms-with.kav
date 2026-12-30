@@ -1,0 +1,19 @@
+// Item: problem.Problem
+// Category: forms
+// About: with makes a changed copy, as an app adds the request's id to a problem a function made.
+// Spec: readme problem, kavach 2.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: problem.of_status
+// expect output: req-1 Try again in a minute.
+// expect output: true
+
+use problem
+
+fn main() {
+    const base = problem.of_status(503)
+    const sent = base with { instance: "req-1", detail: "Try again in a minute." }
+    print(`{sent.instance} {sent.detail}`)
+    print(base.instance.is_empty())
+}

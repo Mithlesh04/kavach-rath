@@ -1,0 +1,29 @@
+// Item: contract.route
+// Category: basic
+// About: contract.route makes a route value; its types come from the function's result type.
+// Spec: readme contract, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: POST /payments
+
+use contract
+use contract.{Route}
+
+type NewPayment {
+    amount: Int
+}
+
+type Payment {
+    id: String
+}
+
+type PaymentError = Declined
+
+fn pay() -> Route<NewPayment, Payment, PaymentError> {
+    contract.route("POST", "/payments")
+}
+
+fn main() {
+    print(`{pay().method} {pay().pattern}`)
+}

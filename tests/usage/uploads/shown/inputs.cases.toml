@@ -1,0 +1,23 @@
+schema = 1
+item = "uploads.shown"
+category = "inputs"
+about = "shown takes the user's name as {name}."
+spec = "readme uploads, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use uploads
+
+fn main() {
+    {setup}
+    print(uploads.shown({given}))
+}
+'''
+expect_output = ["cat.png"]
+columns = ["name", "setup", "given"]
+rows = [
+  ["a literal",                         "// the name is written out",                  '"photos/cat.png"'],
+  ["a variable",                        'const sent = "photos/cat.png"',               "sent"],
+  ["a part's optional file name",       'const filename: String? = "photos/cat.png"',  'filename ?? ""'],
+  ["an expression",                     "// the name is joined in place",              '"photos/" + "cat.png"'],
+]

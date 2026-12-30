@@ -1,0 +1,18 @@
+// Item: realtime.room.new_room
+// Category: basic
+// About: new_room makes an empty room for one type of message.
+// Spec: readme realtime
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: realtime.room.Room.size
+// expect output: 0
+
+use realtime.room
+
+type News = Shipped(id: Int) | Closed
+
+fn main() {
+    const news = room.new_room<News>()
+    print(news.size())
+}

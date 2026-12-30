@@ -1,0 +1,20 @@
+schema = 1
+item = "ratelimit.latest"
+category = "forms"
+about = "latest is read {name}."
+spec = "contract, kavach 10.1"
+since = "0.1.0"
+source = "ai"
+template = '''
+{imports}
+
+fn main() {
+    print({read})
+}
+'''
+expect_output = ["253402300799999"]
+columns = ["name", "imports", "read"]
+rows = [
+  ["with the package's name",    "use ratelimit",            "ratelimit.latest"],
+  ["by its own name, imported",  "use ratelimit.{latest}",   "latest"],
+]

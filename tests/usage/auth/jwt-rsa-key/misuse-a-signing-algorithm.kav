@@ -1,0 +1,22 @@
+// Item: auth.jwt.rsa_key
+// Category: misuse
+// About: rsa_key is for RS256 and PS256 only; asking it for an EdDSA key breaks its require.
+// Spec: contract, kavach 7.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const key = key_for(jwt.Algorithm.RS256)
+// expect panic: contract failed: require alg == Algorithm.RS256 or alg == Algorithm.PS256
+
+use std.crypto
+use auth.jwt
+
+fn key_for(alg: jwt.Algorithm) -> jwt.Key {
+    jwt.rsa_key("r1", alg, crypto.random_bytes(256), Bytes([1, 0, 1]))
+}
+
+fn main() {
+    const key = key_for(jwt.Algorithm.EdDSA)
+    print(key.kid)
+}

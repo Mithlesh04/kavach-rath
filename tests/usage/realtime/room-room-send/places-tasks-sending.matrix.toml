@@ -1,0 +1,82 @@
+schema = 1
+item = "realtime.room.Room.send"
+category = "places"
+about = "{senders} {kind.name} tasks each send {per} messages to a room of {members} members whose inboxes are {fill.name}: every member holds its inbox's worth in each sender's order, and {fill.size_says}."
+spec = "readme realtime, kavach 9.4, kavach 9.8"
+since = "0.1.0"
+source = "ai"
+uses = "realtime.room.new_room, realtime.room.Room.join, realtime.room.Room.size, spawn, task.wait"
+strength = "3-wise"
+check = ["same-every-core-count", "same-every-repeat", "ends-in-time"]
+template = '''
+use realtime.room
+use realtime.room.{Member, Room}
+
+type News = Shipped(sender: Int, n: Int) | Closed
+
+fn send_some(news: Room<News>, sender: Int, count: Int) -> Int {
+    let reached = 0
+    for n in 0..count {
+        reached += news.send(News.Shipped(sender: sender, n: n))
+    }
+    reached
+}
+
+fn main() {
+    const senders = {senders}
+    const per_sender = {per}
+    const capacity = senders * per_sender{fill.delta}
+    const news = room.new_room<News>()
+    let members: [Member<News>] = []
+    for _ in 0..{members} {
+        members.push(news.join(capacity: capacity))
+    }
+    let tasks: [Task<Int>] = []
+    for sender in 0..senders {
+        tasks.push(spawn{kind.word} send_some(news, sender, per_sender))
+    }
+    let reached = 0
+    for task in tasks {
+        reached += task.wait() catch 0
+    }
+    let held_all = true
+    let in_order = true
+    for member in members {
+        let last: {Int: Int} = {:}
+        for _ in 0..capacity {
+            match member.inbox.take() {
+                Taken.Item(News.Shipped(sender, n)) => {
+                    if n <= (last.get(sender) ?? -1) {
+                        in_order = false
+                    }
+                    last[sender] = n
+                }
+                _ => {
+                    held_all = false
+                }
+            }
+        }
+    }
+    print(`reached: {{reached == {members} * capacity}}`)
+    print(`held: {{held_all}}, in order: {{in_order}}`)
+    print(`members left: {{news.size()}}`)
+}
+'''
+expect_output = ["reached: true", "held: true, in order: true", "members left: {fill.size}"]
+
+[axes]
+senders = ["1", "2", "4"]
+per = ["2", "5"]
+members = ["1", "3"]
+kind = [
+  { name = "plain", word = "" },
+  { name = "cores", word = " cores" },
+]
+fill = [
+  { name = "roomy enough for every message", delta = "",     size = "{members}", size_says = "no member is dropped" },
+  { name = "one message short",              delta = " - 1", size = "0",         size_says = "every member is dropped as too slow" },
+]
+
+[run]
+cores = [1, 2, "all"]
+repeat = 5

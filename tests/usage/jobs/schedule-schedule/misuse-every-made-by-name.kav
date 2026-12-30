@@ -1,0 +1,18 @@
+// Item: jobs.schedule.Schedule
+// Category: misuse
+// About: An Every schedule needs a Slot, whose fields are private to the jobs package; schedule.every makes one.
+// Spec: contract, kavach 10.1, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const s = schedule.every(60_000, 0)
+// expect compile error
+
+use jobs.schedule
+use jobs.schedule.{Schedule, Slot}
+
+fn main() {
+    const s = Schedule.Every(slot: Slot(every_ms: 60_000, offset_ms: 0))     // error: private
+    print(s is Schedule.Every)
+}

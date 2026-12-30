@@ -1,0 +1,32 @@
+schema = 1
+item = "rath.NoInput"
+category = "edges"
+about = "A NoInput route answers {request} with {status}: {why}."
+spec = "guide 2, decision 0003"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.App.post, rath.App.handle, rath.request"
+template = '''
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Done {
+    ok: Bool
+}
+
+fn ping(_: NoInput, _: Ctx<NoState>) -> Done ! ApiError {
+    Done(ok: true)
+}
+
+fn main() {
+    const app = rath.new().post("/ping", ping, public: true).ready() catch e => panic(`{{e}}`)
+    print(app.handle(rath.request("POST", "{path}", body: {body})).status)
+}
+'''
+expect_output = ["{status}"]
+columns = ["case", "path", "body", "request", "status", "why"]
+rows = [
+  ["no-body",              "/ping",               '""',                    "a request with no body",          "200", "nothing to read"],
+  ["empty-object",         "/ping",               '"{}"',                  "an empty JSON object",            "200", "no field is given"],
+  ["query-ignored",        "/ping?utm_source=x",  '""',                    "a query it has no field for",     "200", "the query's unknown names are ignored"],
+]

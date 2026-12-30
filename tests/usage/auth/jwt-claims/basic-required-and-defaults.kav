@@ -1,0 +1,17 @@
+// Item: auth.jwt.Claims
+// Category: basic
+// About: Claims need a subject, an issuer, audiences and an expiry; every other field has an empty default.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: anna https://id.example.com orders 2000
+// expect output: 0 0 [] 0 [] [] false []
+
+use auth.jwt
+
+fn main() {
+    const claims = jwt.Claims(sub: "anna", iss: "https://id.example.com", aud: ["orders"], exp: 2_000)
+    print(`{claims.sub} {claims.iss} {claims.aud.join(",")} {claims.exp}`)
+    print(`{claims.iat} {claims.nbf} [{claims.jti}] {claims.roles.len()} [{claims.nonce}] [{claims.email}] {claims.email_verified} [{claims.signed_by}]`)
+}

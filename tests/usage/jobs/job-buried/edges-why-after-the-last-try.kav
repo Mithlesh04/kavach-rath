@@ -1,0 +1,31 @@
+// Item: jobs.JobBuried
+// Category: edges
+// About: The error of a job buried after its last try is the one next gives: the handler's error and the number of tries.
+// Spec: readme jobs, contract, kavach 14.12
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.log.error, jobs.next, jobs.Next, jobs.Outcome, jobs.Policy
+// File: kavach.toml
+//     [package]
+//     name = "usage_case"
+//     version = "0.1.0"
+//     edition = "2026"
+//
+//     [dependencies]
+//     jobs = { path = "{repo}/packages/jobs", can = ["Net", "Clock", "Random"] }
+//
+//     [log]
+//     console = true
+// expect output: ERROR JobBuried(kind: "receipt", id: "j-41", error: "Down (after 5 tries)")
+
+use std.log
+use jobs
+use jobs.{JobBuried, Next, Outcome, Policy}
+
+fn main() {
+    match jobs.next(Policy(), 5, Outcome.Failed(error: "Down")) {
+        Next.Bury(error) => log.error(JobBuried(kind: "receipt", id: "j-41", error: error)),
+        _ => print("not buried"),
+    }
+}

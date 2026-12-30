@@ -1,0 +1,17 @@
+// Item: rath.idempotency.fingerprint
+// Category: inputs
+// About: The fingerprint is of the body alone: the same body sent with another method, path or headers has the same one.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: true
+
+use rath.idempotency
+
+fn main() {
+    const body = `\{"amount":500}`.bytes()
+    const one = Request(method: "POST", path: "/charges", headers: [], body: body)
+    const two = Request(method: "PATCH", path: "/refunds", headers: [Header(name: "x-request-id", value: "gateway-7f3a9c")], body: body)
+    print(idempotency.fingerprint(one) == idempotency.fingerprint(two))
+}

@@ -1,0 +1,18 @@
+// Item: jobs.memory.MemoryQueue
+// Category: forms
+// About: A MemoryQueue comes from memory.new(), with its type written out or inferred.
+// Spec: readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.memory.new, jobs.memory.MemoryQueue.size
+// expect output: 0 0
+
+use jobs.memory
+use jobs.memory.{MemoryQueue}
+
+fn main() {
+    const inferred = memory.new()
+    const written: MemoryQueue = memory.new()
+    print(`{inferred.size()} {written.size()}`)
+}

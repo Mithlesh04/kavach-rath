@@ -1,0 +1,23 @@
+schema = 1
+item = "ratelimit.Taken"
+category = "forms"
+about = "A Taken is made {name}."
+spec = "contract, kavach 2.4"
+since = "0.1.0"
+source = "ai"
+uses = "ratelimit.take"
+template = '''
+use ratelimit
+
+fn main() {
+    const taken = {make}
+    print(`{{taken.allowed}} {{taken.remaining}} {{taken.retry_after_ms}}`)
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "make", "want"]
+rows = [
+  ["by ratelimit.take on an empty bucket",  "ratelimit.take(ratelimit.Limit(requests: 1, window_ms: 1_000, burst: 1), ratelimit.Bucket(milli: 0, at_ms: 0), 0)", "false 0 1000"],
+  ["as a literal",                          "ratelimit.Taken(bucket: ratelimit.Bucket(milli: 0, at_ms: 0), allowed: false, remaining: 0, retry_after_ms: 1_500)", "false 0 1500"],
+  ["from another Taken with `with`",        "ratelimit.Taken(bucket: ratelimit.Bucket(milli: 0, at_ms: 0), allowed: false, remaining: 0, retry_after_ms: 1_500) with { allowed: true, retry_after_ms: 0 }", "true 0 0"],
+]

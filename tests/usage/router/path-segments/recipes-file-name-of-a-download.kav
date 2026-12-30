@@ -1,0 +1,30 @@
+// Item: router.path.segments
+// Category: recipes
+// About: Take the last piece of a download path as the file name, refusing a path that tries to climb.
+// Spec: readme router, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: list.len
+// expect output: 2026 report.pdf
+// expect output: refused: DotSegment
+
+use router.path.{PathError, segments}
+
+fn file_name(target: String) -> String ! PathError {
+    const pieces = try segments(target)
+    if pieces.is_empty() {
+        return ""
+    }
+    pieces[pieces.len() - 1]
+}
+
+fn main() {
+    for target in ["/downloads/2026%20report.pdf", "/downloads/../keys.pem"] {
+        const name = file_name(target) catch e => {
+            print(`refused: {e}`)
+            continue
+        }
+        print(name)
+    }
+}

@@ -1,0 +1,24 @@
+schema = 1
+item = "ratelimit.full"
+category = "edges"
+about = "full at {name}, a moment worked out while running, breaks its require and panics."
+spec = "contract, kavach 7.1, kavach 7.4"
+since = "0.1.0"
+source = "ai"
+template = '''
+use ratelimit
+
+fn filled_at(now_ms: Int) -> ratelimit.Bucket {
+    ratelimit.full(ratelimit.Limit(requests: 1, window_ms: 1_000, burst: 1), now_ms)
+}
+
+fn main() {
+    print(filled_at({now}).milli)
+}
+'''
+expect_panic = "contract failed: require now_ms >= 0"
+columns = ["name", "now"]
+rows = [
+  ["one moment before 1970",      "-1"],
+  ["one moment past latest",      "253402300800000"],
+]

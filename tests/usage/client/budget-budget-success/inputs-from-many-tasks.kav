@@ -1,0 +1,32 @@
+// Item: client.budget.Budget.success
+// Category: inputs
+// About: Successes counted by ten tasks at once all reach the shared budget.
+// Spec: readme client, contract, kavach 9.1
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: spawn, task.wait, client.budget.new_budget
+// expect output: true
+
+use client.budget
+use client.budget.{Budget}
+
+fn succeed(b: Budget) -> Int {
+    b.success()
+    1
+}
+
+fn main() {
+    const b = budget.new_budget()
+    for _ in 0..5 {
+        const _taken = b.take_retry()
+    }
+    let tasks: [Task<Int>] = []
+    for _ in 0..10 {
+        tasks.push(spawn succeed(b))
+    }
+    for t in tasks {
+        const _done = t.wait() catch 0
+    }
+    print(b.take_retry())
+}

@@ -1,0 +1,39 @@
+// The orders service's contract: its types and routes, shared by the
+// service and every caller. In a real system this is its own small
+// package (docs/guide/06-project-layout.md); here it is a module.
+
+use contract
+use contract.{Route}
+
+/// What a caller sends to place an order.
+pub type NewOrder {
+    pub item: String
+    pub qty: Int
+
+    invariant qty >= 1 and qty <= 100
+}
+
+/// One order, by its id.
+pub type OrderRef {
+    pub id: String
+}
+
+/// An order.
+pub type Order {
+    pub id: String
+    pub item: String
+    pub qty: Int
+}
+
+/// What can go wrong, as callers see it.
+pub type OrderError = NotFound | OutOfStock(item: String)
+
+/// `POST /orders`
+pub fn create_order() -> Route<NewOrder, Order, OrderError> {
+    contract.route("POST", "/orders")
+}
+
+/// `GET /orders/:id`
+pub fn get_order() -> Route<OrderRef, Order, OrderError> {
+    contract.route("GET", "/orders/:id")
+}

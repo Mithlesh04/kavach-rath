@@ -1,0 +1,25 @@
+schema = 1
+item = "uploads.status"
+category = "edges"
+about = "{name} is answered {code}."
+spec = "readme uploads, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use uploads.{UploadError}
+use uploads
+
+fn main() {
+    print(uploads.status({error}))
+}
+'''
+expect_output = ["{code}"]
+columns = ["name", "error", "code"]
+rows = [
+  ["NotAForm",      "UploadError.NotAForm",                      "400"],
+  ["CutOff",        "UploadError.CutOff",                        "400"],
+  ["TooLarge",      "UploadError.TooLarge",                      "413"],
+  ["TooMany",       "UploadError.TooMany",                       "413"],
+  ["NotAllowed",    'UploadError.NotAllowed(field: "avatar")',   "415"],
+  ["CantSave",      "UploadError.CantSave",                      "500"],
+]

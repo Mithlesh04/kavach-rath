@@ -1,0 +1,17 @@
+// Item: jobs.QueueFailed
+// Category: misuse
+// About: QueueFailed holds the error as text; the JobError itself is refused.
+// Spec: readme jobs, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(QueueFailed(error: `{e}`))
+// expect compile error
+
+use jobs.{JobError, QueueFailed}
+
+fn main() {
+    const e = JobError.Unavailable(reason: "db down")
+    print(QueueFailed(error: e))     // error: type-mismatch
+}

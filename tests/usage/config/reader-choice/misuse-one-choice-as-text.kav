@@ -1,0 +1,16 @@
+// Item: config.Reader.choice
+// Category: misuse
+// About: The choices are a list; text with commas is refused.
+// Spec: readme config, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(config.from_map({:}).choice("LEVEL", ["debug", "info"], default: "info"))
+// expect compile error
+
+use config
+
+fn main() {
+    print(config.from_map({:}).choice("LEVEL", "debug,info", default: "info"))     // error: type-mismatch
+}

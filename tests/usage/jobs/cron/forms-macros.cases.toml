@@ -1,0 +1,30 @@
+schema = 1
+item = "jobs.cron"
+category = "forms"
+about = "The macro {macro} compiles as a cron literal, standing for {means}."
+spec = "guide 10, readme jobs, decision 0013"
+since = "0.1.0"
+source = "ai"
+uses = "jobs.Handlers.cron, jobs.Handlers.kinds"
+template = '''
+use jobs
+use jobs.{cron}
+
+type TickError = Down
+
+fn main() {
+    const work = jobs.handlers().cron<TickError>("tick", cron"{macro}", _ => {{}})
+    print(work.kinds())
+}
+'''
+expect_output = ['["tick"]']
+columns = ["macro", "means"]
+rows = [
+  ["@hourly", "0 * * * *"],
+  ["@daily", "0 0 * * *"],
+  ["@midnight", "0 0 * * *"],
+  ["@weekly", "0 0 * * 0"],
+  ["@monthly", "0 0 1 * *"],
+  ["@yearly", "0 0 1 1 *"],
+  ["@annually", "0 0 1 1 *"],
+]

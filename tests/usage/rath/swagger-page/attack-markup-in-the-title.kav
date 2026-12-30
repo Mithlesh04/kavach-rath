@@ -1,0 +1,17 @@
+// Item: rath.swagger.page
+// Category: attack
+// About: A title holding a script tag is escaped, so it shows as text and never runs.
+// Spec: contract, decision 0005
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: false
+// expect output: true
+
+use rath.swagger
+
+fn main() {
+    const html = swagger.page(`</title><script>alert("x")</script>`, "/docs/setup.js").body.text() ?? ""
+    print(html.contains(`<script>alert`))
+    print(html.contains("&lt;script&gt;"))
+}

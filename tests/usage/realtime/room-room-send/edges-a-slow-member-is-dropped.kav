@@ -1,0 +1,44 @@
+// Item: realtime.room.Room.send
+// Category: edges
+// About: A member whose inbox is full is dropped without holding up the others; it keeps what it had, then its inbox ends.
+// Spec: readme realtime
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: realtime.room.new_room, realtime.room.Room.join, realtime.room.Room.size
+// expect output: 2 2 1
+// expect output: 1
+// expect output: Shipped(id: 1) Shipped(id: 2) closed
+// expect output: Shipped(id: 1) Shipped(id: 2) Shipped(id: 3)
+
+use realtime.room
+
+type News = Shipped(id: Int) | Closed
+
+fn main() {
+    const news = room.new_room<News>()
+    const slow = news.join(capacity: 2)
+    const quick = news.join(capacity: 8)
+    let reached: [String] = []
+    for id in 1..4 {
+        reached.push(`{news.send(News.Shipped(id: id))}`)
+    }
+    print(reached.join(" "))
+    print(news.size())
+    let kept: [String] = []
+    for _ in 0..3 {
+        match slow.inbox.take() {
+            Taken.Item(value) => kept.push(`{value}`),
+            _ => kept.push("closed"),
+        }
+    }
+    print(kept.join(" "))
+    let all: [String] = []
+    for _ in 0..3 {
+        match quick.inbox.take() {
+            Taken.Item(value) => all.push(`{value}`),
+            Taken.Closed => all.push("closed"),
+        }
+    }
+    print(all.join(" "))
+}

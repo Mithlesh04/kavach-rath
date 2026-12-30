@@ -1,0 +1,24 @@
+// Item: problem.to_json
+// Category: edges
+// About: detail, instance, errors and data are written only when they are set.
+// Spec: readme problem, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: problem.of_status
+// expect output: true
+// expect output: true
+// expect output: true
+// expect output: true
+// expect output: about:blank
+
+use problem
+
+fn main() {
+    const doc = problem.to_json(problem.of_status(400))
+    print(doc["detail"].is_null())
+    print(doc["instance"].is_null())
+    print(doc["errors"].is_null())
+    print(doc["data"].is_null())
+    print(doc["type"].text() ?? "")
+}

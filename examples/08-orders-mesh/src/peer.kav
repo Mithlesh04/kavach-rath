@@ -1,0 +1,69 @@
+// What a service needs to call another over mutual TLS: the company's
+// certificate authority, its own certificate (which names it) and key,
+// its signing key, and one kept connection per service it calls.
+
+use std.base64
+use std.fs
+use std.time
+use auth.jwt
+use auth.jwt.{Key}
+use client
+use client.{CallError, Target}
+use client.links
+use client.links.{Links}
+use mesh.{MeshError}
+
+/// The PEM texts of a service's TLS setup.
+pub type Tls {
+    pub ca: String
+    pub cert: String
+    pub secret key: String
+}
+
+/// The files the settings name, read.
+pub fn read_tls(ca_file: String, cert_file: String, key_file: String) -> Tls ! FsError uses Fs.read {
+    Tls(ca: try fs.read_text(ca_file), cert: try fs.read_text(cert_file), key: try fs.read_text(key_file))
+}
+
+/// A service's way out: who it is, how it proves it, and its connections.
+pub type Peer {
+    /// The service's name: its certificate's and its signing key's.
+    pub name: String
+    tls: Tls
+    signing: Key
+    kept: Links
+
+    /// The service at `address`, called for `user`: over mutual TLS, with a
+    /// token for that service alone, which it checks against this
+    /// service's public key.
+    pub fn to(self, service: String, address: String, user: String, roles: [String]) -> Target ! MeshError {
+        const token = client.internal_token(self.signing, service, user, roles, time.now_ms() / 1_000) catch e => fail MeshError.Unavailable(reason: `a token couldn't be signed: {e}`)
+        Target(address: address, roots: self.tls.ca, cert: self.tls.cert, key: self.tls.key, token: token)
+    }
+
+    /// The connections kept, one per service called.
+    pub fn links(self) -> Links {
+        self.kept
+    }
+}
+
+/// A peer named `name`, signing with the Ed25519 key `seed` (base64).
+pub fn new(name: String, tls: Tls, seed: String) -> Peer ! Error {
+    const signing = try jwt.ed25519_key(name, try base64.decode(seed))
+    Peer(name: name, tls: tls, signing: signing, kept: links.new())
+}
+
+/// The public key `public` (base64) of the service `name`, to check its
+/// tokens with.
+pub fn caller(name: String, public: String) -> Key ! Error {
+    jwt.public_key(name, jwt.Algorithm.EdDSA, try base64.decode(public))
+}
+
+/// A failed call as this service's error: the other service's own error
+/// as it was, anything else as "unavailable", so the client tries again.
+pub fn failed(e: CallError<MeshError>, service: String) -> MeshError {
+    match e {
+        CallError.Failed(err) => err,
+        other => MeshError.Unavailable(reason: `{service}: {other}`),
+    }
+}

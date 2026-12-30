@@ -1,0 +1,21 @@
+// Item: jobs.Queue.finish
+// Category: edges
+// About: finish removes only the job it names: of three running jobs, two stay.
+// Spec: decision 0013
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Queue.claim, jobs.memory.MemoryQueue.size
+// expect output: 2
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const first = queue.add("mail", "1", 0, "", 0) catch e => panic(`{e}`)
+    const _second = queue.add("mail", "2", 0, "", 0) catch e => panic(`{e}`)
+    const _third = queue.add("mail", "3", 0, "", 0) catch e => panic(`{e}`)
+    const _got = queue.claim(0, 1_000, 10, ["mail"], {:}) catch e => panic(`{e}`)
+    queue.finish(first) catch e => panic(`{e}`)
+    print(queue.size())
+}

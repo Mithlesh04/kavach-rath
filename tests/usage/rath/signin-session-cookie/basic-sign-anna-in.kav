@@ -1,0 +1,21 @@
+// Item: rath.signin.session_cookie
+// Category: basic
+// About: The set-cookie value that signs a user in for a minute: a sealed value, then the cookie's safe attributes.
+// Spec: guide 5, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.User
+// expect output: __Host-sid
+// expect output: Path=/; Max-Age=60; SameSite=Lax; HttpOnly; Secure
+
+use rath.{User}
+use rath.signin
+
+fn main() {
+    const key = "k".repeat(32).bytes()
+    const set = signin.session_cookie(key, User(id: "anna"), 60, "__Host-sid") catch e => panic(`{e}`)
+    const parts = set.split("; ")
+    print(parts[0].split("=")[0])
+    print(parts[1:].join("; "))
+}

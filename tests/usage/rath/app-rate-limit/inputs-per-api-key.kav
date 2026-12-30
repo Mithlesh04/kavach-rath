@@ -1,0 +1,35 @@
+// Item: rath.App.rate_limit
+// Category: inputs
+// About: by: throttle.By.Header(name: "x-api-key") gives each API key its own bucket.
+// Spec: guide 5, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: ratelimit.Limit, rath.throttle.By, rath.App.get, rath.request
+// expect output: 200
+// expect output: 429
+// expect output: 200
+
+use ratelimit
+use rath
+use rath.throttle
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Report {
+    ok: Bool
+}
+
+fn report(_: NoInput, _: Ctx<NoState>) -> Report ! ApiError {
+    Report(ok: true)
+}
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 1)
+    const app = rath.new()
+        .get("/report", report, public: true)
+        .rate_limit(limit, by: throttle.By.Header(name: "x-api-key"))
+        .ready() catch e => panic(`{e}`)
+    for key in ["key-anna", "key-anna", "key-liam"] {
+        print(app.handle(rath.request("GET", "/report", headers: [Header(name: "x-api-key", value: key)])).status)
+    }
+}

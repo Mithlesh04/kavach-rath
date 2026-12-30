@@ -1,0 +1,15 @@
+// Item: jobs.schedule.problems
+// Category: chain
+// About: The problems are mapped to their messages: a date that never comes says so.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: list.map
+// expect output: ["no month here has that day, so it never runs"]
+
+use jobs.schedule
+
+fn main() {
+    print(schedule.problems("0 0 30 2 *").map(p => p.message))
+}

@@ -1,0 +1,17 @@
+// Item: rath.App.limits
+// Category: misuse
+// About: ServeLimits has max_body_bytes, not max_body; a field it doesn't have is refused.
+// Spec: kavach 14.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const app = rath.new().limits(ServeLimits(max_body_bytes: 1_000_000)).ready() catch e => panic(`{e}`)
+// expect compile error
+
+use rath
+
+fn main() {
+    const app = rath.new().limits(ServeLimits(max_body: 1_000_000)).ready() catch e => panic(`{e}`)      // error: arguments
+    print(app.handle(rath.request("GET", "/")).status)
+}

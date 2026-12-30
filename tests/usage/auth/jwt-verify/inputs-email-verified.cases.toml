@@ -1,0 +1,34 @@
+schema = 1
+item = "auth.jwt.verify"
+category = "inputs"
+about = "A token whose email is {case} gives back the email [{shown_email}] and email_verified {shown_flag}: an email is kept only when the provider verified it."
+spec = "contract, guide 5, decision 0011"
+since = "0.1.0"
+source = "ai"
+uses = "auth.jwt.hs256_key"
+fixtures = ["auth_forge"]
+template = '''
+use std.crypto
+use auth.jwt
+use auth_forge
+
+fn main() {
+    const shared = crypto.random_bytes(32)
+    const key = jwt.hs256_key("h1", shared)
+    const header = `\{"alg":"HS256","typ":"JWT","kid":"h1"}`
+    const body = `\{"sub":"user-7","iss":"https://id.example.com","aud":"shop","exp":2000{tail}`
+    const token = auth_forge.hs256_token(shared, header, body)
+    const check = jwt.Check(issuer: "https://id.example.com", audience: "shop", now: 1_500)
+    const got = jwt.verify(token, [key], check) catch e => panic(`{{e}}`)
+    print(`[{{got.email}}] {{got.email_verified}}`)
+}
+'''
+expect_output = ["[{shown_email}] {shown_flag}"]
+columns = ["case", "tail", "shown_email", "shown_flag"]
+rows = [
+  ["verified-as-json-true",   ',"email":"anna@example.com","email_verified":true}',    "anna@example.com", "true"],
+  ["verified-as-text-true",   ',"email":"anna@example.com","email_verified":"true"}',  "anna@example.com", "true"],
+  ["not-verified",            ',"email":"anna@example.com","email_verified":false}',   "",                 "false"],
+  ["no-verified-flag",        ',"email":"anna@example.com"}',                          "",                 "false"],
+  ["no-email-at-all",         '}',                                                     "",                 "false"],
+]

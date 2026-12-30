@@ -1,0 +1,28 @@
+// Item: rath.App.handle
+// Category: misuse
+// About: handle takes a Request, not a path; a bare path is refused.
+// Spec: readme rath, guide 8
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.get, rath.App.ready, rath.request
+// Fix:
+//     const answer = app.handle(rath.request("GET", "/health"))
+// expect compile error
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Health {
+    ok: Bool
+}
+
+fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+fn main() {
+    const app = rath.new().get("/health", health, public: true).ready() catch e => panic(`{e}`)
+    const answer = app.handle("/health")      // error: type-mismatch
+    print(answer.status)
+}

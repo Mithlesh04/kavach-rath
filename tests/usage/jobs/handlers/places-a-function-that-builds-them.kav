@@ -1,0 +1,32 @@
+// Item: jobs.handlers
+// Category: places
+// About: A function builds the app's handlers once, so every worker an instance starts runs the same kinds with the same limits.
+// Spec: readme jobs, decision 0013
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Handlers, jobs.Handlers.on, jobs.Handlers.kinds
+// expect output: true
+
+use jobs
+use jobs.{Handlers, Job}
+
+pub type Resize {
+    pub photo: String
+}
+
+type ResizeError = TooBig
+
+fn resize(r: Resize, _: Job) ! ResizeError {
+    if r.photo.len() > 200 {
+        fail ResizeError.TooBig
+    }
+}
+
+fn app_handlers() -> Handlers {
+    jobs.handlers().on<Resize, ResizeError>("resize", resize, at_once: 2)
+}
+
+fn main() {
+    print(app_handlers().kinds() == app_handlers().kinds())
+}

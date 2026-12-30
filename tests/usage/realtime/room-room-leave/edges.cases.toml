@@ -1,0 +1,29 @@
+schema = 1
+item = "realtime.room.Room.leave"
+category = "edges"
+about = "leave {name}, and the room keeps {want}."
+spec = "readme realtime"
+since = "0.1.0"
+source = "ai"
+uses = "realtime.room.new_room, realtime.room.Room.join, realtime.room.Room.size"
+template = '''
+use realtime.room
+
+type News = Shipped(id: Int) | Closed
+
+fn main() {
+    const news = room.new_room<News>()
+    const anna = news.join()
+    const liam = news.join()
+    {leaves}
+    print(news.size())
+    print(if anna.inbox.take() == Taken.Closed { "anna closed" } else { "anna open" })
+    print(liam.id >= 0)
+}
+'''
+expect_output = ["{want}", "anna closed", "true"]
+columns = ["name", "leaves", "want"]
+rows = [
+  ["twice-for-one-member",    "news.leave(anna.id)\n    news.leave(anna.id)",    "1"],
+  ["for every member",        "news.leave(anna.id)\n    news.leave(liam.id)",    "0"],
+]

@@ -1,0 +1,22 @@
+// Item: problem.of_status
+// Category: stages
+// About: A status that is only known while running breaks the same require as a panic, not a compile error.
+// Spec: readme problem, contract, kavach 7.4, kavach 7.7
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: NotFound
+// expect panic: contract failed: require status >= 400 and status <= 599
+
+use problem
+
+fn code_for(status: Int) -> String {
+    problem.of_status(status).code
+}
+
+fn main() {
+    const statuses = "404,200".split(",").map(s => Int(s) catch _ => 0)
+    for status in statuses {
+        print(code_for(status))
+    }
+}

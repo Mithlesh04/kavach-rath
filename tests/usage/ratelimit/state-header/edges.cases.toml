@@ -1,0 +1,24 @@
+schema = 1
+item = "ratelimit.state_header"
+category = "edges"
+about = "state_header shows {name} as {want}."
+spec = "readme ratelimit, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use ratelimit
+
+fn main() {
+    const taken = ratelimit.Taken(bucket: ratelimit.Bucket(milli: 0, at_ms: 0), allowed: {allowed}, remaining: {remaining}, retry_after_ms: {retry})
+    print(ratelimit.state_header("api", taken))
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "allowed", "remaining", "retry", "want"]
+rows = [
+  ["no wait",                          "true",  "5",       "0",              '"api";r=5;t=0'],
+  ["a wait of exactly one second",     "false", "0",       "1_000",          '"api";r=0;t=1'],
+  ["a wait of a minute",               "false", "0",       "60_000",         '"api";r=0;t=60'],
+  ["the longest wait",                 "false", "0",       "86_400_000_000", '"api";r=0;t=86400000'],
+  ["a million requests left",          "true",  "1000000", "0",              '"api";r=1000000;t=0'],
+]

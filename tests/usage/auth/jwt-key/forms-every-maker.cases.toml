@@ -1,0 +1,28 @@
+schema = 1
+item = "auth.jwt.Key"
+category = "forms"
+about = "A Key made by {maker} has the algorithm {alg}."
+spec = "readme auth, contract"
+since = "0.1.0"
+source = "ai"
+uses = "auth.jwt.ed25519_key, auth.jwt.es256_key, auth.jwt.public_key, auth.jwt.rsa_key, auth.jwt.hs256_key"
+template = '''
+use std.crypto
+use auth.jwt
+
+fn main() {
+    const key: jwt.Key = {make}
+    print(`{{key.kid}} {{key.alg}}`)
+}
+'''
+expect_output = ["k1 {alg}"]
+columns = ["maker", "alg", "make"]
+rows = [
+  ["ed25519_key",        "EdDSA", 'jwt.ed25519_key("k1", crypto.ed25519_secret()) catch e => panic(`{e}`)'],
+  ["es256_key",          "ES256", 'jwt.es256_key("k1", crypto.p256_secret()) catch e => panic(`{e}`)'],
+  ["public_key-eddsa",   "EdDSA", 'jwt.public_key("k1", jwt.Algorithm.EdDSA, crypto.random_bytes(32))'],
+  ["public_key-es256",   "ES256", 'jwt.public_key("k1", jwt.Algorithm.ES256, crypto.random_bytes(65))'],
+  ["rsa_key-rs256",      "RS256", 'jwt.rsa_key("k1", jwt.Algorithm.RS256, crypto.random_bytes(256), Bytes([1, 0, 1]))'],
+  ["rsa_key-ps256",      "PS256", 'jwt.rsa_key("k1", jwt.Algorithm.PS256, crypto.random_bytes(256), Bytes([1, 0, 1]))'],
+  ["hs256_key",          "HS256", 'jwt.hs256_key("k1", crypto.random_bytes(32))'],
+]

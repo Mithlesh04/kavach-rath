@@ -1,0 +1,49 @@
+schema = 1
+item = "rath.App.auth_oidc"
+category = "inputs"
+about = "auth_oidc with {how} answers its sign-in path {sign} with 302, and its callback path {back}, asked without a flow cookie, with 401."
+spec = "decision 0011, guide 5, readme rath"
+since = "0.1.0"
+source = "ai"
+uses = "rath.sso.connect, rath.App.auth_session, rath.request, auth.jwt.Claims"
+needs = "net"
+fixtures = ["rath_provider"]
+template = '''
+use std.http
+use std.net
+use auth.jwt.{Claims}
+use rath
+use rath.sso
+use rath.{AuthError, NoState, User}
+use rath_provider
+
+fn find_user(claims: Claims, _: NoState) -> User ! AuthError {
+    User(id: claims.sub)
+}
+
+fn main() uses Net {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{{e}}`)
+    const base = `http://{{listener.address()}}`
+    const published = Shared([rath_provider.new_key("k-1")])
+    const server = spawn http.serve(listener, r => rath_provider.answer(r, base, base, published))
+    const provider = sso.connect(base, 1_700_000_000_000) catch e => panic(`{{e}}`)
+    const app = rath.new()
+        .auth_session("k".repeat(32).bytes())
+        .auth_oidc(provider, "shop", "s3cret", "{redirect}", find_user{args})
+        .ready() catch e => panic(`{{e}}`)
+    print(app.handle(rath.request("GET", "{sign}")).status)
+    print(app.handle(rath.request("GET", "{back}?code=c-1&state=s-1")).status)
+    server.cancel()
+}
+'''
+expect_output = ["302", "401"]
+columns = ["case", "how", "redirect", "args", "sign", "back"]
+rows = [
+  ["defaults",           "its defaults",                       "http://localhost/auth/callback",       "",                             "/auth/sign-in", "/auth/callback"],
+  ["own-sign-in-path",   "sign_in_path /login",                "http://localhost/auth/callback",       ", sign_in_path: \"/login\"",   "/login",        "/auth/callback"],
+  ["https-redirect",     "an https redirect whose path is /back", "https://shop.example.com/back",     "",                             "/auth/sign-in", "/back"],
+  ["loopback-redirect",  "a redirect to 127.0.0.1 with a port", "http://127.0.0.1:8080/auth/callback", "",                             "/auth/sign-in", "/auth/callback"],
+  ["after-with-query",   "after /orders?new=1",                "http://localhost/auth/callback",       ", after: \"/orders?new=1\"",   "/auth/sign-in", "/auth/callback"],
+  ["longest-session",    "the longest session, 400 days",      "http://localhost/auth/callback",       ", seconds: 34_560_000",        "/auth/sign-in", "/auth/callback"],
+  ["one-second-session", "a session of one second",            "http://localhost/auth/callback",       ", seconds: 1",                 "/auth/sign-in", "/auth/callback"],
+]

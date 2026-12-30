@@ -1,0 +1,24 @@
+// Item stories: handlers called directly, with a context.
+
+use rath
+use rath.{User}
+use items.store
+
+fn as_user(s: State, id: String) -> Ctx<State> {
+    rath.context(s, User(id: id))
+}
+
+test "an item is added, and only its owner sees it" {
+    const s = State(items: store.new_items())
+    const made = add(NewItem(name: "first"), as_user(s, "anna")) catch e => panic(`{e}`)
+    const anna = mine(NoInput(), as_user(s, "anna")) catch e => panic(`{e}`)
+    const liam = mine(NoInput(), as_user(s, "liam")) catch e => panic(`{e}`)
+    assert anna.len() == 1
+    assert liam.is_empty()
+    let seen = ""
+    const _x = one(ItemRef(id: made.id), as_user(s, "liam")) catch e => {
+        seen = `{e}`
+        made
+    }
+    assert seen == "NotFound"
+}

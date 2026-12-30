@@ -1,0 +1,17 @@
+// Item: config.parse.shown
+// Category: attack
+// About: A line break in a value is shown as an escape, so a setting cannot start a line of its own in a log.
+// Spec: readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: "a\nPORT is fine"
+// expect output: 1
+
+use config.parse
+
+fn main() {
+    const text = parse.shown(`a\nPORT is fine`)
+    print(text)
+    print(text.split(`\n`).len())
+}

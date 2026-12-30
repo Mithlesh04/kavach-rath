@@ -1,0 +1,48 @@
+// Item: realtime.Socket.next
+// Category: basic
+// About: A session reads each message with next, decoded into its own type, and answers it; the client hears the answer.
+// Spec: readme realtime, kavach 14.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: realtime.socket, realtime.Socket.send, std.http.serve, std.http.websocket_connect
+// Needs: net
+// expect output: {"text":"hi"}
+
+use std.http
+use std.net
+use realtime
+use realtime.{Socket}
+
+type ChatIn = Say(text: String) | Leave
+
+type Heard {
+    text: String
+}
+
+fn chat(ws: Socket<ChatIn, Heard>) ! NetError uses Net {
+    while true {
+        const message = (ws.next() catch _ => break) ?? break
+        match message {
+            ChatIn.Say(text) => try ws.send(Heard(text: text)),
+            ChatIn.Leave => break,
+        }
+    }
+}
+
+/// The next text the client gets.
+fn heard(ws: WebSocket) -> String uses Net {
+    match (ws.receive() catch e => panic(`{e}`)) ?? panic("closed") {
+        WsMessage.Text(text) => text,
+        WsMessage.Binary(_) => panic("binary"),
+    }
+}
+
+fn main() {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const _server = spawn http.serve(listener, r => realtime.socket<ChatIn, Heard>(r, ws => try chat(ws)))
+    const client = http.websocket_connect(`ws://{listener.address()}/chat`) catch e => panic(`{e}`)
+    client.send_text(`\{"Say":\{"text":"hi"}}`) catch e => panic(`{e}`)
+    print(heard(client))
+    client.close()
+}

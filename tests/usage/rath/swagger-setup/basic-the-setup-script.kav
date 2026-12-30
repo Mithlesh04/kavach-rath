@@ -1,0 +1,19 @@
+// Item: rath.swagger.setup
+// Category: basic
+// About: The setup script is JavaScript served by Rath, and tokens typed into the docs page are not stored.
+// Spec: contract, decision 0005, guide 4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 200
+// expect output: text/javascript; charset=utf-8
+// expect output: true
+
+use rath.swagger
+
+fn main() {
+    const script = swagger.setup("/docs/openapi.json")
+    print(script.status)
+    print(script.header("content-type") ?? "none")
+    print((script.body.text() ?? "").contains("persistAuthorization: false"))
+}

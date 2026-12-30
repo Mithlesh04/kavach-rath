@@ -1,0 +1,81 @@
+// A sign-in with a fake identity provider: its key set, its ID token.
+
+use std.json
+use jwk
+
+/// A provider's signing key, and its key set as the provider publishes it,
+/// with a broken RSA key beside it (a 3-byte modulus).
+type Provider {
+    key: Key
+    jwks: String
+}
+
+fn provider() -> Provider {
+    const key = jwt.es256_key("p-1", crypto.p256_secret()) catch e => panic(`{e}`)
+    const point = key.checking
+    const x = base64.encode(point[1:33], url: true, pad: false)
+    const y = base64.encode(point[33:65], url: true, pad: false)
+    const set = json.of({"keys": json.of([
+        json.of({"kty": "RSA", "kid": "r-1", "use": "sig", "alg": "RS256", "n": "AQAB", "e": "AQAB"}),
+        json.of({"kty": "EC", "crv": "P-256", "kid": "p-1", "use": "sig", "alg": "ES256", "x": x, "y": y}),
+    ])})
+    Provider(key: key, jwks: json.stringify(set, 0))
+}
+
+fn id_token(p: Provider, nonce: String, audience: String, verified: Bool = true) -> String {
+    const claims = jwt.Claims(sub: "user-7", iss: "https://id.example.com", aud: [audience], exp: 2_000, nonce: nonce, email: "anna@example.com", email_verified: verified)
+    jwt.sign(claims, p.key) catch _ => ""
+}
+
+test "a sign-in starts with PKCE, a state and a nonce" {
+    const a = start("https://id.example.com/authorize", "shop", "https://shop.example.com/back")
+    const b = start("https://id.example.com/authorize", "shop", "https://shop.example.com/back")
+    assert a.state != b.state
+    assert a.url.contains(`code_challenge={challenge_of(a.verifier)}`)
+    assert a.url.contains("code_challenge_method=S256")
+    assert a.url.contains("redirect_uri=https%3A%2F%2Fshop.example.com%2Fback")
+}
+
+test "the provider's key set is read, a broken RSA key skipped with the reason" {
+    const set = jwk.read_set(provider().jwks) catch e => panic(`{e}`)
+    assert set.keys.len() == 1
+    assert set.skipped.len() == 1
+    assert set.skipped[0].starts_with("r-1:")
+}
+
+test "an ID token from the provider, for this sign-in, gives its claims" {
+    const p = provider()
+    const set = jwk.read_set(p.jwks) catch e => panic(`{e}`)
+    const claims = check_id_token(id_token(p, "n-123", "shop"), set.keys, "https://id.example.com", "shop", "n-123", 1_500) catch e => panic(`{e}`)
+    assert claims.sub == "user-7"
+    assert claims.email == "anna@example.com"
+    assert claims.email_verified
+}
+
+test "an email the provider hasn't verified never reaches the app" {
+    const p = provider()
+    const set = jwk.read_set(p.jwks) catch e => panic(`{e}`)
+    const claims = check_id_token(id_token(p, "n-123", "shop", verified: false), set.keys, "https://id.example.com", "shop", "n-123", 1_500) catch e => panic(`{e}`)
+    assert claims.sub == "user-7"
+    assert claims.email == ""
+    assert not claims.email_verified
+}
+
+test "a token for another sign-in, another client, or from another key is refused" {
+    const p = provider()
+    const set = jwk.read_set(p.jwks) catch e => panic(`{e}`)
+    let seen: [String] = []
+    const _a = check_id_token(id_token(p, "n-other", "shop"), set.keys, "https://id.example.com", "shop", "n-123", 1_500) catch e => {
+        seen.push(`{e}`)
+        jwt.Claims(sub: "", iss: "", aud: [], exp: 0)
+    }
+    const _b = check_id_token(id_token(p, "n-123", "other-app"), set.keys, "https://id.example.com", "shop", "n-123", 1_500) catch e => {
+        seen.push(`{e}`)
+        jwt.Claims(sub: "", iss: "", aud: [], exp: 0)
+    }
+    const _c = check_id_token(id_token(provider(), "n-123", "shop"), set.keys, "https://id.example.com", "shop", "n-123", 1_500) catch e => {
+        seen.push(`{e}`)
+        jwt.Claims(sub: "", iss: "", aud: [], exp: 0)
+    }
+    assert seen == ["WrongNonce", "Token(error: WrongAudience)", "Token(error: BadSignature)"]
+}

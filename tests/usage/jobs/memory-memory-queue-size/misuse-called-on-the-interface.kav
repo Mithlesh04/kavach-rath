@@ -1,0 +1,23 @@
+// Item: jobs.memory.MemoryQueue.size
+// Category: misuse
+// About: size() belongs to MemoryQueue, not to the Queue interface, so a function that takes any Queue can't call it.
+// Spec: readme jobs, decision 0013, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     fn waiting(queue: memory.MemoryQueue) -> Int {
+//         queue.size()
+//     }
+// expect compile error
+
+use jobs.{Queue}
+use jobs.memory
+
+fn waiting(queue: Queue) -> Int {
+    queue.size()        // error: no-method
+}
+
+fn main() {
+    print(waiting(memory.new()))
+}

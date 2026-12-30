@@ -1,0 +1,191 @@
+// The request pipeline: checking an app before it starts, then for each
+// request routing, sign-in, limits and the handler; and running it.
+
+use std.http
+use std.json
+use std.log
+use std.net
+use std.time
+use router
+use router.{Found}
+use problem
+use cors
+use input
+use secure
+use openapi
+use signin
+use idempotency
+use logs
+use answers
+use audit
+use compression
+use rath.{App, Ctx, Entry, StartError, User}
+
+extend<S> Ctx<S> {
+    /// The context of a request being answered.
+    fn made(state: S, user: User, id: String, r: Request, deadline_ms: Int, dev: Bool) -> Ctx<S> {
+        Ctx(state: state, user: user, request_id: id, request: r, added: Shared([]), deadline_ms: deadline_ms, dev: dev)
+    }
+}
+
+extend<S> App<S> {
+    /// The app checked and ready to answer: routes built, every rule
+    /// checked. `run` calls it; tests call it and then `handle`.
+    pub fn ready(self) -> App<S> ! StartError {
+        let routes = router.new()
+        for (i, e) in self.entries.enumerate() {
+            routes = routes.route(e.method, e.pattern, i) catch err => fail StartError.BadRoute(error: err)
+            if e.documented {
+                const known = input.fields(e.op.input)
+                for name in openapi.names_in(e.pattern) {
+                    if not known.contains_key(name) {
+                        fail StartError.NoSuchField(pattern: e.pattern, name: name)
+                    }
+                }
+            }
+            if e.public and not e.roles.is_empty() {
+                fail StartError.PublicWithRoles(pattern: e.pattern)
+            }
+            if e.public and not e.callers.is_empty() {
+                fail StartError.PublicWithCallers(pattern: e.pattern)
+            }
+            if not e.public and self.auth_with == none {
+                fail StartError.NoAuth(pattern: e.pattern)
+            }
+        }
+        if let p = self.policy {
+            const _checked = cors.check(p) catch err => fail StartError.BadCors(error: err)
+        }
+        self with { routes: routes }
+    }
+
+    /// The answer to `r`, from an app made `ready`.
+    pub fn handle(self, r: Request) -> Response {
+        const started = time.monotonic_ms()
+        const id = secure.request_id(r.header("x-request-id"))
+        const origin = r.header("origin")
+        const answer = self.answer(r, id, origin)
+        let extra = secure.headers(answer.signed_in)
+        extra.push(Header(name: "x-request-id", value: id))
+        if self.hsts_age > 0 {
+            extra.push(Header(name: "strict-transport-security", value: `max-age={self.hsts_age}; includeSubDomains`))
+        }
+        if let p = self.policy {
+            extra += cors.headers(p, origin)
+        }
+        const finished = secure.add_missing(answer.response, extra)
+        const done = if self.compress_min > 0 { compression.apply(r, finished, self.compress_min) } else { finished }
+        // A HEAD answer goes out whole: Kavach's server sends its headers
+        // only, with the length GET would send (spec 14.11).
+        logs.request(r.method, answer.route, done.status, time.monotonic_ms() - started, id, log.trace_id() ?? "", answer.user)
+        done
+    }
+
+    fn answer(self, r: Request, id: String, origin: String?) -> Answer {
+        if r.method == "OPTIONS" {
+            if let wanted = r.header("access-control-request-method") {
+                return Answer(response: answers.preflight(self.policy, self.routes, r, origin ?? "", wanted), signed_in: false)
+            }
+        }
+        match self.routes.find(r.method, r.path) {
+            Found.Matched(route, params) => {
+                // The span http.serve runs this request in, named by its
+                // route, never its path (which can hold ids and tokens).
+                const e = self.entries[route]
+                log.name_span(`{e.method} {e.pattern}`)
+                self.run_route(e, r, params, id)
+            },
+            Found.NotAllowed(allowed) => Answer(response: answers.not_allowed(id, allowed), signed_in: false),
+            Found.NotFound => fail_with(404, id),
+            Found.BadPath(_) => fail_with(400, id),
+        }
+    }
+
+    fn run_route(self, e: Entry<S>, r: Request, params: {String: String}, id: String) -> Answer {
+        let user = User(id: "")
+        if e.public and e.method != "GET" and e.method != "HEAD" and e.method != "OPTIONS" {
+            if let refused = self.attempts.check(r, "", time.now_ms()).refused {
+                return Answer(response: refused, signed_in: false, route: e.pattern)
+            }
+        }
+        if not e.public {
+            if self.sessions and signin.cross_site(r, self.policy, https: not self.tls_cert.is_empty() or self.hsts_age > 0) {
+                return fail_with(403, id, detail: "This request came from another site.") with { route: e.pattern }
+            }
+            const a = self.auth_with ?? return fail_with(401, id) with { route: e.pattern }
+            user = a.user(r, self.state) catch _ => {
+                const counted = self.attempts.check(r, "", time.now_ms())
+                return Answer(response: counted.refused ?? answers.unauthorized(id), signed_in: false, route: e.pattern)
+            }
+            if not e.roles.is_empty() and not e.roles.any(role => user.has(role)) {
+                return fail_with(403, id) with { route: e.pattern, user: user.id }
+            }
+            if not e.callers.is_empty() and not signin.caller_ok(e.callers, user.via, r.client_cert) {
+                return fail_with(403, id, detail: "This service may not call this route.") with { route: e.pattern, user: user.id }
+            }
+        }
+        let limited: [Header] = []
+        if let t = self.throttle {
+            const v = t.check(r, user.id, time.now_ms())
+            if let refused = v.refused {
+                return Answer(response: refused, signed_in: user.signed_in(), route: e.pattern, user: user.id)
+            }
+            limited = v.headers
+        }
+        const now = time.monotonic_ms()
+        const deadline = secure.deadline(r.header("x-timeout-ms"), now)
+        if deadline != 0 and deadline <= now.max(1) {
+            return fail_with(504, id, detail: "The caller's deadline has passed.") with { route: e.pattern }
+        }
+        const ctx = Ctx.made(self.state, user, id, r, deadline, self.dev_errors)
+        const run = () => {
+            let answer = e.run(r, params, ctx)
+            answer.headers += ctx.added_headers()
+            answer
+        }
+        let response = idempotency.around(self.keys, user.id, r, time.now_ms() / 1_000, run)
+        response.headers += limited
+        Answer(response: response, signed_in: user.signed_in(), route: e.pattern, user: user.id)
+    }
+
+    /// Rath's security audit of this app, made `ready`: the attacks a tester
+    /// would try, through `handle`. Assert it is empty in a test.
+    pub fn audit(self) -> [audit.Finding] {
+        const targets = self.entries.map(e => audit.Target(method: e.method, pattern: e.pattern, public: e.public, input: if e.documented { e.op.input } else { json.of(0) }))
+        const dev = if self.dev_errors { [audit.Finding(route: "*", problem: "dev_errors() is on: every caller sees the details of server errors")] } else { [] }
+        audit.run(targets, r => self.handle(r)) + dev
+    }
+
+    /// The limits `http.serve` gets: the app's, not following a caller's
+    /// trace when either they or `trace(follow: false)` say so.
+    fn serving_limits(self) -> ServeLimits {
+        self.limits with { follow_trace: self.limits.follow_trace and self.follow_trace }
+    }
+
+    /// Serves the app at `address` (`"0.0.0.0:8080"`) until the program
+    /// is stopped; on a stop signal it finishes the requests under way.
+    pub fn run(self, address: String) ! StartError uses Net {
+        const app = try self.ready()
+        const listener = if app.tls_cert.is_empty() {
+            net.listen(address) catch err => fail StartError.Listen(error: err)
+        } else {
+            net.listen_tls(address, app.tls_cert, app.tls_key, protocols: ["h2", "http/1.1"], clients: app.tls_clients) catch err => fail StartError.Listen(error: err)
+        }
+        http.serve(listener, r => app.handle(r), limits: app.serving_limits()) catch err => fail StartError.Serve(error: err)
+    }
+}
+
+/// An answer, and whether it was for a signed-in user (then no cache may
+/// keep it).
+type Answer {
+    response: Response
+    signed_in: Bool
+    route: String = ""
+    user: String = ""
+}
+
+fn fail_with(status: Int, id: String, detail: String = "") -> Answer
+    require status >= 400 and status <= 599
+{
+    Answer(response: problem.response(problem.of_status(status, detail: detail) with { instance: id }), signed_in: false)
+}

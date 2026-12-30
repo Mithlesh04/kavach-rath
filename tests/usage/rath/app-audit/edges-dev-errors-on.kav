@@ -1,0 +1,25 @@
+// Item: rath.App.audit
+// Category: edges
+// About: While dev_errors is on, the audit reports it, so an audit test fails until it is off.
+// Spec: guide 3, guide 8, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.get, rath.App.dev_errors, rath.App.ready
+// expect output: true
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Health {
+    ok: Bool
+}
+
+fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+fn main() {
+    const app = rath.new().get("/health", health, public: true).dev_errors().ready() catch e => panic(`{e}`)
+    print(app.audit().any(f => f.problem.contains("dev_errors")))
+}

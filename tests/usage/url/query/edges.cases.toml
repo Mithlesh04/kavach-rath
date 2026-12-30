@@ -1,0 +1,29 @@
+schema = 1
+item = "url.query"
+category = "edges"
+about = "{says}"
+spec = "readme url, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use url
+use url.{UrlError}
+
+fn main() ! UrlError {
+    print(try url.query("{qs}"))
+}
+'''
+expect_output = ["{out}"]
+columns = ["case", "qs", "out", "says"]
+rows = [
+  ["repeated-name", "tag=a&tag=b",        '[Pair(name: "tag", value: "a"), Pair(name: "tag", value: "b")]', "A name given twice gives two pairs, in order."],
+  ["trailing-amp",  "a=1&",               '[Pair(name: "a", value: "1")]',                                  "An empty piece after the last & is skipped."],
+  ["only-amps",     "&&&",                '[]',                                                              "Nothing but empty pieces gives no pairs."],
+  ["flag-only",     "debug",              '[Pair(name: "debug", value: "")]',                               "A piece without = has an empty value."],
+  ["empty-value",   "q=",                 '[Pair(name: "q", value: "")]',                                   "A piece ending in = has an empty value."],
+  ["encoded-name",  "first%20name=Anna",  '[Pair(name: "first name", value: "Anna")]',                      "Names are decoded too."],
+  ["plus-in-name",  "first+name=Anna",    '[Pair(name: "first name", value: "Anna")]',                      "A + in a name is a space, as browsers send forms."],
+  ["unicode-value", "city=%E6%97%A5",     '[Pair(name: "city", value: "日")]',                               "Escapes of Unicode text decode to it."],
+  ["escaped-amp",   "q=salt%26pepper",    '[Pair(name: "q", value: "salt&pepper")]',                        "An escaped & is part of the value: it doesn't start a new pair."],
+  ["escaped-equals", "eq=a%3Db",          '[Pair(name: "eq", value: "a=b")]',                               "An escaped = is part of the value."],
+]

@@ -1,0 +1,26 @@
+// Item: jobs.Queue.add
+// Category: recipes
+// About: A customer's data is synced by one job however many changes ask for it; once that job is done, the next change adds a new one.
+// Spec: decision 0013, guide 10
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Queue.claim, jobs.Queue.finish
+// expect output: one job while it waits: true
+// expect output: a new job after it is done: true
+
+use jobs.memory
+use jobs.memory.{MemoryQueue}
+
+fn sync_later(queue: MemoryQueue, customer: String, now_ms: Int) -> String {
+    queue.add("sync", `\{"customer":"{customer}"}`, now_ms, `sync:{customer}`, 0) catch e => panic(`{e}`)
+}
+
+fn main() {
+    const queue = memory.new()
+    const first = sync_later(queue, "c-7", 0)
+    print(`one job while it waits: {sync_later(queue, "c-7", 10) == first}`)
+    const job = (queue.claim(20, 1_000, 1, ["sync"], {:}) catch e => panic(`{e}`))[0]
+    queue.finish(job.id) catch e => panic(`{e}`)
+    print(`a new job after it is done: {sync_later(queue, "c-7", 30) != first}`)
+}

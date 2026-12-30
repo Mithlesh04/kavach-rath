@@ -1,0 +1,20 @@
+// Item: client.budget.Budget.take_retry
+// Category: nest
+// About: take_retry is asked inside a hand-written retry loop's condition, so retries stop when the budget runs low.
+// Spec: readme client, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.budget.new_budget, while
+// expect output: 6 attempts
+
+use client.budget
+
+fn main() {
+    const b = budget.new_budget()
+    let attempts = 1
+    while attempts < 10 and b.take_retry() {
+        attempts += 1
+    }
+    print(`{attempts} attempts`)
+}

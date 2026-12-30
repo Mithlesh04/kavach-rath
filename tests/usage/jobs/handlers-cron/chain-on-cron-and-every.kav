@@ -1,0 +1,34 @@
+// Item: jobs.Handlers.cron
+// Category: chain
+// About: The guide's chain: a typed kind, a cron schedule in India's zone, and a schedule every five minutes.
+// Spec: guide 10
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.handlers, jobs.Handlers.on, jobs.Handlers.every, jobs.Handlers.kinds, jobs.cron, std.time.zone
+// expect output: ["receipt", "report", "sync"]
+
+use std.time
+use jobs
+use jobs.{Job, cron}
+
+pub type Receipt {
+    pub order: String
+}
+
+type MailError = Down
+
+fn send_receipt(r: Receipt, _: Job) ! MailError {
+    if r.order.is_empty() {
+        fail MailError.Down
+    }
+}
+
+fn main() {
+    const india = time.zone("Asia/Kolkata") catch e => panic(`{e}`)
+    const work = jobs.handlers()
+        .on<Receipt, MailError>("receipt", send_receipt)
+        .cron<MailError>("report", cron"0 9 * * MON-FRI", _ => {}, zone: india)
+        .every<MailError>("sync", 300_000, _ => {})
+    print(work.kinds().sort())
+}

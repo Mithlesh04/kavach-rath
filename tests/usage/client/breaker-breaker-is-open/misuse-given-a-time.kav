@@ -1,0 +1,17 @@
+// Item: client.breaker.Breaker.is_open
+// Category: misuse
+// About: is_open takes no time: it says whether the breaker is open now.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(b.is_open())
+// expect compile error
+
+use client.breaker
+
+fn main() {
+    const b = breaker.new_breaker()
+    print(b.is_open(1_000))     // error: arguments
+}

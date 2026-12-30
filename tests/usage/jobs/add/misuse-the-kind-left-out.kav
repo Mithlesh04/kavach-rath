@@ -1,0 +1,23 @@
+// Item: jobs.add
+// Category: misuse
+// About: jobs.add takes the queue, the kind and then the value; leaving the kind out is refused.
+// Spec: readme jobs, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const id = jobs.add(queue, "receipt", Receipt(order: "o-1")) catch e => panic(`{e}`)
+// expect compile error
+
+use jobs
+use jobs.memory
+
+pub type Receipt {
+    pub order: String
+}
+
+fn main() {
+    const queue = memory.new()
+    const id = jobs.add(queue, Receipt(order: "o-1")) catch e => panic(`{e}`)     // error: arguments
+    print(id)
+}

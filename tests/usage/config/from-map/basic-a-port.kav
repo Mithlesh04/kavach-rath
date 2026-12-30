@@ -1,0 +1,15 @@
+// Item: config.from_map
+// Category: basic
+// About: A reader from fixed values reads PORT as the number 80.
+// Spec: contract, readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.Reader.int
+// expect output: 80
+
+use config
+
+fn main() {
+    print(config.from_map({"PORT": "80"}).int("PORT"))
+}

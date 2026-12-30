@@ -1,0 +1,27 @@
+// Item: client.links.Links.keep
+// Category: basic
+// About: keep keeps a new connection for its key and gives back the connection to use.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: net
+// Uses: std.http.h2.connect, std.net.connect, client.links.Links.size
+// expect output: 1 false
+
+use std.http
+use std.http.h2
+use std.json
+use std.net
+use client.links
+
+fn main() {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const server = spawn http.serve(listener, _ => http.json_response(200, json.of({"ok": true})))
+    const conn = net.connect(listener.address()) catch e => panic(`{e}`)
+    const fresh = h2.connect(conn) catch e => panic(`{e}`)
+    const kept = links.new()
+    const used = kept.keep("orders", fresh)
+    print(`{kept.size()} {used.going_away()}`)
+    server.cancel()
+}

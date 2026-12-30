@@ -1,0 +1,31 @@
+// Item: rath.app
+// Category: misuse
+// About: Every handler of an app takes a context of the app's own state; a handler written for NoState is refused by an app of Shop.
+// Spec: readme rath, guide 2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.get, rath.App.ready, rath.App.handle, rath.request
+// Fix:
+//     fn health(_: NoInput, _: Ctx<Shop>) -> Health ! ApiError {
+// expect compile error
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Shop {
+    name: String
+}
+
+type Health {
+    ok: Bool
+}
+
+fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+fn main() {
+    const app = rath.app(Shop(name: "corner")).get("/health", health, public: true).ready() catch e => panic(`{e}`)      // error: type-mismatch
+    print(app.handle(rath.request("GET", "/health")).status)
+}

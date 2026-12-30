@@ -1,0 +1,20 @@
+// Item: uploads.extension
+// Category: misuse
+// About: extension takes a Kind told by the file's bytes, never the name a user gave.
+// Spec: readme uploads, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use uploads
+//
+//     fn main() {
+//         print(uploads.extension(uploads.sniff(Bytes([255, 216, 255])) ?? uploads.Kind.Png))
+//     }
+// expect compile error
+
+use uploads
+
+fn main() {
+    print(uploads.extension("cat.jpg"))     // error: type-mismatch
+}

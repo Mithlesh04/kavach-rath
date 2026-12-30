@@ -1,0 +1,26 @@
+// Item: rath.sso.SsoError
+// Category: basic
+// About: Each way a call to the provider can fail, told apart with a match.
+// Spec: decision 0011, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: discovery: the provider can't be reached
+// expect output: token: the provider answered 401
+// expect output: keys: not JSON
+
+use rath.sso.{SsoError}
+
+fn describe(e: SsoError) -> String {
+    match e {
+        SsoError.Unreachable(what) => `{what}: the provider can't be reached`,
+        SsoError.Refused(what, status) => `{what}: the provider answered {status}`,
+        SsoError.BadAnswer(what, reason) => `{what}: {reason}`,
+    }
+}
+
+fn main() {
+    print(describe(SsoError.Unreachable(what: "discovery")))
+    print(describe(SsoError.Refused(what: "token", status: 401)))
+    print(describe(SsoError.BadAnswer(what: "keys", reason: "not JSON")))
+}

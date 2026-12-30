@@ -1,0 +1,15 @@
+// Item: router.new
+// Category: basic
+// About: A new router has no routes, so every safe path is not found.
+// Spec: readme router, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: router.Router.find
+// expect output: NotFound
+
+use router
+
+fn main() {
+    print(router.new().find("GET", "/orders"))
+}

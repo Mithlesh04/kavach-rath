@@ -1,0 +1,21 @@
+// Item: rath.cookie_ok
+// Category: nest
+// About: Inside an if, cookie_ok checks a cookie name read from settings before the app uses it, falling back to __Host-sid.
+// Spec: contract, guide 5, guide 9
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: __Host-sid
+// expect output: __Host-shop
+
+use rath
+
+/// The cookie name to use: the setting when it is a safe one.
+fn cookie_name(setting: String) -> String {
+    if rath.cookie_ok(setting) { setting } else { "__Host-sid" }
+}
+
+fn main() {
+    print(cookie_name("shop_session"))
+    print(cookie_name("__Host-shop"))
+}

@@ -1,0 +1,14 @@
+// Item: auth.discovery.well_known
+// Category: basic
+// About: discovery.well_known gives the address where an issuer publishes its settings.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: https://accounts.google.com/.well-known/openid-configuration
+
+use auth.discovery
+
+fn main() {
+    print(discovery.well_known("https://accounts.google.com"))
+}

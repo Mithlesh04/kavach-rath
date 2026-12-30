@@ -1,0 +1,14 @@
+// Item: rath.NoState
+// Category: edges
+// About: NoState has no fields, so every NoState value is equal to every other.
+// Spec: guide 2, kavach 2.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: true
+
+use rath.{NoState}
+
+fn main() {
+    print(NoState() == NoState())
+}

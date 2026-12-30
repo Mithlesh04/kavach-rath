@@ -1,0 +1,21 @@
+// Item: files.safe_path
+// Category: nest
+// About: safe_path is called inside an if that refuses a path before anything is read.
+// Spec: readme files, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: css/site.css: ok
+// expect output: ../app.kav: refused
+
+use files
+
+fn main() {
+    for asked in ["css/site.css", "../app.kav"] {
+        if files.safe_path(asked) == none {
+            print(`{asked}: refused`)
+        } else {
+            print(`{asked}: ok`)
+        }
+    }
+}

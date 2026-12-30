@@ -1,0 +1,15 @@
+// Item: config.Reader.list
+// Category: basic
+// About: list reads text with commas as a list of trimmed items.
+// Spec: readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map
+// expect output: ["https://a.com", "https://b.com"]
+
+use config
+
+fn main() {
+    print(config.from_map({"CORS_ORIGINS": "https://a.com, https://b.com"}).list("CORS_ORIGINS", default: []))
+}

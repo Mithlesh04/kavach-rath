@@ -1,0 +1,15 @@
+// Item: ratelimit.refill
+// Category: nest
+// About: refill's result is read inside a template to say how many whole tokens came back.
+// Spec: readme ratelimit, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 2 tokens back
+
+use ratelimit
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 10, window_ms: 1_000, burst: 5)
+    print(`{ratelimit.refill(limit, ratelimit.Bucket(milli: 0, at_ms: 0), 200).milli / 1_000} tokens back`)
+}

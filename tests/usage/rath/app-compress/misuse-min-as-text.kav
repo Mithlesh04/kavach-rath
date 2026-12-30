@@ -1,0 +1,17 @@
+// Item: rath.App.compress
+// Category: misuse
+// About: min_bytes is a number of bytes, not text such as "1kb".
+// Spec: readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const app = rath.new().compress(min_bytes: 1_024).ready() catch e => panic(`{e}`)
+// expect compile error
+
+use rath
+
+fn main() {
+    const app = rath.new().compress(min_bytes: "1kb").ready() catch e => panic(`{e}`)      // error: type-mismatch
+    print(app.handle(rath.request("GET", "/")).status)
+}

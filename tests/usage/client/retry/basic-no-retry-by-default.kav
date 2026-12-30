@@ -1,0 +1,15 @@
+// Item: client.Retry
+// Category: basic
+// About: Retry() is one attempt, no retry, with a 50 ms base and a 2 s cap for when retries are turned on.
+// Spec: readme client, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 1 50 2000
+
+use client.{Retry}
+
+fn main() {
+    const r = Retry()
+    print(`{r.attempts} {r.base_ms} {r.max_ms}`)
+}

@@ -1,0 +1,16 @@
+// Item: auth.discovery.secure_url
+// Category: nest
+// About: secure_url is used as the test in a filter over a provider's endpoints.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: list.filter
+// expect output: http://id.example.com/userinfo
+
+use auth.discovery
+
+fn main() {
+    const endpoints = ["https://id.example.com/token", "http://id.example.com/userinfo", "http://localhost:9000/keys"]
+    print(endpoints.filter(u => not discovery.secure_url(u)).join(","))
+}

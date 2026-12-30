@@ -1,0 +1,22 @@
+// Item: config.from_env
+// Category: edges
+// About: Variables that aren't set take their defaults; one with no default is noted as not set.
+// Spec: readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.Reader.int, config.Reader.bool, config.Reader.text, config.Reader.done
+// expect output: 8080 false
+// expect output: settings are not right:
+// expect output:   SHOP_UNSET_REGION is not set
+
+use config
+
+fn main() {
+    const c = config.from_env()
+    const port = c.int("SHOP_UNSET_PORT", default: 8080)
+    const debug = c.bool("SHOP_UNSET_DEBUG", default: false)
+    const _region = c.text("SHOP_UNSET_REGION")
+    print(`{port} {debug}`)
+    c.done() catch e => print(config.describe(e))
+}

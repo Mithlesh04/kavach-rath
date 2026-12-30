@@ -1,0 +1,32 @@
+// Item: jobs.Policy
+// Category: places
+// About: A policy given to step decides how many jobs one round runs: batch 2 runs two of five.
+// Spec: guide 10, readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.step, jobs.add, jobs.handlers, jobs.Handlers.on, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.{Policy}
+use jobs.memory
+
+pub type Receipt {
+    pub order: String
+}
+
+type MailError = Down
+
+test "batch is how many run in one round" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const queue = memory.new()
+    const work = jobs.handlers().on<Receipt, MailError>("receipt", (_, _) => {})
+    for n in 0..5 {
+        const _id = jobs.add(queue, "receipt", Receipt(order: `o-{n}`)) catch e => panic(`{e}`)
+    }
+    assert (jobs.step(queue, work, Policy(batch: 2)) catch e => panic(`{e}`)) == 2
+    assert queue.size() == 3
+}

@@ -1,0 +1,17 @@
+// Item: files.etag
+// Category: nest
+// About: etag is made inside the etag header an answer carries.
+// Spec: readme files, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.http.Header
+// expect output: etag: W/"20-5"
+
+use std.http
+use files
+
+fn main() {
+    const header = Header(name: "etag", value: files.etag(20, 5))
+    print(`{header.name}: {header.value}`)
+}

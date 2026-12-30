@@ -1,0 +1,31 @@
+schema = 1
+item = "realtime.room.new_room"
+category = "edges"
+about = "A room of at most {most} members, after {joins} joins, has {want} members."
+spec = "readme realtime, contract"
+since = "0.1.0"
+source = "ai"
+uses = "realtime.room.Room.join, realtime.room.Room.size"
+template = '''
+use realtime.room
+
+type News = Shipped(id: Int) | Closed
+
+fn main() {
+    const news = room.new_room<News>(most: {most})
+    for _ in 0..{joins} {
+        const _member = news.join()
+    }
+    print(news.size())
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "most", "joins", "want"]
+rows = [
+  ["one-seat-full",          "1",         "1", "1"],
+  ["one-seat-past",          "1",         "2", "1"],
+  ["largest-room",           "1_000_000", "2", "2"],
+  ["two-seats-under",        "2",         "1", "1"],
+  ["two-seats-at",           "2",         "2", "2"],
+  ["two-seats-past",         "2",         "3", "2"],
+]

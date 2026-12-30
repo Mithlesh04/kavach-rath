@@ -1,0 +1,15 @@
+// Item: config.parse.bool
+// Category: nest
+// About: parse.bool, with a fallback for text that is neither, gives the condition of an if.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: maintenance page on
+
+use config.parse
+
+fn main() {
+    const on = parse.bool("MAINTENANCE", "1") catch _ => false
+    print(if on { "maintenance page on" } else { "maintenance page off" })
+}

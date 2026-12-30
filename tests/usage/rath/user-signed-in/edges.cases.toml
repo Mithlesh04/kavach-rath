@@ -1,0 +1,22 @@
+schema = 1
+item = "rath.User.signed_in"
+category = "edges"
+about = "A User whose id is {case} is signed in."
+spec = "contract, readme rath"
+since = "0.1.0"
+source = "ai"
+template = '''
+use rath.{User}
+
+fn main() {
+    print(User(id: "{id}").signed_in())
+}
+'''
+expect_output = ["true"]
+columns = ["case", "id"]
+rows = [
+  ["one-letter",       "a"],
+  ["japanese",       "アンナ"],
+  ["a-number-as-text", "0"],
+  ["a-long-uuid",      "0f8fad5b-d9cb-469f-a165-70867728950e"],
+]

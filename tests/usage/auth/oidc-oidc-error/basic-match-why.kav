@@ -1,0 +1,27 @@
+// Item: auth.oidc.OidcError
+// Category: basic
+// About: An OidcError says whether the token itself was bad, and why, or was made for another sign-in.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.oidc.check_id_token, match
+// expect output: another sign-in
+
+use std.crypto
+use auth.jwt
+use auth.oidc
+use auth.oidc.{OidcError}
+
+fn main() {
+    const provider = jwt.hs256_key("p-1", crypto.random_bytes(32))
+    const id_token = jwt.sign(jwt.Claims(sub: "user-7", iss: "https://id.example.com", aud: ["shop"], exp: 2_000, nonce: "n-old"), provider) catch e => panic(`{e}`)
+    const _claims = oidc.check_id_token(id_token, [provider], "https://id.example.com", "shop", "n-new", 1_500) catch e => {
+        print(match e {
+            OidcError.Token(_) => "a bad token",
+            OidcError.WrongNonce => "another sign-in",
+        })
+        return
+    }
+    print("signed in")
+}

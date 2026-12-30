@@ -1,0 +1,19 @@
+// Item: rath.App.raw
+// Category: misuse
+// About: A raw route's function must give a Response; one that gives plain text is refused.
+// Spec: guide 2, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, std.http.text
+// Fix:
+//     const app = rath.new().raw("GET", "/health", (_, _, _) => http.text(200, "ok"), public: true).ready() catch e => panic(`{e}`)
+// expect compile error
+
+use std.http
+use rath
+
+fn main() {
+    const app = rath.new().raw("GET", "/health", (_, _, _) => "ok", public: true).ready() catch e => panic(`{e}`)      // error: type-mismatch
+    print(app.handle(rath.request("GET", "/health")).status)
+}

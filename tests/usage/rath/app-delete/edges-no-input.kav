@@ -1,0 +1,29 @@
+// Item: rath.App.delete
+// Category: edges
+// About: A DELETE route that needs no input takes NoInput, and a query it has no field for is ignored.
+// Spec: guide 2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.NoInput, rath.App.ready, rath.App.handle, rath.request
+// expect output: 200
+// expect output: {"emptied":true}
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Emptied {
+    emptied: Bool
+}
+
+/// Empties the cart.
+fn empty_cart(_: NoInput, _: Ctx<NoState>) -> Emptied ! ApiError {
+    Emptied(emptied: true)
+}
+
+fn main() {
+    const app = rath.new().delete("/cart", empty_cart, public: true).ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("DELETE", "/cart?all=1"))
+    print(answer.status)
+    print(answer.body.text() ?? "")
+}

@@ -1,0 +1,29 @@
+// Item: rath.App.ready
+// Category: recipes
+// About: Django's URL patterns end in a slash, `path("products/", …)`; a Rath pattern with an empty piece such as `/products/` is refused when the app starts, so write `/products`.
+// Spec: readme router, contract, design architecture
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.get, rath.StartError, router.RouteError, router.PatternError
+// expect output: BadRoute(error: BadPattern(error: EmptyPiece(pattern: "/products/")))
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Products {
+    names: [String]
+}
+
+fn list_products(_: NoInput, _: Ctx<NoState>) -> Products ! ApiError {
+    Products(names: ["pen", "ink"])
+}
+
+fn main() {
+    const app = rath.new().get("/products/", list_products, public: true)
+    const _ready = app.ready() catch e => {
+        print(e)
+        return
+    }
+    print("started")
+}

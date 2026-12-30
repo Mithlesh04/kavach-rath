@@ -1,0 +1,27 @@
+// Item: jobs.QueueFailed
+// Category: basic
+// About: A queue that can't be reached is logged as one error line.
+// Spec: readme jobs, kavach 14.12
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.log.error
+// File: kavach.toml
+//     [package]
+//     name = "usage_case"
+//     version = "0.1.0"
+//     edition = "2026"
+//
+//     [dependencies]
+//     jobs = { path = "{repo}/packages/jobs", can = ["Net", "Clock", "Random"] }
+//
+//     [log]
+//     console = true
+// expect output: ERROR QueueFailed(error: "connection refused")
+
+use std.log
+use jobs.{QueueFailed}
+
+fn main() {
+    log.error(QueueFailed(error: "connection refused"))
+}

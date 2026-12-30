@@ -1,0 +1,21 @@
+// Item: doctor.check
+// Category: edges
+// About: On a system other than Linux, check gives one Unknown finding that names the system and says where to run it.
+// Spec: readme doctor, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: doctor.Facts, doctor.Level
+// expect output: 1
+// expect output: Unknown macos
+// expect output: false
+
+use doctor
+use doctor.{Facts}
+
+fn main() {
+    const findings = doctor.check(Facts(os: "macos"), latency: true)
+    print(findings.len())
+    print(`{findings[0].level} {findings[0].found}`)
+    print(findings[0].why.is_empty())
+}

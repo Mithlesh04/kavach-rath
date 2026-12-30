@@ -1,0 +1,16 @@
+// Item: rath.idempotency.fingerprint
+// Category: chain
+// About: The fingerprint's bytes are listed and counted in one chain.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.request
+// expect output: 32
+
+use rath
+use rath.idempotency
+
+fn main() {
+    print(idempotency.fingerprint(rath.request("POST", "/", body: "{}")).to_list().len())
+}

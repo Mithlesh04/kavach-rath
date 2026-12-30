@@ -1,0 +1,15 @@
+// Item: router.path.segments
+// Category: nest
+// About: The number of pieces is read inside a print.
+// Spec: readme router, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: list.len
+// expect output: 3
+
+use router.path.{PathError, segments}
+
+fn main() ! PathError {
+    print((try segments("/a/b/c")).len())
+}

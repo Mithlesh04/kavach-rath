@@ -1,0 +1,26 @@
+// Item: rath.App.idempotency
+// Category: edges
+// About: idempotency(seconds: 1), the shortest keep time, is allowed: the app starts and answers.
+// Spec: contract, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.post, rath.request
+// expect output: 200
+
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type Charge {
+    amount: Int
+}
+
+fn charge(input: Charge, _: Ctx<NoState>) -> Charge ! ApiError {
+    input
+}
+
+fn main() {
+    const app = rath.new().idempotency(seconds: 1).post("/charges", charge, public: true).ready() catch e => panic(`{e}`)
+    const pay = rath.request("POST", "/charges", body: `\{"amount":500}`, headers: [Header(name: "idempotency-key", value: "pay-7f3a")])
+    print(app.handle(pay).status)
+}

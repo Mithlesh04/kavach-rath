@@ -1,0 +1,19 @@
+// Item: jobs.step
+// Category: misuse
+// About: step can fail with a JobError, so a call without try or catch is refused.
+// Spec: readme jobs, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const ran = jobs.step(queue, jobs.handlers()) catch e => panic(`{e}`)
+// expect compile error
+
+use jobs
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const ran = jobs.step(queue, jobs.handlers())     // error: can-fail
+    print(ran)
+}

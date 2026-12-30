@@ -1,0 +1,34 @@
+// Development error pages (`App.dev_errors`): a server error shown to the
+// developer, as a page to a browser and as the problem's `detail` to
+// anything else. A database error printed with `pg.explain` keeps its
+// caret under the problem, as the page shows text as it is.
+
+use std.http
+use problem
+use problem.{Problem}
+use swagger
+
+/// `p` as a page when `r` asks for HTML (a browser), else as a problem.
+pub(out) fn answer(r: Request, p: Problem) -> Response
+    example answer(asking(""), problem.of_status(500, detail: "x")).header("content-type") == "application/problem+json"
+    example answer(asking("text/html"), problem.of_status(500, detail: "x")).header("content-type") == "text/html; charset=utf-8"
+    example (answer(asking("text/html"), problem.of_status(500, detail: "<script>")).body.text() ?? "").contains("&lt;script&gt;")
+{
+    if not (r.header("accept") ?? "").contains("text/html") {
+        return problem.response(p)
+    }
+    const title = swagger.escape(`{p.status} {p.title}: {p.code}`)
+    const page = `<!doctype html><html><head><meta charset="utf-8"><title>{title}</title></head><body>` +
+        `<h1>{title}</h1><pre>{swagger.escape(p.detail)}</pre>` +
+        `<p>Request <code>{swagger.escape(p.instance)}</code>. Shown because the app has <code>dev_errors()</code>: never in production.</p>` +
+        "</body></html>"
+    Response(status: p.status, headers: [
+        Header(name: "content-type", value: "text/html; charset=utf-8"),
+        Header(name: "content-security-policy", value: "default-src 'none'; frame-ancestors 'none'"),
+    ], body: page.bytes())
+}
+
+/// A request that accepts `accept`, for the examples.
+fn asking(accept: String) -> Request {
+    Request(method: "GET", path: "/", headers: [Header(name: "accept", value: accept)], body: Bytes([]))
+}

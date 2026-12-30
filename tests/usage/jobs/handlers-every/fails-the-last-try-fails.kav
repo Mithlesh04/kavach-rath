@@ -1,0 +1,33 @@
+// Item: jobs.Handlers.every
+// Category: fails
+// About: A scheduled run that fails its last try is not buried: it is logged, and the schedule's one job waits for the next slot.
+// Spec: guide 10, decision 0013, readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.plan, jobs.step, jobs.Policy, jobs.Queue.buried, jobs.ScheduledRunFailed, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.{Policy}
+use jobs.memory
+
+type TickError = Down
+
+test "the schedule goes on" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const tries = Shared(0)
+    const failing = jobs.handlers().every<TickError>("tick", 60_000, _ => {
+        const _n = tries.update(n => n + 1)
+        fail TickError.Down
+    })
+    const queue = memory.new()
+    jobs.plan(queue, failing) catch e => panic(`{e}`)
+    time.sleep_ms(60_000)
+    assert (jobs.step(queue, failing, Policy(attempts: 1)) catch e => panic(`{e}`)) == 1
+    assert tries.get() == 1
+    assert (queue.buried(10) catch e => panic(`{e}`)).is_empty()
+    assert queue.size() == 1
+}

@@ -1,0 +1,15 @@
+// Item: client.breaker.State
+// Category: basic
+// About: A State holds the failures in a row, when the breaker opened (-1: closed), and whether a trial call is out.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 0 -1 false
+
+use client.breaker.{State}
+
+fn main() {
+    const closed = State(failures: 0, opened_at: -1, trial: false)
+    print(`{closed.failures} {closed.opened_at} {closed.trial}`)
+}

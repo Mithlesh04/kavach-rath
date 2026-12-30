@@ -1,0 +1,25 @@
+// Item: cors.check
+// Category: inputs
+// About: The policy is built from a setting's text and checked before the app serves anything.
+// Spec: readme cors, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: string.split
+// expect output: serving 2 origins
+// expect output: not starting: BadOrigin(origin: "shop.example", reason: "an origin starts with https:// or http://")
+
+use cors
+
+fn start(setting: String) {
+    const policy = cors.check(cors.Policy(origins: setting.split(","))) catch e => {
+        print(`not starting: {e}`)
+        return
+    }
+    print(`serving {policy.origins.len()} origins`)
+}
+
+fn main() {
+    start("https://shop.example,http://localhost:3000")
+    start("https://admin.example,shop.example")
+}

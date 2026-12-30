@@ -1,0 +1,16 @@
+// Item: client.links.Links.size
+// Category: nest
+// About: size is read inside the text of a metric line.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.links.new
+// expect output: kept_connections 0
+
+use client.links
+
+fn main() {
+    const kept = links.new()
+    print(`kept_connections {kept.size()}`)
+}

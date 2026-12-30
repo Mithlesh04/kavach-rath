@@ -1,0 +1,17 @@
+// Item: router.Router.route
+// Category: basic
+// About: route adds a method and pattern leading to a number the caller chooses.
+// Spec: readme router, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: router.new, router.Router.find
+// expect output: Matched(route: 7, params: {"id": "42"})
+
+use router
+use router.{RouteError}
+
+fn main() ! RouteError {
+    const routes = try router.new().route("GET", "/invoices/:id", 7)
+    print(routes.find("GET", "/invoices/42"))
+}

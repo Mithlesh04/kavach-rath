@@ -1,0 +1,47 @@
+schema = 1
+item = "rath.App.post"
+category = "inputs"
+about = "A POST route fills its input with item from the {item.name} and qty from the {qty.name}, the rest from the body, and answers {status.code}."
+spec = "guide 2, design architecture"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.App.ready, rath.App.handle, rath.request"
+strength = "pairwise"
+template = '''
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type NewOrder {
+    item: String
+    qty: Int
+    note: String
+}
+
+fn create(input: NewOrder, _: Ctx<NoState>) -> NewOrder ! ApiError {
+    input
+}
+
+fn main() {
+    const app = rath.new().post("/orders{qty.piece}", create, public: true{status.args}).ready() catch e => panic(`{{e}}`)
+    const body = `\{ {item.body}{qty.body}"note":"gift"}`
+    const answer = app.handle(rath.request("POST", "/orders{qty.path}?{item.query}{qty.query}utm=mail", body: body))
+    print(answer.status)
+    print(answer.body.text() ?? "")
+}
+'''
+expect_output = ["{status.code}", '{"item":"pen","qty":2,"note":"gift"}']
+
+[axes]
+item = [
+  { name = "body",  body = '"item":"pen",', query = "" },
+  { name = "query", body = "",              query = "item=pen&" },
+]
+qty = [
+  { name = "body",  body = '"qty":2,', query = "",      piece = "",      path = "" },
+  { name = "query", body = "",         query = "qty=2&", piece = "",     path = "" },
+  { name = "path",  body = "",         query = "",       piece = "/:qty", path = "/2" },
+]
+status = [
+  { name = "default", args = "",              code = "200" },
+  { name = "created", args = ", status: 201", code = "201" },
+]

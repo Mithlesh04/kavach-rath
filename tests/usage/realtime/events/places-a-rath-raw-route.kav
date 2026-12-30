@@ -1,0 +1,26 @@
+// Item: realtime.events
+// Category: places
+// About: In a Rath raw route, as the package README shows, events answers 200.
+// Spec: readme realtime, guide 8
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.raw, rath.App.handle, rath.request, realtime.Events.send
+// expect output: 200
+
+use rath
+use realtime
+use realtime.{Events}
+
+type Order = Placed(id: Int) | Cancelled
+
+fn feed(out: Events<Order>) ! NetError uses Net {
+    try out.send(Order.Placed(id: 7))
+}
+
+fn main() {
+    const app = rath.new()
+        .raw("GET", "/feed", (r, _, _) => realtime.events<Order>(r, out => try feed(out)), public: true)
+        .ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/feed")).status)
+}

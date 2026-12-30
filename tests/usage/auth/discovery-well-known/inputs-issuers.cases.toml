@@ -1,0 +1,21 @@
+schema = 1
+item = "auth.discovery.well_known"
+category = "inputs"
+about = "The issuer {issuer} publishes its settings at {shown}."
+spec = "contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use auth.discovery
+
+fn main() {
+    print(discovery.well_known("{issuer}"))
+}
+'''
+expect_output = ["{shown}"]
+columns = ["issuer", "shown"]
+rows = [
+  ["https://accounts.google.com",        "https://accounts.google.com/.well-known/openid-configuration"],
+  ["https://id.example.com/realms/shop/", "https://id.example.com/realms/shop/.well-known/openid-configuration"],
+  ["https://id.example.com/realms/shop",  "https://id.example.com/realms/shop/.well-known/openid-configuration"],
+]

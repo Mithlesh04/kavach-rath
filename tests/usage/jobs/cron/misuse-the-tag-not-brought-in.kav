@@ -1,0 +1,19 @@
+// Item: jobs.cron
+// Category: misuse
+// About: The cron tag is written through the package or brought in with use; written alone without that, it is unknown.
+// Spec: guide 10, kavach 10.15, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const work = jobs.handlers().cron<TickError>("tick", jobs.cron"@hourly", _ => {})
+// expect compile error
+
+use jobs
+
+type TickError = Down
+
+fn main() {
+    const work = jobs.handlers().cron<TickError>("tick", cron"@hourly", _ => {})     // error: unknown-name
+    print(work.kinds())
+}

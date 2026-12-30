@@ -1,0 +1,21 @@
+// Item: jobs.plan
+// Category: misuse
+// About: plan takes the queue first and the handlers second; swapped, both are the wrong type.
+// Spec: readme jobs, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     jobs.plan(queue, work) catch e => panic(`{e}`)
+// expect compile error
+
+use jobs
+use jobs.memory
+
+type TickError = Down
+
+fn main() {
+    const queue = memory.new()
+    const work = jobs.handlers().every<TickError>("tick", 60_000, _ => {})
+    jobs.plan(work, queue) catch e => panic(`{e}`)     // error: type-mismatch
+}

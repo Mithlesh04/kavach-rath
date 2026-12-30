@@ -1,0 +1,16 @@
+// Item: jobs.QueueFailed
+// Category: forms
+// About: The worker makes a QueueFailed from a JobError written as text.
+// Spec: readme jobs, kavach 1.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.JobError
+// expect output: QueueFailed(error: "Unavailable(reason: \"db down\")")
+
+use jobs.{JobError, QueueFailed}
+
+fn main() {
+    const e = JobError.Unavailable(reason: "db down")
+    print(QueueFailed(error: `{e}`))
+}

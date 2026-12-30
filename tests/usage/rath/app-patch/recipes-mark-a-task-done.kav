@@ -1,0 +1,60 @@
+// Item: rath.App.patch
+// Category: recipes
+// About: A to-do list marks one task done with PATCH; an unknown task is a 404 problem, and the list keeps the change.
+// Spec: guide 2, guide 3, design architecture
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.app, rath.App.get, rath.ApiError, rath.App.ready, rath.App.handle, rath.request
+// expect output: 200
+// expect output: 404
+// expect output: [{"title":"buy milk","done":true},{"title":"call Liam","done":false}]
+
+use rath
+use rath.{ApiError, Ctx, NoInput}
+
+type Task {
+    title: String
+    done: Bool
+}
+
+/// The tasks, shared by every request.
+type Todo {
+    tasks: Shared<[Task]>
+}
+
+/// Which task, by its place in the list (from 1), and whether it is done.
+type Mark {
+    number: Int
+    done: Bool
+}
+
+/// Marks a task done, or not.
+fn mark(input: Mark, ctx: Ctx<Todo>) -> Task ! ApiError {
+    const all = ctx.state.tasks.get()
+    if input.number < 1 or input.number > all.len() {
+        fail ApiError.NotFound
+    }
+    const changed = all[input.number - 1] with { done: input.done }
+    ctx.state.tasks.update(tasks => {
+        let more = tasks
+        more[input.number - 1] = changed
+        more
+    })
+    changed
+}
+
+fn list(_: NoInput, ctx: Ctx<Todo>) -> [Task] ! ApiError {
+    ctx.state.tasks.get()
+}
+
+fn main() {
+    const todo = Todo(tasks: Shared([Task(title: "buy milk", done: false), Task(title: "call Liam", done: false)]))
+    const app = rath.app(todo)
+        .patch("/tasks/:number", mark, public: true)
+        .get("/tasks", list, public: true)
+        .ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("PATCH", "/tasks/1", body: `\{"done":true}`)).status)
+    print(app.handle(rath.request("PATCH", "/tasks/9", body: `\{"done":true}`)).status)
+    print(app.handle(rath.request("GET", "/tasks")).body.text() ?? "")
+}

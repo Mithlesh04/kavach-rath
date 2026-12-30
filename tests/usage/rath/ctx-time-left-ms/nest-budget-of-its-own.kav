@@ -1,0 +1,18 @@
+// Item: rath.Ctx.time_left_ms
+// Category: nest
+// About: Inside min, time_left_ms caps a call's own budget by what the caller left, falling back to the budget when there is no deadline.
+// Spec: guide 7, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.context, int.min
+// expect output: 2000
+
+use rath
+use rath.{User}
+
+fn main() {
+    const ctx = rath.context(0, User(id: "anna"))
+    const budget = 2_000
+    print(budget.min(ctx.time_left_ms() ?? budget))
+}

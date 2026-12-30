@@ -1,0 +1,18 @@
+// Item: rath.secure.deadline
+// Category: stages
+// About: The same negative moment, known only while running, breaks the contract with a panic.
+// Spec: contract, kavach 7.4, kavach 7.7
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect panic: contract failed: require now_ms >= 0
+
+use rath.secure
+
+fn read_at(now: Int) -> Int {
+    secure.deadline("250", now)
+}
+
+fn main() {
+    print(read_at(-1))
+}

@@ -1,0 +1,29 @@
+// Item: jobs.Queue.claim
+// Category: inputs
+// About: The kinds a worker claims come from its handlers' kinds(), and the limits from a dict built in the code.
+// Spec: decision 0013, readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.handlers, jobs.Handlers.on, jobs.Handlers.kinds
+// expect output: ["mail"]
+
+use jobs
+use jobs.{Job}
+use jobs.memory
+
+pub type Mail {
+    pub to: String
+}
+
+type MailError = Down
+
+fn main() {
+    const queue = memory.new()
+    const _a = queue.add("mail", `\{"to":"anna"}`, 0, "", 0) catch e => panic(`{e}`)
+    const _b = queue.add("invoice", "{}", 0, "", 0) catch e => panic(`{e}`)
+    const work = jobs.handlers().on<Mail, MailError>("mail", (_, _) => {})
+    const most_at_once = 2
+    const got = queue.claim(10, 60_000, 10, work.kinds(), {"mail": most_at_once}) catch e => panic(`{e}`)
+    print(got.map(job => job.kind))
+}

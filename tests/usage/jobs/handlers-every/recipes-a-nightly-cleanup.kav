@@ -1,0 +1,39 @@
+// Item: jobs.Handlers.every
+// Category: recipes
+// About: Old sessions are cleaned up at 03:00 UTC each night, once however many instances run, as each instance plans the same one job.
+// Spec: guide 10, decision 0013
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.plan, jobs.Queue.claim, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.{Handlers, Job}
+use jobs.memory
+
+type CleanupError = Down
+
+fn clean_sessions(job: Job) ! CleanupError {
+    if job.attempt > 3 {
+        fail CleanupError.Down
+    }
+}
+
+fn app_handlers() -> Handlers {
+    jobs.handlers().every<CleanupError>("clean-sessions", 86_400_000, clean_sessions, offset_ms: 3 * 3_600_000)
+}
+
+test "three instances plan one cleanup at three" uses Net, Clock, Random {
+    const midnight = 1_767_225_600_000
+    time.freeze(midnight + 3_600_000)
+    const queue = memory.new()
+    for _ in 0..3 {
+        jobs.plan(queue, app_handlers()) catch e => panic(`{e}`)
+    }
+    assert queue.size() == 1
+    const due = queue.claim(midnight + 3 * 3_600_000, 1_000, 10, ["clean-sessions"], {:}) catch e => panic(`{e}`)
+    assert due.len() == 1
+}

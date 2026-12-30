@@ -1,0 +1,27 @@
+// Item: rath.input.fields
+// Category: chain
+// About: A field input.fields gives feeds input.kind, which says the JSON type the field asks for.
+// Spec: contract, kavach 2.12
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.input.kind, std.json.schema
+// expect output: item string
+// expect output: qty integer
+// expect output: gift boolean
+
+use std.json
+use rath.input
+
+type NewOrder {
+    item: String
+    qty: Int
+    gift: Bool = false
+}
+
+fn main() {
+    const fields = input.fields(json.schema<NewOrder>())
+    for name in fields.keys() {
+        print(`{name} {input.kind(fields.get(name) ?? json.of(0))}`)
+    }
+}

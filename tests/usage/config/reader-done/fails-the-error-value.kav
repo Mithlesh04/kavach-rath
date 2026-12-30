@@ -1,0 +1,18 @@
+// Item: config.Reader.done
+// Category: fails
+// About: When main returns the ConfigError done fails with, the program exits with code 1.
+// Spec: readme config, kavach 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map, config.Reader.text, config.ConfigError
+// expect exit: 1
+
+use config
+use config.{ConfigError}
+
+fn main() ! ConfigError {
+    const c = config.from_map({:})
+    const _region = c.text("REGION")
+    try c.done()
+}

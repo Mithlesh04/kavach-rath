@@ -1,0 +1,25 @@
+// Item: problem.invalid
+// Category: chain
+// About: The 422 from a field of the wrong type is written as JSON, with its detail and every error.
+// Spec: readme problem, guide 2, kavach 2.12
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.json.decode, problem.to_json
+// expect output: {"type":"about:blank","title":"Unprocessable Content","status":422,"code":"Invalid","detail":"The request has fields that are not right.","errors":[{"path":"item","problem":"expected text"}]}
+
+use problem
+use std.json
+
+type NewOrder {
+    item: String
+    qty: Int
+}
+
+fn main() {
+    const order = json.decode<NewOrder>(`\{"item": 5, "qty": 1}`) catch e => {
+        print(problem.to_json(problem.invalid(e)))
+        return
+    }
+    print(order)
+}

@@ -1,0 +1,25 @@
+// Item: realtime.Events
+// Category: basic
+// About: A feed is a function that takes the Events of what it sends; events hands it one.
+// Spec: readme realtime, kavach 14.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: realtime.events, realtime.Events.send
+// expect output: 200
+
+use std.http
+use realtime
+use realtime.{Events}
+
+type Order = Placed(id: Int) | Cancelled
+
+fn feed(out: Events<Order>) ! NetError uses Net {
+    try out.send(Order.Placed(id: 7))
+    try out.send(Order.Cancelled)
+}
+
+fn main() {
+    const r = Request(method: "GET", path: "/feed", headers: [], body: Bytes([]))
+    print(realtime.events<Order>(r, out => try feed(out)).status)
+}

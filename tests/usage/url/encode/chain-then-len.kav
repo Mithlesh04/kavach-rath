@@ -1,0 +1,15 @@
+// Item: url.encode
+// Category: chain
+// About: One two-byte character becomes six characters of escapes.
+// Spec: readme url, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: string.len
+// expect output: 6
+
+use url
+
+fn main() {
+    print(url.encode("é").len())
+}

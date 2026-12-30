@@ -1,0 +1,23 @@
+// Item: config.from_map
+// Category: inputs
+// About: The values may be a dict literal, an empty dict, or one built in a loop.
+// Spec: readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.Reader.text, dict
+// expect output: shop
+// expect output: none set
+// expect output: b
+
+use config
+
+fn main() {
+    print(config.from_map({"NAME": "shop"}).text("NAME"))
+    print(config.from_map({:}).text("NAME", default: "none set"))
+    let values: {String: String} = {:}
+    for (i, letter) in ["a", "b"].enumerate() {
+        values[`KEY_{i}`] = letter
+    }
+    print(config.from_map(values).text("KEY_1"))
+}

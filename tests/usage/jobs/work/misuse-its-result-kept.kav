@@ -1,0 +1,19 @@
+// Item: jobs.work
+// Category: misuse
+// About: work gives no value, so keeping its result in a name is refused; spawn it instead.
+// Spec: readme jobs, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const _worker = spawn jobs.work(queue, jobs.handlers())
+// expect compile error
+
+use jobs
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const done = jobs.work(queue, jobs.handlers())     // error: no-value
+    print(done)
+}

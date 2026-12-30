@@ -1,0 +1,16 @@
+// Item: rath.logs.request
+// Category: misuse
+// About: The status is a number.
+// Spec: design security-model, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     logs.request("GET", "/orders/:id", 200, 12, "req-00000001", "", "anna")
+// expect compile error
+
+use rath.logs
+
+fn main() {
+    logs.request("GET", "/orders/:id", "200", 12, "req-00000001", "", "anna")        // error: type-mismatch
+}

@@ -1,0 +1,31 @@
+// Item: problem.invalid
+// Category: edges
+// About: Every problem of the body is listed, in the order of the document, not only the first.
+// Spec: readme problem, guide 2, kavach 2.12
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.json.decode
+// expect output: 2
+// expect output: item: expected text
+// expect output: qty: expected text
+
+use problem
+use std.json
+
+type Note {
+    item: String
+    qty: String
+}
+
+fn main() {
+    const note = json.decode<Note>(`\{"item": 1, "qty": 2}`) catch e => {
+        const errors = problem.invalid(e).errors
+        print(errors.len())
+        for fe in errors {
+            print(`{fe.path}: {fe.problem}`)
+        }
+        return
+    }
+    print(note)
+}

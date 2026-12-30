@@ -1,0 +1,19 @@
+// Item: rath.secure.bearer
+// Category: misuse
+// About: The token is optional, so it can't be kept as plain text without saying what happens when there is none.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.request
+// Fix:
+//     const token: String = secure.bearer(rath.request("GET", "/")) ?? ""
+// expect compile error
+
+use rath
+use rath.secure
+
+fn main() {
+    const token: String = secure.bearer(rath.request("GET", "/"))        // error: type-mismatch
+    print(token)
+}

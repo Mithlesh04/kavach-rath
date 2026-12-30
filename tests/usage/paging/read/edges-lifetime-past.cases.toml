@@ -1,0 +1,27 @@
+schema = 1
+item = "paging.read"
+category = "edges"
+about = "A cursor made at 10_000 is refused as Expired at {now}: {says}."
+spec = "readme paging, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use paging
+
+fn main() {
+    const key = "k".repeat(32).bytes()
+    const cursor = paging.next_cursor(key, "orders", "o-77", 10_000) catch e => panic(`{{e}}`)
+    const after = paging.read(cursor, key, "orders", {now}) catch e => {
+        print(e)
+        return
+    }
+    print(after)
+}
+'''
+expect_output = ["Expired"]
+columns = ["now", "says"]
+rows = [
+  ["96_400",      "exactly a day later, the limit"],
+  ["96_401",      "one second past the limit"],
+  ["10_000_000",  "months later"],
+]

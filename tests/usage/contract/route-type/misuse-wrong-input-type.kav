@@ -1,0 +1,37 @@
+// Item: contract.Route
+// Category: misuse
+// About: A route's types are part of its type: a caller expecting another input gets a compile error, not an incident.
+// Spec: readme contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: contract.route
+// Fix:
+//     const r: Route<NewOrder, Order, OrderError> = create_order()
+// expect compile error
+
+use contract
+use contract.{Route}
+
+type NewOrder {
+    item: String
+}
+
+type OldOrder {
+    name: String
+}
+
+type Order {
+    id: String
+}
+
+type OrderError = NotFound
+
+fn create_order() -> Route<NewOrder, Order, OrderError> {
+    contract.route("POST", "/orders")
+}
+
+fn main() {
+    const r: Route<OldOrder, Order, OrderError> = create_order()      // error: type-mismatch
+    print(r.pattern)
+}

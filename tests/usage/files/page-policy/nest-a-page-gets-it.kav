@@ -1,0 +1,20 @@
+// Item: files.page_policy
+// Category: nest
+// About: An HTML page that serve answers carries page_policy as its content security policy.
+// Spec: readme files, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: files.serve
+// Needs: files
+// File: public/index.html
+//     <h1>hi</h1>
+// expect output: true
+
+use std.http
+use files
+
+fn main() {
+    const answer = files.serve(Request(method: "GET", path: "/", headers: [], body: Bytes([])), "public", "")
+    print(answer.header("content-security-policy") == files.page_policy)
+}

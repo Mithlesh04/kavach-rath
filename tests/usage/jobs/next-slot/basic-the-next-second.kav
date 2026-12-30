@@ -1,0 +1,14 @@
+// Item: jobs.next_slot
+// Category: basic
+// About: next_slot gives the first moment after now that is a multiple of the period.
+// Spec: contract, readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 2000
+
+use jobs
+
+fn main() {
+    print(jobs.next_slot(1_500, 1_000))
+}

@@ -1,0 +1,14 @@
+// Item: jobs.JobError
+// Category: edges
+// About: A JobError's reason may be empty; it still prints with its variant's name.
+// Spec: readme jobs, kavach 1.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: Invalid(reason: "")
+
+use jobs.{JobError}
+
+fn main() {
+    print(JobError.Invalid(reason: ""))
+}

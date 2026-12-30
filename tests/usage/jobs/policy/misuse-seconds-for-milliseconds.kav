@@ -1,0 +1,17 @@
+// Item: jobs.Policy
+// Category: misuse
+// About: Policy's times are whole milliseconds; a Duration such as 30.seconds is refused.
+// Spec: guide 10, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const p = Policy(within_ms: 30_000)
+// expect compile error
+
+use jobs.{Policy}
+
+fn main() {
+    const p = Policy(within_ms: 30.seconds)     // error: type-mismatch
+    print(p.within_ms)
+}

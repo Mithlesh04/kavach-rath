@@ -1,0 +1,14 @@
+// Item: rath.secure.request_id
+// Category: nest
+// About: The id is used inside a text template, as a support message would show it.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: Quote gateway-7f3a9c when you contact support.
+
+use rath.secure
+
+fn main() {
+    print(`Quote {secure.request_id("gateway-7f3a9c")} when you contact support.`)
+}

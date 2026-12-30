@@ -1,0 +1,18 @@
+// Item: rath.App.rate_limit
+// Category: misuse
+// About: The limit is a ratelimit.Limit with requests, window and burst, not a bare number.
+// Spec: guide 5, readme ratelimit
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const app = rath.new().rate_limit(ratelimit.Limit(requests: 100, window_ms: 60_000, burst: 20)).ready() catch e => panic(`{e}`)
+// expect compile error
+
+use ratelimit
+use rath
+
+fn main() {
+    const app = rath.new().rate_limit(100).ready() catch e => panic(`{e}`)      // error: type-mismatch
+    print(app.handle(rath.request("GET", "/")).status)
+}

@@ -1,0 +1,37 @@
+schema = 1
+item = "realtime.socket"
+category = "edges"
+about = "socket answers {want} to {name}."
+spec = "readme realtime, contract, kavach 14.11"
+since = "0.1.0"
+source = "ai"
+uses = "realtime.Socket.send"
+template = '''
+use std.http
+use realtime
+use realtime.{Socket}
+
+type ChatIn = Say(text: String) | Leave
+
+type Heard {
+    text: String
+}
+
+fn greet(ws: Socket<ChatIn, Heard>) ! NetError uses Net {
+    try ws.send(Heard(text: "welcome"))
+}
+
+fn main() {
+    let headers = [Header(name: "host", value: "chat.example.com")]
+    {add}
+    const r = Request(method: "GET", path: "/chat", headers: headers, body: Bytes([]))
+    print(realtime.socket<ChatIn, Heard>(r, ws => try greet(ws)).status)
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "add", "want"]
+rows = [
+  ["an upgrade with no origin, from a client that isn't a browser", 'headers += [Header(name: "upgrade", value: "websocket"), Header(name: "connection", value: "Upgrade"), Header(name: "sec-websocket-key", value: "dGhlIHNhbXBsZSBub25jZQ=="), Header(name: "sec-websocket-version", value: "13")]', "101"],
+  ["a plain GET from the same site, which isn't a WebSocket",       'headers.push(Header(name: "origin", value: "https://chat.example.com"))', "400"],
+  ["a plain GET with no origin",                                     "// neither an origin nor an upgrade", "400"],
+]

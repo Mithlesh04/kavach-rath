@@ -1,0 +1,17 @@
+schema = 1
+item = "problem.response"
+category = "edges"
+about = "A {status} problem's answer has status {status}."
+spec = "readme problem, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use problem
+
+fn main() {
+    print(problem.response(problem.of_status({status})).status)
+}
+'''
+expect_output = ["{status}"]
+columns = ["status"]
+rows = [["400"], ["401"], ["499"], ["500"], ["598"], ["599"]]

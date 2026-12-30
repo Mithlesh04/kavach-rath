@@ -1,0 +1,27 @@
+// Item: config.Reader.done
+// Category: chain
+// About: try c.done() in a loader passes the ConfigError to its caller, which describes it.
+// Spec: readme config, guide 9
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map, config.Reader.int, config.ConfigError, try
+// expect output: settings are not right:
+// expect output:   PORT must be from 1 to 65535, not 70000
+
+use config
+use config.{ConfigError, Reader}
+
+fn port_of(c: Reader) -> Int ! ConfigError {
+    const port = c.int("PORT", default: 8080, min: 1, max: 65_535)
+    try c.done()
+    port
+}
+
+fn main() {
+    const port = port_of(config.from_map({"PORT": "70000"})) catch e => {
+        print(config.describe(e))
+        return
+    }
+    print(port)
+}

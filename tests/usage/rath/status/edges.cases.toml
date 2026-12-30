@@ -1,0 +1,48 @@
+schema = 1
+item = "rath.Status"
+category = "edges"
+about = "An error whose status() is {code} is answered {code}, with data sent: {data}."
+spec = "guide 3"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.App.get, rath.App.handle, rath.request, std.json.parse"
+template = '''
+use std.json
+use rath
+use rath.{Ctx, NoInput, NoState, Status}
+
+type Report {
+    rows: Int
+}
+
+type Failed = Because(why: String)
+
+extend Failed: Status {
+    fn status(self) -> Int {
+        {code}
+    }
+}
+
+fn report(_: NoInput, _: Ctx<NoState>) -> Report ! Failed {
+    fail Failed.Because(why: "listed")
+}
+
+fn main() {
+    const app = rath.new().get("/report", report, public: true).ready() catch e => panic(`{{e}}`)
+    const answer = app.handle(rath.request("GET", "/report"))
+    const problem = json.parse(answer.body.text() ?? "") catch _ => json.of(0)
+    print(answer.status)
+    print(problem["code"].text() ?? "")
+    print(problem["data"]["why"].text() ?? "none")
+}
+'''
+expect_output = ["{code}", "Because", "{shown}"]
+columns = ["case", "code", "data", "shown"]
+rows = [
+  ["lowest-client-error",    "400", "yes", "listed"],
+  ["unprocessable",          "422", "yes", "listed"],
+  ["highest-client-error",   "499", "yes", "listed"],
+  ["lowest-server-error",    "500", "no",  "none"],
+  ["unavailable",            "503", "no",  "none"],
+  ["highest-server-error",   "599", "no",  "none"],
+]

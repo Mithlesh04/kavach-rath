@@ -1,0 +1,22 @@
+// Item: ratelimit.Limit
+// Category: misuse
+// About: The number of requests is a whole number, not text read from a setting.
+// Spec: readme ratelimit, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use ratelimit
+//
+//     fn main() {
+//         const limit = ratelimit.Limit(requests: 100, window_ms: 60_000, burst: 20)
+//         print(limit.requests)
+//     }
+// expect compile error
+
+use ratelimit
+
+fn main() {
+    const limit = ratelimit.Limit(requests: "100", window_ms: 60_000, burst: 20)     // error: type-mismatch
+    print(limit.requests)
+}

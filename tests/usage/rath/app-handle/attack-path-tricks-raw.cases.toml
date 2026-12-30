@@ -1,0 +1,24 @@
+schema = 1
+item = "rath.App.handle"
+category = "attack"
+about = "handle refuses the {name} path {path} with 400 before routing, so even a raw route that takes the rest of the path never sees it."
+spec = "guide 2, decision 0003, design security-model, readme router"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.App.raw, rath.App.ready, rath.request"
+rows_from = "values"
+where = { family = "path-attack", name = ["dot-dot", "encoded-dot-dot", "encoded-slash", "backslash", "nul-byte", "double-slash"] }
+template = '''
+use std.http
+use rath
+
+fn main() {
+    const app = rath.new()
+        .raw("GET", "/files/*path", (_, p, _) => http.text(200, p["path"] ?? ""), public: true)
+        .ready() catch e => panic(`{{e}}`)
+    const answer = app.handle(rath.request("GET", "{path}"))
+    print(answer.status)
+    print(answer.header("content-type") ?? "")
+}
+'''
+expect_output = ["400", "application/problem+json"]

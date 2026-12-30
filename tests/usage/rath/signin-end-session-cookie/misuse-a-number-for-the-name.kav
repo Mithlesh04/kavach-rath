@@ -1,0 +1,16 @@
+// Item: rath.signin.end_session_cookie
+// Category: misuse
+// About: The cookie's name is text.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(signin.end_session_cookie("__Host-sid"))
+// expect compile error
+
+use rath.signin
+
+fn main() {
+    print(signin.end_session_cookie(7))        // error: type-mismatch
+}

@@ -1,0 +1,26 @@
+schema = 1
+item = "doctor.has_problems"
+category = "edges"
+about = "has_problems of {name} is {want}."
+spec = "readme doctor, contract"
+since = "0.1.0"
+source = "ai"
+uses = "doctor.Finding, doctor.Level"
+template = '''
+use doctor
+use doctor.{Finding, Level}
+
+fn main() {
+    const findings: [Finding] = [{findings}]
+    print(doctor.has_problems(findings))
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "findings", "want"]
+rows = [
+  ["no-findings", "", "false"],
+  ["only-fine", 'Finding(name: "a", level: Level.Fine, found: "1")', "false"],
+  ["only-advice", 'Finding(name: "a", level: Level.Advice, found: "1")', "false"],
+  ["only-unknown", 'Finding(name: "a", level: Level.Unknown, found: "not readable here")', "false"],
+  ["one-problem-last", 'Finding(name: "a", level: Level.Fine, found: "1"), Finding(name: "b", level: Level.Unknown, found: "2"), Finding(name: "c", level: Level.Problem, found: "3")', "true"],
+]

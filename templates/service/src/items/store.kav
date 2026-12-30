@@ -1,0 +1,37 @@
+// Items, kept in memory and shared by every core. Swap this file for one
+// on PostgreSQL (`kavach-postgres`, Rath's guide chapter 9); the handlers
+// don't change.
+
+use std.crypto
+use items.types.{Item}
+
+/// Every item, by id.
+pub type Items {
+    all: Shared<{String: Item}>
+
+    /// A new item for `owner`, saved; its id is random.
+    pub fn add_item(self, owner: String, name: String) -> Item {
+        const item = Item(id: crypto.token()[:22], owner: owner, name: name)
+        self.all.update(all => {
+            let more = all
+            more[item.id] = item
+            more
+        })
+        item
+    }
+
+    /// The item `id`, if any.
+    pub fn find(self, id: String) -> Item? {
+        self.all.get().get(id)
+    }
+
+    /// Every item of `owner`.
+    pub fn of_owner(self, owner: String) -> [Item] {
+        self.all.get().values().filter(i => i.owner == owner)
+    }
+}
+
+/// No items yet.
+pub fn new_items() -> Items {
+    Items(all: Shared({:}))
+}

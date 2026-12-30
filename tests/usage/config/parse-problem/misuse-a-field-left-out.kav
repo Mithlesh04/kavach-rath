@@ -1,0 +1,16 @@
+// Item: config.parse.Problem
+// Category: misuse
+// About: A Problem needs both its name and its problem.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(Problem(name: "PORT", problem: "is not set"))
+// expect compile error
+
+use config.parse.{Problem}
+
+fn main() {
+    print(Problem(problem: "is not set"))     // error: arguments
+}

@@ -1,0 +1,27 @@
+schema = 1
+item = "rath.openapi.response"
+category = "inputs"
+about = "A {method} route that is {access.name} is described with security {access.shown}."
+spec = "guide 4, decision 0005"
+since = "0.1.0"
+source = "ai"
+uses = "rath.openapi.Operation, std.json.parse, std.json.stringify"
+strength = "full"
+template = '''
+use std.json
+use rath.openapi
+
+fn main() {
+    const op = openapi.Operation(method: "{method}", pattern: "/notes", public: {access.public}, status: 200, input: json.of(0), output: json.of(0), error: json.of(0))
+    const doc = json.parse(openapi.response("Notes", "1.0.0", [op]).body.text() ?? "") catch _ => json.of(0)
+    print(json.stringify(doc["paths"]["/notes"][`{method}`.lower()]["security"], 0))
+}
+'''
+expect_output = ["{access.shown}"]
+
+[axes]
+method = ["GET", "POST", "PUT", "PATCH", "DELETE"]
+access = [
+  { name = "public",            public = "true",  shown = '[]' },
+  { name = "behind-sign-in",    public = "false", shown = '[{"bearer":[]}]' },
+]

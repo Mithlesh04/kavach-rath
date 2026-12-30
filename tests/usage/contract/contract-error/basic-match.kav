@@ -1,0 +1,28 @@
+// Item: contract.ContractError
+// Category: basic
+// About: A match on ContractError says why an input can't be sent.
+// Spec: readme contract, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: contract.parts, match
+// expect output: no value for :id
+
+use contract
+use contract.{ContractError}
+
+fn why(e: ContractError) -> String {
+    match e {
+        ContractError.MissingPiece(name) => `no value for :{name}`,
+        ContractError.NotInQuery(name) => `{name} can't go in a query string`,
+        ContractError.NotARecord => "the input is not a record",
+    }
+}
+
+fn main() {
+    const p = contract.parts("GET", "/orders/:id", {"order": "o-1"}) catch e => {
+        print(why(e))
+        return
+    }
+    print(p.path)
+}

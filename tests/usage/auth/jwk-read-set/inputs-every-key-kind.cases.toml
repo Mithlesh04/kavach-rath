@@ -1,0 +1,24 @@
+schema = 1
+item = "auth.jwk.read_set"
+category = "inputs"
+about = "A key set holding {case} gives one key that checks {alg} tokens."
+spec = "readme auth, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use auth.jwk
+
+fn main() {
+    const set = jwk.read_set(`\{"keys":[{key}]}`) catch e => panic(`{{e}}`)
+    print(`{{set.keys.len()}} {{set.keys[0].kid}} {{set.keys[0].alg}} {{set.skipped.len()}}`)
+}
+'''
+expect_output = ["1 k1 {alg} 0"]
+columns = ["case", "alg", "key"]
+rows = [
+  ["rsa-rs256",      "RS256", '\{"kty":"RSA","kid":"k1","use":"sig","alg":"RS256","n":"0FXzddBZFx9hNWMCJz_4QvxOfQmMphoD7546yiKqdSGiZ_LxqoYEXcXV8THlzcgUjVFxJtOKDXp5c_CxUOvFPJF06erTkQ-HflJysQ0XM6Hi2bGNTzTgSaVOGECAQLyk0vckwA033njuRIA6j7uIlEx0vpuK8qsfw2rrCb0xzOTXhrRvUl3101WDxWexGHfrxgHsBDPTmfrhLjTReIcUUW-jPVCUgLPDYwraIfI8Gu6Q41EA2e2PzE6mLz9OqKeUUazUzH08vKjiQZntadnWxe3W_K2F0mXK8bf7Ml5ujyEtJOzuHJPrBbup-ifKkG3dhD2hUWtacSBZOh9WRLPYow","e":"AQAB"}'],
+  ["rsa-ps256",      "PS256", '\{"kty":"RSA","kid":"k1","use":"sig","alg":"PS256","n":"0FXzddBZFx9hNWMCJz_4QvxOfQmMphoD7546yiKqdSGiZ_LxqoYEXcXV8THlzcgUjVFxJtOKDXp5c_CxUOvFPJF06erTkQ-HflJysQ0XM6Hi2bGNTzTgSaVOGECAQLyk0vckwA033njuRIA6j7uIlEx0vpuK8qsfw2rrCb0xzOTXhrRvUl3101WDxWexGHfrxgHsBDPTmfrhLjTReIcUUW-jPVCUgLPDYwraIfI8Gu6Q41EA2e2PzE6mLz9OqKeUUazUzH08vKjiQZntadnWxe3W_K2F0mXK8bf7Ml5ujyEtJOzuHJPrBbup-ifKkG3dhD2hUWtacSBZOh9WRLPYow","e":"AQAB"}'],
+  ["rsa-without-alg", "RS256", '\{"kty":"RSA","kid":"k1","use":"sig","n":"0FXzddBZFx9hNWMCJz_4QvxOfQmMphoD7546yiKqdSGiZ_LxqoYEXcXV8THlzcgUjVFxJtOKDXp5c_CxUOvFPJF06erTkQ-HflJysQ0XM6Hi2bGNTzTgSaVOGECAQLyk0vckwA033njuRIA6j7uIlEx0vpuK8qsfw2rrCb0xzOTXhrRvUl3101WDxWexGHfrxgHsBDPTmfrhLjTReIcUUW-jPVCUgLPDYwraIfI8Gu6Q41EA2e2PzE6mLz9OqKeUUazUzH08vKjiQZntadnWxe3W_K2F0mXK8bf7Ml5ujyEtJOzuHJPrBbup-ifKkG3dhD2hUWtacSBZOh9WRLPYow","e":"AQAB"}'],
+  ["ec-p256",        "ES256", '\{"kty":"EC","crv":"P-256","kid":"k1","use":"sig","alg":"ES256","x":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","y":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}'],
+  ["okp-ed25519",    "EdDSA", '\{"kty":"OKP","crv":"Ed25519","kid":"k1","x":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}'],
+]

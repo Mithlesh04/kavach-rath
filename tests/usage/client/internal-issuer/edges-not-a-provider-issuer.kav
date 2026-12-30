@@ -1,0 +1,25 @@
+// Item: client.internal_issuer
+// Category: edges
+// About: The internal issuer is a plain name, not a URL, so an internal token never passes a check for an identity provider's issuer.
+// Spec: readme client, readme auth
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.internal_token, auth.jwt.verify
+// expect output: false
+// expect output: WrongIssuer
+
+use std.crypto
+use auth.jwt
+use client
+
+fn main() {
+    print(client.internal_issuer.starts_with("https://"))
+    const billing = jwt.ed25519_key("billing", crypto.ed25519_secret()) catch e => panic(`{e}`)
+    const token = client.internal_token(billing, "orders", "anna", [], 1_000) catch e => panic(`{e}`)
+    const _claims = jwt.verify(token, [billing], jwt.Check(issuer: "https://id.example.com", audience: "orders", now: 1_010)) catch e => {
+        print(e)
+        return
+    }
+    print("accepted")
+}

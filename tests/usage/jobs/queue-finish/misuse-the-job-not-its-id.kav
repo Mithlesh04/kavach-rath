@@ -1,0 +1,19 @@
+// Item: jobs.Queue.finish
+// Category: misuse
+// About: finish takes the job's id, a String; passing the Job itself is refused.
+// Spec: decision 0013, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     queue.finish(job.id) catch e => panic(`{e}`)
+// expect compile error
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const _id = queue.add("mail", "{}", 0, "", 0) catch e => panic(`{e}`)
+    const job = (queue.claim(0, 1_000, 1, ["mail"], {:}) catch e => panic(`{e}`))[0]
+    queue.finish(job) catch e => panic(`{e}`)     // error: type-mismatch
+}

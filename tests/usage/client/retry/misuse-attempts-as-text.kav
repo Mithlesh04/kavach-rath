@@ -1,0 +1,17 @@
+// Item: client.Retry
+// Category: misuse
+// About: attempts is a number.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const r = Retry(attempts: 3)
+// expect compile error
+
+use client.{Retry}
+
+fn main() {
+    const r = Retry(attempts: "3")     // error: type-mismatch
+    print(r.attempts)
+}

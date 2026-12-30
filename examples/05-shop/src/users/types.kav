@@ -1,0 +1,58 @@
+// Users: what clients send and get back, and what can go wrong.
+
+use rath.{Status}
+
+/// A new account. Passwords are 12 to 128 characters.
+pub type SignUp {
+    pub email: String
+    pub password: String
+
+    invariant email_ok(email)
+    invariant password_ok(password)
+}
+
+/// Signing in.
+pub type SignIn {
+    pub email: String
+    pub password: String
+}
+
+/// What a user sees about themselves. Never the password hash.
+pub type Profile {
+    pub id: String
+    pub email: String
+    pub admin: Bool
+}
+
+/// What can go wrong with accounts. A wrong email and a wrong password
+/// give the same error, so accounts can't be discovered by trying.
+pub type UserError = Taken | WrongCredentials | Unavailable
+
+extend UserError: Status {
+    fn status(self) -> Int {
+        match self {
+            UserError.Taken => 409,
+            UserError.WrongCredentials => 401,
+            UserError.Unavailable => 503,
+        }
+    }
+}
+
+/// Whether `email` looks like one: something, `@`, something with a dot.
+pub fn email_ok(email: String) -> Bool
+    example email_ok("anna@example.com")
+    example not email_ok("anna")
+    example not email_ok("@example.com")
+{
+    const at = email.index_of("@") ?? return false
+    at > 0 and email.len() <= 254 and email[at + 1:].contains(".")
+}
+
+/// Whether a password is 12 to 128 characters (NIST SP 800-63B: length,
+/// not character rules).
+pub fn password_ok(password: String) -> Bool
+    example password_ok("correct horse battery")
+    example not password_ok("short")
+{
+    password.len() >= 12 and password.len() <= 128
+}

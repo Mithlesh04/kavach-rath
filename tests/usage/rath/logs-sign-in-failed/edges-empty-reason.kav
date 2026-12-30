@@ -1,0 +1,14 @@
+// Item: rath.logs.SignInFailed
+// Category: edges
+// About: An empty reason is a valid event.
+// Spec: decision 0011, kavach 1.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 0
+
+use rath.logs
+
+fn main() {
+    print(logs.SignInFailed(reason: "").reason.len())
+}

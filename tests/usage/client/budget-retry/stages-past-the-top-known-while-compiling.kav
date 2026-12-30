@@ -1,0 +1,17 @@
+// Item: client.budget.retry
+// Category: stages
+// About: 20,000 thousandths written as a number is past the 10-token top, so it is refused while compiling.
+// Spec: contract, kavach 7.7
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const (left, allowed) = budget.retry(10_000)
+// expect compile error
+
+use client.budget
+
+fn main() {
+    const (left, allowed) = budget.retry(20_000)     // error: always-fails
+    print(`{left} {allowed}`)
+}

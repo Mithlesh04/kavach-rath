@@ -1,0 +1,14 @@
+// Item: jobs.Next
+// Category: forms
+// About: The three Next variants are made with their type's name and print as their names and fields.
+// Spec: readme jobs, kavach 1.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: [Finish, Again(error: "busy"), Bury(error: "broken")]
+
+use jobs.{Next}
+
+fn main() {
+    print([Next.Finish, Next.Again(error: "busy"), Next.Bury(error: "broken")])
+}

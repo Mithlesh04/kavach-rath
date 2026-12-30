@@ -1,0 +1,20 @@
+// Item: client.breaker.after
+// Category: basic
+// About: after gives the state after a call: a failure counts, and the fifth in a row opens the breaker at that time.
+// Spec: readme client, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.breaker.State
+// expect output: 2 -1
+// expect output: 5 1000
+
+use client.breaker
+use client.breaker.{State}
+
+fn main() {
+    const one = breaker.after(State(failures: 1, opened_at: -1, trial: false), false, 1_000, 5)
+    print(`{one.failures} {one.opened_at}`)
+    const five = breaker.after(State(failures: 4, opened_at: -1, trial: false), false, 1_000, 5)
+    print(`{five.failures} {five.opened_at}`)
+}

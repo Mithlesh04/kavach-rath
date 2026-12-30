@@ -1,0 +1,18 @@
+// Item: jobs.schedule.Schedule
+// Category: misuse
+// About: An At schedule's when is a Cron from the literal; plain text is refused.
+// Spec: contract, kavach 10.15, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const s = Schedule.At(when: cron"0 9 * * *", zone: none)
+// expect compile error
+
+use jobs.{cron}
+use jobs.schedule.{Schedule}
+
+fn main() {
+    const s = Schedule.At(when: "0 9 * * *", zone: none)     // error: type-mismatch
+    print(s is Schedule.At)
+}

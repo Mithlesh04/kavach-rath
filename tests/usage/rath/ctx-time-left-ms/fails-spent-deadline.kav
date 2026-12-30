@@ -1,0 +1,29 @@
+// Item: rath.Ctx.time_left_ms
+// Category: fails
+// About: A request whose deadline is already spent (x-timeout-ms: 0) gets 504 and its handler never runs.
+// Spec: readme rath, design architecture
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.get, rath.App.handle, rath.request
+// expect output: 504
+// expect output: application/problem+json
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Left {
+    ms: Int
+}
+
+fn time_left(_: NoInput, ctx: Ctx<NoState>) -> Left ! ApiError {
+    print("the handler ran")
+    Left(ms: ctx.time_left_ms() ?? -1)
+}
+
+fn main() {
+    const app = rath.new().get("/left", time_left, public: true).ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("GET", "/left", headers: [Header(name: "x-timeout-ms", value: "0")]))
+    print(answer.status)
+    print(answer.header("content-type") ?? "none")
+}

@@ -1,0 +1,27 @@
+// Item: cors.PolicyError
+// Category: misuse
+// About: A match on PolicyError must handle BadMaxAge too.
+// Spec: readme cors, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     match e {
+//         PolicyError.AnyOriginWithCredentials => "star",
+//         PolicyError.BadOrigin(_, _) => "origin",
+//         PolicyError.BadMaxAge(_) => "max_age",
+//     }
+// expect compile error
+
+use cors.{PolicyError}
+
+fn kind(e: PolicyError) -> String {
+    match e {      // error: not-covered
+        PolicyError.AnyOriginWithCredentials => "star",
+        PolicyError.BadOrigin(_, _) => "origin",
+    }
+}
+
+fn main() {
+    print(kind(PolicyError.BadMaxAge(seconds: -1)))
+}

@@ -1,0 +1,15 @@
+// Item: rath.swagger.policy
+// Category: nest
+// About: The docs page sends exactly this policy as its content-security-policy.
+// Spec: decision 0005, guide 4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.swagger.page
+// expect output: true
+
+use rath.swagger
+
+fn main() {
+    print(swagger.page("Shop", "/docs/setup.js").header("content-security-policy") == swagger.policy)
+}

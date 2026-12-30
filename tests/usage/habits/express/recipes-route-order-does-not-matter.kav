@@ -1,0 +1,39 @@
+// Item: rath.App.get
+// Category: recipes
+// About: In Express the first route that matches wins, so `/products/featured` must be added before `/products/:id`; in Rath fixed text wins over a named piece whatever the order the routes are added in.
+// Spec: readme router, guide 2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.handle, rath.request, rath.new
+// expect output: {"route":"featured","id":""}
+// expect output: {"route":"by id","id":"7"}
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type ProductRef {
+    id: String
+}
+
+type Picked {
+    route: String
+    id: String
+}
+
+fn by_id(input: ProductRef, _: Ctx<NoState>) -> Picked ! ApiError {
+    Picked(route: "by id", id: input.id)
+}
+
+fn featured(_: NoInput, _: Ctx<NoState>) -> Picked ! ApiError {
+    Picked(route: "featured", id: "")
+}
+
+fn main() {
+    const app = rath.new()
+        .get("/products/:id", by_id, public: true)
+        .get("/products/featured", featured, public: true)
+        .ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/products/featured")).body.text() ?? "")
+    print(app.handle(rath.request("GET", "/products/7")).body.text() ?? "")
+}

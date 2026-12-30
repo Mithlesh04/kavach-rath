@@ -1,0 +1,35 @@
+schema = 1
+item = "realtime.Socket"
+category = "forms"
+about = "A Socket reaches a session {name}."
+spec = "readme realtime, kavach 3.3, kavach 10.2"
+since = "0.1.0"
+source = "ai"
+uses = "realtime.socket, realtime.Socket.send"
+template = '''
+use std.http
+{imports}
+
+type Heard {
+    text: String
+}
+
+{session}
+
+fn main() {
+    const r = Request(method: "GET", path: "/chat", headers: [
+        Header(name: "upgrade", value: "websocket"),
+        Header(name: "connection", value: "Upgrade"),
+        Header(name: "sec-websocket-key", value: "dGhlIHNhbXBsZSBub25jZQ=="),
+        Header(name: "sec-websocket-version", value: "13"),
+    ], body: Bytes([]))
+    print(realtime.socket<String, Heard>(r, {pass}).status)
+}
+'''
+expect_output = ["101"]
+columns = ["name", "imports", "session", "pass"]
+rows = [
+  ["as a parameter type imported by name",       "use realtime\nuse realtime.{Socket}", "fn greet(ws: Socket<String, Heard>) ! NetError uses Net {\n    try ws.send(Heard(text: \"hi\"))\n}", "ws => try greet(ws)"],
+  ["as a parameter type with the package's name", "use realtime",                       "fn greet(ws: realtime.Socket<String, Heard>) ! NetError uses Net {\n    try ws.send(Heard(text: \"hi\"))\n}", "ws => try greet(ws)"],
+  ["in a lambda, its type worked out",            "use realtime",                       "// the session is written in place",                                                          "ws => try ws.send(Heard(text: \"hi\"))"],
+]

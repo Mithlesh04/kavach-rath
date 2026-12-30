@@ -1,0 +1,18 @@
+// Item: url.query
+// Category: basic
+// About: query gives the name=value pairs of a query string, in order.
+// Spec: readme url, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: q=tea
+// expect output: page=2
+
+use url
+use url.{UrlError}
+
+fn main() ! UrlError {
+    for pair in try url.query("q=tea&page=2") {
+        print(`{pair.name}={pair.value}`)
+    }
+}

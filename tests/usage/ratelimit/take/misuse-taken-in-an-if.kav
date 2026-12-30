@@ -1,0 +1,27 @@
+// Item: ratelimit.take
+// Category: misuse
+// About: take gives a Taken, not a Bool, so it can't be the test of an if; read its allowed field.
+// Spec: readme ratelimit, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: ratelimit.full
+// Fix:
+//     use ratelimit
+//
+//     fn main() {
+//         const limit = ratelimit.Limit(requests: 1, window_ms: 1_000, burst: 1)
+//         if ratelimit.take(limit, ratelimit.full(limit, 0), 0).allowed {
+//             print("go ahead")
+//         }
+//     }
+// expect compile error
+
+use ratelimit
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 1, window_ms: 1_000, burst: 1)
+    if ratelimit.take(limit, ratelimit.full(limit, 0), 0) {     // error: type-mismatch
+        print("go ahead")
+    }
+}

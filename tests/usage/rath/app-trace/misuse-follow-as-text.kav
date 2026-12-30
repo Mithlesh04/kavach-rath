@@ -1,0 +1,17 @@
+// Item: rath.App.trace
+// Category: misuse
+// About: follow is a Bool, not text such as "off".
+// Spec: readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const app = rath.new().trace(follow: false).ready() catch e => panic(`{e}`)
+// expect compile error
+
+use rath
+
+fn main() {
+    const app = rath.new().trace(follow: "off").ready() catch e => panic(`{e}`)      // error: type-mismatch
+    print(app.handle(rath.request("GET", "/")).status)
+}

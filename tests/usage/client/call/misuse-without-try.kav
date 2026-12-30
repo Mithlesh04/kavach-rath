@@ -1,0 +1,22 @@
+// Item: client.call
+// Category: misuse
+// About: A call can fail in many ways, so its CallError must be handled.
+// Spec: readme client, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fixture: client_routes
+// Fix:
+//     const seen = client.call(orders, client_routes.seen_at("/seen"), Ask(n: 1)) catch e => panic(`{e}`)
+// expect compile error
+
+use client
+use client.{Target}
+use client_routes
+use client_routes.{Ask}
+
+fn main() {
+    const orders = Target(address: "orders.internal:8443")
+    const seen = client.call(orders, client_routes.seen_at("/seen"), Ask(n: 1))     // error: can-fail
+    print(seen.text)
+}

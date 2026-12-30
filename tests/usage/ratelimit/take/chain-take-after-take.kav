@@ -1,0 +1,23 @@
+// Item: ratelimit.take
+// Category: chain
+// About: Each take's bucket feeds the next: at two a second with a burst of one, the second request waits 500 ms and may then go.
+// Spec: readme ratelimit, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: ratelimit.full
+// expect output: true
+// expect output: false 500
+// expect output: true
+
+use ratelimit
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 2, window_ms: 1_000, burst: 1)
+    const first = ratelimit.take(limit, ratelimit.full(limit, 0), 0)
+    const second = ratelimit.take(limit, first.bucket, 0)
+    const third = ratelimit.take(limit, second.bucket, 500)
+    print(first.allowed)
+    print(`{second.allowed} {second.retry_after_ms}`)
+    print(third.allowed)
+}

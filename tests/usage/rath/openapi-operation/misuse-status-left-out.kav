@@ -1,0 +1,19 @@
+// Item: rath.openapi.Operation
+// Category: misuse
+// About: An operation must give its success status: it has no default.
+// Spec: decision 0005, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.json.of
+// Fix:
+//     const op = openapi.Operation(method: "GET", pattern: "/orders", public: false, status: 200, input: json.of(0), output: json.of(0), error: json.of(0))
+// expect compile error
+
+use std.json
+use rath.openapi
+
+fn main() {
+    const op = openapi.Operation(method: "GET", pattern: "/orders", public: false, input: json.of(0), output: json.of(0), error: json.of(0))        // error: arguments
+    print(op.pattern)
+}

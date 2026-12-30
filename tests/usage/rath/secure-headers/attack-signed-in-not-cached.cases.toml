@@ -1,0 +1,52 @@
+schema = 1
+item = "rath.secure.headers"
+category = "attack"
+about = "The answer to {how} says cache-control {want}, so a shared cache can't hand one user's answer to another."
+spec = "design security-model, decision 0003, guide 5"
+since = "0.1.0"
+source = "ai"
+uses = "rath.App.handle, rath.request, rath.App.get, rath.App.auth, rath.bearer, rath.ApiError"
+template = '''
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+
+type Hello {
+    text: String
+}
+
+fn hello(_: NoInput, _: Ctx<NoState>) -> Hello ! ApiError {
+    Hello(text: "hello")
+}
+
+fn gone(_: NoInput, _: Ctx<NoState>) -> Hello ! ApiError {
+    fail ApiError.NotFound
+}
+
+fn check(r: Request, _: NoState) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    if token != "t-anna" {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "anna")
+}
+
+fn main() {
+    const app = rath.new()
+        .auth(check)
+        .get("/hello", hello, public: true)
+        .get("/me", hello)
+        .get("/gone", gone)
+        .ready() catch e => panic(`{{e}}`)
+    const answer = app.handle(rath.request("GET", "{path}", token: "{token}"))
+    print(answer.status)
+    print(answer.header("cache-control") ?? "none")
+}
+'''
+expect_output = ["{status}", "{want}"]
+columns = ["how", "path", "token", "status", "want"]
+rows = [
+  ["a-signed-in-user",                 "/me",    "t-anna",   "200", "no-store"],
+  ["a-signed-in-users-handler-error",  "/gone",  "t-anna",   "404", "no-store"],
+  ["a-public-route",                   "/hello", "",         "200", "none"],
+  ["a-refused-request",                "/me",    "",         "401", "none"],
+]

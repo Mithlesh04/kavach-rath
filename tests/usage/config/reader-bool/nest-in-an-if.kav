@@ -1,0 +1,20 @@
+// Item: config.Reader.bool
+// Category: nest
+// About: bool is called as the condition of an if.
+// Spec: readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map
+// expect output: dev errors shown
+
+use config
+
+fn main() {
+    const c = config.from_map({"DEV_ERRORS": "on"})
+    if c.bool("DEV_ERRORS", default: false) {
+        print("dev errors shown")
+    } else {
+        print("dev errors hidden")
+    }
+}

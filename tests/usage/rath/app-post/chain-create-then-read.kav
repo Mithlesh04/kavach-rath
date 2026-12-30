@@ -1,0 +1,60 @@
+// Item: rath.App.post
+// Category: chain
+// About: A POST route and a GET route chained on one app share its state: what the POST stores, the GET reads back.
+// Spec: guide 2, design architecture
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.app, rath.App.get, rath.App.ready, rath.App.handle, rath.request
+// expect output: 201
+// expect output: {"id":1,"text":"buy milk"}
+// expect output: {"id":1,"text":"buy milk"}
+
+use rath
+use rath.{ApiError, Ctx}
+
+/// The notes, shared by every request.
+type Board {
+    notes: Shared<[String]>
+}
+
+type NewNote {
+    text: String
+}
+
+type NoteRef {
+    id: Int
+}
+
+type Note {
+    id: Int
+    text: String
+}
+
+fn add(input: NewNote, ctx: Ctx<Board>) -> Note ! ApiError {
+    const all = ctx.state.notes.update(notes => {
+        let more = notes
+        more.push(input.text)
+        more
+    })
+    Note(id: all.len(), text: input.text)
+}
+
+fn show(input: NoteRef, ctx: Ctx<Board>) -> Note ! ApiError {
+    const notes = ctx.state.notes.get()
+    if input.id < 1 or input.id > notes.len() {
+        fail ApiError.NotFound
+    }
+    Note(id: input.id, text: notes[input.id - 1])
+}
+
+fn main() {
+    const app = rath.app(Board(notes: Shared([])))
+        .post("/notes", add, public: true, status: 201)
+        .get("/notes/:id", show, public: true)
+        .ready() catch e => panic(`{e}`)
+    const made = app.handle(rath.request("POST", "/notes", body: `\{"text":"buy milk"}`))
+    print(made.status)
+    print(made.body.text() ?? "")
+    print(app.handle(rath.request("GET", "/notes/1")).body.text() ?? "")
+}

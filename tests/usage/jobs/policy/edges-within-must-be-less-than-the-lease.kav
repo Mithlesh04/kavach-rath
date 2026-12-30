@@ -1,0 +1,16 @@
+// Item: jobs.Policy
+// Category: edges
+// About: A try may not take as long as its lease, or a second worker would take the job while it runs; within_ms equal to lease_ms breaks the invariant.
+// Spec: contract, guide 10, kavach 7.3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect panic: contract failed
+
+use jobs.{Policy}
+
+fn main() {
+    const lease = [300_000][0]
+    const p = Policy(within_ms: lease, lease_ms: lease)
+    print(p.within_ms)
+}

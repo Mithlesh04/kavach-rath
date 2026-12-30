@@ -1,0 +1,37 @@
+// Item: rath.App.tls
+// Category: attack
+// About: An app served with tls refuses a POST, with a session cookie, from an http:// page on its own host: a network attacker can serve that page.
+// Spec: guide 5, decision 0007
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.auth_session, rath.session_cookie, rath.App.post, rath.request
+// expect output: 403
+// expect output: 200
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState, User}
+
+type Done {
+    ok: Bool
+}
+
+fn change(_: NoInput, _: Ctx<NoState>) -> Done ! ApiError {
+    Done(ok: true)
+}
+
+fn main() {
+    const key = "k".repeat(32).bytes()
+    const app = rath.new()
+        .tls("-----BEGIN CERTIFICATE-----", "-----BEGIN PRIVATE KEY-----")
+        .auth_session(key)
+        .post("/orders", change)
+        .ready() catch e => panic(`{e}`)
+    const set = rath.session_cookie(key, User(id: "anna"), 3_600) catch e => panic(`{e}`)
+    const cookie = Header(name: "cookie", value: set[:set.index_of(";") ?? set.len()])
+    const host = Header(name: "host", value: "shop.example")
+    for origin in ["http://shop.example", "https://shop.example"] {
+        const headers = [cookie, host, Header(name: "origin", value: origin)]
+        print(app.handle(rath.request("POST", "/orders", headers: headers)).status)
+    }
+}

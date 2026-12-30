@@ -1,0 +1,31 @@
+schema = 1
+item = "uploads.sweep"
+category = "edges"
+about = "sweep with a moment {name} removes {removed} and leaves {left}."
+spec = "readme uploads, contract"
+since = "0.1.0"
+source = "ai"
+uses = "std.fs.info, std.fs.list"
+needs = "files"
+files = { "uploads/.part-old.png" = '''
+half a photo
+''', "uploads/k3j9x.png" = '''
+a saved photo
+''', "uploads/.part-folder/" = "" }
+template = '''
+use std.fs
+use uploads
+
+fn main() {
+    const changed = (fs.info("uploads/.part-old.png") catch e => panic(`{{e}}`)).modified_ms
+    print(uploads.sweep("uploads", {before}) catch e => panic(`{{e}}`))
+    print((fs.list("uploads") catch e => panic(`{{e}}`)).join(" "))
+}
+'''
+expect_output = ["{removed}", "{left}"]
+columns = ["name", "before", "removed", "left"]
+rows = [
+  ["at 1970",                                  "0 * changed",    "0", ".part-folder .part-old.png k3j9x.png"],
+  ["exactly when the part last changed",       "changed",        "0", ".part-folder .part-old.png k3j9x.png"],
+  ["one moment after it last changed",         "changed + 1",    "1", ".part-folder k3j9x.png"],
+]

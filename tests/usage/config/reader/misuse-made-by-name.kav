@@ -1,0 +1,18 @@
+// Item: config.Reader
+// Category: misuse
+// About: A Reader's fields are private to the config package, so it can't be made by name; from_map or from_env makes one.
+// Spec: readme config, kavach 10.1, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const c = config.from_map({"PORT": "80"})
+// expect compile error
+
+use config
+use config.{Reader}
+
+fn main() {
+    const c = Reader(lookup: name => none, from_env: false, problems: Shared([]))     // error: private
+    print(c.int("PORT", default: 80))
+}

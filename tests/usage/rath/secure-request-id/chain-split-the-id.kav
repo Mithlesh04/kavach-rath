@@ -1,0 +1,14 @@
+// Item: rath.secure.request_id
+// Category: chain
+// About: The kept id feeds string methods: split at its dashes and counted.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 3
+
+use rath.secure
+
+fn main() {
+    print(secure.request_id("edge-7f3a-9c01").split("-").len())
+}

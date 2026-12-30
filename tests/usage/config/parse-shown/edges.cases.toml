@@ -1,0 +1,26 @@
+schema = 1
+item = "config.parse.shown"
+category = "edges"
+about = "shown of {name} is {length} characters long, {cut}."
+spec = "contract"
+since = "0.1.0"
+source = "ai"
+uses = "string.repeat"
+template = '''
+use config.parse
+
+fn main() {
+    const s = parse.shown("x".repeat({count}))
+    print(s.len())
+    print(s.ends_with(`…"`))
+}
+'''
+expect_output = ["{length}", "{ends}"]
+columns = ["name", "count", "length", "cut", "ends"]
+rows = [
+  ["an-empty-value", "0", "2", "not cut", "false"],
+  ["39-characters", "39", "41", "not cut", "false"],
+  ["40-characters", "40", "42", "not cut", "false"],
+  ["41-characters", "41", "43", "cut to 40 and an ellipsis", "true"],
+  ["50-characters", "50", "43", "cut to 40 and an ellipsis", "true"],
+]

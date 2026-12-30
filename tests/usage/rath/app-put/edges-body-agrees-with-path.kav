@@ -1,0 +1,29 @@
+// Item: rath.App.put
+// Category: edges
+// About: A body that gives the path's field the same value as the path is taken: only another value is refused.
+// Spec: guide 2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.ready, rath.App.handle, rath.request
+// expect output: 200
+// expect output: {"id":7,"item":"ink"}
+
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type Replace {
+    id: Int
+    item: String
+}
+
+fn replace(input: Replace, _: Ctx<NoState>) -> Replace ! ApiError {
+    input
+}
+
+fn main() {
+    const app = rath.new().put("/orders/:id", replace, public: true).ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("PUT", "/orders/7", body: `\{"id":7,"item":"ink"}`))
+    print(answer.status)
+    print(answer.body.text() ?? "")
+}

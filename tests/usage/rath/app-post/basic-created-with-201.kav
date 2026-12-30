@@ -1,0 +1,31 @@
+// Item: rath.App.post
+// Category: basic
+// About: A public POST route takes its input record from a JSON body and answers with the handler's result and the status it names.
+// Spec: guide 2, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.ready, rath.App.handle, rath.request
+// expect output: 201
+// expect output: {"item":"pen","qty":2}
+
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+/// What a client sends to place an order.
+type NewOrder {
+    item: String
+    qty: Int
+}
+
+/// Places an order.
+fn create(input: NewOrder, _: Ctx<NoState>) -> NewOrder ! ApiError {
+    input
+}
+
+fn main() {
+    const app = rath.new().post("/orders", create, public: true, status: 201).ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("POST", "/orders", body: `\{"item":"pen","qty":2}`))
+    print(answer.status)
+    print(answer.body.text() ?? "")
+}

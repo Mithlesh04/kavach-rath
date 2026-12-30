@@ -1,0 +1,24 @@
+// Item: jobs.Queue.claim
+// Category: recipes
+// About: A job whose worker died before finishing comes back to another worker when its lease ends, with the same id and its try counted.
+// Spec: decision 0013, guide 10
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Job
+// expect output: worker two waits: 0
+// expect output: worker two gets it: same id true, try 2
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const id = queue.add("receipt", `\{"order":"o-1"}`, 0, "", 0) catch e => panic(`{e}`)
+    const lease_ms = 300_000
+    // Worker one claims it at 1000, then dies without finishing.
+    const _lost = queue.claim(1_000, lease_ms, 1, ["receipt"], {:}) catch e => panic(`{e}`)
+    const early = queue.claim(1_000 + lease_ms - 1, lease_ms, 1, ["receipt"], {:}) catch e => panic(`{e}`)
+    print(`worker two waits: {early.len()}`)
+    const later = queue.claim(1_000 + lease_ms, lease_ms, 1, ["receipt"], {:}) catch e => panic(`{e}`)
+    print(`worker two gets it: same id {later[0].id == id}, try {later[0].attempt}`)
+}

@@ -1,0 +1,38 @@
+schema = 1
+item = "realtime.room.Room.join"
+category = "edges"
+about = "A member with room for {capacity} messages, sent {sends}, gets {name} and the room keeps {size}."
+spec = "readme realtime, contract"
+since = "0.1.0"
+source = "ai"
+uses = "realtime.room.new_room, realtime.room.Room.send, realtime.room.Room.size"
+template = '''
+use realtime.room
+
+type News = Shipped(id: Int) | Closed
+
+fn main() {
+    const news = room.new_room<News>()
+    const member = news.join(capacity: {capacity})
+    for id in 1..{upto} {
+        const _reached = news.send(News.Shipped(id: id))
+    }
+    print(news.size())
+    for _ in 0..{held} {
+        match member.inbox.take() {
+            Taken.Item(value) => print(value),
+            Taken.Closed => print("closed"),
+        }
+    }
+    {last}
+}
+'''
+expect_output = ["{size}", "{shown}"]
+columns = ["name", "capacity", "sends", "upto", "held", "last", "size", "shown"]
+rows = [
+  ["one-under",       "2",      "1", "2", "1", "// the member is still in the room", "1", "Shipped(id: 1)"],
+  ["at-capacity",     "2",      "2", "3", "2", "// the member is still in the room", "1", "Shipped(id: 1)\nShipped(id: 2)"],
+  ["one-past",        "2",      "3", "4", "2", 'print(if member.inbox.take() == Taken.Closed { "closed" } else { "open" })', "0", "Shipped(id: 1)\nShipped(id: 2)\nclosed"],
+  ["capacity-one",    "1",      "2", "3", "1", 'print(if member.inbox.take() == Taken.Closed { "closed" } else { "open" })', "0", "Shipped(id: 1)\nclosed"],
+  ["largest",         "65_536", "3", "4", "3", "// the member is still in the room", "1", "Shipped(id: 1)\nShipped(id: 2)\nShipped(id: 3)"],
+]

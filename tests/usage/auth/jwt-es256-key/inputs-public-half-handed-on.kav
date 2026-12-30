@@ -1,0 +1,21 @@
+// Item: auth.jwt.es256_key
+// Category: inputs
+// About: The public half of an ES256 key, handed to another service as a key that only checks, checks its tokens.
+// Spec: readme auth, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.jwt.public_key, auth.jwt.sign, auth.jwt.verify
+// expect output: e1 anna
+
+use std.crypto
+use auth.jwt
+
+fn main() {
+    const signer = jwt.es256_key("e1", crypto.p256_secret()) catch e => panic(`{e}`)
+    const checker = jwt.public_key(signer.kid, jwt.Algorithm.ES256, signer.checking)
+    const token = jwt.sign(jwt.Claims(sub: "anna", iss: "https://id.example.com", aud: ["orders"], exp: 2_000), signer) catch e => panic(`{e}`)
+    const check = jwt.Check(issuer: "https://id.example.com", audience: "orders", now: 1_500)
+    const got = jwt.verify(token, [checker], check) catch e => panic(`{e}`)
+    print(`{got.signed_by} {got.sub}`)
+}

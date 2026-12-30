@@ -1,0 +1,19 @@
+// Item: paging.Page
+// Category: edges
+// About: An empty last page has no items and no next cursor.
+// Spec: readme paging, guide 2, kavach 2.12
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.json.of
+// expect output: true
+// expect output: {"items":[],"next":null}
+
+use paging.{Page}
+use std.json
+
+fn main() {
+    const page: Page<String> = Page(items: [], next: none)
+    print(page.items.is_empty() and page.next == none)
+    print(json.of(page))
+}

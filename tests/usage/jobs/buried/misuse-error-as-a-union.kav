@@ -1,0 +1,21 @@
+// Item: jobs.Buried
+// Category: misuse
+// About: Buried keeps why as text; an error value must be written as text first.
+// Spec: readme jobs, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Job
+// Fix:
+//     const b = Buried(job: job, error: `{MailError.Down}`)
+// expect compile error
+
+use jobs.{Buried, Job}
+
+type MailError = Down
+
+fn main() {
+    const job = Job(id: "j-7", kind: "mail", payload: "{}", attempt: 5)
+    const b = Buried(job: job, error: MailError.Down)     // error: type-mismatch
+    print(b.error)
+}

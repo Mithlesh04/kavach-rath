@@ -1,0 +1,18 @@
+// Item: rath.secure.bearer
+// Category: edges
+// About: With two authorization headers, the token comes from the first.
+// Spec: contract, kavach 14.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: t-anna
+
+use rath.secure
+
+fn main() {
+    const r = Request(method: "GET", path: "/", headers: [
+        Header(name: "authorization", value: "Bearer t-anna"),
+        Header(name: "authorization", value: "Bearer t-liam"),
+    ], body: Bytes([]))
+    print(secure.bearer(r) ?? "none")
+}

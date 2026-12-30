@@ -1,0 +1,36 @@
+schema = 1
+item = "rath.App.put"
+category = "inputs"
+about = "A PUT route on {pattern} fills its input from the path {path} and the body, and answers 200."
+spec = "guide 2, decision 0004"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.App.ready, rath.App.handle, rath.request"
+template = '''
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type Change {
+{fields}    note: String
+}
+
+fn replace(input: Change, _: Ctx<NoState>) -> Change ! ApiError {
+    input
+}
+
+fn main() {
+    const app = rath.new().put("{pattern}", replace, public: true).ready() catch e => panic(`{{e}}`)
+    const answer = app.handle(rath.request("PUT", "{path}", body: `\{"note":"gift"}`))
+    print(answer.status)
+    print(answer.body.text() ?? "")
+}
+'''
+expect_output = ["200", "{out}"]
+columns = ["case", "pattern", "fields", "path", "out"]
+rows = [
+  ["no-piece",        "/settings",                 "",                                         "/settings",               '{"note":"gift"}'],
+  ["one-piece",       "/orders/:id",               "    id: Int\n",                            "/orders/7",               '{"id":7,"note":"gift"}'],
+  ["two-pieces",      "/users/:user/orders/:id",   "    user: String\n    id: Int\n",          "/users/anna/orders/7",    '{"user":"anna","id":7,"note":"gift"}'],
+  ["rest-piece",      "/files/*path",              "    path: String\n",                       "/files/a/b.txt",          '{"path":"a/b.txt","note":"gift"}'],
+  ["text-id",         "/orders/:id",               "    id: String\n",                         "/orders/a7f3",            '{"id":"a7f3","note":"gift"}'],
+]

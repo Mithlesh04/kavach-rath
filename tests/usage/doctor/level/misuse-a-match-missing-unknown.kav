@@ -1,0 +1,24 @@
+// Item: doctor.Level
+// Category: misuse
+// About: A match over Level must cover all four variants; leaving out Unknown is refused.
+// Spec: readme doctor, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//         Level.Unknown => "?",
+// expect compile error
+
+use doctor.{Level}
+
+fn mark(l: Level) -> String {
+    match l {           // error: not-covered
+        Level.Fine => "ok",
+        Level.Advice => "!",
+        Level.Problem => "!!",
+    }
+}
+
+fn main() {
+    print(mark(Level.Fine))
+}

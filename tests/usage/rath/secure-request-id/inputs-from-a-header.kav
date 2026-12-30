@@ -1,0 +1,20 @@
+// Item: rath.secure.request_id
+// Category: inputs
+// About: The id is read from a request's x-request-id header, which may be missing.
+// Spec: contract, design architecture
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.request
+// expect output: gateway-7f3a9c
+// expect output: 43
+
+use rath
+use rath.secure
+
+fn main() {
+    const sent = rath.request("GET", "/orders", headers: [Header(name: "x-request-id", value: "gateway-7f3a9c")])
+    const bare = rath.request("GET", "/orders")
+    print(secure.request_id(sent.header("x-request-id")))
+    print(secure.request_id(bare.header("x-request-id")).len())
+}

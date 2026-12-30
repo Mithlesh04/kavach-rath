@@ -1,0 +1,21 @@
+// Item: rath.idempotency.fingerprint
+// Category: inputs
+// About: Two requests with the same body have the same fingerprint; another body has another.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.request
+// expect output: true
+// expect output: false
+
+use rath
+use rath.idempotency
+
+fn main() {
+    const first = idempotency.fingerprint(rath.request("POST", "/charges", body: `\{"amount":500}`))
+    const again = idempotency.fingerprint(rath.request("POST", "/charges", body: `\{"amount":500}`))
+    const other = idempotency.fingerprint(rath.request("POST", "/charges", body: `\{"amount":900}`))
+    print(first == again)
+    print(first == other)
+}

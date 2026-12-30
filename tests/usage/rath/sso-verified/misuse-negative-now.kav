@@ -1,0 +1,18 @@
+// Item: rath.sso.verified
+// Category: misuse
+// About: A moment before 1970 always breaks the contract, so the call is refused when compiling.
+// Spec: contract, kavach 7.7
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const claims = sso.verified("a.b.c", idp.keys, idp.provider, "shop", "n-1", 1_700_000_000_000) catch e => panic(`{e}`)
+// expect compile error
+
+use rath.sso
+
+fn main() {
+    const idp = sso.connect("https://id.example.com", 1_700_000_000_000) catch e => panic(`{e}`)
+    const claims = sso.verified("a.b.c", idp.keys, idp.provider, "shop", "n-1", -1) catch e => panic(`{e}`)        // error: always-fails
+    print(claims.sub)
+}

@@ -1,0 +1,21 @@
+// Item: client.breaker.Breaker
+// Category: forms
+// About: A Breaker is made by new_breaker and kept in a field of the app's state, so every handler shares it.
+// Spec: readme client
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.breaker.new_breaker, record
+// expect output: true
+
+use client.breaker
+use client.breaker.{Breaker}
+
+type Store {
+    orders_breaker: Breaker
+}
+
+fn main() {
+    const store = Store(orders_breaker: breaker.new_breaker())
+    print(store.orders_breaker.allow(0))
+}

@@ -1,0 +1,41 @@
+// Item: realtime.Socket.close
+// Category: basic
+// About: A session says goodbye and closes the socket; the client gets the greeting, then the end of the socket.
+// Spec: readme realtime, kavach 14.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: realtime.socket, realtime.Socket.send, std.http.serve, std.http.websocket_connect
+// Needs: net
+// expect output: {"text":"bye"}
+// expect output: closed
+
+use std.http
+use std.net
+use realtime
+use realtime.{Socket}
+
+type Heard {
+    text: String
+}
+
+fn goodbye(ws: Socket<String, Heard>) ! NetError uses Net {
+    try ws.send(Heard(text: "bye"))
+    ws.close()
+}
+
+fn next_text(ws: WebSocket) -> String uses Net {
+    const got = (ws.receive() catch e => panic(`{e}`)) ?? return "closed"
+    match got {
+        WsMessage.Text(text) => text,
+        WsMessage.Binary(_) => "binary",
+    }
+}
+
+fn main() {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const _server = spawn http.serve(listener, r => realtime.socket<String, Heard>(r, ws => try goodbye(ws)))
+    const client = http.websocket_connect(`ws://{listener.address()}/chat`) catch e => panic(`{e}`)
+    print(next_text(client))
+    print(next_text(client))
+}

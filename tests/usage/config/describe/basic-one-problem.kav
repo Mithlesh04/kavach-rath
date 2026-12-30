@@ -1,0 +1,18 @@
+// Item: config.describe
+// Category: basic
+// About: describe writes a ConfigError as a heading and one indented line per problem.
+// Spec: contract, readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.ConfigError, config.parse.Problem
+// expect output: settings are not right:
+// expect output:   PORT is not set
+
+use config
+use config.{ConfigError}
+use config.parse.{Problem}
+
+fn main() {
+    print(config.describe(ConfigError.Invalid(problems: [Problem(name: "PORT", problem: "is not set")])))
+}

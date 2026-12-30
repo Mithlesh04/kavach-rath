@@ -1,0 +1,15 @@
+// Item: router.path.segments
+// Category: chain
+// About: The pieces are joined into breadcrumbs for a page.
+// Spec: readme router, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: list.join
+// expect output: docs > guide > first steps
+
+use router.path.{PathError, segments}
+
+fn main() ! PathError {
+    print((try segments("/docs/guide/first%20steps")).join(" > "))
+}

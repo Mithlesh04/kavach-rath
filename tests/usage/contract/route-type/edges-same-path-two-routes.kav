@@ -1,0 +1,35 @@
+// Item: contract.Route
+// Category: edges
+// About: Two routes on one pattern differ by method, and each keeps its own types.
+// Spec: readme contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: contract.route
+// expect output: GET /notes/:id
+// expect output: DELETE /notes/:id
+
+use contract
+use contract.{Route}
+
+type NoteRef {
+    id: Int
+}
+
+type Note {
+    id: Int
+    body: String
+}
+
+type Removed {
+    id: Int
+}
+
+type NoteError = NotFound
+
+fn main() {
+    const get: Route<NoteRef, Note, NoteError> = contract.route("GET", "/notes/:id")
+    const remove: Route<NoteRef, Removed, NoteError> = contract.route("DELETE", "/notes/:id")
+    print(`{get.method} {get.pattern}`)
+    print(`{remove.method} {remove.pattern}`)
+}

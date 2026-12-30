@@ -1,0 +1,115 @@
+// A security check of an app, from the outside: it sends the attacks a
+// tester would try to every route through the app's own `handle`, and lists
+// what came back wrong. An app's tests assert that the list is empty:
+//
+//   test "the app passes Rath's security audit" {
+//       const app = my_app().ready() catch e => panic("{e}")
+//       assert app.audit() == []
+//   }
+
+use std.http
+use std.json
+
+/// Something the audit found: the route, and what is wrong.
+pub(out) type Finding {
+    pub route: String
+    pub problem: String
+}
+
+/// A route as the audit sees it.
+pub(out) type Target {
+    pub method: String
+    pub pattern: String
+    pub public: Bool
+    /// The input record's schema for a typed route; anything else for a raw one.
+    pub input: Json = json.of(0)
+}
+
+/// A path that matches `pattern`: named pieces as `1`, the rest as `a`.
+pub fn sample_path(pattern: String) -> String
+    example sample_path("/orders/:id/items") == "/orders/1/items"
+    example sample_path("/files/*path") == "/files/a"
+    example sample_path("/") == "/"
+{
+    if pattern == "/" {
+        return "/"
+    }
+    const pieces = pattern[1:].split("/").map(p => if p.starts_with(":") { "1" } else if p.starts_with("*") { "a" } else { p })
+    "/" + pieces.join("/")
+}
+
+fn request(method: String, path: String, headers: [Header]) -> Request {
+    Request(method: method, path: path, headers: headers, body: Bytes([]))
+}
+
+/// The headers every answer must carry, and the problems when it doesn't.
+fn header_problems(answer: Response) -> [String]
+    example header_problems(http.text(200, "x")).len() == 4
+{
+    let out: [String] = []
+    for name in ["x-content-type-options", "x-frame-options", "content-security-policy", "x-request-id"] {
+        if answer.header(name) == none {
+            out.push(`the answer has no \`{name}\` header`)
+        }
+    }
+    out
+}
+
+/// A JSON body of plausible values for an input schema, plus a field it
+/// doesn't have (`is_admin`), as a mass-assignment attack sends.
+pub fn attack_body(schema: Json) -> String
+    example attack_body(json.of({"properties": json.of({"qty": json.of({"type": "integer"})})})) == `\{"qty":1,"is_admin":true}`
+{
+    let doc: {String: Json} = {:}
+    for (name, field) in schema["properties"].object() ?? {:} {
+        const kind = field["type"].text() ?? "string"
+        doc[name] = if kind == "integer" or kind == "number" { json.of(1) } else if kind == "boolean" { json.of(true) } else if kind == "array" { json.of(0) } else { json.of("a") }
+    }
+    doc["is_admin"] = json.of(true)
+    json.stringify(json.of(doc), 0)
+}
+
+/// Runs the audit on `routes`, answered by `handle`.
+pub(out) fn run(routes: [Target], handle: fn(Request) -> Response) -> [Finding] {
+    let found: [Finding] = []
+    for t in routes {
+        const path = sample_path(t.pattern)
+        const plain = handle(request(t.method, path, []))
+        if not t.public and plain.status != 401 {
+            found.push(Finding(route: `{t.method} {t.pattern}`, problem: `needs sign-in, but answered {plain.status} without credentials`))
+        }
+        for p in header_problems(plain) {
+            found.push(Finding(route: `{t.method} {t.pattern}`, problem: p))
+        }
+        const forged = handle(request(t.method, path, [Header(name: "x-request-id", value: `evil\nINFO forged-line`)]))
+        if (forged.header("x-request-id") ?? "").contains(`\n`) {
+            found.push(Finding(route: `{t.method} {t.pattern}`, problem: "a forged request id came back, so it can forge log lines"))
+        }
+        if t.public and ["POST", "PUT", "PATCH"].contains(t.method) and t.input["properties"].object() != none {
+            const body = attack_body(t.input)
+            const answer = handle(Request(method: t.method, path: path, headers: [Header(name: "content-type", value: "application/json")], body: body.bytes()))
+            if answer.status >= 200 and answer.status <= 299 {
+                found.push(Finding(route: `{t.method} {t.pattern}`, problem: "a body with a field the input doesn't have (`is_admin`) was accepted"))
+            }
+        }
+        const preflight = handle(request("OPTIONS", path, [
+            Header(name: "origin", value: "https://evil.example"),
+            Header(name: "access-control-request-method", value: t.method),
+        ]))
+        const allowed = preflight.header("access-control-allow-origin") ?? ""
+        if allowed == "https://evil.example" or (allowed == "*" and preflight.header("access-control-allow-credentials") == "true") {
+            found.push(Finding(route: `{t.method} {t.pattern}`, problem: "a page on any site may call it with the user's cookies (CORS)"))
+        }
+    }
+    for path in ["/%2e%2e/%2e%2e/etc/passwd", "/a/..%2Fb", "/a\..\b", "//etc/passwd"] {
+        const answer = handle(request("GET", path, []))
+        if answer.status < 400 or answer.status >= 500 {
+            found.push(Finding(route: `GET {path}`, problem: `a path trick was answered {answer.status}, not refused`))
+        }
+    }
+    const missing = handle(request("GET", "/no-such-route-rath-audit", []))
+    if missing.status != 404 or missing.header("content-type") != "application/problem+json" {
+        found.push(Finding(route: "GET /no-such-route-rath-audit", problem: "an unknown path isn't a problem-details 404"))
+    }
+    found
+}

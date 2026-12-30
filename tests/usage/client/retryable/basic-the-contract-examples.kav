@@ -1,0 +1,19 @@
+// Item: client.retryable
+// Category: basic
+// About: client.retryable says whether a failed call may be sent again: a safe call, after no answer or a 502, 503 or 504.
+// Spec: readme client, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: true true false false false
+
+use client
+
+fn main() {
+    const a = client.retryable("GET", 503, false)
+    const b = client.retryable("POST", 0, true)
+    const c = client.retryable("POST", 503, false)
+    const d = client.retryable("GET", 404, false)
+    const e = client.retryable("GET", 500, false)
+    print(`{a} {b} {c} {d} {e}`)
+}

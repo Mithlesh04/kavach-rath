@@ -1,0 +1,14 @@
+// Item: rath.signin.end_session_cookie
+// Category: chain
+// About: Its attributes, split and counted in one chain.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 6
+
+use rath.signin
+
+fn main() {
+    print(signin.end_session_cookie("__Host-sid").split("; ").len())
+}

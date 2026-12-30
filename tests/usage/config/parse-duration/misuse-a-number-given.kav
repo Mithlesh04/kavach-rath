@@ -1,0 +1,16 @@
+// Item: config.parse.duration
+// Category: misuse
+// About: parse.duration reads text; a number of seconds is refused.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print((parse.duration("TIMEOUT", "30s") catch p => panic(p.problem)).ms)
+// expect compile error
+
+use config.parse
+
+fn main() {
+    print((parse.duration("TIMEOUT", 30) catch p => panic(p.problem)).ms)     // error: type-mismatch
+}

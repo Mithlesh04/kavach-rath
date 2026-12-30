@@ -1,0 +1,276 @@
+// Background jobs kept in PostgreSQL (Rath decision 0013): Rath's `jobs`
+// package runs them, and this file is where they wait. Workers on every
+// instance claim due jobs with `for update skip locked`, so two never
+// take the same job and none waits for another's lock. A claim is a
+// lease: a worker that dies leaves its job to come back when the lease
+// ends. Placing an order adds its job in the same transaction (store.kav),
+// so the order and its job are kept together or not at all: the outbox.
+
+use std.crypto
+use std.json
+use pg
+use pg.{Client, PgError, Query, script, sql}
+use pg.migrations.{Migration}
+use jobs.{Buried, Job, JobError, Queue}
+
+/// The jobs table; the store adds it to its migrations.
+pub fn table() -> Migration {
+    Migration(version: 4, name: "jobs", sql: script`
+        create table jobs (
+            id text primary key,
+            kind text not null,
+            payload text not null,
+            at_ms bigint not null,
+            until_ms bigint not null default 0,
+            attempt int not null default 0,
+            error text not null default '',
+            buried boolean not null default false
+        );
+        create index jobs_due on jobs (at_ms) where not buried`)
+}
+
+/// Keys, so a job with a key is kept once (a schedule's, for one).
+pub fn keys() -> Migration {
+    Migration(version: 6, name: "job keys", sql: script`
+        alter table jobs add column key text;
+        create unique index jobs_key on jobs (key)`)
+}
+
+/// Priorities: of the jobs due, a higher one is claimed first.
+pub fn priorities() -> Migration {
+    Migration(version: 7, name: "job priorities", sql: script`
+        alter table jobs add column priority int not null default 0;
+        drop index jobs_due;
+        create index jobs_due on jobs (priority desc, at_ms) where not buried`)
+}
+
+/// A job, unless one with its key (`$5`, unless empty) is kept.
+fn adding() -> Query {
+    sql`
+        insert into jobs (id, kind, payload, at_ms, key, priority) values ($1, $2, $3, $4, nullif($5, ''), $6)
+        on conflict (key) do nothing
+        returning id`
+}
+
+/// The job kept with key `$1`.
+fn keyed() -> Query {
+    sql"select id from jobs where key = $1"
+}
+
+/// A job that succeeded, due again at `$2` with no tries yet.
+fn againing() -> Query {
+    sql"update jobs set at_ms = $2, until_ms = 0, attempt = 0, error = '' where id = $1"
+}
+
+/// The due jobs of the kinds in `$5` (JSON text, `["receipt"]`), at most
+/// `$3`, highest priority first, then longest due; each counted and hidden
+/// until `$1 + $2`. `$4` is the limits, as JSON text (`{"receipt": 2}`): a
+/// limited kind gets only the room its running jobs leave. Jobs another worker is claiming right now are skipped, and
+/// the locking `select` checks again that a job is still free, so one
+/// claimed meanwhile is skipped too.
+fn claiming() -> Query {
+    sql`
+        with running as (
+            select kind, count(*) as n from jobs
+            where not buried and until_ms > $1
+            group by kind),
+        room as (
+            select l.key as kind, l.value::int - coalesce(r.n, 0) as free
+            from jsonb_each_text($4::text::jsonb) l
+            left join running r on r.kind = l.key),
+        ranked as (
+            select id, kind, priority, at_ms,
+                row_number() over (partition by kind order by priority desc, at_ms) as place
+            from jobs
+            where not buried and at_ms <= $1 and until_ms <= $1
+                and kind in (select jsonb_array_elements_text($5::text::jsonb))),
+        allowed as (
+            select ranked.id from ranked
+            left join room on room.kind = ranked.kind
+            where room.kind is null or ranked.place <= room.free
+            order by ranked.priority desc, ranked.at_ms limit $3),
+        picked as (
+            select id from jobs
+            where id in (select id from allowed) and not buried and at_ms <= $1 and until_ms <= $1
+            order by priority desc, at_ms
+            for update skip locked)
+        update jobs set attempt = jobs.attempt + 1, until_ms = $1 + $2
+        from picked where jobs.id = picked.id
+        returning jobs.id, jobs.kind, jobs.payload, jobs.attempt`
+}
+
+/// One claim at a time, held until the transaction ends: with limits,
+/// two workers could each see the same room otherwise.
+fn locking() -> Query {
+    sql"select pg_advisory_xact_lock(7013)"
+}
+
+fn finishing() -> Query {
+    sql"delete from jobs where id = $1"
+}
+
+fn retrying() -> Query {
+    sql"update jobs set at_ms = $2, until_ms = 0, error = $3 where id = $1"
+}
+
+fn burying() -> Query {
+    sql"update jobs set buried = true, error = $2 where id = $1"
+}
+
+/// Up to `$1` buried jobs, oldest first.
+fn listing_buried() -> Query {
+    sql`
+        select id, kind, payload, attempt, error from jobs
+        where buried order by at_ms limit $1`
+}
+
+/// Buried job `$1`, due again at `$2` with no tries yet.
+fn reviving() -> Query {
+    sql`
+        update jobs set buried = false, attempt = 0, error = '', at_ms = $2, until_ms = 0
+        where id = $1 and buried
+        returning id`
+}
+
+/// A buried job's row.
+type BuriedRow {
+    id: String
+    kind: String
+    payload: String
+    attempt: Int
+    error: String
+}
+
+/// The buried jobs last due before `$1`, removed.
+fn pruning() -> Query {
+    sql"delete from jobs where buried and at_ms < $1 returning id"
+}
+
+/// A row's id.
+type IdRow {
+    id: String
+}
+
+/// Adds a job on `db`, inside whatever transaction it is in; gives its id.
+/// With a `key`, adds nothing when a job with that key is kept, and gives
+/// that job's id.
+pub fn add_on(db: Client, kind: String, payload: String, at_ms: Int, key: String = "", priority: Int = 0) -> String ! PgError uses Net {
+    // Twice: a kept job can be finished between the insert and the look.
+    for _ in 0..2 {
+        const id = crypto.token()[:22]
+        const added = try db.query<IdRow>(adding(), [json.of(id), json.of(kind), json.of(payload), json.of(at_ms), json.of(key), json.of(priority)])
+        if not added.is_empty() {
+            return id
+        }
+        const kept = try db.query<IdRow>(keyed(), [json.of(key)])
+        if not kept.is_empty() {
+            return kept[0].id
+        }
+    }
+    fail PgError.RolledBack(reason: `the job with key {key} came and went; try again`)
+}
+
+/// A claim on `tx`, a transaction, with no other claim at the same time.
+fn claim_alone(tx: Client, params: [Json]) -> [Job] ! PgError uses Net {
+    const _ = try tx.exec(locking(), [])
+    try tx.query<Job>(claiming(), params)
+}
+
+/// The jobs in the app's database.
+pub type PgQueue: Queue {
+    pool: pg.Pool
+
+    fn add(self, kind: String, payload: String, at_ms: Int, key: String, priority: Int) -> String ! JobError uses Net {
+        self.pool.using(db => try add_on(db, kind, payload, at_ms, key: key, priority: priority), within: 2.seconds) catch e => fail unavailable(e)
+    }
+
+    fn claim(self, now_ms: Int, lease_ms: Int, most: Int, kinds: [String], limits: {String: Int}) -> [Job] ! JobError uses Net {
+        const params = [json.of(now_ms), json.of(lease_ms), json.of(most), json.of(json.stringify(json.of(limits), 0)), json.of(json.stringify(json.of(kinds), 0))]
+        if limits.is_empty() {
+            return self.pool.using(db => try db.query<Job>(claiming(), params), within: 2.seconds) catch e => fail unavailable(e)
+        }
+        self.pool.using(db => try pg.transaction(db, tx => try claim_alone(tx, params)), within: 2.seconds) catch e => fail unavailable(e)
+    }
+
+    fn finish(self, id: String) ! JobError uses Net {
+        try self.run(finishing(), [json.of(id)])
+    }
+
+    fn again(self, id: String, at_ms: Int) ! JobError uses Net {
+        try self.run(againing(), [json.of(id), json.of(at_ms)])
+    }
+
+    fn retry(self, id: String, at_ms: Int, error: String) ! JobError uses Net {
+        try self.run(retrying(), [json.of(id), json.of(at_ms), json.of(error)])
+    }
+
+    fn bury(self, id: String, error: String) ! JobError uses Net {
+        try self.run(burying(), [json.of(id), json.of(error)])
+    }
+
+    fn buried(self, most: Int) -> [Buried] ! JobError uses Net {
+        const rows = self.pool.using(db => try db.query<BuriedRow>(listing_buried(), [json.of(most)]), within: 2.seconds) catch e => fail unavailable(e)
+        rows.map(r => Buried(job: Job(id: r.id, kind: r.kind, payload: r.payload, attempt: r.attempt), error: r.error))
+    }
+
+    fn revive(self, id: String, at_ms: Int) -> Bool ! JobError uses Net {
+        const rows = self.pool.using(db => try db.query<IdRow>(reviving(), [json.of(id), json.of(at_ms)]), within: 2.seconds) catch e => fail unavailable(e)
+        not rows.is_empty()
+    }
+
+    /// Removes the buried jobs last due before `before_ms`; gives how many.
+    pub fn prune(self, before_ms: Int) -> Int ! JobError uses Net {
+        const rows = self.pool.using(db => try db.query<IdRow>(pruning(), [json.of(before_ms)]), within: 2.seconds) catch e => fail unavailable(e)
+        rows.len()
+    }
+
+    /// Runs one statement that gives no rows.
+    fn run(self, q: Query, params: [Json]) ! JobError uses Net {
+        const _ = self.pool.using(db => try db.exec(q, params), within: 2.seconds) catch e => fail unavailable(e)
+    }
+
+    /// Every statement checked against the schema, as `Store.check` does.
+    pub fn check(self) -> ([String], Bool) ! PgError uses Net {
+        const (claims, claims_bad) = try problems<Job>(self.pool, [claiming()])
+        const (listed, listed_bad) = try problems<BuriedRow>(self.pool, [listing_buried()])
+        const (ids, ids_bad) = try problems<IdRow>(self.pool, [adding(), keyed(), reviving(), pruning()])
+        const (rest, rest_bad) = try problems<NoRows>(self.pool, [finishing(), againing(), retrying(), burying()])
+        let found = claims
+        for more in [listed, ids, rest] {
+            for p in more {
+                found.push(p)
+            }
+        }
+        (found, claims_bad or listed_bad or ids_bad or rest_bad)
+    }
+}
+
+/// The rows of a statement that gives none.
+pub type NoRows {}
+
+/// Each of `queries` checked against the database's schema and rows of
+/// `T`, without running any: a missing column, a wrong type, a NULL a
+/// field can't hold. Gives each problem marked in its SQL, and whether any
+/// is an error (not just a warning).
+pub fn problems<T>(pool: pg.Pool, queries: [Query]) -> ([String], Bool) ! PgError uses Net {
+    let found: [String] = []
+    let errors = false
+    for q in queries {
+        const wrong = try pool.using(db => try db.check<T>(q), within: 2.seconds)
+        if not wrong.is_empty() {
+            found.push(pg.explain(PgError.Invalid(problems: wrong), q))
+            errors = errors or wrong.any(p => not p.warning)
+        }
+    }
+    (found, errors)
+}
+
+/// The database's error as the queue's: the worker logs it and tries later.
+fn unavailable(e: PgError) -> JobError {
+    JobError.Unavailable(reason: `{e}`)
+}
+
+/// The jobs kept by `pool`.
+pub fn new(pool: pg.Pool) -> PgQueue {
+    PgQueue(pool: pool)
+}

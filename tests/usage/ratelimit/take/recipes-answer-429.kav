@@ -1,0 +1,31 @@
+// Item: ratelimit.take
+// Category: recipes
+// About: A handler answers a refused request with 429 and a retry-after in whole seconds, rounded up as the README shows.
+// Spec: readme ratelimit, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: ratelimit.full, std.http.text, Response.header
+// expect output: 200
+// expect output: 429 retry-after: 60
+
+use std.http
+use ratelimit
+
+fn answer(taken: ratelimit.Taken) -> Response {
+    if taken.allowed {
+        return http.text(200, "ok")
+    }
+    let refused = http.text(429, "too many requests")
+    refused.headers.push(Header(name: "retry-after", value: `{(taken.retry_after_ms + 999) / 1_000}`))
+    refused
+}
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 1)
+    const first = ratelimit.take(limit, ratelimit.full(limit, 0), 0)
+    const second = ratelimit.take(limit, first.bucket, 0)
+    print(answer(first).status)
+    const refused = answer(second)
+    print(`{refused.status} retry-after: {refused.header("retry-after") ?? ""}`)
+}

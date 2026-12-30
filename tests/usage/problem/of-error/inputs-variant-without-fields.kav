@@ -1,0 +1,21 @@
+// Item: problem.of_error
+// Category: inputs
+// About: A variant without fields gives its name as the code and no data.
+// Spec: readme problem, contract, kavach 2.12
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.json.of
+// expect output: AlreadyCancelled
+// expect output: true
+
+use problem
+use std.json
+
+type OrderError = NotFound | AlreadyCancelled
+
+fn main() {
+    const p = problem.of_error(409, json.of(OrderError.AlreadyCancelled))
+    print(p.code)
+    print(p.data.is_null())
+}

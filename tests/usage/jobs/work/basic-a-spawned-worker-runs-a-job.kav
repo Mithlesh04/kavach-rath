@@ -1,0 +1,39 @@
+// Item: jobs.work
+// Category: basic
+// About: A spawned worker runs a job added after it started, and stops when cancelled.
+// Spec: readme jobs, guide 10, kavach 9.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, spawn, jobs.add, jobs.Policy, Task.cancel
+// expect test pass
+
+use std.time
+use jobs
+use jobs.{Policy}
+use jobs.memory
+
+pub type Receipt {
+    pub order: String
+}
+
+type MailError = Down
+
+test "the worker sends the receipt" uses Net, Clock, Random {
+    const queue = memory.new()
+    const sent: Shared<[String]> = Shared([])
+    const work = jobs.handlers().on<Receipt, MailError>("receipt", (r, _) => {
+        const _all = sent.update(all => all + [r.order])
+    })
+    const worker = spawn jobs.work(queue, work, Policy(idle_ms: 10))
+    const _id = jobs.add(queue, "receipt", Receipt(order: "o-1")) catch e => panic(`{e}`)
+    let waited = 0
+    while sent.get().is_empty() and waited < 500 {
+        time.sleep_ms(10)
+        waited += 1
+    }
+    worker.cancel()
+    assert sent.get() == ["o-1"]
+    assert queue.size() == 0
+}

@@ -1,0 +1,20 @@
+// Item: realtime.room.Room.size
+// Category: basic
+// About: size says how many members the room has.
+// Spec: readme realtime
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: realtime.room.new_room, realtime.room.Room.join
+// expect output: 2
+
+use realtime.room
+
+type News = Shipped(id: Int) | Closed
+
+fn main() {
+    const news = room.new_room<News>()
+    const _asha = news.join()
+    const _ravi = news.join()
+    print(news.size())
+}

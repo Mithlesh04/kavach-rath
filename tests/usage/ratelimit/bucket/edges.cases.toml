@@ -1,0 +1,22 @@
+schema = 1
+item = "ratelimit.Bucket"
+category = "edges"
+about = "A Bucket with {name} is made."
+spec = "contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use ratelimit
+
+fn main() {
+    const bucket = ratelimit.Bucket(milli: {milli}, at_ms: {at})
+    print(`{{bucket.milli}} {{bucket.at_ms}}`)
+}
+'''
+expect_output = ["{milli} {at}"]
+columns = ["name", "milli", "at"]
+rows = [
+  ["no tokens, at the first moment",        "0",    "0"],
+  ["tokens at the last moment, latest",     "1000", "253402300799999"],
+  ["one moment before the last",            "1000", "253402300799998"],
+]

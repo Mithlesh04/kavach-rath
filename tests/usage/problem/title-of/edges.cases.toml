@@ -1,0 +1,40 @@
+schema = 1
+item = "problem.title_of"
+category = "edges"
+about = "Status {status} is called {title}."
+spec = "readme problem, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use problem
+
+fn main() {
+    print(problem.title_of({status}))
+}
+'''
+expect_output = ["{title}"]
+columns = ["status", "title"]
+rows = [
+  ["400", "Bad Request"],
+  ["401", "Unauthorized"],
+  ["403", "Forbidden"],
+  ["405", "Method Not Allowed"],
+  ["406", "Not Acceptable"],
+  ["408", "Request Timeout"],
+  ["410", "Gone"],
+  ["411", "Length Required"],
+  ["412", "Precondition Failed"],
+  ["413", "Content Too Large"],
+  ["415", "Unsupported Media Type"],
+  ["422", "Unprocessable Content"],
+  ["428", "Precondition Required"],
+  ["431", "Request Header Fields Too Large"],
+  ["500", "Internal Server Error"],
+  ["501", "Not Implemented"],
+  ["502", "Bad Gateway"],
+  ["504", "Gateway Timeout"],
+  ["418", "Client Error"],
+  ["451", "Client Error"],
+  ["507", "Server Error"],
+  ["511", "Server Error"],
+]

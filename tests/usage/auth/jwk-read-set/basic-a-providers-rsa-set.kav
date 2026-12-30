@@ -1,0 +1,24 @@
+// Item: auth.jwk.read_set
+// Category: basic
+// About: jwk.read_set takes a provider's two 2048-bit RSA keys and skips a 1024-bit one, naming why.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fixture: auth_rsa_provider
+// expect output: r1 RS256
+// expect output: p1 PS256
+// expect output: s1: RSA keys of 2048 to 8192 bits are taken
+
+use auth.jwk
+use auth_rsa_provider
+
+fn main() {
+    const set = jwk.read_set(auth_rsa_provider.rsa_provider().jwks) catch e => panic(`{e}`)
+    for key in set.keys {
+        print(`{key.kid} {key.alg}`)
+    }
+    for why in set.skipped {
+        print(why)
+    }
+}

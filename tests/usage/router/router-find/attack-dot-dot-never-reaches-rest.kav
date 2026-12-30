@@ -1,0 +1,21 @@
+// Item: router.Router.find
+// Category: attack
+// About: A rest route serves a file below its folder, and the same route refuses ../ that would climb out of it.
+// Spec: readme router, design security-model, decision 0003
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: router.new, router.Router.route
+// expect output: Matched(route: 1, params: {"path": "docs/a.txt"})
+// expect output: BadPath(error: DotSegment)
+// expect output: BadPath(error: DotSegment)
+
+use router
+use router.{RouteError}
+
+fn main() ! RouteError {
+    const routes = try router.new().route("GET", "/files/*path", 1)
+    print(routes.find("GET", "/files/docs/a.txt"))
+    print(routes.find("GET", "/files/docs/../../etc/passwd"))
+    print(routes.find("GET", "/files/docs/%2E%2E/%2e%2e/etc/passwd"))
+}

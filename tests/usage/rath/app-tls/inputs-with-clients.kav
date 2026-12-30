@@ -1,0 +1,20 @@
+// Item: rath.App.tls
+// Category: inputs
+// About: tls with clients (a certificate authority, for mutual TLS) is served over TLS too, and turns on HSTS the same way.
+// Spec: guide 5, guide 7, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.raw, rath.request, std.http.text
+// expect output: max-age=63072000; includeSubDomains
+
+use std.http
+use rath
+
+fn main() {
+    const app = rath.new()
+        .tls("-----BEGIN CERTIFICATE-----", "-----BEGIN PRIVATE KEY-----", clients: "-----BEGIN CERTIFICATE-----")
+        .raw("GET", "/health", (_, _, _) => http.text(200, "ok"), public: true)
+        .ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/health")).header("strict-transport-security") ?? "none")
+}

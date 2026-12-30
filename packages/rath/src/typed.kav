@@ -1,0 +1,87 @@
+// Typed handlers: a route made from `fn(P, Ctx<S>) -> R ! E` gathers and
+// checks its input `P`, encodes its result `R` as JSON, and turns its error
+// `E` into a problem with the error's status.
+
+use std.http
+use std.json
+use std.log
+use problem
+use input
+use logs
+use devpage
+use openapi.{Operation, summary_of}
+use rath.{Ctx, Entry, Status}
+
+/// The route for a typed handler.
+pub(out) fn entry<P, R, E: Status, S>(method: String, pattern: String, handler: fn(P, Ctx<S>) -> R ! E, public: Bool, status: Int, roles: [String] = []) -> Entry<S> {
+    // A named handler's `///` comment becomes the operation's summary;
+    // a lambda has none (Kavach spec 2.12).
+    const doc = if let d = json.describe(handler) { d.doc } else { "" }
+    // The error's variant names, the only codes a server error may send.
+    const variants = variants_of(json.schema<E>())
+    const op = Operation(method: method, pattern: pattern, public: public, status: status,
+        input: json.schema<P>(), output: json.schema<R>(), error: json.schema<E>(),
+        summary: summary_of(doc), description: doc)
+    Entry(method: method, pattern: pattern, public: public, roles: roles, op: op,
+        run: (r, params, ctx) => call<P, R, E, S>(handler, r, params, ctx, status, pattern, op.input, variants))
+}
+
+/// Runs a typed handler on a request.
+fn call<P, R, E: Status, S>(handler: fn(P, Ctx<S>) -> R ! E, r: Request, params: {String: String}, ctx: Ctx<S>, status: Int, pattern: String, schema: Json, variants: [String]) -> Response {
+    if r.stream != none {
+        return problem.response(problem.of_status(413, detail: "A typed route reads bodies up to the buffered size; use a raw route for uploads.") with { instance: ctx.request_id })
+    }
+    const doc = input.gather(schema, params, r.query, r.body, r.header("content-type")) catch err => return problem.response(input.problem_of(err) with { instance: ctx.request_id })
+    // Asked for by name: `gather` checks the body's own fields, and this
+    // refuses unknown ones in the records inside it.
+    const value = json.decode_value<P>(doc, unknown: JsonUnknown.Refuse) catch err => return problem.response(problem.invalid(err) with { instance: ctx.request_id })
+    const out = handler(value, ctx) catch err => {
+        const s = err.status()
+        const code = if s >= 400 and s <= 599 { s } else { 500 }
+        if code < 500 {
+            return problem.response(problem.of_error(code, json.of(err)) with { instance: ctx.request_id })
+        }
+        // A server error sends only its code, so it isn't encoded: its
+        // fields may hold hosts, queries or file names.
+        const printed = `{err}`
+        logs.failed(pattern, ctx.request_id, log.trace_id() ?? "", printed)
+        const p = problem.of_error(code, json.of(name_of(printed, variants))) with { instance: ctx.request_id }
+        return if ctx.dev_errors() { devpage.answer(r, p with { detail: printed }) } else { problem.response(p) }
+    }
+    http.json_response(status, json.of(out))
+}
+
+/// The variant an error prints as (`Down` of `Down(cause: …)`), for its
+/// code, when it is one of `variants`; otherwise empty, and the code is
+/// the status's name. So an error with its own `Display` never sends its
+/// text as a code, even one word of it.
+fn name_of(printed: String, variants: [String]) -> String
+    example name_of("Down(cause: Cause(password: <secret>))", ["Down", "Gone"]) == "Down"
+    example name_of("Gone", ["Down", "Gone"]) == "Gone"
+    example name_of("orders_replica2", ["Down", "Gone"]) == ""
+    example name_of("", []) == ""
+{
+    const head = if let i = printed.index_of("(") { printed[:i] } else { printed }
+    if variants.contains(head) { head } else { "" }
+}
+
+/// The variant names in an error type's JSON schema: one without fields
+/// is text in an `enum`; one with fields is an object with that one
+/// property (Kavach spec 2.12).
+fn variants_of(schema: Json) -> [String]
+    example variants_of(json.of({"anyOf": json.of([json.of({"enum": json.of(["Gone"])}), json.of({"properties": json.of({"Down": json.of(0)})})])})) == ["Gone", "Down"]
+    example variants_of(json.of({"enum": json.of(["NotFound", "Conflict"])})) == ["NotFound", "Conflict"]
+    example variants_of(json.of({"properties": json.of({"reason": json.of(0), "host": json.of(0)})})).is_empty()
+{
+    let names: [String] = []
+    for option in schema["anyOf"].list() ?? [schema] {
+        for v in option["enum"].list() ?? [] {
+            names.push(v.text() ?? continue)
+        }
+        const fields = option["properties"].object() ?? continue
+        if fields.len() == 1 {
+            names += fields.keys()
+        }
+    }
+    names
+}

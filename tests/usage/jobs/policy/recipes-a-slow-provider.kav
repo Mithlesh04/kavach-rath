@@ -1,0 +1,19 @@
+// Item: jobs.Policy
+// Category: recipes
+// About: A policy for a payment provider that answers slowly and is often busy: more tries, longer tries, a longer lease, two at once.
+// Spec: guide 10, readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 10 tries, 5 s first wait, 2 min a try, 5 min lease, 2 at once
+
+use jobs.{Policy}
+
+fn for_payments() -> Policy {
+    Policy(attempts: 10, base_ms: 5_000, within_ms: 120_000, lease_ms: 300_000, batch: 2)
+}
+
+fn main() {
+    const p = for_payments()
+    print(`{p.attempts} tries, {p.base_ms / 1_000} s first wait, {p.within_ms / 60_000} min a try, {p.lease_ms / 60_000} min lease, {p.batch} at once`)
+}

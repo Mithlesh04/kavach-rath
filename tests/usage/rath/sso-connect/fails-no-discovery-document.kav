@@ -1,0 +1,28 @@
+// Item: rath.sso.connect
+// Category: fails
+// About: An issuer whose discovery document isn't there fails with Refused, naming the call and the status.
+// Spec: decision 0011, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.sso.SsoError
+// Needs: net
+// Fixture: rath_provider
+// expect output: Refused(what: "discovery", status: 404)
+
+use std.http
+use std.net
+use rath.sso
+use rath_provider
+
+fn main() {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const base = `http://{listener.address()}`
+    const published = Shared([rath_provider.new_key("k-1")])
+    const _server = spawn http.serve(listener, r => rath_provider.answer(r, base, base, published))
+    const idp = sso.connect(`{base}/elsewhere`, 1_700_000_000_000) catch e => {
+        print(e)
+        return
+    }
+    print(idp.provider.issuer)
+}

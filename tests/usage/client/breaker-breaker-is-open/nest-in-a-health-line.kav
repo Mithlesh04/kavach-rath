@@ -1,0 +1,16 @@
+// Item: client.breaker.Breaker.is_open
+// Category: nest
+// About: is_open is read inside the text of a health line.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.breaker.new_breaker
+// expect output: orders: open=false
+
+use client.breaker
+
+fn main() {
+    const orders = breaker.new_breaker()
+    print(`orders: open={orders.is_open()}`)
+}

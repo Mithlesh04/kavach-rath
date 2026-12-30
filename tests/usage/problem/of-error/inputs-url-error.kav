@@ -1,0 +1,22 @@
+// Item: problem.of_error
+// Category: inputs
+// About: A UrlError from decoding a query value becomes a 400 problem with the place of the bad escape as data.
+// Spec: readme problem, readme url, contract, kavach 2.12
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: url.decode, std.json.of
+// expect output: 400 BadEscape {"at":2}
+
+use problem
+use std.json
+use url
+
+fn main() {
+    const text = url.decode("50%") catch e => {
+        const p = problem.of_error(400, json.of(e))
+        print(`{p.status} {p.code} {p.data}`)
+        return
+    }
+    print(text)
+}

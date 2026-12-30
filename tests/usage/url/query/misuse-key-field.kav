@@ -1,0 +1,21 @@
+// Item: url.query
+// Category: misuse
+// About: A pair's fields are name and value; there is no key.
+// Spec: readme url, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     for pair in try url.query("a=1") {
+//         print(pair.name)
+//     }
+// expect compile error
+
+use url
+use url.{UrlError}
+
+fn main() ! UrlError {
+    for pair in try url.query("a=1") {
+        print(pair.key)      // error: no-field
+    }
+}

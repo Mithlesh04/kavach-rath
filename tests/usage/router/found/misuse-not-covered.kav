@@ -1,0 +1,29 @@
+// Item: router.Found
+// Category: misuse
+// About: A match on Found must handle BadPath too, so an unsafe path is never forgotten.
+// Spec: readme router, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     match found {
+//         Found.Matched(_, _) => 200,
+//         Found.NotAllowed(_) => 405,
+//         Found.NotFound => 404,
+//         Found.BadPath(_) => 400,
+//     }
+// expect compile error
+
+use router.{Found}
+
+fn status(found: Found) -> Int {
+    match found {      // error: not-covered
+        Found.Matched(_, _) => 200,
+        Found.NotAllowed(_) => 405,
+        Found.NotFound => 404,
+    }
+}
+
+fn main() {
+    print(status(Found.NotFound))
+}

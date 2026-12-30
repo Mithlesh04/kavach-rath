@@ -1,0 +1,22 @@
+// Item: uploads.Kind
+// Category: misuse
+// About: Allowed kinds are Kind values, never extensions written as text.
+// Spec: readme uploads, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use uploads
+//
+//     fn main() {
+//         const rules = uploads.Rules(kinds: [uploads.Kind.Png])
+//         print(rules.kinds.len())
+//     }
+// expect compile error
+
+use uploads
+
+fn main() {
+    const rules = uploads.Rules(kinds: ["png"])     // error: type-mismatch
+    print(rules.kinds.len())
+}

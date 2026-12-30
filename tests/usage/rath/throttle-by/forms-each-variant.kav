@@ -1,0 +1,25 @@
+// Item: rath.throttle.By
+// Category: forms
+// About: Each way to say whose bucket a request takes from, and how each prints.
+// Spec: readme rath, guide 5, kavach 1.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: User
+// expect output: Header(name: "x-api-key")
+// expect output: Address(proxies: ["10.0.0.5"])
+// expect output: Address(proxies: [])
+
+use rath.throttle
+
+fn main() {
+    const ways = [
+        throttle.By.User,
+        throttle.By.Header(name: "x-api-key"),
+        throttle.By.Address(proxies: ["10.0.0.5"]),
+        throttle.By.Address(proxies: []),
+    ]
+    for way in ways {
+        print(way)
+    }
+}

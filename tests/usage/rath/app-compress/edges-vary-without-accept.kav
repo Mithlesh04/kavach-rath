@@ -1,0 +1,32 @@
+// Item: rath.App.compress
+// Category: edges
+// About: A long answer to a client that sent no accept-encoding goes out plain, but still says vary accept-encoding, so caches keep one copy per format.
+// Spec: guide 2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.get, rath.request
+// expect output: none
+// expect output: accept-encoding
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Many {
+    items: [String]
+}
+
+fn many(_: NoInput, _: Ctx<NoState>) -> Many ! ApiError {
+    let all: [String] = []
+    for i in 0..200 {
+        all.push(`item number {i}`)
+    }
+    Many(items: all)
+}
+
+fn main() {
+    const app = rath.new().get("/many", many, public: true).compress().ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("GET", "/many"))
+    print(answer.header("content-encoding") ?? "none")
+    print(answer.header("vary") ?? "none")
+}

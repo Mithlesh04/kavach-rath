@@ -1,0 +1,26 @@
+// Item: rath.openapi.response
+// Category: edges
+// About: Two routes on one pattern are two methods under one path of the document.
+// Spec: guide 4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.openapi.Operation, std.json.parse
+// expect output: 1
+// expect output: true
+// expect output: true
+
+use std.json
+use rath.openapi
+
+fn op(method: String) -> openapi.Operation {
+    openapi.Operation(method: method, pattern: "/orders/:id", public: false, status: 200, input: json.of(0), output: json.of(0), error: json.of(0))
+}
+
+fn main() {
+    const doc = json.parse(openapi.response("Shop", "1.0.0", [op("GET"), op("DELETE")]).body.text() ?? "") catch _ => json.of(0)
+    const paths = doc["paths"].object() ?? {:}
+    print(paths.len())
+    print(doc["paths"][`/orders/\{id}`]["get"] != none)
+    print(doc["paths"][`/orders/\{id}`]["delete"] != none)
+}

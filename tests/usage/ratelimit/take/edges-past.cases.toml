@@ -1,0 +1,26 @@
+schema = 1
+item = "ratelimit.take"
+category = "edges"
+about = "take with {name}, worked out while running, breaks its require and panics."
+spec = "contract, kavach 7.1, kavach 7.4"
+since = "0.1.0"
+source = "ai"
+template = '''
+use ratelimit
+
+fn taken_at(milli: Int, now_ms: Int) -> ratelimit.Taken {
+    ratelimit.take(ratelimit.Limit(requests: 1, window_ms: 1_000, burst: 1), ratelimit.Bucket(milli: milli, at_ms: 0), now_ms)
+}
+
+fn main() {
+    print(taken_at({milli}, {now}).allowed)
+}
+'''
+expect_panic = "contract failed: require {starts}"
+columns = ["name", "milli", "now", "starts"]
+rows = [
+  ["a bucket fuller than the burst",   "1001", "0",   "bucket.milli >= 0"],
+  ["a bucket below empty",             "-1",   "0",   "bucket.milli >= 0"],
+  ["a moment before 1970",             "0",    "-1",  "now_ms >= 0"],
+  ["a moment past latest",             "0",    "253402300800000", "now_ms >= 0"],
+]

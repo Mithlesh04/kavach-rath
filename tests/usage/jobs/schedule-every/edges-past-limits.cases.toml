@@ -1,0 +1,25 @@
+schema = 1
+item = "jobs.schedule.every"
+category = "edges"
+about = "schedule.every with {name}, worked out while running, breaks its require and panics."
+spec = "contract, kavach 7.4"
+since = "0.1.0"
+source = "ai"
+uses = "jobs.schedule.Schedule"
+template = '''
+use jobs.schedule
+use jobs.schedule.{Schedule}
+
+fn main() {
+    const given = [{every}, {offset}]
+    print(schedule.every(given[0], given[1]) is Schedule.Every)
+}
+'''
+expect_panic = "contract failed"
+columns = ["name", "every", "offset"]
+rows = [
+  ["a-period-under-a-second", "999", "0"],
+  ["a-period-over-a-year", "31_536_000_001", "0"],
+  ["an-offset-of-the-whole-period", "1_000", "1_000"],
+  ["an-offset-below-zero", "1_000", "-1"],
+]

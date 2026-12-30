@@ -1,0 +1,24 @@
+// Item: client.answer
+// Category: misuse
+// About: answer gives the route's error as a CallError, so it must be handled.
+// Spec: readme client, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const order = client.answer<Order, OrderError>(200, body) catch e => panic(`{e}`)
+// expect compile error
+
+use client
+
+type Order {
+    pub id: String
+}
+
+type OrderError = NotFound
+
+fn main() {
+    const body = `\{"id":"o-1"}`.bytes()
+    const order = client.answer<Order, OrderError>(200, body)     // error: can-fail
+    print(order.id)
+}

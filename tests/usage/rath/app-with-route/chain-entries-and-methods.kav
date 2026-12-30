@@ -1,0 +1,35 @@
+// Item: rath.App.with_route
+// Category: chain
+// About: with_route chains with get like any route method: one app, a hand-built entry and a get route, both answered.
+// Spec: readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.typed.entry, rath.new, rath.App.get, rath.App.ready, rath.App.handle, rath.request
+// expect output: {"name":"by hand"}
+// expect output: {"name":"by get"}
+
+use rath
+use rath.typed
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Named {
+    name: String
+}
+
+fn by_hand(_: NoInput, _: Ctx<NoState>) -> Named ! ApiError {
+    Named(name: "by hand")
+}
+
+fn by_get(_: NoInput, _: Ctx<NoState>) -> Named ! ApiError {
+    Named(name: "by get")
+}
+
+fn main() {
+    const app = rath.new()
+        .with_route(typed.entry<NoInput, Named, ApiError, NoState>("GET", "/a", by_hand, true, 200))
+        .get("/b", by_get, public: true)
+        .ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/a")).body.text() ?? "")
+    print(app.handle(rath.request("GET", "/b")).body.text() ?? "")
+}

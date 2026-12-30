@@ -1,0 +1,14 @@
+// Item: files.safe_path
+// Category: basic
+// About: A path of plain, visible names is safe, and safe_path gives it back as it is.
+// Spec: readme files, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: css/site.css
+
+use files
+
+fn main() {
+    print(files.safe_path("css/site.css") ?? "none")
+}

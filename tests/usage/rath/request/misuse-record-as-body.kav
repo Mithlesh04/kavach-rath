@@ -1,0 +1,25 @@
+// Item: rath.request
+// Category: misuse
+// About: rath.request's body is JSON text; a record is turned into text with json.of and json.stringify first.
+// Spec: guide 8, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.json.of, std.json.stringify
+// Fix:
+//     const r = rath.request("POST", "/orders", body: json.stringify(json.of(order), 0))
+// expect compile error
+
+use std.json
+use rath
+
+type NewOrder {
+    item: String
+    qty: Int
+}
+
+fn main() {
+    const order = NewOrder(item: "pen", qty: 2)
+    const r = rath.request("POST", "/orders", body: order)        // error: type-mismatch
+    print(r.path)
+}

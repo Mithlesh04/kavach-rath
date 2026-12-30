@@ -1,0 +1,16 @@
+// Item: rath.context
+// Category: chain
+// About: The context rath.context gives is read straight away: its user's roles are checked in one chain.
+// Spec: guide 8, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.User, rath.User.has
+// expect output: true
+
+use rath
+use rath.{User}
+
+fn main() {
+    print(rath.context(0, User(id: "anna", roles: ["admin"])).user.has("admin"))
+}

@@ -1,0 +1,17 @@
+// Item: ratelimit.Taken
+// Category: basic
+// About: The Taken for a client's first request says it may go ahead, how many whole tokens are left, and that it needn't wait.
+// Spec: readme ratelimit, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: ratelimit.take, ratelimit.full
+// expect output: true 19 0
+
+use ratelimit
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 100, window_ms: 60_000, burst: 20)
+    const taken = ratelimit.take(limit, ratelimit.full(limit, 0), 0)
+    print(`{taken.allowed} {taken.remaining} {taken.retry_after_ms}`)
+}

@@ -1,0 +1,37 @@
+// Item: router.RouteError
+// Category: basic
+// About: A match on RouteError says why a route couldn't be added.
+// Spec: readme router, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: router.new, router.Router.route, match
+// expect output: GET /a is taken
+// expect output: get is not a method
+// expect output: NotFound
+
+use router
+use router.{RouteError, Router}
+
+fn why(e: RouteError) -> String {
+    match e {
+        RouteError.BadPattern(error) => `bad pattern: {error}`,
+        RouteError.Taken(method, pattern) => `{method} {pattern} is taken`,
+        RouteError.NameClash(pattern, name, other) => `{pattern} calls :{other} :{name}`,
+        RouteError.BadMethod(method) => `{method} is not a method`,
+    }
+}
+
+fn add(routes: Router, method: String, pattern: String) -> Router {
+    routes.route(method, pattern, 9) catch e => {
+        print(why(e))
+        routes
+    }
+}
+
+fn main() ! RouteError {
+    const routes = try router.new().route("GET", "/a", 1)
+    const again = add(routes, "GET", "/a")
+    const lower = add(again, "get", "/b")
+    print(lower.find("GET", "/b"))
+}

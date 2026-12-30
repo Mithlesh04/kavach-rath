@@ -1,0 +1,25 @@
+// Item: doctor.has_problems
+// Category: recipes
+// About: A deploy step checks a server and exits with 1 when any setting is a problem, so the deploy stops.
+// Spec: readme doctor
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: doctor.check, std.cli.exit
+// Fixture: doctor_machines
+// expect output: 2 problems: stopping the deploy
+// expect exit: 1
+
+use std.cli
+use doctor
+use doctor.{Level}
+use doctor_machines
+
+fn main() {
+    const findings = doctor.check(doctor_machines.untuned())
+    if doctor.has_problems(findings) {
+        print(`{findings.filter(f => f.level == Level.Problem).len()} problems: stopping the deploy`)
+        cli.exit(1)
+    }
+    print("ready to deploy")
+}

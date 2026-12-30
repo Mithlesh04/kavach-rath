@@ -1,0 +1,46 @@
+// Item: rath.App.get
+// Category: chain
+// About: get gives the app back, so several GET routes chain in one expression before ready, and each answers its own path.
+// Spec: guide 2, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.ready, rath.App.handle, rath.request
+// expect output: {"name":"health"}
+// expect output: {"name":"orders"}
+// expect output: {"name":"order"}
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+/// Which handler answered.
+type Named {
+    name: String
+}
+
+type OrderRef {
+    id: Int
+}
+
+fn health(_: NoInput, _: Ctx<NoState>) -> Named ! ApiError {
+    Named(name: "health")
+}
+
+fn orders(_: NoInput, _: Ctx<NoState>) -> Named ! ApiError {
+    Named(name: "orders")
+}
+
+fn order(_: OrderRef, _: Ctx<NoState>) -> Named ! ApiError {
+    Named(name: "order")
+}
+
+fn main() {
+    const app = rath.new()
+        .get("/health", health, public: true)
+        .get("/orders", orders, public: true)
+        .get("/orders/:id", order, public: true)
+        .ready() catch e => panic(`{e}`)
+    for path in ["/health", "/orders", "/orders/7"] {
+        print(app.handle(rath.request("GET", path)).body.text() ?? "")
+    }
+}

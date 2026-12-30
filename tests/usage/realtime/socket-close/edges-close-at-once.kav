@@ -1,0 +1,34 @@
+// Item: realtime.Socket.close
+// Category: edges
+// About: A session that closes before sending anything gives the client only the end of the socket.
+// Spec: readme realtime, kavach 14.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: realtime.socket, std.http.serve, std.http.websocket_connect
+// Needs: net
+// expect output: closed
+
+use std.http
+use std.net
+use realtime
+use realtime.{Socket}
+
+fn refuse(ws: Socket<String, String>) ! NetError uses Net {
+    ws.close()
+}
+
+fn next_text(ws: WebSocket) -> String uses Net {
+    const got = (ws.receive() catch e => panic(`{e}`)) ?? return "closed"
+    match got {
+        WsMessage.Text(text) => text,
+        WsMessage.Binary(_) => "binary",
+    }
+}
+
+fn main() {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const _server = spawn http.serve(listener, r => realtime.socket<String, String>(r, ws => try refuse(ws)))
+    const client = http.websocket_connect(`ws://{listener.address()}/chat`) catch e => panic(`{e}`)
+    print(next_text(client))
+}

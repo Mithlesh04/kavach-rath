@@ -1,0 +1,26 @@
+schema = 1
+item = "jobs.schedule.problems"
+category = "edges"
+about = "problems(\"{text}\") gives {count} problems, the first saying {first}."
+spec = "contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use jobs.schedule
+
+fn main() {
+    const found = schedule.problems("{text}")
+    print(found.len())
+    print(found.map(p => p.message).join("; "))
+}
+'''
+expect_output = ["{count}", "{first}"]
+columns = ["name", "text", "count", "first"]
+rows = [
+  ["weekday-mornings", "0 3 * * MON-FRI", "0", ""],
+  ["every-fifteen-minutes", "*/15 * * * *", "0", ""],
+  ["a-macro", "@daily", "0", ""],
+  ["an-hour-of-24", "0 24 * * *", "1", "hour is 0 to 23"],
+  ["four-fields", "0 3 * *", "1", "a cron expression has five fields: minute hour day month weekday"],
+  ["february-30", "0 0 30 2 *", "1", "no month here has that day, so it never runs"],
+]

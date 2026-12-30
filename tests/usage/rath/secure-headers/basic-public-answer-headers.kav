@@ -1,0 +1,20 @@
+// Item: rath.secure.headers
+// Category: basic
+// About: The headers every answer carries, for an answer that isn't private.
+// Spec: contract, design security-model, decision 0003
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: x-content-type-options: nosniff
+// expect output: x-frame-options: DENY
+// expect output: referrer-policy: no-referrer
+// expect output: content-security-policy: default-src 'none'; frame-ancestors 'none'
+// expect output: cross-origin-resource-policy: same-origin
+
+use rath.secure
+
+fn main() {
+    for h in secure.headers(false) {
+        print(`{h.name}: {h.value}`)
+    }
+}

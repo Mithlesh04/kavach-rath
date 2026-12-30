@@ -1,0 +1,20 @@
+// Item: paging.next_cursor
+// Category: misuse
+// About: A list's name can't hold a line break: next_cursor's require refuses it with a panic.
+// Spec: readme paging, contract, kavach 7.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(cursor_for("orders-admin").is_empty())
+// expect panic: contract failed: require not purpose.contains
+
+use paging
+
+fn cursor_for(purpose: String) -> String {
+    paging.next_cursor("k".repeat(32).bytes(), purpose, "o-1", 1_000) catch e => panic(`{e}`)
+}
+
+fn main() {
+    print(cursor_for(`orders\nadmin`).is_empty())
+}

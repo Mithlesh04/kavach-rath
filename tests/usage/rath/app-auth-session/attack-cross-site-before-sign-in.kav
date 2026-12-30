@@ -1,0 +1,35 @@
+// Item: rath.App.auth_session
+// Category: attack
+// About: In an app with cookie sign-in, a POST from another site to a route that needs sign-in is refused with 403 before any cookie is looked at; a public route is not checked.
+// Spec: decision 0007, design architecture
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.post, rath.request
+// expect output: 403
+// expect output: 200
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Done {
+    ok: Bool
+}
+
+fn change(_: NoInput, _: Ctx<NoState>) -> Done ! ApiError {
+    Done(ok: true)
+}
+
+fn main() {
+    const app = rath.new()
+        .auth_session("k".repeat(32).bytes())
+        .post("/orders", change)
+        .post("/newsletter", change, public: true)
+        .ready() catch e => panic(`{e}`)
+    const from_elsewhere = [
+        Header(name: "host", value: "shop.example"),
+        Header(name: "origin", value: "https://evil.example"),
+    ]
+    print(app.handle(rath.request("POST", "/orders", headers: from_elsewhere)).status)
+    print(app.handle(rath.request("POST", "/newsletter", headers: from_elsewhere)).status)
+}

@@ -1,0 +1,20 @@
+// Item: jobs.schedule.Schedule
+// Category: edges
+// About: An At schedule made without a zone holds none, so it runs on UTC's clocks.
+// Spec: contract, guide 10
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.cron, match
+// expect output: UTC
+
+use jobs.{cron}
+use jobs.schedule.{Schedule}
+
+fn main() {
+    const s = Schedule.At(when: cron"@daily", zone: none)
+    print(match s {
+        Schedule.At(_, zone) => if zone == none { "UTC" } else { "a zone" },
+        Schedule.Every(_) => "every",
+    })
+}

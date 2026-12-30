@@ -1,0 +1,22 @@
+schema = 1
+item = "rath.signin.end_session_cookie"
+category = "inputs"
+about = "Ending the session cookie named {name} gives an empty {name} that expires at once."
+spec = "contract, guide 5"
+since = "0.1.0"
+source = "ai"
+template = '''
+use rath.signin
+
+fn main() {
+    const name = "{name}"
+    print(signin.end_session_cookie(name))
+}
+'''
+expect_output = ["{name}=; Path=/; Max-Age=0; SameSite=Lax; HttpOnly; Secure"]
+columns = ["name"]
+rows = [
+  ["__Host-sid"],
+  ["__Host-shop"],
+  ["__Host-a"],
+]

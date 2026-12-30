@@ -1,0 +1,42 @@
+// Item: jobs.Handlers.on
+// Category: recipes
+// About: A mail provider takes two calls at once, so receipts are limited with at_once 2; a third waits for the next round.
+// Spec: guide 10, readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.add, jobs.step, jobs.Handlers.kinds, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.{Handlers, Job}
+use jobs.memory
+
+pub type Receipt {
+    pub order: String
+}
+
+type MailError = Down
+
+fn send_receipt(r: Receipt, job: Job) ! MailError {
+    if r.order.is_empty() or job.id.is_empty() {
+        fail MailError.Down
+    }
+}
+
+fn app_handlers() -> Handlers {
+    jobs.handlers().on<Receipt, MailError>("receipt", send_receipt, at_once: 2)
+}
+
+test "three receipts, two at a time" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const queue = memory.new()
+    for order in ["o-1", "o-2", "o-3"] {
+        const _id = jobs.add(queue, "receipt", Receipt(order: order)) catch e => panic(`{e}`)
+    }
+    assert (jobs.step(queue, app_handlers()) catch e => panic(`{e}`)) == 2
+    assert (jobs.step(queue, app_handlers()) catch e => panic(`{e}`)) == 1
+    assert queue.size() == 0
+}

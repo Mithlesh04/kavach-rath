@@ -1,0 +1,42 @@
+schema = 1
+item = "router.Router.find"
+category = "attack"
+about = "A {attack.name} path sent with {method} to a route {pattern} is refused as {attack.error}, never matched."
+spec = "readme router, design security-model, decision 0003"
+since = "0.1.0"
+source = "ai"
+strength = "pairwise"
+template = '''
+use router
+use router.{RouteError}
+
+fn main() ! RouteError {
+    const routes = try router.new().route("{method}", "{pattern}", 1)
+    print(routes.find("{method}", "{attack.path}"))
+}
+'''
+expect_output = ["BadPath(error: {attack.error})"]
+
+[axes]
+pattern = ["/files/*path", "/files/:name", "/files/a/:name"]
+method = ["GET", "HEAD", "POST", "DELETE"]
+attack = [
+  { name = "dot-dot",              path = "/files/../secret",            error = "DotSegment" },
+  { name = "encoded-dot-dot",      path = "/files/%2e%2e/secret",        error = "DotSegment" },
+  { name = "upper-encoded-dots",   path = "/files/%2E%2E/secret",        error = "DotSegment" },
+  { name = "single-dot",           path = "/files/./a",                  error = "DotSegment" },
+  { name = "encoded-single-dot",   path = "/files/%2e/a",                error = "DotSegment" },
+  { name = "encoded-slash",        path = "/files/a%2Fb",                error = "EncodedSlash" },
+  { name = "lower-encoded-slash",  path = "/files/a%2fb",                error = "EncodedSlash" },
+  { name = "backslash",            path = "/files/..%5Csecret",          error = "Backslash" },
+  { name = "lower-backslash",      path = "/files/a%5cb",                error = "Backslash" },
+  { name = "raw-backslash",        path = '/files/a\b',                  error = "Backslash" },
+  { name = "nul-byte",             path = "/files/a%00.txt",             error = "BadEscape(error: NulByte)" },
+  { name = "not-utf8",             path = "/files/%C0%AF",               error = "BadEscape(error: NotText)" },
+  { name = "bad-escape",           path = "/files/a%zz",                 error = "BadEscape(error: BadEscape(at: 1))" },
+  { name = "double-slash",         path = "//files/a",                   error = "EmptySegment" },
+  { name = "inner-empty",          path = "/files//a",                   error = "EmptySegment" },
+  { name = "trailing-slash",       path = "/files/a/",                   error = "EmptySegment" },
+  { name = "not-absolute",         path = "files/a",                     error = "NotAbsolute" },
+  { name = "absolute-url",         path = "http://evil.example/files/a", error = "NotAbsolute" },
+]

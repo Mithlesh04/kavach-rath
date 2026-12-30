@@ -1,0 +1,21 @@
+// Item: rath.App.auth_jwt
+// Category: misuse
+// About: Making a key can fail, so a key made in place inside the auth_jwt call needs try or catch.
+// Spec: guide 5, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.jwt.ed25519_key
+// Fix:
+//     const key = jwt.ed25519_key("k1", crypto.ed25519_secret()) catch e => panic(`{e}`)
+//     const app = rath.new().auth_jwt([key], "https://id.example.com", "shop").ready() catch e => panic(`{e}`)
+// expect compile error
+
+use std.crypto
+use auth.jwt
+use rath
+
+fn main() {
+    const app = rath.new().auth_jwt([jwt.ed25519_key("k1", crypto.ed25519_secret())], "https://id.example.com", "shop").ready() catch e => panic(`{e}`)      // error: can-fail
+    print(app.handle(rath.request("GET", "/")).status)
+}

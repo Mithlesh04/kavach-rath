@@ -1,0 +1,23 @@
+// Item: ratelimit.state_header
+// Category: recipes
+// About: An answer carries both rate-limit headers, the policy and the state, as Rath sends them on every answer.
+// Spec: readme ratelimit, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: ratelimit.policy_header, ratelimit.take, ratelimit.full, std.http.text, Response.header
+// expect output: "default";q=1;w=60
+// expect output: "default";r=1;t=0
+
+use std.http
+use ratelimit
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 2)
+    const taken = ratelimit.take(limit, ratelimit.full(limit, 0), 0)
+    let answer = http.text(200, "ok")
+    answer.headers.push(Header(name: "ratelimit-policy", value: ratelimit.policy_header("default", limit)))
+    answer.headers.push(Header(name: "ratelimit", value: ratelimit.state_header("default", taken)))
+    print(answer.header("ratelimit-policy") ?? "")
+    print(answer.header("ratelimit") ?? "")
+}

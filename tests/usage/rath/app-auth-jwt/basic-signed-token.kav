@@ -1,0 +1,37 @@
+// Item: rath.App.auth_jwt
+// Category: basic
+// About: An app checks bearer JWTs signed by its key, for its issuer and audience; the token's sub becomes the user's id.
+// Spec: guide 5, readme rath, readme auth
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.jwt.ed25519_key, auth.jwt.Claims, auth.jwt.sign, std.crypto.ed25519_secret, rath.App.get, rath.request
+// expect output: 200
+// expect output: {"id":"anna"}
+
+use std.crypto
+use auth.jwt
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Me {
+    id: String
+}
+
+fn me(_: NoInput, ctx: Ctx<NoState>) -> Me ! ApiError {
+    Me(id: ctx.user.id)
+}
+
+fn main() {
+    const key = jwt.ed25519_key("k1", crypto.ed25519_secret()) catch e => panic(`{e}`)
+    const app = rath.new()
+        .auth_jwt([key], "https://id.example.com", "shop")
+        .get("/me", me)
+        .ready() catch e => panic(`{e}`)
+    // Expires in 2100, so the case holds on any day it runs.
+    const claims = jwt.Claims(sub: "anna", iss: "https://id.example.com", aud: ["shop"], exp: 4_102_444_800)
+    const token = jwt.sign(claims, key) catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("GET", "/me", token: token))
+    print(answer.status)
+    print(answer.body.text() ?? "")
+}

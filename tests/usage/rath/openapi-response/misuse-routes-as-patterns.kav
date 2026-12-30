@@ -1,0 +1,17 @@
+// Item: rath.openapi.response
+// Category: misuse
+// About: The document is made from Operations, not from bare patterns.
+// Spec: guide 4, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const answer = openapi.response("Shop", "1.0.0", [openapi.Operation(method: "GET", pattern: "/orders", public: false, status: 200, input: json.of(0), output: json.of(0), error: json.of(0))])
+// expect compile error
+
+use rath.openapi
+
+fn main() {
+    const answer = openapi.response("Shop", "1.0.0", ["/orders"])        // error: type-mismatch
+    print(answer.status)
+}

@@ -1,0 +1,16 @@
+// Item: cors.check
+// Category: nest
+// About: check's result goes straight into allows.
+// Spec: readme cors, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: cors.allows
+// expect output: true
+
+use cors
+use cors.{PolicyError}
+
+fn main() ! PolicyError {
+    print(cors.allows(try cors.check(cors.Policy(origins: ["https://shop.example"])), "https://shop.example"))
+}

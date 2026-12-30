@@ -1,0 +1,17 @@
+// Item: client.backoff_cap
+// Category: chain
+// About: The caps before attempts 1 to 5 are listed in one chain.
+// Spec: readme client, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.Retry, list.map, list.join
+// expect output: 100,200,400,800,1000
+
+use client
+use client.{Retry}
+
+fn main() {
+    const r = Retry(attempts: 5, base_ms: 100, max_ms: 1_000)
+    print([1, 2, 3, 4, 5].map(n => client.backoff_cap(r, n)).map(ms => `{ms}`).join(","))
+}

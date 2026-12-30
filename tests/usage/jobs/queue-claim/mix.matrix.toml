@@ -1,0 +1,45 @@
+schema = 1
+item = "jobs.Queue.claim"
+category = "mix"
+about = "A job that is {state.name}, claimed with kinds {kind.name} and limits {limit.name}, is claimed only when it is due, not held, of a kind asked for, and its kind has room."
+spec = "decision 0013, readme jobs"
+since = "0.1.0"
+source = "ai"
+uses = "jobs.memory.new, jobs.Queue.add, jobs.Queue.retry, jobs.Queue.bury, jobs.Queue.finish"
+strength = "3-wise"
+template = '''
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const id = queue.add("resize", "photo", 100, "", 0) catch e => panic(`{{e}}`)
+    {state.setup}
+    const got = queue.claim({state.now}, 1_000, 10, {kind.kinds}, {limit.code}) catch e => panic(`{{e}}`)
+    print(got.len())
+    print(got.all(job => job.id == id))
+}
+'''
+expect_output = ["1", "true"]
+
+[axes]
+state = [
+  { name = "due-at-now", setup = "", now = "100" },
+  { name = "due-long-ago", setup = "", now = "50_000" },
+  { name = "back-after-its-lease", setup = "const _first = queue.claim(100, 1_000, 10, [\"resize\"], {:}) catch e => panic(`{{e}}`)", now = "1_100" },
+  { name = "retried-and-due", setup = "queue.retry(id, 200, \"busy\") catch e => panic(`{{e}}`)", now = "200" },
+  { name = "not-due-yet", setup = "", now = "99", expect_output = ["0", "true"] },
+  { name = "running-under-its-lease", setup = "const _first = queue.claim(100, 1_000, 10, [\"resize\"], {:}) catch e => panic(`{{e}}`)", now = "1_099", expect_output = ["0", "true"] },
+  { name = "buried", setup = "queue.bury(id, \"broken\") catch e => panic(`{{e}}`)", now = "5_000", expect_output = ["0", "true"] },
+  { name = "finished", setup = "queue.finish(id) catch e => panic(`{{e}}`)", now = "5_000", expect_output = ["0", "true"] },
+]
+kind = [
+  { name = "resize-only", kinds = "[\"resize\"]" },
+  { name = "resize-among-others", kinds = "[\"mail\", \"resize\", \"sync\"]" },
+  { name = "without-resize", kinds = "[\"mail\"]", expect_output = ["0", "true"] },
+]
+limit = [
+  { name = "none", code = "{:}" },
+  { name = "room-for-two", code = "{\"resize\": 2}" },
+  { name = "on-another-kind", code = "{\"mail\": 0}" },
+  { name = "no-room", code = "{\"resize\": 0}", expect_output = ["0", "true"] },
+]

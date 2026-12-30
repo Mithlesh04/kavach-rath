@@ -1,0 +1,35 @@
+// Item: cors.PolicyError
+// Category: basic
+// About: A match on PolicyError says why a policy was refused at start.
+// Spec: readme cors, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: cors.check, match
+// expect output: every site could act as the user
+// expect output: max_age -5 is below 0
+
+use cors
+use cors.{Policy, PolicyError}
+
+fn why(e: PolicyError) -> String {
+    match e {
+        PolicyError.AnyOriginWithCredentials => "every site could act as the user",
+        PolicyError.BadOrigin(origin, reason) => `{origin}: {reason}`,
+        PolicyError.BadMaxAge(seconds) => `max_age {seconds} is below 0`,
+    }
+}
+
+fn main() {
+    const policies = [
+        Policy(origins: ["*"], credentials: true),
+        Policy(origins: ["https://shop.example"], max_age: -5),
+    ]
+    for p in policies {
+        const checked = cors.check(p) catch e => {
+            print(why(e))
+            continue
+        }
+        print(checked.origins)
+    }
+}

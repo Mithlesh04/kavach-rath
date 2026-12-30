@@ -1,0 +1,131 @@
+// Notes kept in one SQLite file. Every request shares one connection:
+// each statement runs whole before the next starts. Queries are `sql"…"`
+// literals, checked when the program is compiled and, by `check`, against
+// the file's schema at start; values travel apart as `?1`, `?2`, …, so no
+// input can change a query. SQLite's errors become a 503 whose reason,
+// the SQL marked where it went wrong, only the log sees.
+
+use std.json
+use sqlite
+use sqlite.{Db, Query, SqliteError, script, sql}
+use sqlite.migrations.{Migration}
+use notes.{Note, NoteError}
+
+/// The schema, one migration at a time. Never change one that has run:
+/// add the next.
+pub fn migrations() -> [Migration] {
+    [
+        Migration(version: 1, name: "notes", sql: script`
+            create table notes (
+                id integer primary key,
+                owner text not null,
+                body text not null check (length(body) between 1 and 2000),
+                done boolean not null default false
+            )`),
+        Migration(version: 2, name: "notes by owner", sql: script"create index notes_owner on notes (owner, id desc)"),
+    ]
+}
+
+/// The queries, each written once: the store runs them, and `check`
+/// checks them. Each gives rows of `Note`.
+fn writing() -> Query {
+    sql"insert into notes (owner, body) values (?1, ?2) returning id, body, done"
+}
+
+fn finding() -> Query {
+    sql"select id, body, done from notes where id = ?1 and owner = ?2"
+}
+
+/// A page: the owner's notes after the cursor's id (0 for the first page),
+/// newest first, read along the `notes_owner` index.
+fn paging_through() -> Query {
+    sql`
+        select id, body, done from notes
+        where owner = ?1 and (?2 = 0 or id < ?2)
+        order by id desc limit ?3`
+}
+
+/// One statement: a field sent as `null` keeps its value.
+fn changing() -> Query {
+    sql`
+        update notes set body = coalesce(?3, body), done = coalesce(?4, done)
+        where id = ?1 and owner = ?2
+        returning id, body, done`
+}
+
+fn removing() -> Query {
+    sql"delete from notes where id = ?1 and owner = ?2 returning id, body, done"
+}
+
+/// SQLite's error as a note error, its SQL marked.
+fn failed(e: SqliteError, q: Query) -> NoteError {
+    NoteError.Unavailable(reason: sqlite.explain_error(e, q))
+}
+
+/// The first row, if there is one.
+fn first(rows: [Note]) -> Note?
+    example first([]) == none
+    example first([Note(id: 2, body: "b", done: true), Note(id: 1, body: "a", done: false)]) == Note(id: 2, body: "b", done: true)
+{
+    if rows.is_empty() { none } else { rows[0] }
+}
+
+/// The app's state: the database, and the key that seals list cursors.
+pub type Store {
+    db: Db
+    secret cursors: Bytes
+
+    /// A new note for `owner`, saved.
+    pub fn write(self, owner: String, body: String) -> Note ! NoteError uses Fs {
+        const rows = self.db.query<Note>(writing(), [json.of(owner), json.of(body)]) catch e => fail failed(e, writing())
+        first(rows) ?? fail NoteError.Unavailable(reason: "the insert gave no row")
+    }
+
+    /// The note `id`, if `owner` wrote it.
+    pub fn find(self, id: Int, owner: String) -> Note? ! NoteError uses Fs {
+        first(self.db.query<Note>(finding(), [json.of(id), json.of(owner)]) catch e => fail failed(e, finding()))
+    }
+
+    /// Up to `most` of `owner`'s notes older than `after`, newest first.
+    pub fn page(self, owner: String, after: Int, most: Int) -> [Note] ! NoteError uses Fs {
+        self.db.query<Note>(paging_through(), [json.of(owner), json.of(after), json.of(most)]) catch e => fail failed(e, paging_through())
+    }
+
+    /// The note `id` changed, if `owner` wrote it.
+    pub fn change(self, id: Int, owner: String, body: String?, done: Bool?) -> Note? ! NoteError uses Fs {
+        const params = [json.of(id), json.of(owner), json.of(body), json.of(done)]
+        first(self.db.query<Note>(changing(), params) catch e => fail failed(e, changing()))
+    }
+
+    /// The note `id`, removed, if `owner` wrote it.
+    pub fn remove(self, id: Int, owner: String) -> Note? ! NoteError uses Fs {
+        first(self.db.query<Note>(removing(), [json.of(id), json.of(owner)]) catch e => fail failed(e, removing()))
+    }
+
+    /// The key list cursors are sealed with.
+    pub fn cursor_key(self) -> secret Bytes {
+        self.cursors
+    }
+
+    /// Every query against the file's schema, prepared but not run: what
+    /// doesn't fit, its SQL marked, and whether any of it is an error
+    /// rather than a warning. A query that doesn't fit stops the start.
+    pub fn check(self) -> ([String], Bool) ! SqliteError uses Fs {
+        let found: [String] = []
+        let errors = false
+        for q in [writing(), finding(), paging_through(), changing(), removing()] {
+            const wrong = try self.db.check<Note>(q)
+            if not wrong.is_empty() {
+                found.push(sqlite.explain_error(SqliteError.Invalid(problems: wrong), q))
+                errors = errors or wrong.any(p => not p.warning)
+            }
+        }
+        (found, errors)
+    }
+}
+
+/// The store over `db`. `cursors` is a 32-byte key; cursors sealed with it
+/// work until it changes.
+pub fn new(db: Db, secret cursors: Bytes) -> Store {
+    Store(db: db, cursors: cursors)
+}

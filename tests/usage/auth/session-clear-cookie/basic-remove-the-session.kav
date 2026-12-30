@@ -1,0 +1,14 @@
+// Item: auth.session.clear_cookie
+// Category: basic
+// About: session.clear_cookie gives the set-cookie value that removes a cookie: empty, with Max-Age=0.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: __Host-sid=; Path=/; Max-Age=0; SameSite=Lax; HttpOnly; Secure
+
+use auth.session
+
+fn main() {
+    print(session.clear_cookie("__Host-sid"))
+}

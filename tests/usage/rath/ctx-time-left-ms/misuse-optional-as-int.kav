@@ -1,0 +1,20 @@
+// Item: rath.Ctx.time_left_ms
+// Category: misuse
+// About: time_left_ms is none without a deadline, so it can't be kept as a plain Int without a fallback.
+// Spec: readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.context
+// Fix:
+//     const left: Int = ctx.time_left_ms() ?? 2_000
+// expect compile error
+
+use rath
+use rath.{User}
+
+fn main() {
+    const ctx = rath.context(0, User(id: "anna"))
+    const left: Int = ctx.time_left_ms()        // error: type-mismatch
+    print(left)
+}

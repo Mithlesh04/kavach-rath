@@ -1,0 +1,88 @@
+// A circuit breaker for calls to one service: after `failures` server
+// failures in a row (no answer, or 5xx), calls fail at once for `open_ms`,
+// so a sick service isn't buried in retries; then one trial call goes
+// through, and its result closes or reopens the breaker. Business errors
+// (4xx, the route's own errors) don't count: the service is answering.
+// Shared by every task and core that calls through it.
+
+/// Where the breaker stands: failures in a row, when it opened (-1:
+/// closed), and whether a trial call is out.
+pub(out) type State {
+    pub failures: Int
+    pub opened_at: Int
+    pub trial: Bool
+}
+
+/// Whether a call may go out now, and the state after deciding.
+pub fn admit(s: State, now_ms: Int, open_ms: Int) -> (State, Bool)
+    require now_ms >= 0 and now_ms <= 253_402_300_799_999
+    require open_ms >= 1 and open_ms <= 3_600_000
+    example admit(State(failures: 0, opened_at: -1, trial: false), 1_000, 10_000).1
+    example not admit(State(failures: 5, opened_at: 1_000, trial: false), 5_000, 10_000).1
+    example admit(State(failures: 5, opened_at: 1_000, trial: false), 11_000, 10_000).0.trial
+    example not admit(State(failures: 5, opened_at: 1_000, trial: true), 11_000, 10_000).1
+{
+    if s.opened_at < 0 {
+        return (s, true)
+    }
+    if now_ms - s.opened_at < open_ms or s.trial {
+        return (s, false)
+    }
+    (s with { trial: true }, true)
+}
+
+/// The state after a call: a success closes the breaker; a failure counts,
+/// opens it at `threshold` in a row, and reopens it after a failed trial.
+pub(out) fn after(s: State, ok: Bool, now_ms: Int, threshold: Int) -> State
+    require threshold >= 1 and threshold <= 1_000
+    require s.failures >= 0 and s.failures <= 1_000_000
+    example after(State(failures: 4, opened_at: -1, trial: false), true, 1_000, 5).failures == 0
+    example after(State(failures: 4, opened_at: -1, trial: false), false, 1_000, 5).opened_at == 1_000
+    example after(State(failures: 1, opened_at: -1, trial: false), false, 1_000, 5).opened_at == -1
+    example after(State(failures: 5, opened_at: 1_000, trial: true), false, 12_000, 5).opened_at == 12_000
+{
+    if ok {
+        return State(failures: 0, opened_at: -1, trial: false)
+    }
+    const failures = (s.failures + 1).min(1_000_000)
+    if s.trial or failures >= threshold {
+        return State(failures: failures, opened_at: now_ms, trial: false)
+    }
+    s with { failures: failures }
+}
+
+/// A breaker for one service.
+pub(out) type Breaker {
+    state: Shared<State>
+    failures: Int
+    open_ms: Int
+
+    invariant failures >= 1 and failures <= 1_000
+    invariant open_ms >= 1 and open_ms <= 3_600_000
+
+    /// Whether a call may go out at `now_ms`.
+    pub fn allow(self, now_ms: Int) -> Bool
+        require now_ms >= 0 and now_ms <= 253_402_300_799_999
+    {
+        self.state.update_with(s => admit(s, now_ms, self.open_ms))
+    }
+
+    /// Counts a call's result.
+    pub fn record(self, ok: Bool, now_ms: Int) {
+        const _ = self.state.update(s => after(s, ok, now_ms, self.failures))
+    }
+
+    /// Whether the breaker is open now (for health pages and metrics).
+    pub fn is_open(self) -> Bool {
+        self.state.get().opened_at >= 0
+    }
+}
+
+/// A closed breaker that opens after `failures` server failures in a row,
+/// for `open_ms`.
+pub(out) fn new_breaker(failures: Int = 5, open_ms: Int = 10_000) -> Breaker
+    require failures >= 1 and failures <= 1_000
+    require open_ms >= 1 and open_ms <= 3_600_000
+{
+    Breaker(state: Shared(State(failures: 0, opened_at: -1, trial: false)), failures: failures, open_ms: open_ms)
+}

@@ -1,0 +1,26 @@
+// Item: realtime.room.Room.send
+// Category: misuse
+// About: A room carries one type of message; another type is refused.
+// Spec: readme realtime, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use realtime.room
+//
+//     type News = Shipped(id: Int) | Closed
+//
+//     fn main() {
+//         const news = room.new_room<News>()
+//         print(news.send(News.Shipped(id: 7)))
+//     }
+// expect compile error
+
+use realtime.room
+
+type News = Shipped(id: Int) | Closed
+
+fn main() {
+    const news = room.new_room<News>()
+    print(news.send("shipped 7"))     // error: type-mismatch
+}

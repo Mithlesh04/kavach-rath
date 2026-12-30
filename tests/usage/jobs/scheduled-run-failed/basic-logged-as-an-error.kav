@@ -1,0 +1,27 @@
+// Item: jobs.ScheduledRunFailed
+// Category: basic
+// About: A scheduled run that failed its last try is logged as one error line with its kind, id and error.
+// Spec: guide 10, kavach 14.12
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.log.error
+// File: kavach.toml
+//     [package]
+//     name = "usage_case"
+//     version = "0.1.0"
+//     edition = "2026"
+//
+//     [dependencies]
+//     jobs = { path = "{repo}/packages/jobs", can = ["Net", "Clock", "Random"] }
+//
+//     [log]
+//     console = true
+// expect output: ERROR ScheduledRunFailed(kind: "report", id: "j-3", error: "Down (after 5 tries)")
+
+use std.log
+use jobs.{ScheduledRunFailed}
+
+fn main() {
+    log.error(ScheduledRunFailed(kind: "report", id: "j-3", error: "Down (after 5 tries)"))
+}

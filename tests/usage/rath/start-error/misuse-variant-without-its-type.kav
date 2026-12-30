@@ -1,0 +1,17 @@
+// Item: rath.StartError
+// Category: misuse
+// About: A StartError variant is written with its type, StartError.NoAuth, not alone.
+// Spec: readme rath, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const reason = StartError.NoAuth(pattern: "/orders/:id")
+// expect compile error
+
+use rath.{StartError}
+
+fn main() {
+    const reason: StartError = NoAuth(pattern: "/orders/:id")      // error: variant
+    print(reason)
+}

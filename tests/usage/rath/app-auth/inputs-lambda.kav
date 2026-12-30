@@ -1,0 +1,39 @@
+// Item: rath.App.auth
+// Category: inputs
+// About: The check can be a lambda that calls a sign-in function with try, as auth_jwt itself does.
+// Spec: guide 5, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.bearer, rath.User, rath.AuthError, rath.App.get, rath.App.ready, rath.App.handle, rath.request
+// expect output: 200
+// expect output: 401
+
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+
+type Me {
+    id: String
+}
+
+fn me(_: NoInput, ctx: Ctx<NoState>) -> Me ! ApiError {
+    Me(id: ctx.user.id)
+}
+
+/// The user a token names, among the tokens `known` lists.
+fn find(r: Request, known: [String]) -> User ! AuthError {
+    const token = reveal(rath.bearer(r) ?? fail AuthError.Missing)
+    if not known.contains(token) {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: token)
+}
+
+fn main() {
+    const app = rath.new()
+        .auth((r, _) => try find(r, ["anna", "liam"]))
+        .get("/me", me)
+        .ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/me", token: "liam")).status)
+    print(app.handle(rath.request("GET", "/me", token: "mira")).status)
+}

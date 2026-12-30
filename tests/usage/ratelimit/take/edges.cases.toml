@@ -1,0 +1,26 @@
+schema = 1
+item = "ratelimit.take"
+category = "edges"
+about = "take on {name} gives allowed, remaining and retry_after_ms of {want}."
+spec = "readme ratelimit, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use ratelimit
+
+fn main() {
+    const limit = ratelimit.Limit(requests: {requests}, window_ms: 1_000, burst: 1)
+    const taken = ratelimit.take(limit, ratelimit.Bucket(milli: {milli}, at_ms: 0), {now})
+    print(`{{taken.allowed}} {{taken.remaining}} {{taken.retry_after_ms}}`)
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "requests", "milli", "now", "want"]
+rows = [
+  ["the last token",                          "1", "1000", "0",    "true 0 0"],
+  ["an empty bucket",                         "1", "0",    "0",    "false 0 1000"],
+  ["an empty bucket 600 ms later",            "1", "0",    "600",  "false 0 400"],
+  ["an empty bucket a whole window later",    "1", "0",    "1000", "true 0 0"],
+  ["an empty bucket at two a second, 500 ms later", "2", "0", "500", "true 0 0"],
+  ["an empty bucket at two a second, at once", "2", "0",   "0",    "false 0 500"],
+]

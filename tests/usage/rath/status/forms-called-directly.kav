@@ -1,0 +1,30 @@
+// Item: rath.Status
+// Category: forms
+// About: status() is an ordinary method: called on each variant it gives the status its match says.
+// Spec: guide 3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 404
+// expect output: 409
+// expect output: 409
+
+use rath.{Status}
+
+type OrderError = NotFound | OutOfStock(item: String) | AlreadyCancelled
+
+extend OrderError: Status {
+    fn status(self) -> Int {
+        match self {
+            OrderError.NotFound => 404,
+            OrderError.OutOfStock(_) => 409,
+            OrderError.AlreadyCancelled => 409,
+        }
+    }
+}
+
+fn main() {
+    for e in [OrderError.NotFound, OrderError.OutOfStock(item: "pen"), OrderError.AlreadyCancelled] {
+        print(e.status())
+    }
+}

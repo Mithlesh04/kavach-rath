@@ -1,0 +1,18 @@
+// Item: contract.parts
+// Category: misuse
+// About: parts can fail, so its result needs try or catch.
+// Spec: readme contract, kavach 5.2, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const p = try contract.parts("GET", "/orders/:id", {"id": 7})
+// expect compile error
+
+use contract
+use contract.{ContractError}
+
+fn main() ! ContractError {
+    const p = contract.parts("GET", "/orders/:id", {"id": 7})      // error: can-fail
+    print(p.path)
+}

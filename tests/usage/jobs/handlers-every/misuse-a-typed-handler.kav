@@ -1,0 +1,30 @@
+// Item: jobs.Handlers.every
+// Category: misuse
+// About: A scheduled kind has no payload, so its handler takes the Job alone; a typed handler for on is refused.
+// Spec: readme jobs, guide 10, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     fn sync_prices(job: Job) ! SyncError {
+// expect compile error
+
+use jobs
+use jobs.{Job}
+
+pub type Prices {
+    pub list: String
+}
+
+type SyncError = Down
+
+fn sync_prices(p: Prices, job: Job) ! SyncError {
+    if p.list.is_empty() or job.attempt > 3 {
+        fail SyncError.Down
+    }
+}
+
+fn main() {
+    const work = jobs.handlers().every<SyncError>("sync", 300_000, sync_prices)     // error: type-mismatch
+    print(work.kinds())
+}

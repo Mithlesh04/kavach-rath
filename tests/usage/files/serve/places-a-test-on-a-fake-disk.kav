@@ -1,0 +1,22 @@
+// Item: files.serve
+// Category: places
+// About: In a test given a fake disk, serve finds the file the test wrote there and refuses a hidden one.
+// Spec: readme files, kavach 11.8
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: test, std.fs.write_text
+// Stages: test
+// expect test pass
+
+use std.fs
+use std.http
+use files
+
+test "a stylesheet is served and a hidden file is not" uses Fs with Fs = fake {
+    try fs.write_text("public/site.css", "a")
+    try fs.write_text("public/.env", "SECRET=1")
+    const r = Request(method: "GET", path: "/assets", headers: [], body: Bytes([]))
+    assert files.serve(r, "public", "site.css").status == 200
+    assert files.serve(r, "public", ".env").status == 404
+}

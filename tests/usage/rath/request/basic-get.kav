@@ -1,0 +1,19 @@
+// Item: rath.request
+// Category: basic
+// About: rath.request makes a GET request with no body and no headers, for app.handle in a test.
+// Spec: guide 8, readme rath, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: GET /health
+// expect output: 0
+// expect output: true
+
+use rath
+
+fn main() {
+    const r = rath.request("GET", "/health")
+    print(`{r.method} {r.path}`)
+    print(r.headers.len())
+    print(r.body.is_empty())
+}

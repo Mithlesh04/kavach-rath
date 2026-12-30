@@ -1,0 +1,24 @@
+schema = 1
+item = "rath.secure.bearer"
+category = "inputs"
+about = "An authorization header of {how} gives {shown}."
+spec = "contract, guide 5"
+since = "0.1.0"
+source = "ai"
+template = '''
+use rath.secure
+
+fn main() {
+    const r = Request(method: "GET", path: "/orders", headers: [Header(name: "authorization", value: "{header}")], body: Bytes([]))
+    print(secure.bearer(r) ?? "none")
+}
+'''
+expect_output = ["{shown}"]
+columns = ["how", "header", "shown"]
+rows = [
+  ["a-good-token",          "Bearer t-anna",   "t-anna"],
+  ["an-unknown-token",      "Bearer t-nobody", "t-nobody"],
+  ["the-basic-scheme",      "Basic dDphc2hh",  "none"],
+  ["bearer-with-no-token",  "Bearer ",         "none"],
+  ["an-empty-value",        "",                "none"],
+]

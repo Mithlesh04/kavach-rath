@@ -1,0 +1,15 @@
+// Item: url.decode
+// Category: nest
+// About: decode runs inside map's lambda, with catch giving a stand-in for a name that doesn't decode.
+// Spec: readme url, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: ["Anna Berg", "Liam/Kim", "?"]
+
+use url
+
+fn main() {
+    const names = ["Anna%20Berg", "Liam%2FKim", "100%"]
+    print(names.map(n => url.decode(n) catch _ => "?"))
+}

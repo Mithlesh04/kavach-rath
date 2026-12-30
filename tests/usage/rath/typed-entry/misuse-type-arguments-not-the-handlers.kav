@@ -1,0 +1,27 @@
+// Item: rath.typed.entry
+// Category: misuse
+// About: The type arguments P, R, E and S must be the handler's own; naming NoInput where the handler takes a Note is refused.
+// Spec: readme rath, design architecture
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.Entry, rath.NoInput
+// Fix:
+//     const e = typed.entry<Note, Note, ApiError, NoState>("POST", "/notes", save, false, 201)
+// expect compile error
+
+use rath.typed
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Note {
+    text: String
+}
+
+fn save(input: Note, _: Ctx<NoState>) -> Note ! ApiError {
+    input
+}
+
+fn main() {
+    const e = typed.entry<NoInput, Note, ApiError, NoState>("POST", "/notes", save, false, 201)      // error: type-mismatch
+    print(e.pattern)
+}

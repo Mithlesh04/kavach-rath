@@ -1,0 +1,23 @@
+// Item: rath.input.kind
+// Category: misuse
+// About: input.kind takes one field's schema; it doesn't look a field up by name, so a schema and a name are refused.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.input.fields, std.json.schema
+// Fix:
+//     print(input.kind(input.fields(json.schema<NewOrder>()).get("qty") ?? json.of(0)))
+// expect compile error
+
+use std.json
+use rath.input
+
+type NewOrder {
+    item: String
+    qty: Int
+}
+
+fn main() {
+    print(input.kind(json.schema<NewOrder>(), "qty"))      // error: arguments
+}

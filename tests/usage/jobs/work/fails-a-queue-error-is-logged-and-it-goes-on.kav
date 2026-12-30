@@ -1,0 +1,83 @@
+// Item: jobs.work
+// Category: fails
+// About: A queue that can't be reached for its first two claims makes the worker log QueueFailed and wait; it goes on, and runs the job once the queue answers.
+// Spec: readme jobs, guide 10, decision 0013
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, spawn, jobs.Queue, jobs.JobError, jobs.QueueFailed, jobs.Policy, Task.cancel
+// expect test pass
+
+use std.time
+use jobs
+use jobs.{Buried, Job, JobError, Policy, Queue}
+use jobs.memory
+use jobs.memory.{MemoryQueue}
+
+/// A queue whose first claims fail, as a database that is restarting.
+type Flaky: Queue {
+    inner: MemoryQueue
+    failures_left: Shared<Int>
+
+    fn add(self, kind: String, payload: String, at_ms: Int, key: String, priority: Int) -> String ! JobError {
+        try self.inner.add(kind, payload, at_ms, key, priority)
+    }
+
+    fn claim(self, now_ms: Int, lease_ms: Int, most: Int, kinds: [String], limits: {String: Int}) -> [Job] ! JobError {
+        if self.failures_left.get() > 0 {
+            const _left = self.failures_left.update(n => n - 1)
+            fail JobError.Unavailable(reason: "database is restarting")
+        }
+        try self.inner.claim(now_ms, lease_ms, most, kinds, limits)
+    }
+
+    fn finish(self, id: String) ! JobError {
+        try self.inner.finish(id)
+    }
+
+    fn again(self, id: String, at_ms: Int) ! JobError {
+        try self.inner.again(id, at_ms)
+    }
+
+    fn retry(self, id: String, at_ms: Int, error: String) ! JobError {
+        try self.inner.retry(id, at_ms, error)
+    }
+
+    fn bury(self, id: String, error: String) ! JobError {
+        try self.inner.bury(id, error)
+    }
+
+    fn buried(self, most: Int) -> [Buried] ! JobError {
+        try self.inner.buried(most)
+    }
+
+    fn revive(self, id: String, at_ms: Int) -> Bool ! JobError {
+        try self.inner.revive(id, at_ms)
+    }
+}
+
+pub type Receipt {
+    pub order: String
+}
+
+type MailError = Down
+
+test "the worker outlasts the outage" uses Net, Clock, Random {
+    const inner = memory.new()
+    const queue = Flaky(inner: inner, failures_left: Shared(2))
+    const sent: Shared<[String]> = Shared([])
+    const work = jobs.handlers().on<Receipt, MailError>("receipt", (r, _) => {
+        const _all = sent.update(all => all + [r.order])
+    })
+    const _id = jobs.add(queue, "receipt", Receipt(order: "o-1")) catch e => panic(`{e}`)
+    const worker = spawn jobs.work(queue, work, Policy(idle_ms: 10))
+    let waited = 0
+    while sent.get().is_empty() and waited < 500 {
+        time.sleep_ms(10)
+        waited += 1
+    }
+    worker.cancel()
+    assert queue.failures_left.get() == 0
+    assert sent.get() == ["o-1"]
+}

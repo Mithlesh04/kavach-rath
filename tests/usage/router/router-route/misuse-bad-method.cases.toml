@@ -1,0 +1,40 @@
+schema = 1
+item = "router.Router.route"
+category = "misuse"
+about = "{says}"
+spec = "readme router, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use router
+
+fn main() {
+    const routes = router.new().route("{method}", "/orders", 1) catch e => {
+        print(e)
+        return
+    }
+    print(routes.find("GET", "/orders"))
+}
+'''
+fix = '''
+use router
+
+fn main() {
+    const routes = router.new().route("GET", "/orders", 1) catch e => {
+        print(e)
+        return
+    }
+    print(routes.find("GET", "/orders"))
+}
+'''
+expect_output = ["{out}"]
+columns = ["case", "method", "out", "says"]
+rows = [
+  ["lowercase",  "get",    'BadMethod(method: "get")',    "A method is written in capital letters."],
+  ["mixed-case", "Get",    'BadMethod(method: "Get")',    "A method with any lowercase letter is refused."],
+  ["empty",      "",       'BadMethod(method: "")',       "An empty method is refused."],
+  ["space",      "GE T",   'BadMethod(method: "GE T")',   "A method with a space is refused."],
+  ["digit",      "GET1",   'BadMethod(method: "GET1")',   "A method with a digit is refused."],
+  ["slash",      "GET/",   'BadMethod(method: "GET/")',   "A method with a slash is refused."],
+  ["dash",       "M-SEARCH", 'BadMethod(method: "M-SEARCH")', "A method with a dash is refused."],
+]

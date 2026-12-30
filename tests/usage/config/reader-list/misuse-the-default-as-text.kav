@@ -1,0 +1,16 @@
+// Item: config.Reader.list
+// Category: misuse
+// About: list's default is a list of text; text with commas is refused as a default.
+// Spec: readme config, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(config.from_map({:}).list("ADMINS", default: ["anna", "liam"]))
+// expect compile error
+
+use config
+
+fn main() {
+    print(config.from_map({:}).list("ADMINS", default: "anna,liam"))     // error: type-mismatch
+}

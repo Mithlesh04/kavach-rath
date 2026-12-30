@@ -1,0 +1,26 @@
+// Item: realtime.room.new_room
+// Category: misuse
+// About: A room of at most 0 members, written out, always breaks new_room's require, so it is refused while compiling.
+// Spec: readme realtime, contract, kavach 7.7, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use realtime.room
+//
+//     type News = Shipped(id: Int) | Closed
+//
+//     fn main() {
+//         const news = room.new_room<News>(most: 1)
+//         print(news.size())
+//     }
+// expect compile error
+
+use realtime.room
+
+type News = Shipped(id: Int) | Closed
+
+fn main() {
+    const news = room.new_room<News>(most: 0)     // error: always-fails
+    print(news.size())
+}

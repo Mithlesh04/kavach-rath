@@ -1,0 +1,25 @@
+// Item: rath.typed.entry
+// Category: basic
+// About: typed.entry makes the Entry for a typed handler: the method, pattern, whether it is public and its success status, as get and the others make it.
+// Spec: readme rath, design architecture
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.Entry
+// expect output: GET /orders/:id true 200
+
+use rath.typed
+use rath.{ApiError, Ctx, NoState}
+
+type OrderRef {
+    id: Int
+}
+
+fn show(input: OrderRef, _: Ctx<NoState>) -> OrderRef ! ApiError {
+    input
+}
+
+fn main() {
+    const e = typed.entry<OrderRef, OrderRef, ApiError, NoState>("GET", "/orders/:id", show, true, 200)
+    print(`{e.method} {e.pattern} {e.public} {e.op.status}`)
+}

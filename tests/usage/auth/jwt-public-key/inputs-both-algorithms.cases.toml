@@ -1,0 +1,23 @@
+schema = 1
+item = "auth.jwt.public_key"
+category = "inputs"
+about = "A public key for {alg} keeps the algorithm and the bytes it is given."
+spec = "readme auth, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use std.crypto
+use auth.jwt
+
+fn main() {
+    const public = {public}
+    const key = jwt.public_key("p1", jwt.Algorithm.{alg}, public)
+    print(`{{key.alg}} {{key.checking == public}} {{key.exponent.len()}}`)
+}
+'''
+expect_output = ["{alg} true 0"]
+columns = ["alg", "public"]
+rows = [
+  ["EdDSA", 'crypto.ed25519_public(crypto.ed25519_secret()) catch e => panic(`{e}`)'],
+  ["ES256", 'crypto.p256_public(crypto.p256_secret()) catch e => panic(`{e}`)'],
+]

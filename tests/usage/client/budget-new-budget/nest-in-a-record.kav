@@ -1,0 +1,21 @@
+// Item: client.budget.new_budget
+// Category: nest
+// About: Budgets are made inside the app's state record.
+// Spec: readme client
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: record
+// expect output: true
+
+use client.budget
+use client.budget.{Budget}
+
+type Store {
+    orders: Budget
+}
+
+fn main() {
+    const store = Store(orders: budget.new_budget())
+    print(store.orders.take_retry())
+}

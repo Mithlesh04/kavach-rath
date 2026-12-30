@@ -1,0 +1,23 @@
+// Item: problem.Problem
+// Category: edges
+// About: Changing a problem's status to 302 later breaks the invariant at once: a panic.
+// Spec: readme problem, contract, kavach 7.3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: problem.of_status
+// expect output: 404
+// expect panic: contract failed: invariant status >= 400 and status <= 599
+
+use problem
+
+fn change(status: Int) {
+    let p = problem.of_status(404)
+    print(p.status)
+    p.status = status
+    print(p.status)
+}
+
+fn main() {
+    change(302)
+}

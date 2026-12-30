@@ -1,0 +1,17 @@
+// Item: auth.apikey.check
+// Category: misuse
+// About: A key is checked against the stored hash, which must be given.
+// Spec: readme auth, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(apikey.check(given, stored_hash))
+// expect compile error
+
+use auth.apikey
+
+fn main() {
+    const given = "shop_live_abc"
+    print(apikey.check(given))     // error: arguments
+}

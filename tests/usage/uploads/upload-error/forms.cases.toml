@@ -1,0 +1,25 @@
+schema = 1
+item = "uploads.UploadError"
+category = "forms"
+about = "The UploadError {shown} is written {name}."
+spec = "readme uploads, contract, kavach 2.6"
+since = "0.1.0"
+source = "ai"
+template = '''
+{imports}
+
+fn main() {
+    const e = {make}
+    print(e)
+}
+'''
+expect_output = ["{shown}"]
+columns = ["name", "imports", "make", "shown"]
+rows = [
+  ["with the package's name",           "use uploads",                "uploads.UploadError.NotAForm",                         "NotAForm"],
+  ["by its own name, imported",         "use uploads.{UploadError}",  "UploadError.TooLarge",                                 "TooLarge"],
+  ["for too many parts",                "use uploads.{UploadError}",  "UploadError.TooMany",                                  "TooMany"],
+  ["with the field it names",           "use uploads.{UploadError}",  'UploadError.NotAllowed(field: "avatar")',              'NotAllowed(field: "avatar")'],
+  ["for a form cut off",                "use uploads.{UploadError}",  "UploadError.CutOff",                                   "CutOff"],
+  ["for a file that couldn't be saved", "use uploads.{UploadError}",  "UploadError.CantSave",                                 "CantSave"],
+]

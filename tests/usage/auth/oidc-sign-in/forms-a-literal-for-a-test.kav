@@ -1,0 +1,17 @@
+// Item: auth.oidc.SignIn
+// Category: forms
+// About: A SignIn can be written as a literal, as a test of the callback does with known values, or made by start.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.oidc.same_state
+// expect output: true
+
+use auth.oidc
+use auth.oidc.{SignIn}
+
+fn main() {
+    const s = SignIn(url: "https://id.example.com/authorize?state=s-1", state: "s-1", nonce: "n-1", verifier: "v-1")
+    print(oidc.same_state(s.state, "s-1"))
+}

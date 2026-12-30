@@ -1,0 +1,20 @@
+schema = 1
+item = "cors.headers"
+category = "attack"
+about = "The {name} origin {origin} gets vary alone from a policy for https://shop.example with credentials: no origin is echoed back."
+spec = "readme cors, contract, guide 5, decision 0003"
+since = "0.1.0"
+source = "ai"
+template = '''
+use cors
+
+fn main() {
+    const policy = cors.Policy(origins: ["https://shop.example"], credentials: true)
+    for h in cors.headers(policy, "{origin}") {
+        print(`{{h.name}}: {{h.value}}`)
+    }
+}
+'''
+expect_output = ["vary: origin"]
+rows_from = "values"
+where = { family = "origin", name = ["other-site", "null", "suffix-trick", "prefix-trick", "plain-http"] }

@@ -1,0 +1,35 @@
+schema = 1
+item = "url.query"
+category = "fails"
+about = "{says}"
+spec = "readme url, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use url
+use url.{UrlError}
+
+fn kind(e: UrlError) -> String {
+    match e {
+        UrlError.BadEscape(_) => "BadEscape",
+        UrlError.NotText => "NotText",
+        UrlError.NulByte => "NulByte",
+    }
+}
+
+fn main() {
+    const pairs = url.query("{qs}") catch e => {
+        print(kind(e))
+        return
+    }
+    print(pairs)
+}
+'''
+expect_output = ["{out}"]
+columns = ["case", "qs", "out", "says"]
+rows = [
+  ["bad-escape-value", "q=%zz",    "BadEscape", "A bad escape in a value fails the whole query string."],
+  ["bad-escape-name",  "%zz=1",    "BadEscape", "A bad escape in a name fails too."],
+  ["trailing-percent", "q=100%",   "BadEscape", "A % at the end of a value is a bad escape."],
+  ["not-text",         "q=%FF",    "NotText",   "A value whose bytes aren't UTF-8 fails."],
+]

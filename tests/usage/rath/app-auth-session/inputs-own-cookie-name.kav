@@ -1,0 +1,30 @@
+// Item: rath.App.auth_session
+// Category: inputs
+// About: Another cookie name, starting with __Host-, works when session_cookie and auth_session both use it.
+// Spec: guide 5, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.session_cookie, rath.App.get, rath.request
+// expect output: true
+// expect output: 200
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState, User}
+
+type Me {
+    id: String
+}
+
+fn me(_: NoInput, ctx: Ctx<NoState>) -> Me ! ApiError {
+    Me(id: ctx.user.id)
+}
+
+fn main() {
+    const key = "k".repeat(32).bytes()
+    const app = rath.new().auth_session(key, cookie: "__Host-shop").get("/me", me).ready() catch e => panic(`{e}`)
+    const set = rath.session_cookie(key, User(id: "anna"), 3_600, cookie: "__Host-shop") catch e => panic(`{e}`)
+    print(set.starts_with("__Host-shop="))
+    const cookie = set[:set.index_of(";") ?? set.len()]
+    print(app.handle(rath.request("GET", "/me", headers: [Header(name: "cookie", value: cookie)])).status)
+}

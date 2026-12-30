@@ -1,0 +1,39 @@
+// Item: uploads.save
+// Category: basic
+// About: save reads a form with a caption and a photo, keeps the caption, and saves the photo in the folder under a random name.
+// Spec: readme uploads, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.fs.read_bytes, std.fs.list
+// Needs: files
+// Fixture: uploads_form
+// File: uploads/
+// expect output: my cat
+// expect output: 1 photo Png 16 cat.png
+// expect output: true
+// expect output: true
+// expect output: 1
+
+use std.fs
+use uploads
+use uploads_form
+use uploads_form.{FormItem}
+
+fn png() -> Bytes {
+    Bytes([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82])
+}
+
+fn main() {
+    const r = uploads_form.form_request([
+        FormItem(name: "caption", data: "my cat".bytes()),
+        FormItem(name: "photo", filename: "cat.png", data: png()),
+    ])
+    const got = uploads.save(r, "uploads") catch e => panic(`{e}`)
+    print(got.fields.get("caption") ?? "")
+    const f = got.files[0]
+    print(`{got.files.len()} {f.field} {f.kind} {f.size} {f.shown_name}`)
+    print(f.path.starts_with("uploads/") and f.path.ends_with(".png"))
+    print((fs.read_bytes(f.path) catch e => panic(`{e}`)) == png())
+    print((fs.list("uploads") catch e => panic(`{e}`)).len())
+}

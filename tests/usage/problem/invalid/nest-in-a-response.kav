@@ -1,0 +1,19 @@
+// Item: problem.invalid
+// Category: nest
+// About: invalid is called inside response; the answer is a 422 in problem JSON.
+// Spec: readme problem, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: problem.response
+// expect output: 422
+// expect output: application/problem+json
+
+use problem
+use std.json
+
+fn main() {
+    const answer = problem.response(problem.invalid(JsonError.Invalid(problems: [JsonProblem(path: "qty", expected: "a number")])))
+    print(answer.status)
+    print(answer.header("content-type") ?? "")
+}

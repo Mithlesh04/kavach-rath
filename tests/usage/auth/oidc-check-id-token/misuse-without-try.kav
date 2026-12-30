@@ -1,0 +1,21 @@
+// Item: auth.oidc.check_id_token
+// Category: misuse
+// About: check_id_token can refuse the token, so its error must be handled.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const got = oidc.check_id_token(id_token, [provider], "https://id.example.com", "shop", "n-1", 1_500) catch e => panic(`{e}`)
+// expect compile error
+
+use std.crypto
+use auth.jwt
+use auth.oidc
+
+fn main() {
+    const provider = jwt.hs256_key("p-1", crypto.random_bytes(32))
+    const id_token = jwt.sign(jwt.Claims(sub: "user-7", iss: "https://id.example.com", aud: ["shop"], exp: 2_000, nonce: "n-1"), provider) catch e => panic(`{e}`)
+    const got = oidc.check_id_token(id_token, [provider], "https://id.example.com", "shop", "n-1", 1_500)     // error: can-fail
+    print(got.sub)
+}

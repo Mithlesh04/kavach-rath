@@ -1,0 +1,23 @@
+// Item: jobs.Queue.buried
+// Category: inputs
+// About: How many buried jobs to list can come from a setting read with config.
+// Spec: decision 0013, readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map, config.Reader.int, jobs.Queue.bury
+// expect output: 2
+
+use config
+use jobs.memory
+
+fn main() {
+    const settings = config.from_map({"BURIED_PAGE": "2"})
+    const page = settings.int("BURIED_PAGE", default: 100, min: 1, max: 1_000)
+    const queue = memory.new()
+    for n in 0..3 {
+        const id = queue.add("mail", `{n}`, n, "", 0) catch e => panic(`{e}`)
+        queue.bury(id, "broken") catch e => panic(`{e}`)
+    }
+    print((queue.buried(page) catch e => panic(`{e}`)).len())
+}

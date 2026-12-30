@@ -1,0 +1,30 @@
+// Item: rath.App.get
+// Category: basic
+// About: A public GET route answers its path with the handler's result as JSON and status 200.
+// Spec: guide 1, guide 2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.ready, rath.App.handle, rath.request
+// expect output: 200
+// expect output: {"message":"hello from Rath"}
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+/// A greeting.
+type Hello {
+    message: String
+}
+
+/// Says hello.
+fn hello(_: NoInput, _: Ctx<NoState>) -> Hello ! ApiError {
+    Hello(message: "hello from Rath")
+}
+
+fn main() {
+    const app = rath.new().get("/", hello, public: true).ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("GET", "/"))
+    print(answer.status)
+    print(answer.body.text() ?? "")
+}

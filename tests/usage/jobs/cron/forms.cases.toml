@@ -1,0 +1,26 @@
+schema = 1
+item = "jobs.cron"
+category = "forms"
+about = "A cron literal {name} is a Cron the schedule takes."
+spec = "guide 10, kavach 10.15"
+since = "0.1.0"
+source = "ai"
+uses = "jobs.Handlers.cron, jobs.Handlers.kinds"
+template = '''
+use jobs
+{use_line}
+
+type ReportError = Down
+
+fn main() {
+    const work = jobs.handlers().cron<ReportError>("report", {literal}, _ => {{}})
+    print(work.kinds())
+}
+'''
+expect_output = ['["report"]']
+columns = ["name", "use_line", "literal"]
+rows = [
+  ["brought-in-with-use", "use jobs.{cron}", 'cron"0 9 * * *"'],
+  ["written-through-the-package", "", 'jobs.cron"0 9 * * *"'],
+  ["in-backticks", "use jobs.{cron}", 'cron`0 9 * * *`'],
+]

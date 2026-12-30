@@ -1,0 +1,34 @@
+// Item: files.serve
+// Category: places
+// About: A plain std.http handler routes /assets/ to serve itself, passing the rest of the path.
+// Spec: readme files, kavach 14.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.http.text, string.starts_with
+// Needs: files
+// File: public/site.css
+//     a
+// expect output: 200
+// expect output: 404
+// expect output: 404
+
+use std.http
+use files
+
+fn handle(r: Request) -> Response uses Fs.read {
+    if r.path.starts_with("/assets/") {
+        return files.serve(r, "public", r.path[8:])
+    }
+    http.text(404, "no route")
+}
+
+fn get(path: String) -> Request {
+    Request(method: "GET", path: path, headers: [], body: Bytes([]))
+}
+
+fn main() {
+    print(handle(get("/assets/site.css")).status)
+    print(handle(get("/assets/../kavach.toml")).status)
+    print(handle(get("/other")).status)
+}

@@ -1,0 +1,22 @@
+// Item: ratelimit.latest
+// Category: misuse
+// About: latest is a package constant: a program can't give it another value.
+// Spec: contract, kavach 1.13, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use ratelimit
+//
+//     fn main() {
+//         const last = ratelimit.latest
+//         print(last)
+//     }
+// expect compile error
+
+use ratelimit
+
+fn main() {
+    ratelimit.latest = 0     // error: cannot-change
+    print(ratelimit.latest)
+}

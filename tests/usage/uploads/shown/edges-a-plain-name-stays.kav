@@ -1,0 +1,14 @@
+// Item: uploads.shown
+// Category: edges
+// About: A plain name with spaces and dots inside is shown as the user gave it.
+// Spec: readme uploads, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: my cat.final.png
+
+use uploads
+
+fn main() {
+    print(uploads.shown("my cat.final.png"))
+}

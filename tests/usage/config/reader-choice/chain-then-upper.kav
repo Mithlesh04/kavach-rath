@@ -1,0 +1,15 @@
+// Item: config.Reader.choice
+// Category: chain
+// About: The choice is written in capitals for a header.
+// Spec: readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map, string.upper
+// expect output: WARN
+
+use config
+
+fn main() {
+    print(config.from_map({"LOG_LEVEL": "Warn"}).choice("LOG_LEVEL", ["debug", "info", "warn"]).upper())
+}

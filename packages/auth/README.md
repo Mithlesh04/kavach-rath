@@ -1,0 +1,79 @@
+# auth
+
+Sign-in building blocks: signed tokens, sealed session cookies, API keys, and the checks of single sign-on (OpenID Connect). Pure: no capabilities. Passwords use Kavach's `crypto.hash_password` and `crypto.check_password` (Argon2id) directly.
+
+## Signed tokens (`auth.jwt`)
+
+```kavach
+use auth.jwt
+
+const key = try jwt.ed25519_key("2026-11", crypto.ed25519_secret())
+const token = try jwt.sign(jwt.Claims(sub: "anna", iss: "https://id.example.com", aud: ["orders"], exp: now + 900), key)
+const claims = try jwt.verify(token, [key], jwt.Check(issuer: "https://id.example.com", audience: "orders", now: now))
+```
+
+With Rath, one line: `app.auth_jwt([key], "https://id.example.com", "orders")`.
+
+| Attack | What `verify` does |
+|---|---|
+| `alg: none`, or HS256 signed with the public key (algorithm confusion) | The algorithm comes from the key, never the token: `WrongAlgorithm` |
+| Keys from the token (`jku`, `jwk`, `x5u`, `x5c`) or `crit` | Refused: `Unsupported(header)` |
+| A changed claim | `BadSignature` |
+| An old token, one not valid yet, from another issuer, for another service | `Expired`, `NotYet`, `WrongIssuer`, `WrongAudience` (30 s leeway for clocks) |
+| A huge token | Refused before any work above 8 KB: `TooLarge` |
+| Errors that leak | No error carries the token or its claims |
+
+`Check` can't have an empty issuer or audience, so neither check can be skipped by accident. Several keys allow rotation: the token's `kid` picks one. Algorithms: EdDSA (Ed25519, recommended), ES256 (P-256), HS256 (one service signing and checking, 32-byte secret at least), and RS256 and PS256 for checking only (`rsa_key(kid, alg, n, e)`, 2048 to 8192 bits): identity providers sign with RSA, a service signs its own tokens with Ed25519 or P-256.
+
+## Sealed session cookies (`auth.session`)
+
+```kavach
+use auth.session
+
+const value = try session.seal(key, "__Host-sid", user_id.bytes(), expires: now + 86_400)
+const header = session.set_cookie("__Host-sid", value, 86_400)
+// later
+const user_id = try session.open(key, "__Host-sid", session.cookies(cookie_header).get("__Host-sid") ?? "", now)
+```
+
+Sealed with AES-256-GCM: the browser can neither read nor change the value. Each value carries its expiry and its purpose (the cookie's name), so it can't be replayed in another cookie. `set_cookie` defaults to `HttpOnly; Secure; SameSite=Lax; Path=/`, and its contracts refuse `__Host-` cookies that aren't `Secure` with `Path=/`, and `SameSite=None` without `Secure`.
+
+## Single sign-on (`auth.oidc`, `auth.jwk`)
+
+OpenID Connect's code flow with PKCE, for signing in with Google, Microsoft Entra ID, Okta, Keycloak and others:
+
+```kavach
+const s = oidc.start("https://id.example.com/authorize", "shop", "https://shop.example.com/back")
+// send the user to s.url; keep s.state, s.nonce, s.verifier in a sealed cookie
+// …the provider sends the user back with ?code=…&state=…
+if not oidc.same_state(s.state, given_state) { … }
+// POST oidc.token_form(code, redirect_uri, "shop", s.verifier) to the token endpoint
+const keys = (try jwk.read_set(jwks_text)).keys      // the provider's jwks_uri
+const claims = try oidc.check_id_token(id_token, keys, "https://id.example.com", "shop", s.nonce, now)
+```
+
+`check_id_token` checks the signature with the provider's keys, the issuer, the audience (your client id), the expiry, and that the token was made for this sign-in (`nonce`). The PKCE challenge is checked against RFC 7636's test vector.
+
+`jwk.read_set` reads RSA (RS256, PS256; no `alg` means RS256), EC P-256 and Ed25519 keys, and names the ones it skips, such as RSA keys under 2048 bits. Its tests check tokens signed by another implementation (Python's cryptography package). `discovery.read_provider(text, issuer)` reads a provider's settings from the document at `discovery.well_known(issuer)`: the issuer must match exactly (against mix-up attacks), the endpoints must be https (or `http://localhost`), and the provider must offer the code flow and PKCE with S256. These pieces are pure: fetching the documents and exchanging the code are calls to the provider, which `app.auth_oidc(…)` makes ([rath/src/sso.kav](../rath/src/sso.kav), [decision 0011](../../docs/decisions/0011-single-sign-on-in-the-framework.md)).
+
+## API keys (`auth.apikey`)
+
+```kavach
+use auth.apikey
+
+const made = apikey.new_key("shop_live")   // show made.shown once; store made.id and made.hash
+apikey.check(given, stored_hash)            // constant-time
+```
+
+Only the hash is stored, so a leaked database leaks no keys. The prefix lets secret scanners find keys pushed to a repository by mistake.
+
+| File | What |
+|---|---|
+| [src/lib.kav](src/lib.kav) | The package's overview |
+| [src/jwt.kav](src/jwt.kav) | Signed tokens |
+| [src/session.kav](src/session.kav) | Sealed values, `set-cookie`, reading cookies |
+| [src/apikey.kav](src/apikey.kav) | API keys |
+| [src/jwk.kav](src/jwk.kav), [src/oidc.kav](src/oidc.kav) | Key sets; single sign-on |
+| [src/discovery.kav](src/discovery.kav), [src/discovery.test.kav](src/discovery.test.kav) | A provider's settings, checked; another issuer, plain http and no PKCE refused |
+| [src/jwk.test.kav](src/jwk.test.kav) | RSA key sets and tokens from another implementation; small keys and changed tokens refused |
+| [src/jwt.test.kav](src/jwt.test.kav), [src/session.test.kav](src/session.test.kav), [src/oidc.test.kav](src/oidc.test.kav) | The attacks, refused; a sign-in with a fake provider |

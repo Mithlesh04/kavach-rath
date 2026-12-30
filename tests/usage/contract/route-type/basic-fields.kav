@@ -1,0 +1,33 @@
+// Item: contract.Route
+// Category: basic
+// About: A Route is a route as a value: its method and pattern, with its input, result and error types.
+// Spec: readme contract, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: contract.route
+// expect output: POST /orders
+
+use contract
+use contract.{Route}
+
+type NewOrder {
+    item: String
+    qty: Int
+}
+
+type Order {
+    id: String
+    item: String
+}
+
+type OrderError = NotFound | OutOfStock(item: String)
+
+fn create_order() -> Route<NewOrder, Order, OrderError> {
+    contract.route("POST", "/orders")
+}
+
+fn main() {
+    const r = create_order()
+    print(`{r.method} {r.pattern}`)
+}

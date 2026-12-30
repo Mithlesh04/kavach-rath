@@ -1,0 +1,20 @@
+// Item: jobs.schedule.Slot
+// Category: misuse
+// About: A Slot's fields can't be read outside the jobs package.
+// Spec: contract, kavach 10.1, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     Schedule.Every(_) => print("every"),
+// expect compile error
+
+use jobs.schedule
+use jobs.schedule.{Schedule}
+
+fn main() {
+    match schedule.every(60_000, 0) {
+        Schedule.Every(slot) => print(slot.every_ms),     // error: private
+        Schedule.At(_, _) => print("at"),
+    }
+}

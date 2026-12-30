@@ -1,0 +1,159 @@
+// Error answers in one shape for every service: "problem details", RFC
+// 9457, sent as `application/problem+json`. Clients and other services
+// read every error the same way, and a server error never shows its
+// insides (stack, SQL, file names) to the caller.
+
+use std.http
+use std.json
+
+/// One field of a request that was wrong: where (`items[2].qty`, or `""`
+/// for the whole body) and what was expected there.
+pub(out) type FieldError {
+    pub path: String
+    pub problem: String
+}
+
+/// An error answer. `code` is the error's name for programs to match on
+/// (`OutOfStock`), `detail` a sentence for people, `instance` the
+/// request's id, so a support ticket can name the log line.
+pub(out) type Problem {
+    pub status: Int
+    pub title: String
+    pub code: String
+    pub detail: String = ""
+    pub instance: String = ""
+    pub errors: [FieldError] = []
+    /// The error's own fields (`{"item": "pen"}` for `OutOfStock(item:)`).
+    /// Never sent with a server error (5xx).
+    pub data: Json = none
+
+    invariant status >= 400 and status <= 599
+}
+
+/// The standard name of an error status (RFC 9110).
+pub(out) fn title_of(status: Int) -> String
+    example title_of(404) == "Not Found"
+    example title_of(499) == "Client Error"
+    example title_of(599) == "Server Error"
+{
+    match status {
+        400 => "Bad Request",
+        401 => "Unauthorized",
+        403 => "Forbidden",
+        404 => "Not Found",
+        405 => "Method Not Allowed",
+        406 => "Not Acceptable",
+        408 => "Request Timeout",
+        409 => "Conflict",
+        410 => "Gone",
+        411 => "Length Required",
+        412 => "Precondition Failed",
+        413 => "Content Too Large",
+        415 => "Unsupported Media Type",
+        422 => "Unprocessable Content",
+        428 => "Precondition Required",
+        429 => "Too Many Requests",
+        431 => "Request Header Fields Too Large",
+        500 => "Internal Server Error",
+        501 => "Not Implemented",
+        502 => "Bad Gateway",
+        503 => "Service Unavailable",
+        504 => "Gateway Timeout",
+        _ => if status >= 500 { "Server Error" } else { "Client Error" },
+    }
+}
+
+/// A problem with only a status: its title, and its title as its code
+/// without spaces (`NotFound`).
+pub(out) fn of_status(status: Int, detail: String = "") -> Problem
+    require status >= 400 and status <= 599
+    example of_status(404).code == "NotFound"
+    example of_status(429, detail: "slow down").detail == "slow down"
+{
+    const title = title_of(status)
+    Problem(status: status, title: title, code: title.replace(" ", ""), detail: detail)
+}
+
+/// A problem made from an error value: its variant's name becomes the
+/// code and its fields the data. `{"OutOfStock": {"item": "pen"}}` gives
+/// code `OutOfStock` and data `{"item": "pen"}`; `"NotFound"` gives code
+/// `NotFound`. A server error (5xx) keeps only its code: its fields may
+/// hold what callers must not see.
+pub(out) fn of_error(status: Int, error: Json) -> Problem
+    require status >= 400 and status <= 599
+    example of_error(409, {"OutOfStock": {"item": "pen"}}).code == "OutOfStock"
+    example of_error(409, {"OutOfStock": {"item": "pen"}}).data == {"item": "pen"}
+    example of_error(404, "NotFound").code == "NotFound"
+    example of_error(500, {"DbDown": {"host": "10.0.0.5"}}).data == none
+{
+    let code = error.text() ?? ""
+    let data: Json = none
+    if let fields = error.object() {
+        if fields.len() == 1 {
+            code = fields.keys()[0]
+            data = fields.values()[0]
+        }
+    }
+    if code.is_empty() {
+        code = title_of(status).replace(" ", "")
+    }
+    if status >= 500 {
+        data = none
+    }
+    Problem(status: status, title: title_of(status), code: code, data: data)
+}
+
+/// A 422 listing every field that was wrong, from a decoding error.
+pub(out) fn invalid(error: JsonError) -> Problem
+    example invalid(JsonError.Invalid(problems: [JsonProblem(path: "qty", expected: "a number")])).errors.len() == 1
+    example invalid(JsonError.Invalid(problems: [])).status == 422
+{
+    const errors = match error {
+        JsonError.Invalid(problems) => problems.map(p => FieldError(path: p.path, problem: `expected {p.expected}`)),
+        other => [FieldError(path: "", problem: `{other}`)],
+    }
+    Problem(status: 422, title: title_of(422), code: "Invalid", detail: "The request has fields that are not right.", errors: errors)
+}
+
+/// The problem as JSON, with the members RFC 9457 names and Rath's
+/// `code`, `instance`, `errors` and `data` when they are set. A server
+/// error (5xx) is written without its `data`, which may hold what callers
+/// must not see.
+pub(out) fn to_json(p: Problem) -> Json
+    example to_json(of_status(404))["status"].int() == 404
+    example to_json(of_status(404))["errors"].is_null()
+    example to_json(of_status(409) with { data: {"item": "pen"} })["data"]["item"].text() == "pen"
+    example to_json(of_status(500) with { data: {"host": "10.0.0.5"} })["data"].is_null()
+{
+    let doc: {String: Json} = {
+        "type": json.of("about:blank"),
+        "title": json.of(p.title),
+        "status": json.of(p.status),
+        "code": json.of(p.code),
+    }
+    if not p.detail.is_empty() {
+        doc["detail"] = json.of(p.detail)
+    }
+    if not p.instance.is_empty() {
+        doc["instance"] = json.of(p.instance)
+    }
+    if not p.errors.is_empty() {
+        doc["errors"] = json.of(p.errors)
+    }
+    if not p.data.is_null() and p.status < 500 {
+        doc["data"] = p.data
+    }
+    json.of(doc)
+}
+
+/// The problem as an HTTP response, `application/problem+json`.
+pub(out) fn response(p: Problem) -> Response
+    example response(of_status(404)).status == 404
+    example response(of_status(404)).header("content-type") == "application/problem+json"
+{
+    Response(
+        status: p.status,
+        headers: [Header(name: "content-type", value: "application/problem+json")],
+        body: json.stringify(to_json(p), 0).bytes(),
+    )
+}

@@ -1,0 +1,27 @@
+// Item: config.Reader
+// Category: types
+// About: A settings loader takes a Reader, so the app gives it from_env() and its tests give it from_map(...).
+// Spec: readme config, guide 8
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map, config.Reader.int, config.Reader.done, config.ConfigError
+// expect output: 9000
+
+use config
+use config.{ConfigError, Reader}
+
+type Settings {
+    port: Int
+}
+
+fn read(c: Reader) -> Settings ! ConfigError {
+    const s = Settings(port: c.int("PORT", default: 8080, min: 1, max: 65_535))
+    try c.done()
+    s
+}
+
+fn main() {
+    const s = read(config.from_map({"PORT": "9000"})) catch e => panic(config.describe(e))
+    print(s.port)
+}

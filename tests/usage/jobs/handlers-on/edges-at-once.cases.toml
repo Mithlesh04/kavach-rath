@@ -1,0 +1,29 @@
+schema = 1
+item = "jobs.Handlers.on"
+category = "edges"
+about = "at_once {name} is allowed."
+spec = "contract, readme jobs"
+since = "0.1.0"
+source = "ai"
+uses = "jobs.handlers, jobs.Handlers.kinds"
+template = '''
+use jobs
+
+pub type Resize {
+    pub photo: String
+}
+
+type ResizeError = TooBig
+
+fn main() {
+    const work = jobs.handlers().on<Resize, ResizeError>("resize", (_, _) => {}{limit})
+    print(work.kinds())
+}
+'''
+expect_output = ['["resize"]']
+columns = ["name", "limit"]
+rows = [
+  ["of-one", ", at_once: 1"],
+  ["of-ten-thousand", ", at_once: 10_000"],
+  ["left-out", ""],
+]

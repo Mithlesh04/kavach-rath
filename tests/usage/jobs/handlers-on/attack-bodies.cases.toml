@@ -1,0 +1,41 @@
+schema = 1
+item = "jobs.Handlers.on"
+category = "attack"
+about = "A payload that is {name} doesn't decode as the handler's type: the job is buried at once, on its first try, and the handler never runs."
+spec = "readme jobs, decision 0013, kavach 2.12"
+since = "0.1.0"
+source = "ai"
+needs = "clock"
+uses = "test, jobs.step, jobs.Queue.add, jobs.Queue.buried, std.time.freeze, embed_text"
+rows_from = "values"
+where = { family = "body-shape", name = ["unknown-field", "missing-field", "wrong-type", "not-json", "empty", "deep-nesting"] }
+files = { "payloads/order.json" = '''{body}''' }
+template = '''
+use std.time
+use jobs
+use jobs.memory
+
+pub type NewOrder {
+    pub item: String
+    pub qty: Int
+}
+
+type OrderError = OutOfStock
+
+test "a payload of the wrong shape is buried" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const ran = Shared(0)
+    const work = jobs.handlers().on<NewOrder, OrderError>("order", (_, _) => {
+        const _n = ran.update(n => n + 1)
+    })
+    const queue = memory.new()
+    const _id = queue.add("order", embed_text("payloads/order.json"), 0, "", 0) catch e => panic(`{{e}}`)
+    assert (jobs.step(queue, work) catch e => panic(`{{e}}`)) == 1
+    assert ran.get() == 0
+    const buried = queue.buried(10) catch e => panic(`{{e}}`)
+    assert buried.len() == 1
+    assert buried[0].job.attempt == 1
+    assert buried[0].error.starts_with("payload isn't a order")
+}
+'''
+expect_test = "pass"

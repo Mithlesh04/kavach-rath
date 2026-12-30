@@ -1,0 +1,25 @@
+// Item: rath.logs.failed
+// Category: edges
+// About: A line break inside the error stays inside its quoted text, so it can't start a forged log line.
+// Spec: kavach 1.11, kavach 14.12, design security-model
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// File: kavach.toml
+//     [package]
+//     name = "usage_case"
+//     version = "0.1.0"
+//     edition = "2026"
+//
+//     [dependencies]
+//     rath = { path = "{repo}/packages/rath", can = ["Net"] }
+//
+//     [log]
+//     console = true
+// expect output: ERROR HandlerFailed(route: "/orders", request_id: "req-00000001", trace_id: "", error: "bad row\nINFO forged")
+
+use rath.logs
+
+fn main() {
+    logs.failed("/orders", "req-00000001", "", `bad row\nINFO forged`)
+}

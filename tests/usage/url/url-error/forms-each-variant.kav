@@ -1,0 +1,14 @@
+// Item: url.UrlError
+// Category: forms
+// About: Each of the three variants is written with its type's name; BadEscape carries where.
+// Spec: readme url, contract, kavach 2.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: [BadEscape(at: 4), NotText, NulByte]
+
+use url.{UrlError}
+
+fn main() {
+    print([UrlError.BadEscape(at: 4), UrlError.NotText, UrlError.NulByte])
+}

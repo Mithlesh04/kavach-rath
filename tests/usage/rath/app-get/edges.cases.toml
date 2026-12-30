@@ -1,0 +1,41 @@
+schema = 1
+item = "rath.App.get"
+category = "edges"
+about = "A GET route on /items/:id, with {case}, answers {path} with the id it was given."
+spec = "guide 2"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.App.ready, rath.App.handle, rath.request"
+template = '''
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+/// One item, by the `:id` piece of the path.
+type ItemRef {
+    id: {type}
+}
+
+fn show(input: ItemRef, _: Ctx<NoState>) -> ItemRef ! ApiError {
+    input
+}
+
+fn main() {
+    const app = rath.new().get("/items/:id", show, public: true).ready() catch e => panic(`{{e}}`)
+    const answer = app.handle(rath.request("GET", "{path}"))
+    print(answer.status)
+    print(answer.body.text() ?? "")
+}
+'''
+expect_output = ["200", "{out}"]
+columns = ["case", "type", "path", "out"]
+rows = [
+  ["the-largest-int",    "Int",    "/items/9223372036854775807",  '{"id":9223372036854775807}'],
+  ["the-smallest-int",   "Int",    "/items/-9223372036854775808", '{"id":-9223372036854775808}'],
+  ["zero",               "Int",    "/items/0",                    '{"id":0}'],
+  ["one-character",      "String", "/items/a",                    '{"id":"a"}'],
+  ["japanese",         "String", "/items/%E6%97%A5%E6%9C%AC%E8%AA%9E", '{"id":"日本語"}'],
+  ["encoded-space",      "String", "/items/a%20b",                '{"id":"a b"}'],
+  ["digits-as-text",     "String", "/items/007",                  '{"id":"007"}'],
+  ["empty-query",        "Int",    "/items/7?",                   '{"id":7}'],
+  ["fragment-left-off",  "Int",    "/items/7#top",                '{"id":7}'],
+]

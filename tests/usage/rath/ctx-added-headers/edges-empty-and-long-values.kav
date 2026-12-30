@@ -1,0 +1,24 @@
+// Item: rath.Ctx.added_headers
+// Category: edges
+// About: A header added with a name and an empty value, and one with a long value, come back exactly as added.
+// Spec: contract, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.context, rath.Ctx.set_header
+// expect output: 2
+// expect output: true
+// expect output: 2000
+
+use rath
+use rath.{User}
+
+fn main() {
+    const ctx = rath.context(0, User(id: "anna"))
+    ctx.set_header("x-empty", "")
+    ctx.set_header("x-long", "v".repeat(2_000))
+    const added = ctx.added_headers()
+    print(added.len())
+    print(added[0].value.is_empty())
+    print(added[1].value.len())
+}

@@ -1,0 +1,46 @@
+// Answers Rath gives without a handler: preflights, 401 and 405.
+
+use std.http
+use problem
+use cors
+use cors.{Policy}
+use router.{Found, Router}
+
+/// A problem answer with extra headers, keeping its content type.
+fn with_headers(status: Int, id: String, extra: [Header]) -> Response
+    require status >= 400 and status <= 599
+    example with_headers(429, "r1", [Header(name: "retry-after", value: "3")]).header("retry-after") == "3"
+    example with_headers(429, "r1", []).header("content-type") == "application/problem+json"
+    example with_headers(429, "r1", []).status == 429
+{
+    let headers = extra
+    headers.push(Header(name: "content-type", value: "application/problem+json"))
+    problem.response(problem.of_status(status) with { instance: id }) with { headers: headers }
+}
+
+/// 401, asking for a bearer token.
+pub fn unauthorized(id: String) -> Response
+    example unauthorized("r1").header("www-authenticate") == "Bearer"
+{
+    with_headers(401, id, [Header(name: "www-authenticate", value: "Bearer")])
+}
+
+/// 405, saying which methods the path takes.
+pub fn not_allowed(id: String, allowed: [String]) -> Response
+    example not_allowed("r1", ["GET", "POST"]).header("allow") == "GET, POST"
+{
+    with_headers(405, id, [Header(name: "allow", value: allowed.join(", "))])
+}
+
+/// The answer to a CORS preflight for `r`, from the routes and the policy.
+pub fn preflight(policy: Policy?, routes: Router, r: Request, origin: String, wanted: String) -> Response {
+    const p = policy ?? return problem.response(problem.of_status(403))
+    const methods = match routes.find("OPTIONS", r.path) {
+        Found.NotAllowed(allowed) => allowed,
+        Found.Matched(_, _) => ["OPTIONS"],
+        _ => [],
+    }
+    const asked = (r.header("access-control-request-headers") ?? "").split(",").filter(h => not h.trim().is_empty())
+    const headers = cors.preflight(p, origin, wanted, asked, methods) ?? return problem.response(problem.of_status(403))
+    Response(status: 204, headers: headers, body: Bytes([]))
+}

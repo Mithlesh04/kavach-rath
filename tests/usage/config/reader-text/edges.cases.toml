@@ -1,0 +1,22 @@
+schema = 1
+item = "config.Reader.text"
+category = "edges"
+about = "text reads {name} as it was set."
+spec = "readme config"
+since = "0.1.0"
+source = "ai"
+uses = "config.from_map"
+template = '''
+use config
+
+fn main() {
+    print(config.from_map({{"SHOP_VALUE": "{value}"}}).text("SHOP_VALUE"))
+}
+'''
+expect_output = ["{value}"]
+columns = ["name", "value"]
+rows = [
+  ["text-in-japanese", "東京の本屋"],
+  ["a-url-with-equals-and-a-hash", "postgres://db/shop?sslmode=require#main"],
+  ["spaces-inside", "Corner Shop of Anna"],
+]

@@ -1,0 +1,23 @@
+// Item: router.path.PathError
+// Category: forms
+// About: Each of the six variants written by hand; BadEscape holds the UrlError from decoding.
+// Spec: readme router, kavach 2.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: url.UrlError
+// expect output: [NotAbsolute, EmptySegment, DotSegment, EncodedSlash, Backslash, BadEscape(error: NulByte)]
+
+use router.path.{PathError}
+use url.{UrlError}
+
+fn main() {
+    print([
+        PathError.NotAbsolute,
+        PathError.EmptySegment,
+        PathError.DotSegment,
+        PathError.EncodedSlash,
+        PathError.Backslash,
+        PathError.BadEscape(error: UrlError.NulByte),
+    ])
+}

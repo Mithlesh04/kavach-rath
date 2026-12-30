@@ -1,0 +1,39 @@
+schema = 1
+item = "auth.oidc.start"
+category = "misuse"
+about = "The endpoint {endpoint} ({case}) breaks start's require: the sign-in would travel in the clear."
+spec = "contract, kavach 7.4"
+since = "0.1.0"
+source = "ai"
+uses = "auth.discovery.secure_url"
+template = '''
+use auth.oidc
+
+fn endpoint() -> String {
+    "{endpoint}"
+}
+
+fn main() {
+    const s = oidc.start(endpoint(), "shop", "https://shop.example.com/back")
+    print(s.url)
+}
+'''
+fix = '''
+use auth.oidc
+
+fn endpoint() -> String {
+    "https://id.example.com/authorize"
+}
+
+fn main() {
+    const s = oidc.start(endpoint(), "shop", "https://shop.example.com/back")
+    print(s.url.starts_with("https://"))
+}
+'''
+expect_panic = "contract failed: require discovery.secure_url(authorize_endpoint)"
+columns = ["case", "endpoint"]
+rows = [
+  ["plain-http",           "http://id.example.com/authorize"],
+  ["a-localhost-lookalike", "http://localhost.evil.example/authorize"],
+  ["no-scheme",            "id.example.com/authorize"],
+]

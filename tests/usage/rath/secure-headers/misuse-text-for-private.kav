@@ -1,0 +1,16 @@
+// Item: rath.secure.headers
+// Category: misuse
+// About: Whether the answer is private is a Bool, not text.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(secure.headers(true).len())
+// expect compile error
+
+use rath.secure
+
+fn main() {
+    print(secure.headers("yes").len())        // error: type-mismatch
+}

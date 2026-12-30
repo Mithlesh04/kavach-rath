@@ -1,0 +1,32 @@
+schema = 1
+item = "jobs.Handlers.on"
+category = "edges"
+about = "on with {name}, worked out while running, breaks its require and panics."
+spec = "contract, kavach 7.4"
+since = "0.1.0"
+source = "ai"
+uses = "jobs.handlers, string.repeat"
+template = '''
+use jobs
+
+pub type Resize {
+    pub photo: String
+}
+
+type ResizeError = TooBig
+
+fn main() {
+    const sizes = [{kind_length}, {at_once}]
+    const kind = "r".repeat(sizes[0])
+    const work = jobs.handlers().on<Resize, ResizeError>(kind, (_, _) => {}, at_once: sizes[1])
+    print(work.kinds())
+}
+'''
+expect_panic = "contract failed"
+columns = ["name", "kind_length", "at_once"]
+rows = [
+  ["an-empty-kind", "0", "1"],
+  ["a-kind-of-101-characters", "101", "1"],
+  ["at-once-zero", "6", "0"],
+  ["at-once-10001", "6", "10_001"],
+]

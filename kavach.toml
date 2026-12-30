@@ -1,0 +1,21 @@
+[workspace]
+members = [
+  "packages/url",
+  "packages/router",
+  "packages/problem",
+  "packages/cors",
+  "packages/config",
+  "packages/auth",
+  "packages/ratelimit",
+  "packages/contract",
+  "packages/client",
+  "packages/realtime",
+  "packages/paging",
+  "packages/files",
+  "packages/uploads",
+  "packages/jobs",
+  "packages/doctor",
+  "packages/rath",
+  "examples/*",
+  "templates/service",
+]

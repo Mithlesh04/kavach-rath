@@ -1,0 +1,22 @@
+schema = 1
+item = "realtime.origin_ok"
+category = "attack"
+about = "With https://*.example.com listed, {name} is refused: the pattern matches subdomains only, as cors matches it."
+spec = "readme realtime, contract, guide 5"
+since = "0.1.0"
+source = "ai"
+template = '''
+use realtime
+
+fn main() {
+    print(realtime.origin_ok("{origin}", "api.example.com", ["https://*.example.com"]))
+}
+'''
+expect_output = ["false"]
+columns = ["name", "origin"]
+rows = [
+  ["the domain itself",                 "https://example.com"],
+  ["a name that only ends the same",    "https://evilexample.com"],
+  ["the domain inside another one",     "https://example.com.evil.example"],
+  ["the null origin",                   "null"],
+]

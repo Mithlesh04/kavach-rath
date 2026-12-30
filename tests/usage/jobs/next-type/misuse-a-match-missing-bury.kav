@@ -1,0 +1,27 @@
+// Item: jobs.Next
+// Category: misuse
+// About: A match over Next must cover Finish, Again and Bury; one that leaves out Bury is refused.
+// Spec: readme jobs, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     match n {
+//         Next.Finish => "finish",
+//         Next.Again(_) => "again",
+//         Next.Bury(_) => "bury",
+//     }
+// expect compile error
+
+use jobs.{Next}
+
+fn act(n: Next) -> String {
+    match n {           // error: not-covered
+        Next.Finish => "finish",
+        Next.Again(_) => "again",
+    }
+}
+
+fn main() {
+    print(act(Next.Finish))
+}

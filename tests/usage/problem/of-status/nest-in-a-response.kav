@@ -1,0 +1,15 @@
+// Item: problem.of_status
+// Category: nest
+// About: of_status is called inside response, and the answer's status read.
+// Spec: readme problem, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: problem.response
+// expect output: 401
+
+use problem
+
+fn main() {
+    print(problem.response(problem.of_status(401)).status)
+}

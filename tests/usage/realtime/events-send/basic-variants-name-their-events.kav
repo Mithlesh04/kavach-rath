@@ -1,0 +1,32 @@
+// Item: realtime.Events.send
+// Category: basic
+// About: Each value sent becomes an event named by its variant, with the variant's fields as JSON data; a variant with no fields has null data.
+// Spec: readme realtime, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: realtime.events, std.http.serve, std.http.get
+// Needs: net
+// Fixture: realtime_events
+// expect output: Placed {"id":7}
+// expect output: Cancelled null
+
+use std.http
+use std.net
+use realtime
+use realtime_events
+use realtime.{Events}
+
+type Order = Placed(id: Int) | Cancelled
+
+fn feed(out: Events<Order>) ! NetError uses Net {
+    try out.send(Order.Placed(id: 7))
+    try out.send(Order.Cancelled)
+}
+
+fn main() {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const _server = spawn http.serve(listener, r => realtime.events<Order>(r, out => try feed(out)))
+    const answer = http.get(`http://{listener.address()}/feed`) catch e => panic(`{e}`)
+    realtime_events.show_events(answer.body.text() ?? "")
+}

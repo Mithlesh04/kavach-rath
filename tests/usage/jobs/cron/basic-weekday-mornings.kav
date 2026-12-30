@@ -1,0 +1,19 @@
+// Item: jobs.cron
+// Category: basic
+// About: cron"0 9 * * MON-FRI" is 09:00 on weekdays, checked when compiling, and given to a schedule.
+// Spec: guide 10, readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Handlers.cron, jobs.Handlers.kinds
+// expect output: ["report"]
+
+use jobs
+use jobs.{cron}
+
+type ReportError = Down
+
+fn main() {
+    const work = jobs.handlers().cron<ReportError>("report", cron"0 9 * * MON-FRI", _ => {})
+    print(work.kinds())
+}

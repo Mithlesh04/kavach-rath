@@ -1,0 +1,22 @@
+// Item: doctor.report
+// Category: edges
+// About: The untuned server's report holds the lines the README shows, each where the README puts it.
+// Spec: readme doctor
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: doctor.check, string.contains
+// Fixture: doctor_machines
+// expect output: true
+// expect output: true
+// expect output: true
+
+use doctor
+use doctor_machines
+
+fn main() {
+    const text = doctor.report(doctor.check(doctor_machines.untuned(), latency: true))
+    print(text.starts_with(`problem  open files (this process): 1024, want at least 65536\n         each connection and file holds one; past the limit, new connections fail\n`))
+    print(text.contains(`advice   listen backlog (net.core.somaxconn): 128, want at least 4096\n         connections arriving at once past it are dropped\n         fix: sysctl -w net.core.somaxconn=4096\n`))
+    print(text.contains(`fine     clock source: tsc`))
+}

@@ -1,0 +1,22 @@
+schema = 1
+item = "uploads.Saved"
+category = "forms"
+about = "A Saved is made {name}."
+spec = "readme uploads, kavach 2.4"
+since = "0.1.0"
+source = "ai"
+template = '''
+{imports}
+
+fn main() {
+    const file = {make}
+    print(`{{file.field}} {{file.kind}} {{file.size}}`)
+}
+'''
+expect_output = ["photo Jpeg 2048"]
+columns = ["name", "imports", "make"]
+rows = [
+  ["with the package's name",       "use uploads",                 'uploads.Saved(field: "photo", shown_name: "me.jpg", kind: uploads.Kind.Jpeg, path: "uploads/a1.jpg", size: 2_048)'],
+  ["by its own name, imported",     "use uploads.{Kind, Saved}",   'Saved(field: "photo", shown_name: "me.jpg", kind: Kind.Jpeg, path: "uploads/a1.jpg", size: 2_048)'],
+  ["from another with `with`",      "use uploads.{Kind, Saved}",   'Saved(field: "avatar", shown_name: "me.jpg", kind: Kind.Jpeg, path: "uploads/a1.jpg", size: 2_048) with { field: "photo" }'],
+]

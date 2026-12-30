@@ -1,0 +1,17 @@
+// Item: auth.apikey.new_key
+// Category: misuse
+// About: A key needs a prefix, so secret scanners can find it when it leaks.
+// Spec: readme auth, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const made = apikey.new_key("shop_live")
+// expect compile error
+
+use auth.apikey
+
+fn main() {
+    const made = apikey.new_key()     // error: arguments
+    print(made.id)
+}

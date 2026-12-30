@@ -1,0 +1,28 @@
+// Item: files.serve
+// Category: misuse
+// About: serve reads files, so a pub fn that calls it must list Fs.read.
+// Spec: readme files, kavach 8.1, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use std.http
+//     use files
+//
+//     pub fn assets(r: Request, path: String) -> Response uses Fs.read {
+//         files.serve(r, "public", path)
+//     }
+//
+//     fn main() {
+//     }
+// expect compile error
+
+use std.http
+use files
+
+pub fn assets(r: Request, path: String) -> Response uses Net {
+    files.serve(r, "public", path)     // error: capability
+}
+
+fn main() {
+}

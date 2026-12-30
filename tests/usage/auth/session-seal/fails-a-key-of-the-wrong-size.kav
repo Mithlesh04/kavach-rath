@@ -1,0 +1,22 @@
+// Item: auth.session.seal
+// Category: fails
+// About: A 16-byte key is no AES-256 key, so seal fails with CryptoError.BadKey.
+// Spec: readme auth, kavach 14.19
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: bad key
+
+use std.crypto
+use auth.session
+
+fn main() {
+    const _text = session.seal(crypto.random_bytes(16), "__Host-sid", "u-7".bytes(), 2_000) catch e => {
+        match e {
+            CryptoError.BadKey(_) => print("bad key"),
+            CryptoError.Tampered => print("tampered"),
+        }
+        return
+    }
+    print("sealed")
+}

@@ -1,0 +1,22 @@
+// Item: auth.jwk.read_set
+// Category: misuse
+// About: jwt.verify takes the set's keys, not the KeySet itself.
+// Spec: readme auth, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.jwt.verify
+// Fix:
+//     const claims = jwt.verify(token, set.keys, check) catch e => panic(`{e}`)
+// expect compile error
+
+use auth.jwt
+use auth.jwk
+
+fn main() {
+    const set = jwk.read_set(`\{"keys":[]}`) catch e => panic(`{e}`)
+    const check = jwt.Check(issuer: "https://id.example.com", audience: "shop", now: 1_500)
+    const token = "a.b.c"
+    const claims = jwt.verify(token, set, check) catch e => panic(`{e}`)     // error: type-mismatch
+    print(claims.sub)
+}

@@ -1,0 +1,17 @@
+// Item: rath.request
+// Category: misuse
+// About: rath.request needs a method and a path.
+// Spec: guide 8, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const r = rath.request("GET", "/health")
+// expect compile error
+
+use rath
+
+fn main() {
+    const r = rath.request("GET")        // error: arguments
+    print(r.method)
+}

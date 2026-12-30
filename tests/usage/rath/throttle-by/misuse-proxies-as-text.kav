@@ -1,0 +1,17 @@
+// Item: rath.throttle.By
+// Category: misuse
+// About: The trusted proxies are a list of addresses, not one text.
+// Spec: readme rath, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const by = throttle.By.Address(proxies: ["10.0.0.1", "10.0.0.2"])
+// expect compile error
+
+use rath.throttle
+
+fn main() {
+    const by = throttle.By.Address(proxies: "10.0.0.1, 10.0.0.2")        // error: type-mismatch
+    print(by)
+}

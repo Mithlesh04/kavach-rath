@@ -1,0 +1,19 @@
+// Item: jobs.Queue.bury
+// Category: inputs
+// About: The reason given to bury can be built from the job, here its try count.
+// Spec: decision 0013
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Queue.claim, jobs.Queue.buried
+// expect output: timed out (after 1 tries)
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const _id = queue.add("charge", "{}", 0, "", 0) catch e => panic(`{e}`)
+    const job = (queue.claim(0, 1_000, 1, ["charge"], {:}) catch e => panic(`{e}`))[0]
+    queue.bury(job.id, `timed out (after {job.attempt} tries)`) catch e => panic(`{e}`)
+    print((queue.buried(1) catch e => panic(`{e}`))[0].error)
+}

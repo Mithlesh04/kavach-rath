@@ -1,0 +1,19 @@
+// Item: rath.App
+// Category: misuse
+// About: An App's fields are Rath's own, so an App is made with rath.new or rath.app, never as a record literal.
+// Spec: readme rath, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const app: App<NoState> = rath.new()
+// expect compile error
+
+use rath
+use rath.{App, NoState}
+
+fn main() {
+    const app: App<NoState> = App(state: NoState(), entries: [], auth_with: none)      // error: private
+    const ready = app.ready() catch e => panic(`{e}`)
+    print(ready.handle(rath.request("GET", "/")).status)
+}

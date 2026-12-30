@@ -1,0 +1,16 @@
+// Item: jobs.Buried
+// Category: forms
+// About: A Buried is made with its job and why named, as an app's own queue does from a row, and prints as a record.
+// Spec: readme jobs, kavach 1.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Job
+// expect output: Buried(job: Job(id: "j-7", kind: "charge", payload: "{}", attempt: 5), error: "card declined")
+
+use jobs.{Buried, Job}
+
+fn main() {
+    const job = Job(id: "j-7", kind: "charge", payload: "{}", attempt: 5)
+    print(Buried(job: job, error: "card declined"))
+}

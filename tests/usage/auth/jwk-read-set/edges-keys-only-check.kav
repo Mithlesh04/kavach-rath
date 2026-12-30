@@ -1,0 +1,23 @@
+// Item: auth.jwk.read_set
+// Category: edges
+// About: A key read from a provider's set only checks: signing with it fails with CantSign.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.jwt.sign
+// expect output: CantSign(reason: "this key only checks")
+
+use auth.jwt
+use auth.jwk
+
+fn main() {
+    const text = `\{"keys":[\{"kty":"OKP","crv":"Ed25519","kid":"k1","x":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}]}`
+    const set = jwk.read_set(text) catch e => panic(`{e}`)
+    const claims = jwt.Claims(sub: "anna", iss: "https://id.example.com", aud: ["shop"], exp: 2_000)
+    const _token = jwt.sign(claims, set.keys[0]) catch e => {
+        print(e)
+        return
+    }
+    print("signed")
+}

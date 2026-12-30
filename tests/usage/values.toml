@@ -1,0 +1,303 @@
+# Values that many tables and matrices share, each written once
+# (format.md, "Shared values"). A table reads them with
+# `rows_from = "values"` and `where = { family = "..." }`; a matrix axis with
+# `{ from = "values", family = "..." }`. Every row's fields become columns;
+# `name` comes first, so it is the row's ID, unique within its family.
+#
+# Families: method, status, path-attack, header-attack, origin, body-shape,
+# token. The expected results stay in the cases, not here: one value may be
+# fine for one item and refused by another.
+
+schema = 1
+
+# HTTP methods Rath routes (rath.App.get/post/put/patch/delete) and the
+# ones it only answers (HEAD as GET, OPTIONS for CORS preflight).
+[[value]]
+name = "GET"
+family = "method"
+has_body = "no"
+routed = "yes"
+
+[[value]]
+name = "POST"
+family = "method"
+has_body = "yes"
+routed = "yes"
+
+[[value]]
+name = "PUT"
+family = "method"
+has_body = "yes"
+routed = "yes"
+
+[[value]]
+name = "PATCH"
+family = "method"
+has_body = "yes"
+routed = "yes"
+
+[[value]]
+name = "DELETE"
+family = "method"
+has_body = "no"
+routed = "yes"
+
+[[value]]
+name = "HEAD"
+family = "method"
+has_body = "no"
+routed = "as-get"
+
+[[value]]
+name = "OPTIONS"
+family = "method"
+has_body = "no"
+routed = "preflight"
+
+# Statuses Rath's answers use, with the problem-details title each one has.
+[[value]]
+name = "ok"
+family = "status"
+code = "200"
+
+[[value]]
+name = "created"
+family = "status"
+code = "201"
+
+[[value]]
+name = "no-content"
+family = "status"
+code = "204"
+
+[[value]]
+name = "bad-request"
+family = "status"
+code = "400"
+
+[[value]]
+name = "unauthorized"
+family = "status"
+code = "401"
+
+[[value]]
+name = "forbidden"
+family = "status"
+code = "403"
+
+[[value]]
+name = "not-found"
+family = "status"
+code = "404"
+
+[[value]]
+name = "method-not-allowed"
+family = "status"
+code = "405"
+
+[[value]]
+name = "conflict"
+family = "status"
+code = "409"
+
+[[value]]
+name = "payload-too-large"
+family = "status"
+code = "413"
+
+[[value]]
+name = "unsupported-media-type"
+family = "status"
+code = "415"
+
+[[value]]
+name = "unprocessable"
+family = "status"
+code = "422"
+
+[[value]]
+name = "too-many-requests"
+family = "status"
+code = "429"
+
+[[value]]
+name = "server-error"
+family = "status"
+code = "500"
+
+[[value]]
+name = "gateway-timeout"
+family = "status"
+code = "504"
+
+# Paths an attacker sends to reach what a route doesn't name. Rath refuses
+# them, never cleans them up (AGENTS.md section 4: refuse, don't repair).
+[[value]]
+name = "dot-dot"
+family = "path-attack"
+path = "/files/../secret"
+
+[[value]]
+name = "encoded-dot-dot"
+family = "path-attack"
+path = "/files/%2e%2e/secret"
+
+[[value]]
+name = "encoded-slash"
+family = "path-attack"
+path = "/files/a%2Fb"
+
+[[value]]
+name = "double-encoded"
+family = "path-attack"
+path = "/files/%252e%252e/secret"
+
+[[value]]
+name = "backslash"
+family = "path-attack"
+path = "/files/..%5Csecret"
+
+[[value]]
+name = "nul-byte"
+family = "path-attack"
+path = "/files/a%00.txt"
+
+[[value]]
+name = "double-slash"
+family = "path-attack"
+path = "//files/a"
+
+# Header values that try to break a log line or an answer. `value` is the
+# text itself, for stdin and files; `code` is the same text written for a
+# Kavach backtick template, escapes and all (Kavach spec 1.7).
+[[value]]
+name = "newline"
+family = "header-attack"
+value = "abc\nINFO forged"
+code = 'abc\nINFO forged'
+
+[[value]]
+name = "carriage-return"
+family = "header-attack"
+value = "abc\r\nSet-Cookie: a=b"
+code = 'abc\r\nSet-Cookie: a=b'
+
+[[value]]
+name = "too-long"
+family = "header-attack"
+value = "a-65-character-request-id-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+code = 'a-65-character-request-id-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+
+[[value]]
+name = "spaces"
+family = "header-attack"
+value = "a b c d e f g h"
+code = 'a b c d e f g h'
+
+# Origins a browser may send, for CORS and CSRF cases.
+[[value]]
+name = "same"
+family = "origin"
+origin = "https://shop.example"
+
+[[value]]
+name = "other-site"
+family = "origin"
+origin = "https://evil.example"
+
+[[value]]
+name = "null"
+family = "origin"
+origin = "null"
+
+[[value]]
+name = "suffix-trick"
+family = "origin"
+origin = "https://shop.example.evil.example"
+
+[[value]]
+name = "prefix-trick"
+family = "origin"
+origin = "https://evilshop.example"
+
+[[value]]
+name = "plain-http"
+family = "origin"
+origin = "http://shop.example"
+
+# JSON bodies, by shape, for an input record `NewOrder { item: String, qty: Int }`.
+# `body` is the text as sent, for stdin and files; `code` is the same text
+# written for a Kavach backtick template, where a `{` is `\{`.
+[[value]]
+name = "good"
+family = "body-shape"
+body = '{"item":"pen","qty":2}'
+code = '\{"item":"pen","qty":2}'
+
+[[value]]
+name = "unknown-field"
+family = "body-shape"
+body = '{"item":"pen","qty":2,"is_admin":true}'
+code = '\{"item":"pen","qty":2,"is_admin":true}'
+
+[[value]]
+name = "missing-field"
+family = "body-shape"
+body = '{"item":"pen"}'
+code = '\{"item":"pen"}'
+
+[[value]]
+name = "wrong-type"
+family = "body-shape"
+body = '{"item":"pen","qty":"two"}'
+code = '\{"item":"pen","qty":"two"}'
+
+[[value]]
+name = "duplicate-key"
+family = "body-shape"
+body = '{"item":"pen","qty":2,"qty":9}'
+code = '\{"item":"pen","qty":2,"qty":9}'
+
+[[value]]
+name = "not-json"
+family = "body-shape"
+body = 'item=pen&qty=2'
+code = 'item=pen&qty=2'
+
+[[value]]
+name = "empty"
+family = "body-shape"
+body = ''
+code = ''
+
+[[value]]
+name = "deep-nesting"
+family = "body-shape"
+body = '[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]'
+code = '[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]'
+
+# Bearer tokens, for sign-in cases. Values a case's fake token checker knows.
+[[value]]
+name = "none"
+family = "token"
+header = ""
+
+[[value]]
+name = "good"
+family = "token"
+header = "Bearer t-anna"
+
+[[value]]
+name = "unknown"
+family = "token"
+header = "Bearer t-nobody"
+
+[[value]]
+name = "wrong-scheme"
+family = "token"
+header = "Basic dDphc2hh"
+
+[[value]]
+name = "empty-bearer"
+family = "token"
+header = "Bearer "

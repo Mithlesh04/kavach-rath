@@ -1,0 +1,27 @@
+schema = 1
+item = "rath.request"
+category = "edges"
+about = "rath.request with {case} keeps its method and path as given."
+spec = "guide 8, readme rath"
+since = "0.1.0"
+source = "ai"
+template = '''
+use rath
+
+fn main() {
+    const r = rath.request("{method}", "{path}")
+    print(r.method)
+    print(r.path)
+}
+'''
+expect_output = ["{method}", "{path}"]
+columns = ["case", "method", "path"]
+rows = [
+  ["the-root",            "GET",     "/"],
+  ["a-path-trick",        "GET",     "/files/../secret"],
+  ["an-encoded-slash",    "GET",     "/files/a%2Fb"],
+  ["head",                "HEAD",    "/health"],
+  ["options",             "OPTIONS", "/orders"],
+  ["a-made-up-method",    "BREW",    "/pot"],
+  ["unicode-path",        "GET",     "/tags/日本語"],
+]

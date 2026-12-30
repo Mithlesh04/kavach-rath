@@ -1,0 +1,21 @@
+// Item: config.Reader.done
+// Category: basic
+// About: When every setting read was right, done doesn't fail.
+// Spec: readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map, config.Reader.int
+// expect output: settings are right
+
+use config
+
+fn main() {
+    const c = config.from_map({"PORT": "80"})
+    const _port = c.int("PORT", min: 1, max: 65_535)
+    c.done() catch e => {
+        print(config.describe(e))
+        return
+    }
+    print("settings are right")
+}

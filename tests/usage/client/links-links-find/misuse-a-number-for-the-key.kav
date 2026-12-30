@@ -1,0 +1,17 @@
+// Item: client.links.Links.find
+// Category: misuse
+// About: find takes the key as text.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(kept.find("orders") == none)
+// expect compile error
+
+use client.links
+
+fn main() {
+    const kept = links.new()
+    print(kept.find(8443) == none)     // error: type-mismatch
+}

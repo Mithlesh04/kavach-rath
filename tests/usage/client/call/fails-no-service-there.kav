@@ -1,0 +1,28 @@
+// Item: client.call
+// Category: fails
+// About: A call to an address where nothing listens fails with Network.
+// Spec: readme client
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fixture: client_routes
+// Needs: net
+// Uses: match
+// expect output: Network
+
+use client
+use client.{CallError, Target}
+use client_routes
+use client_routes.{Ask}
+
+fn main() {
+    const nowhere = Target(address: "127.0.0.1:1", tls: false)
+    const _seen = client.call(nowhere, client_routes.seen_at("/seen"), Ask(n: 1)) catch e => {
+        print(match e {
+            CallError.Network(_) => "Network",
+            other => `{other}`,
+        })
+        return
+    }
+    print("answered")
+}

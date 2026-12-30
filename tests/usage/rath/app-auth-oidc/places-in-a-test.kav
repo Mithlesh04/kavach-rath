@@ -1,0 +1,40 @@
+// Item: rath.App.auth_oidc
+// Category: places
+// About: A test block that uses Net builds an app with auth_oidc against a fake provider and checks the sign-in route.
+// Spec: decision 0011, guide 8
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.sso.connect, rath.App.auth_session, rath.request, auth.jwt.Claims
+// Needs: net
+// Stages: check, fmt, test
+// Fixture: rath_provider
+// expect test pass
+
+use std.http
+use std.net
+use auth.jwt.{Claims}
+use rath
+use rath.sso
+use rath.{AuthError, NoState, User}
+use rath_provider
+
+fn find_user(claims: Claims, _: NoState) -> User ! AuthError {
+    User(id: claims.sub)
+}
+
+test "the sign-in route sends the browser to the provider" uses Net {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const base = `http://{listener.address()}`
+    const published = Shared([rath_provider.new_key("k-1")])
+    // The test cancels the server when it ends (Kavach spec 11.8).
+    const _server = spawn http.serve(listener, r => rath_provider.answer(r, base, base, published))
+    const provider = sso.connect(base, 1_700_000_000_000) catch e => panic(`{e}`)
+    const app = rath.new()
+        .auth_session("k".repeat(32).bytes())
+        .auth_oidc(provider, "shop", "s3cret", "http://localhost/auth/callback", find_user)
+        .ready() catch e => panic(`{e}`)
+    const started = app.handle(rath.request("GET", "/auth/sign-in"))
+    assert started.status == 302
+    assert (started.header("location") ?? "").starts_with(`{base}/authorize?`)
+}

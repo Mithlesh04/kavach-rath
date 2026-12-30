@@ -1,0 +1,26 @@
+// Item: rath.App.run
+// Category: misuse
+// About: run can fail with a StartError, so its error must be passed on with try or handled with catch.
+// Spec: readme rath, guide 1, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.get
+// Fix:
+//     rath.new().get("/", hello, public: true).run("127.0.0.1:8080") catch e => print(e)
+// expect compile error
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Hello {
+    message: String
+}
+
+fn hello(_: NoInput, _: Ctx<NoState>) -> Hello ! ApiError {
+    Hello(message: "hello")
+}
+
+fn main() uses Net {
+    rath.new().get("/", hello, public: true).run("127.0.0.1:8080")      // error: can-fail
+}

@@ -1,0 +1,27 @@
+// Item: client.call
+// Category: places
+// About: Calls made in spawned tasks each give their own result.
+// Spec: readme client, kavach 9.1
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fixture: client_routes
+// Uses: spawn, task.wait
+// expect output: TimedOut TimedOut
+
+use client
+use client.{Target}
+use client_routes
+use client_routes.{Ask}
+
+fn attempt(target: Target, n: Int) -> String {
+    const got = client.call(target, client_routes.seen_at("/seen"), Ask(n: n), deadline_ms: 0) catch e => return `{e}`
+    got.text
+}
+
+fn main() {
+    const orders = Target(address: "orders.internal:8443")
+    const first = spawn attempt(orders, 1)
+    const second = spawn attempt(orders, 2)
+    print(`{first.wait() catch "lost"} {second.wait() catch "lost"}`)
+}

@@ -1,0 +1,42 @@
+// Item: rath.App.hsts
+// Category: attack
+// About: With hsts set, cookie sign-in refuses a POST from an http:// page on the app's own host; without hsts the same request is let through.
+// Spec: guide 5, decision 0007
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.auth_session, rath.session_cookie, rath.App.post, rath.request
+// expect output: 403
+// expect output: 200
+
+use rath
+use rath.{ApiError, App, Ctx, NoInput, NoState, User}
+
+type Done {
+    ok: Bool
+}
+
+fn change(_: NoInput, _: Ctx<NoState>) -> Done ! ApiError {
+    Done(ok: true)
+}
+
+fn key() -> Bytes {
+    "k".repeat(32).bytes()
+}
+
+/// The status a POST from http://shop.example gets from `app`.
+fn from_plain_http(app: App<NoState>) -> Int {
+    const ready = app.auth_session(key()).post("/orders", change).ready() catch e => panic(`{e}`)
+    const set = rath.session_cookie(key(), User(id: "anna"), 3_600) catch e => panic(`{e}`)
+    const headers = [
+        Header(name: "cookie", value: set[:set.index_of(";") ?? set.len()]),
+        Header(name: "host", value: "shop.example"),
+        Header(name: "origin", value: "http://shop.example"),
+    ]
+    ready.handle(rath.request("POST", "/orders", headers: headers)).status
+}
+
+fn main() {
+    print(from_plain_http(rath.new().hsts(seconds: 31_536_000)))
+    print(from_plain_http(rath.new()))
+}

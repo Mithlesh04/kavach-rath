@@ -1,0 +1,18 @@
+// Item: url.UrlError
+// Category: mix
+// About: A UrlError is written to JSON as Kavach writes every union: a name, or the name with its fields.
+// Spec: readme url, kavach 2.12
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.json.of
+// expect output: {"BadEscape":{"at":2}}
+// expect output: "NotText"
+
+use std.json
+use url.{UrlError}
+
+fn main() {
+    print(json.of(UrlError.BadEscape(at: 2)))
+    print(json.of(UrlError.NotText))
+}

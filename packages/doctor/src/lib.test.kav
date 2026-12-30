@@ -1,0 +1,43 @@
+// A whole machine at once: an untuned server, and this machine.
+
+fn untuned() -> Facts {
+    Facts(
+        os: "linux",
+        limits: "Max open files            1024                 524288               files",
+        somaxconn: "128",
+        syn_backlog: "4096",
+        port_range: `32768\t60999`,
+        clocksource: "tsc",
+        cmdline: "BOOT_IMAGE=/vmlinuz root=/dev/sda1 mitigations=off",
+        vulnerabilities: ["meltdown: Vulnerable", "spectre_v2: Vulnerable", "mds: Not affected"],
+        governors: ["powersave", "powersave"],
+        isolated: "",
+        busy_read: "0",
+        busy_poll: "0",
+        swappiness: "60",
+        huge_pages: "[always] madvise never",
+    )
+}
+
+test "an untuned server: two problems, and a fix for everything not fine" {
+    const findings = check(untuned(), latency: true)
+    assert has_problems(findings)
+    assert findings.filter(f => f.level == Level.Problem).len() == 2
+    assert findings.filter(f => f.level == Level.Fine).len() == 3
+    for f in findings.filter(f => f.level != Level.Fine) {
+        assert not f.fix.is_empty()
+    }
+    const text = report(findings)
+    assert text.contains("problem  CPU security fixes: off (mitigations=off meltdown spectre_v2)")
+    assert text.contains("fix: remove mitigations=off from the kernel command line")
+    assert text.contains("fix: sysctl -w net.core.somaxconn=4096")
+}
+
+test "this machine's facts can be read and checked" uses Fs.read {
+    const facts = read()
+    const findings = check(facts, latency: true)
+    assert not findings.is_empty()
+    if facts.os != "linux" {
+        assert findings.len() == 1 and findings[0].level == Level.Unknown
+    }
+}

@@ -1,0 +1,29 @@
+// Item: jobs.Next
+// Category: basic
+// About: A worker acts on each Next with a match: finish, wait and try again, or bury.
+// Spec: contract, readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.next, jobs.Outcome, jobs.Policy, match
+// expect output: finish
+// expect output: try again: busy
+// expect output: bury: busy (after 2 tries)
+
+use jobs
+use jobs.{Next, Outcome, Policy}
+
+fn act(n: Next) -> String {
+    match n {
+        Next.Finish => "finish",
+        Next.Again(error) => `try again: {error}`,
+        Next.Bury(error) => `bury: {error}`,
+    }
+}
+
+fn main() {
+    const policy = Policy(attempts: 2)
+    print(act(jobs.next(policy, 1, Outcome.Done)))
+    print(act(jobs.next(policy, 1, Outcome.Failed(error: "busy"))))
+    print(act(jobs.next(policy, 2, Outcome.Failed(error: "busy"))))
+}

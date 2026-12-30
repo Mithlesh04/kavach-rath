@@ -1,0 +1,30 @@
+// Item: rath.sso.Keys
+// Category: edges
+// About: The keys are shared by every task: a spawned task reads the same keys.
+// Spec: decision 0011, kavach 9.1
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.sso.connect, rath.sso.Keys.current
+// Needs: net
+// Fixture: rath_provider
+// expect output: 1
+
+use std.http
+use std.net
+use rath.sso
+use rath_provider
+
+fn count(keys: sso.Keys) -> Int {
+    keys.current().len()
+}
+
+fn main() {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const base = `http://{listener.address()}`
+    const published = Shared([rath_provider.new_key("k-1")])
+    const _server = spawn http.serve(listener, r => rath_provider.answer(r, base, base, published))
+    const idp = sso.connect(base, 1_700_000_000_000) catch e => panic(`{e}`)
+    const seen = spawn count(idp.keys)
+    print(seen.wait() catch e => panic(`{e}`))
+}

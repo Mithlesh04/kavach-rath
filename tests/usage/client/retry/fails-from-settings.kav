@@ -1,0 +1,22 @@
+// Item: client.Retry
+// Category: fails
+// About: A Retry read from settings is made with try, so 20 attempts give an InvariantError instead of a panic.
+// Spec: contract, kavach 7.3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: refused
+
+use client.{Retry}
+
+fn from_settings(attempts: Int) -> Retry ! InvariantError {
+    try Retry(attempts: attempts)
+}
+
+fn main() {
+    const _r = from_settings(20) catch _ => {
+        print("refused")
+        return
+    }
+    print("made")
+}

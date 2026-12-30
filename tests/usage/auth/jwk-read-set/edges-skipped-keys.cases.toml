@@ -1,0 +1,24 @@
+schema = 1
+item = "auth.jwk.read_set"
+category = "edges"
+about = "Beside a good key, {case} is skipped and named: {why}."
+spec = "readme auth, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use auth.jwk
+
+fn main() {
+    const good = `\{"kty":"OKP","crv":"Ed25519","kid":"good","x":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}`
+    const set = jwk.read_set(`\{"keys":[{{good}},{bad}]}`) catch e => panic(`{{e}}`)
+    print(set.keys.len())
+    print(set.skipped.join("|"))
+}
+'''
+expect_output = ["1", "{why}"]
+columns = ["case", "bad", "why"]
+rows = [
+  ["an-encryption-key",   '\{"kid":"k1","use":"enc"}',                                        "k1: not for signatures"],
+  ["a-short-ed25519-key", '\{"kid":"k2","kty":"OKP","crv":"Ed25519","x":"AQAB"}',              "k2: an Ed25519 key has 32 bytes"],
+  ["a-tiny-rsa-key",      '\{"kid":"k3","kty":"RSA","n":"AQAB","e":"AQAB"}',                   "k3: RSA keys of 2048 to 8192 bits are taken"],
+]

@@ -1,0 +1,19 @@
+// Item: client.call
+// Category: chain
+// About: A call's failure is turned into a value with catch, and a field of the value is read in one chain.
+// Spec: readme client, guide 7
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fixture: client_routes
+// expect output: TimedOut
+
+use client
+use client.{Target}
+use client_routes
+use client_routes.{Ask, Seen}
+
+fn main() {
+    const orders = Target(address: "orders.internal:8443")
+    print((client.call(orders, client_routes.seen_at("/seen"), Ask(n: 1), deadline_ms: 0) catch e => Seen(text: `{e}`)).text)
+}

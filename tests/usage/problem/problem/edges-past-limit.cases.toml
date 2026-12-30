@@ -1,0 +1,26 @@
+schema = 1
+item = "problem.Problem"
+category = "edges"
+about = "A Problem with the status {status}, {says}, breaks its invariant: a panic."
+spec = "readme problem, contract, kavach 7.3, kavach 7.4"
+since = "0.1.0"
+source = "ai"
+template = '''
+use problem.{Problem}
+
+fn with_status(status: Int) -> Problem {
+    Problem(status: status, title: "Error", code: "Error")
+}
+
+fn main() {
+    print(with_status({status}).status)
+}
+'''
+expect_panic = "contract failed: invariant status >= 400 and status <= 599"
+columns = ["status", "says"]
+rows = [
+  ["399", "one below the smallest"],
+  ["600", "one past the largest"],
+  ["200", "a success"],
+  ["302", "a redirect"],
+]

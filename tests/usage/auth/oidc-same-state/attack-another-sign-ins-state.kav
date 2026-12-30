@@ -1,0 +1,17 @@
+// Item: auth.oidc.same_state
+// Category: attack
+// About: A callback carrying the state of an attacker's own sign-in is refused (login CSRF).
+// Spec: readme auth, decision 0011
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.oidc.start
+// expect output: false
+
+use auth.oidc
+
+fn main() {
+    const victims = oidc.start("https://id.example.com/authorize", "shop", "https://shop.example.com/back")
+    const attackers = oidc.start("https://id.example.com/authorize", "shop", "https://shop.example.com/back")
+    print(oidc.same_state(victims.state, attackers.state))
+}

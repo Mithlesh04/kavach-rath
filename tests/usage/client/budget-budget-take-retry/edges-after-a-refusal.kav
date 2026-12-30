@@ -1,0 +1,22 @@
+// Item: client.budget.Budget.take_retry
+// Category: edges
+// About: A refused retry costs nothing: the next ask is refused too, but the budget doesn't fall further.
+// Spec: readme client, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.budget.Budget.success
+// expect output: false false true
+
+use client.budget
+
+fn main() {
+    const b = budget.new_budget()
+    for _ in 0..5 {
+        const _taken = b.take_retry()
+    }
+    const first = b.take_retry()
+    const second = b.take_retry()
+    b.success()
+    print(`{first} {second} {b.take_retry()}`)
+}

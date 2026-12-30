@@ -1,0 +1,25 @@
+schema = 1
+item = "rath.User.signed_in"
+category = "inputs"
+about = "signed_in on {case} is {want}: only the id says whether someone is signed in."
+spec = "contract, readme rath"
+since = "0.1.0"
+source = "ai"
+template = '''
+use rath.{User}
+
+fn main() {
+    const user = {user}
+    print(user.signed_in())
+}
+'''
+expect_output = ["{want}"]
+columns = ["case", "user", "want"]
+rows = [
+  ["an-id",                   'User(id: "u1")',                                   "true"],
+  ["no-id",                   'User(id: "")',                                     "false"],
+  ["an-id-and-roles",         'User(id: "anna", roles: ["buyer"])',               "true"],
+  ["a-copy-made-anonymous",   'User(id: "anna", roles: ["buyer"]) with { id: "" }', "false"],
+  ["roles-without-an-id",     'User(id: "", roles: ["admin"])',                   "false"],
+  ["a-calling-service",       'User(id: "anna", via: "billing")',                 "true"],
+]

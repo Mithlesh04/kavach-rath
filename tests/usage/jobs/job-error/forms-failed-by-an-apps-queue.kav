@@ -1,0 +1,26 @@
+// Item: jobs.JobError
+// Category: forms
+// About: An app's own queue fails with JobError.Unavailable when its store can't be reached, and the caller reads the reason.
+// Spec: decision 0013, guide 10
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: fail, catch, match
+// expect output: queue down: database is restarting
+
+use jobs.{JobError}
+
+fn add_to_database(up: Bool) -> String ! JobError {
+    if not up {
+        fail JobError.Unavailable(reason: "database is restarting")
+    }
+    "j-1"
+}
+
+fn main() {
+    const id = add_to_database(false) catch e => match e {
+        JobError.Unavailable(reason) => `queue down: {reason}`,
+        JobError.Invalid(reason) => `refused: {reason}`,
+    }
+    print(id)
+}

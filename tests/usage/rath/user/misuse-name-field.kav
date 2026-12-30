@@ -1,0 +1,17 @@
+// Item: rath.User
+// Category: misuse
+// About: User has id, roles and via, and nothing else: a display name belongs in the app's own records.
+// Spec: readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const user = User(id: "anna", roles: ["buyer"])
+// expect compile error
+
+use rath.{User}
+
+fn main() {
+    const user = User(id: "anna", name: "Anna Berg")        // error: arguments
+    print(user.id)
+}

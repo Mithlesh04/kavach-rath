@@ -1,0 +1,18 @@
+// Item: jobs.Queue.bury
+// Category: edges
+// About: A buried job still holds its key: an add with that key adds nothing and gives the buried job's id.
+// Spec: decision 0013
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Queue.add
+// expect output: true
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const id = queue.add("receipt", "{}", 0, "receipt:o-1", 0) catch e => panic(`{e}`)
+    queue.bury(id, "mail server refused") catch e => panic(`{e}`)
+    print((queue.add("receipt", "{}", 0, "receipt:o-1", 0) catch e => panic(`{e}`)) == id)
+}

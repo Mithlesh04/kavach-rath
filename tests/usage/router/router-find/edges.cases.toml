@@ -1,0 +1,48 @@
+schema = 1
+item = "router.Router.find"
+category = "edges"
+about = "{says}"
+spec = "readme router, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use router
+use router.{RouteError}
+
+fn main() ! RouteError {
+    const r0 = try router.new().route("GET", "/", 0)
+    const r1 = try r0.route("GET", "/users", 1)
+    const r2 = try r1.route("POST", "/users", 2)
+    const r3 = try r2.route("GET", "/users/:id", 3)
+    const r4 = try r3.route("GET", "/users/me", 4)
+    const r5 = try r4.route("GET", "/users/:id/posts", 5)
+    const r6 = try r5.route("DELETE", "/users/:id", 6)
+    const routes = try r6.route("GET", "/assets/*file", 7)
+    print(routes.find("{method}", "{path}"))
+}
+'''
+expect_output = ["{out}"]
+columns = ["case", "method", "path", "out", "says"]
+rows = [
+  ["root",              "GET",     "/",                       'Matched(route: 0, params: {:})',                     "The path / takes the root route."],
+  ["static",            "GET",     "/users",                  'Matched(route: 1, params: {:})',                     "Fixed text matches itself."],
+  ["other-method",      "POST",    "/users",                  'Matched(route: 2, params: {:})',                     "The same path leads elsewhere for another method."],
+  ["named",             "GET",     "/users/42",               'Matched(route: 3, params: {"id": "42"})',            "A named piece takes one segment."],
+  ["fixed-wins",        "GET",     "/users/me",               'Matched(route: 4, params: {:})',                     "Fixed text wins over a named piece."],
+  ["falls-back",        "GET",     "/users/me/posts",         'Matched(route: 5, params: {"id": "me"})',            "When the fixed branch fails deeper down, the named piece is tried."],
+  ["decoded-piece",     "GET",     "/users/a%20b",            'Matched(route: 3, params: {"id": "a b"})',           "A named piece comes back decoded."],
+  ["unicode-piece",     "GET",     "/users/%E6%97%A5",        'Matched(route: 3, params: {"id": "日"})',             "A piece in Japanese comes back decoded."],
+  ["query-ignored",     "GET",     "/users/42?tab=posts",     'Matched(route: 3, params: {"id": "42"})',            "The query string is not part of the path."],
+  ["fragment-ignored",  "GET",     "/users/42#top",           'Matched(route: 3, params: {"id": "42"})',            "A fragment is not part of the path."],
+  ["rest-one",          "GET",     "/assets/app.js",          'Matched(route: 7, params: {"file": "app.js"})',      "A rest piece takes one segment."],
+  ["rest-many",         "GET",     "/assets/css/site/main.css", 'Matched(route: 7, params: {"file": "css/site/main.css"})', "A rest piece takes every segment left, joined by /."],
+  ["rest-none",         "GET",     "/assets",                 'NotFound',                                           "A rest piece needs at least one segment."],
+  ["hidden-file",       "GET",     "/assets/.env",            'Matched(route: 7, params: {"file": ".env"})',        "A name starting with a dot is not a dot segment; hidden files are the files package's to refuse."],
+  ["head-as-get",       "HEAD",    "/users",                  'Matched(route: 1, params: {:})',                     "HEAD with no HEAD route takes the GET one."],
+  ["head-named",        "HEAD",    "/users/42",               'Matched(route: 3, params: {"id": "42"})',            "HEAD takes a GET route with named pieces too."],
+  ["not-allowed",       "PUT",     "/users",                  'NotAllowed(allowed: ["GET", "POST"])',               "A path whose routes take other methods gives those methods."],
+  ["not-allowed-named", "PATCH",   "/users/42",               'NotAllowed(allowed: ["GET", "DELETE"])',             "The same for a path with a named piece."],
+  ["options",           "OPTIONS", "/users",                  'NotAllowed(allowed: ["GET", "POST"])',               "OPTIONS with no route of its own is another method: 405 with the methods."],
+  ["not-found",         "GET",     "/orders",                 'NotFound',                                           "A path no route takes."],
+  ["too-deep",          "GET",     "/users/42/posts/9",       'NotFound',                                           "More segments than any route takes."],
+]

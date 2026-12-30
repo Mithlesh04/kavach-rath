@@ -1,0 +1,20 @@
+// Item: client.breaker.after
+// Category: misuse
+// About: after takes whether the call went well, not its status.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const next = breaker.after(closed, status < 500, 1_000, 5)
+// expect compile error
+
+use client.breaker
+use client.breaker.{State}
+
+fn main() {
+    const closed = State(failures: 0, opened_at: -1, trial: false)
+    const status = 503
+    const next = breaker.after(closed, status, 1_000, 5)     // error: type-mismatch
+    print(next.failures)
+}

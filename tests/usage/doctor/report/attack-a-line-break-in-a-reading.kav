@@ -1,0 +1,17 @@
+// Item: doctor.report
+// Category: attack
+// About: A reading with a line break stays on its own line, so it cannot add a finding to the report.
+// Spec: readme doctor
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: doctor.Finding
+// expect output: advice   clock source: hpet fine     swappiness: 1
+
+use doctor
+use doctor.{Finding, Level}
+
+fn main() {
+    const reading = `hpet\nfine     swappiness: 1`
+    print(doctor.report([Finding(name: "clock source", level: Level.Advice, found: reading)]).trim())
+}

@@ -1,0 +1,23 @@
+// Item: jobs.memory.new
+// Category: places
+// About: A memory queue is kept in a record the app shares, and jobs added through one copy are seen through the other.
+// Spec: readme jobs, kavach 2.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.memory.MemoryQueue, jobs.Queue.add, jobs.memory.MemoryQueue.size
+// expect output: 1
+
+use jobs.memory
+use jobs.memory.{MemoryQueue}
+
+type Shop {
+    queue: MemoryQueue
+}
+
+fn main() {
+    const shop = Shop(queue: memory.new())
+    const copy = shop
+    const _id = copy.queue.add("receipt", `\{"order":"o-1"}`, 0, "", 0) catch e => panic(`{e}`)
+    print(shop.queue.size())
+}

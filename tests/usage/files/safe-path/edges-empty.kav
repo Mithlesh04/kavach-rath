@@ -1,0 +1,14 @@
+// Item: files.safe_path
+// Category: edges
+// About: The empty path is safe and stays empty: it names the folder itself.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: []
+
+use files
+
+fn main() {
+    print(`[{files.safe_path("") ?? "none"}]`)
+}

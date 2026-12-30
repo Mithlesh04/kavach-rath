@@ -1,0 +1,36 @@
+schema = 1
+item = "{type.item}"
+category = "mix"
+about = "{type.item} of a setting that is {presence.name}, read from {source.name}, gives {presence.says}."
+spec = "readme config, guide 9"
+since = "0.1.0"
+source = "ai"
+strength = "3-wise"
+env = { SHOP_SETTING = "{type.good}" }
+template = '''
+use config
+
+fn main() {
+    const c = {source.reader}
+    const value = c.{type.call}("{presence.read}"{presence.default})
+    print(value)
+    c.done() catch e => print(config.describe(e))
+}
+'''
+expect_output = ["{presence.out}"]
+
+[axes]
+type = [
+  { name = "text", item = "config.Reader.text", call = "text", good = "db.internal:5432", good_shown = "db.internal:5432", default_code = '"127.0.0.1:5432"', default_shown = "127.0.0.1:5432", stand_in = "" },
+  { name = "list", item = "config.Reader.list", call = "list", good = "https://a.com, https://b.com", good_shown = '["https://a.com", "https://b.com"]', default_code = '["https://shop.example"]', default_shown = '["https://shop.example"]', stand_in = "[]" },
+]
+source = [
+  { name = "a-map", reader = 'config.from_map({{"SHOP_SETTING": "{type.good}"}})' },
+  { name = "the-environment", reader = "config.from_env()" },
+]
+presence = [
+  { name = "set", says = "its value", read = "SHOP_SETTING", default = ", default: {type.default_code}", out = "{type.good_shown}" },
+  { name = "set-with-no-default", says = "its value", read = "SHOP_SETTING", default = "", out = "{type.good_shown}" },
+  { name = "missing-with-a-default", says = "the default", read = "SHOP_OTHER_SETTING", default = ", default: {type.default_code}", out = "{type.default_shown}" },
+  { name = "missing-with-no-default", says = "a stand-in and is not set", read = "SHOP_OTHER_SETTING", default = "", out = "{type.stand_in}\nsettings are not right:\n  SHOP_OTHER_SETTING is not set" },
+]

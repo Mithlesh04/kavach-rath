@@ -1,0 +1,27 @@
+schema = 1
+item = "realtime.room.new_room"
+category = "edges"
+about = "new_room with at most {most} members, a number worked out while running, breaks its require and panics."
+spec = "readme realtime, contract, kavach 7.4"
+since = "0.1.0"
+source = "ai"
+template = '''
+use realtime.room
+
+type News = Shipped(id: Int) | Closed
+
+fn room_of(most: Int) -> room.Room<News> {
+    room.new_room<News>(most: most)
+}
+
+fn main() {
+    print(room_of({most}).size())
+}
+'''
+expect_panic = "contract failed: require most >= 1"
+columns = ["name", "most"]
+rows = [
+  ["no-seats",          "0"],
+  ["negative",          "-1"],
+  ["one-past-largest",  "1000001"],
+]

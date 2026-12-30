@@ -1,0 +1,23 @@
+schema = 1
+item = "uploads.extension"
+category = "inputs"
+about = "extension takes the kind as {name}."
+spec = "contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use uploads
+use uploads.{Kind}
+
+fn main() {
+    {setup}
+    print(uploads.extension({kind}))
+}
+'''
+expect_output = ["jpg"]
+columns = ["name", "setup", "kind"]
+rows = [
+  ["a literal",             "// the kind is written out",                      "Kind.Jpeg"],
+  ["a variable",            "const kind = Kind.Jpeg",                          "kind"],
+  ["sniff's result",        "// the kind is told by the bytes",                'uploads.sniff(Bytes([255, 216, 255])) ?? Kind.Png'],
+]

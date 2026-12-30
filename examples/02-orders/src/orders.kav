@@ -1,0 +1,87 @@
+// The orders feature: its types, its errors and its handlers. Handlers
+// check who owns what; Rath has already checked who is asking.
+
+use rath.{Ctx, Status}
+use store.{Store}
+
+/// An order a user placed.
+pub type Order {
+    pub id: String
+    pub item: String
+    pub qty: Int
+    pub owner: String
+    pub status: OrderStatus
+}
+
+/// Where an order is.
+pub type OrderStatus = Placed | Cancelled
+
+/// What a client sends to place an order. The invariants are the
+/// validation: a broken one is a 422 naming the field, before the handler.
+pub type NewOrder {
+    /// What to buy.
+    pub item: String
+    /// How many, 1 to 100.
+    pub qty: Int
+
+    invariant item.len() > 0 and item.len() <= 80
+    invariant qty >= 1 and qty <= 100
+}
+
+/// One order, by the `:id` piece of the path.
+pub type OrderRef {
+    pub id: String
+}
+
+/// Filters for listing orders, from the query string: `?status=Placed`.
+pub type Listing {
+    pub status: String? = none
+}
+
+/// What can go wrong with orders. `status` says what each means in HTTP,
+/// and the `match` makes a new variant without a status a compile error.
+pub type OrderError = NotFound | OutOfStock(item: String) | AlreadyCancelled
+
+extend OrderError: Status {
+    fn status(self) -> Int {
+        match self {
+            OrderError.NotFound => 404,
+            OrderError.OutOfStock(_) => 409,
+            OrderError.AlreadyCancelled => 409,
+        }
+    }
+}
+
+/// Places an order for the signed-in user.
+pub fn create(input: NewOrder, ctx: Ctx<Store>) -> Order ! OrderError {
+    if input.item == "unicorn" {
+        fail OrderError.OutOfStock(item: input.item)
+    }
+    ctx.state.place(ctx.user.id, input.item, input.qty)
+}
+
+/// One of the signed-in user's orders. Another user's order is "not
+/// found", not "forbidden", so ids can't be probed.
+pub fn get(input: OrderRef, ctx: Ctx<Store>) -> Order ! OrderError {
+    const order = ctx.state.find(input.id) ?? fail OrderError.NotFound
+    if order.owner != ctx.user.id {
+        fail OrderError.NotFound
+    }
+    order
+}
+
+/// The signed-in user's orders, newest first.
+pub fn list(input: Listing, ctx: Ctx<Store>) -> [Order] ! OrderError {
+    const mine = ctx.state.of_owner(ctx.user.id)
+    const wanted = input.status ?? return mine
+    mine.filter(o => `{o.status}` == wanted)
+}
+
+/// Cancels one of the signed-in user's orders.
+pub fn cancel(input: OrderRef, ctx: Ctx<Store>) -> Order ! OrderError {
+    const order = try get(input, ctx)
+    if order.status == OrderStatus.Cancelled {
+        fail OrderError.AlreadyCancelled
+    }
+    ctx.state.save(order with { status: OrderStatus.Cancelled })
+}

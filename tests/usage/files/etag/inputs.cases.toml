@@ -1,0 +1,23 @@
+schema = 1
+item = "files.etag"
+category = "inputs"
+about = "etag takes the size as {name}."
+spec = "readme files, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use files
+
+fn main() {
+    {setup}
+    print(files.etag({size}, 1_700_000_000_000))
+}
+'''
+expect_output = ['W/"1234-1700000000000"']
+columns = ["name", "setup", "size"]
+rows = [
+  ["a literal",              "// the size is written out",          "1_234"],
+  ["a variable",             "const size = 1_234",                  "size"],
+  ["an expression",          "// the size is worked out",           "1_000 + 234"],
+  ["a text's length",        'const body = "x".repeat(1_234)',      "body.len()"],
+]

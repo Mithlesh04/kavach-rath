@@ -1,0 +1,23 @@
+// Item: doctor.Finding
+// Category: basic
+// About: The finding for a swappiness of 60 names the setting, says what was found, why it matters and the fix.
+// Spec: readme doctor
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: doctor.check, doctor.Facts
+// expect output: Advice
+// expect output: 60, want 10 or less
+// expect output: sysctl -w vm.swappiness=1
+// expect output: true
+
+use doctor
+use doctor.{Facts, Level}
+
+fn main() {
+    const f = doctor.check(Facts(os: "linux", swappiness: "60"), latency: true).filter(x => x.level != Level.Unknown)[0]
+    print(f.level)
+    print(f.found)
+    print(f.fix)
+    print(not f.why.is_empty())
+}

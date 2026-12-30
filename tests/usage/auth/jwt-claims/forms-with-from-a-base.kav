@@ -1,0 +1,19 @@
+// Item: auth.jwt.Claims
+// Category: forms
+// About: `with` makes claims for another user from a base, leaving the base as it was.
+// Spec: kavach 2.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: record.with
+// expect output: liam admin
+// expect output: anna
+
+use auth.jwt
+
+fn main() {
+    const base = jwt.Claims(sub: "anna", iss: "https://id.example.com", aud: ["orders"], exp: 2_000)
+    const other = base with { sub: "liam", roles: ["admin"] }
+    print(`{other.sub} {other.roles.join(",")}`)
+    print(base.sub)
+}

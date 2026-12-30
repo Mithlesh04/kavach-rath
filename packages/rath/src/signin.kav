@@ -1,0 +1,161 @@
+// Signing requests in: bearer tokens (JWT), sealed session cookies, and the
+// cross-site check that protects cookie sign-in from forged requests (CSRF).
+
+use std.crypto
+use std.json
+use std.time
+use auth.jwt
+use auth.jwt.{Key, JwtError}
+use auth.session
+use auth.session.{SessionError}
+use cors
+use cors.{Policy}
+use secure
+use rath.{AuthError, User, cookie_ok}
+
+/// The longest a session lasts: 400 days, the most browsers keep a cookie.
+pub(out) const max_session = 34_560_000
+
+/// Seconds since 1970, now.
+fn now() -> Int {
+    time.now_ms() / 1_000
+}
+
+/// The user a request's bearer token names, when the token is good.
+pub fn jwt_user(r: Request, keys: [Key], issuer: String, audience: String) -> User ! AuthError
+    example jwt_user(Request(method: "GET", path: "/", headers: [], body: Bytes([]), peer: ""), [], "i", "a") fails AuthError.Missing
+    example jwt_user(Request(method: "GET", path: "/", headers: [Header(name: "authorization", value: "Bearer a.b.c")], body: Bytes([]), peer: ""), [], "i", "a") fails AuthError.Invalid(reason: "the token is not valid")
+{
+    const token = secure.bearer(r) ?? fail AuthError.Missing
+    const check = jwt.Check(issuer: issuer, audience: audience, now: now())
+    const claims = jwt.verify(token, keys, check) catch e => match e {
+        JwtError.Expired => fail AuthError.Expired,
+        _ => fail AuthError.Invalid(reason: "the token is not valid"),
+    }
+    User(id: claims.sub, roles: claims.roles, via: claims.signed_by)
+}
+
+/// The `set-cookie` value signing `user` in for `seconds`.
+pub(out) fn session_cookie(secret key: Bytes, user: User, seconds: Int, cookie: String) -> String ! CryptoError
+    require seconds > 0 and seconds <= max_session
+    require cookie_ok(cookie)
+{
+    const body = json.stringify(json.of({"id": json.of(user.id), "roles": json.of(user.roles), "at": json.of(now())}), 0)
+    const value = try session.seal(key, cookie, body.bytes(), now() + seconds)
+    session.set_cookie(cookie, value, seconds)
+}
+
+/// The `set-cookie` value that removes the session cookie.
+pub(out) fn end_session_cookie(cookie: String) -> String
+    require cookie_ok(cookie)
+    example end_session_cookie("__Host-sid") == "__Host-sid=; Path=/; Max-Age=0; SameSite=Lax; HttpOnly; Secure"
+{
+    session.clear_cookie(cookie)
+}
+
+/// The user a request's session cookie names, when the cookie is good.
+pub fn session_user(r: Request, secret key: Bytes, cookie: String) -> User ! AuthError {
+    const (user, _) = try session_made(r, key, cookie)
+    user
+}
+
+/// The user a request's session cookie signs in, and when the session was
+/// made (seconds since 1970; 0 for a cookie that doesn't say).
+pub fn session_made(r: Request, secret key: Bytes, cookie: String) -> (User, Int) ! AuthError {
+    const jar = session.cookies(r.header("cookie") ?? "")
+    const text = jar.get(cookie) ?? fail AuthError.Missing
+    const value = session.open(key, cookie, text, now()) catch e => match e {
+        SessionError.Expired => fail AuthError.Expired,
+        _ => fail AuthError.Invalid(reason: "the session is not valid"),
+    }
+    const doc = json.parse(value.text() ?? "") catch _ => fail AuthError.Invalid(reason: "the session is not valid")
+    const id = doc["id"].text() ?? fail AuthError.Invalid(reason: "the session is not valid")
+    const user = User(id: id, roles: (doc["roles"].list() ?? []).map(r => r.text() ?? "").filter(r => not r.is_empty()))
+    (user, doc["at"].int() ?? 0)
+}
+
+/// The `host[:port]` of an origin such as `https://shop.example.com:8443`.
+pub fn host_of(origin: String) -> String
+    example host_of("https://Shop.Example.com:8443") == "shop.example.com:8443"
+    example host_of("null") == ""
+{
+    const at = origin.index_of("://") ?? return ""
+    origin[at + 3:].lower()
+}
+
+/// Whether a request that may change something came from another site,
+/// so a browser could have sent the user's cookie without the user
+/// meaning it (CSRF). It uses what browsers send and pages can't forge:
+/// `origin`, then `sec-fetch-site`. Reads are never refused; a request with
+/// neither header is not from a browser, so it carries no ambient cookie
+/// risk. Origins the CORS policy allows with credentials are trusted. An
+/// app known to be served over HTTPS (`https`) treats a plain `http`
+/// origin on its own host as another site: a network attacker can serve
+/// that page.
+pub fn cross_site(r: Request, policy: Policy?, https: Bool = false) -> Bool
+    example not cross_site(Request(method: "GET", path: "/orders", headers: [Header(name: "origin", value: "https://evil.example"), Header(name: "host", value: "shop.example")], body: Bytes([])), none)
+    example cross_site(Request(method: "POST", path: "/orders", headers: [Header(name: "origin", value: "https://evil.example"), Header(name: "host", value: "shop.example")], body: Bytes([])), none)
+    example not cross_site(Request(method: "POST", path: "/orders", headers: [Header(name: "origin", value: "https://shop.example"), Header(name: "host", value: "shop.example")], body: Bytes([])), none)
+    example cross_site(Request(method: "POST", path: "/orders", headers: [Header(name: "sec-fetch-site", value: "cross-site")], body: Bytes([])), none)
+    example not cross_site(Request(method: "POST", path: "/orders", headers: [Header(name: "sec-fetch-site", value: "same-origin")], body: Bytes([])), none)
+    example not cross_site(Request(method: "POST", path: "/orders", headers: [], body: Bytes([])), none)
+    example cross_site(Request(method: "POST", path: "/orders", headers: [Header(name: "origin", value: "http://shop.example"), Header(name: "host", value: "shop.example")], body: Bytes([])), none, https: true)
+    example not cross_site(Request(method: "POST", path: "/orders", headers: [Header(name: "origin", value: "http://shop.example"), Header(name: "host", value: "shop.example")], body: Bytes([])), none)
+{
+    if ["GET", "HEAD", "OPTIONS"].contains(r.method) {
+        return false
+    }
+    const origin = r.header("origin")
+    if let o = origin {
+        const scheme_ok = o.lower().starts_with("https://") or (not https and o.lower().starts_with("http://"))
+        if scheme_ok and not host_of(o).is_empty() and host_of(o) == (r.header("host") ?? "").lower() {
+            return false
+        }
+        if let p = policy {
+            if p.credentials and cors.allows(p, o) {
+                return false
+            }
+        }
+        return true
+    }
+    match r.header("sec-fetch-site") ?? "" {
+        "" => false,
+        "same-origin" => false,
+        "none" => false,
+        _ => true,
+    }
+}
+
+/// Whether a call from the service `via` may use a route open to
+/// `callers`: `via` must be one of them and, when the caller showed a
+/// client certificate (mutual TLS), one of its names must be `via` too, so
+/// a token taken from one service is no use over another's connection.
+pub fn caller_ok(callers: [String], via: String, cert: ClientCert?) -> Bool
+    example caller_ok(["billing"], "billing", none)
+    example not caller_ok(["billing"], "reports", none)
+    example caller_ok(["billing"], "billing", ClientCert(common_name: "billing", dns: [], uris: []))
+    example caller_ok(["spiffe://shop.example/ns/prod/sa/billing"], "spiffe://shop.example/ns/prod/sa/billing", ClientCert(common_name: "", dns: [], uris: ["spiffe://shop.example/ns/prod/sa/billing"]))
+    example not caller_ok(["billing"], "billing", ClientCert(common_name: "reports", dns: ["reports.internal"], uris: []))
+{
+    if via.is_empty() or not callers.contains(via) {
+        return false
+    }
+    const c = cert ?? return true
+    names_service(c, via)
+}
+
+/// Whether a certificate names the service `name`, exactly: as its common
+/// name, one of its DNS names or one of its URIs. Nothing looser: under a
+/// mesh, `billing.dev.svc.cluster.local` or `…/ns/dev/sa/billing` belong to
+/// another namespace's workload, which must not pass as `billing`. With
+/// SPIFFE ids, the full id is the service's name: its signing key's id and
+/// what `callers:` lists.
+pub fn names_service(c: ClientCert, name: String) -> Bool
+    example names_service(ClientCert(common_name: "", dns: ["billing"], uris: []), "billing")
+    example not names_service(ClientCert(common_name: "", dns: ["billing.dev.svc.cluster.local"], uris: []), "billing")
+    example not names_service(ClientCert(common_name: "", dns: [], uris: ["spiffe://shop.example/ns/dev/sa/billing"]), "billing")
+    example names_service(ClientCert(common_name: "", dns: [], uris: ["spiffe://shop.example/ns/prod/sa/billing"]), "spiffe://shop.example/ns/prod/sa/billing")
+    example not names_service(ClientCert(common_name: "", dns: [], uris: ["spiffe://shop.example/ns/dev/sa/billing"]), "spiffe://shop.example/ns/prod/sa/billing")
+{
+    not name.is_empty() and (c.common_name == name or c.dns.contains(name) or c.uris.contains(name))
+}

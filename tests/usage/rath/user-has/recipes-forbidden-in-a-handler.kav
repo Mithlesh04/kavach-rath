@@ -1,0 +1,46 @@
+// Item: rath.User.has
+// Category: recipes
+// About: A handler checks a role itself and fails with ApiError.Forbidden, so a buyer gets 403 and an admin 200.
+// Spec: guide 5, guide 3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.auth, rath.App.delete, rath.ApiError, rath.bearer, rath.request
+// expect output: 403
+// expect output: 200
+
+use rath
+use rath.{ApiError, AuthError, Ctx, NoState, User}
+
+/// A product, by the `:id` piece of the path.
+type ProductRef {
+    id: String
+}
+
+type Removed {
+    id: String
+}
+
+/// Removes a product; only admins may.
+fn remove(input: ProductRef, ctx: Ctx<NoState>) -> Removed ! ApiError {
+    if not ctx.user.has("admin") {
+        fail ApiError.Forbidden
+    }
+    Removed(id: input.id)
+}
+
+/// A fake sign-in: each token names a user.
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    match token {
+        "t-anna" => User(id: "anna", roles: ["admin"]),
+        "t-liam" => User(id: "liam", roles: ["buyer"]),
+        _ => fail AuthError.Invalid(reason: "unknown token"),
+    }
+}
+
+fn main() {
+    const app = rath.new().auth(sign_in).delete("/products/:id", remove).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("DELETE", "/products/pen", token: "t-liam")).status)
+    print(app.handle(rath.request("DELETE", "/products/pen", token: "t-anna")).status)
+}

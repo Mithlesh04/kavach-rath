@@ -1,0 +1,29 @@
+// Item: problem.invalid
+// Category: attack
+// About: A body that smuggles in is_admin is refused with a 422 naming the field; the field is never set.
+// Spec: readme problem, guide 2, decision 0003, kavach 2.12
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.json.decode
+// expect output: 422
+// expect output: is_admin: expected no field of this name
+
+use problem
+use std.json
+
+type NewUser {
+    name: String
+}
+
+fn main() {
+    const user = json.decode<NewUser>(`\{"name": "Anna", "is_admin": true}`) catch e => {
+        const p = problem.invalid(e)
+        print(p.status)
+        for fe in p.errors {
+            print(`{fe.path}: {fe.problem}`)
+        }
+        return
+    }
+    print(user)
+}

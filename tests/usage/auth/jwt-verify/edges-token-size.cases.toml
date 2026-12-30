@@ -1,0 +1,30 @@
+schema = 1
+item = "auth.jwt.verify"
+category = "edges"
+about = "A token of {size} characters is answered {shown}: past 8,192 characters it is refused before any other work."
+spec = "readme auth, contract"
+since = "0.1.0"
+source = "ai"
+uses = "string.repeat"
+template = '''
+use std.crypto
+use auth.jwt
+
+fn main() {
+    const key = jwt.ed25519_key("k1", crypto.ed25519_secret()) catch e => panic(`{{e}}`)
+    const check = jwt.Check(issuer: "https://id.example.com", audience: "orders", now: 1_500)
+    const _claims = jwt.verify("a".repeat({size}), [key], check) catch e => {
+        print(e)
+        return
+    }
+    print("accepted")
+}
+'''
+expect_output = ["{shown}"]
+columns = ["case", "size", "shown"]
+rows = [
+  ["one-under-the-limit", "8_191", 'Malformed(reason: "a token has three parts")'],
+  ["at-the-limit",        "8_192", 'Malformed(reason: "a token has three parts")'],
+  ["one-past-the-limit",  "8_193", "TooLarge"],
+  ["far-past-the-limit",  "9_000", "TooLarge"],
+]

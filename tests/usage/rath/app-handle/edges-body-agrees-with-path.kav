@@ -1,0 +1,29 @@
+// Item: rath.App.handle
+// Category: edges
+// About: A body may repeat a path field with the same value; only another value is refused.
+// Spec: guide 2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.put, rath.App.ready, rath.request
+// expect output: 200
+// expect output: {"id":7,"item":"pen"}
+
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type OrderChange {
+    id: Int
+    item: String
+}
+
+fn replace(input: OrderChange, _: Ctx<NoState>) -> OrderChange ! ApiError {
+    input
+}
+
+fn main() {
+    const app = rath.new().put("/orders/:id", replace, public: true).ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("PUT", "/orders/7", body: `\{"id":7,"item":"pen"}`))
+    print(answer.status)
+    print(answer.body.text() ?? "")
+}

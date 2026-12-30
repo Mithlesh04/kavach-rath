@@ -1,0 +1,38 @@
+// Item: rath.audit.run
+// Category: basic
+// About: The audit of a Rath app's routes, answered by its own handle, finds nothing wrong.
+// Spec: guide 8, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.audit.Target, rath.App.handle, rath.App.get, rath.App.auth
+// expect output: 0
+
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+use rath.audit
+
+type Hello {
+    text: String
+}
+
+fn hello(_: NoInput, _: Ctx<NoState>) -> Hello ! ApiError {
+    Hello(text: "hello")
+}
+
+fn check(r: Request, _: NoState) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    if token != "t-anna" {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "anna")
+}
+
+fn main() {
+    const app = rath.new().auth(check).get("/hello", hello, public: true).get("/me", hello).ready() catch e => panic(`{e}`)
+    const targets = [
+        audit.Target(method: "GET", pattern: "/hello", public: true),
+        audit.Target(method: "GET", pattern: "/me", public: false),
+    ]
+    print(audit.run(targets, r => app.handle(r)).len())
+}

@@ -1,0 +1,14 @@
+// Item: auth.discovery.well_known
+// Category: edges
+// About: An issuer with and without its trailing slash gives the same address: the slash isn't doubled.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: true
+
+use auth.discovery
+
+fn main() {
+    print(discovery.well_known("https://id.example.com/realms/shop/") == discovery.well_known("https://id.example.com/realms/shop"))
+}

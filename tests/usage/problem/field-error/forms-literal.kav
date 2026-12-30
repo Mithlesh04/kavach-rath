@@ -1,0 +1,18 @@
+// Item: problem.FieldError
+// Category: forms
+// About: A FieldError made by hand, by its short name or through the package.
+// Spec: readme problem, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: FieldError(path: "items[2].qty", problem: "expected a number")
+// expect output: true
+
+use problem
+use problem.{FieldError}
+
+fn main() {
+    const short = FieldError(path: "items[2].qty", problem: "expected a number")
+    print(short)
+    print(short == problem.FieldError(path: "items[2].qty", problem: "expected a number"))
+}

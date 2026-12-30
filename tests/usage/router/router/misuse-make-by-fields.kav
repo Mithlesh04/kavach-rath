@@ -1,0 +1,17 @@
+// Item: router.Router
+// Category: misuse
+// About: A Router's fields are private to its package, so another package makes one only with router.new.
+// Spec: readme router, kavach 10.1, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const routes = router.new()
+// expect compile error
+
+use router
+
+fn main() {
+    const routes = router.Router(nodes: [])      // error: private
+    print(routes.find("GET", "/"))
+}

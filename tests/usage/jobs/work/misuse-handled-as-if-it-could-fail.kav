@@ -1,0 +1,23 @@
+// Item: jobs.work
+// Category: misuse
+// About: work never fails, as it logs queue errors and goes on; try on it is refused.
+// Spec: readme jobs, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const _worker = spawn jobs.work(queue, work)
+// expect compile error
+
+use jobs
+use jobs.memory
+
+fn run_jobs() ! jobs.JobError {
+    const queue = memory.new()
+    const work = jobs.handlers()
+    try jobs.work(queue, work)          // error: can-fail
+}
+
+fn main() {
+    run_jobs() catch e => print(`{e}`)
+}

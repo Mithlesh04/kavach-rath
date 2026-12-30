@@ -1,0 +1,18 @@
+// Item: cors.headers
+// Category: basic
+// About: An ordinary answer to an allowed origin gets vary: origin, then the origin it may read the answer from.
+// Spec: readme cors, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: vary: origin
+// expect output: access-control-allow-origin: https://shop.example
+
+use cors
+
+fn main() {
+    const policy = cors.Policy(origins: ["https://shop.example"])
+    for h in cors.headers(policy, "https://shop.example") {
+        print(`{h.name}: {h.value}`)
+    }
+}

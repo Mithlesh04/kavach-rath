@@ -1,0 +1,18 @@
+// Item: router.Router.route
+// Category: misuse
+// About: route can fail, so its result needs try or catch.
+// Spec: readme router, kavach 5.2, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const routes = try router.new().route("GET", "/", 0)
+// expect compile error
+
+use router
+use router.{RouteError}
+
+fn main() ! RouteError {
+    const routes = router.new().route("GET", "/", 0)      // error: can-fail
+    print(routes.find("GET", "/"))
+}

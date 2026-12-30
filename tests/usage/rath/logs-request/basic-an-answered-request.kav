@@ -1,0 +1,26 @@
+// Item: rath.logs.request
+// Category: basic
+// About: An answered request is logged as one INFO line holding a RequestDone event.
+// Spec: design security-model, design architecture, kavach 14.12
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.logs.RequestDone
+// File: kavach.toml
+//     [package]
+//     name = "usage_case"
+//     version = "0.1.0"
+//     edition = "2026"
+//
+//     [dependencies]
+//     rath = { path = "{repo}/packages/rath", can = ["Net"] }
+//
+//     [log]
+//     console = true
+// expect output: INFO RequestDone(method: "GET", route: "/orders/:id", status: 200, ms: 12, request_id: "gateway-7f3a9c", trace_id: "", user: "anna")
+
+use rath.logs
+
+fn main() {
+    logs.request("GET", "/orders/:id", 200, 12, "gateway-7f3a9c", "", "anna")
+}

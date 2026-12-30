@@ -1,0 +1,150 @@
+// Typed settings from the environment, read once when a service starts.
+// Every problem is collected, so a bad deploy says everything that is
+// wrong in one message instead of one restart per mistake. Secrets are
+// read with Kavach's `env`, never revealed; other values are revealed in
+// one place only (`env_text`), which `kavach audit` lists.
+
+use parse
+use parse.{Problem}
+
+/// Why the settings can't be used: every problem found, in the order the
+/// settings were read.
+pub(out) type ConfigError = Invalid(problems: [Problem])
+
+/// Reads settings by name. Getters never fail: a missing or bad value is
+/// noted and a stand-in returned, and `done()` fails with every note.
+pub(out) type Reader {
+    /// The text of a non-secret setting, or `none` when it is not set.
+    lookup: fn(String) -> String?
+    /// Whether secrets come from the environment through `env`, keeping
+    /// them secret; otherwise from `lookup` (tests).
+    from_env: Bool
+    problems: Shared<[Problem]>
+
+    fn note(self, p: Problem) {
+        self.problems.update(all => {
+            let more = all
+            more.push(p)
+            more
+        })
+    }
+
+    /// The text of `name`, or `default`; with no default, missing is a problem.
+    pub fn text(self, name: String, default: String? = none) -> String {
+        if let got = self.lookup(name) {
+            return got
+        }
+        self.or_missing(name, default, "")
+    }
+
+    /// A whole number from `min` to `max`.
+    pub fn int(self, name: String, default: Int? = none, min: Int = -9_223_372_036_854_775_807, max: Int = 9_223_372_036_854_775_807) -> Int {
+        const raw = self.lookup(name) ?? return self.or_missing(name, default, 0)
+        parse.int(name, raw, min, max) catch p => {
+            self.note(p)
+            default ?? 0
+        }
+    }
+
+    /// `true` or `false` (also `1`/`0`, `yes`/`no`, `on`/`off`).
+    pub fn bool(self, name: String, default: Bool? = none) -> Bool {
+        const raw = self.lookup(name) ?? return self.or_missing(name, default, false)
+        parse.bool(name, raw) catch p => {
+            self.note(p)
+            default ?? false
+        }
+    }
+
+    /// A list written with commas: `a, b,c` is `["a", "b", "c"]`.
+    pub fn list(self, name: String, default: [String]? = none) -> [String] {
+        const raw = self.lookup(name) ?? return self.or_missing(name, default, [])
+        parse.list(raw)
+    }
+
+    /// One of `choices`.
+    pub fn choice(self, name: String, choices: [String], default: String? = none) -> String {
+        const raw = self.lookup(name) ?? return self.or_missing(name, default, "")
+        parse.choice(name, raw, choices) catch p => {
+            self.note(p)
+            default ?? ""
+        }
+    }
+
+    /// A length of time: `250ms`, `30s`, `5m`, `2h`.
+    pub fn duration(self, name: String, default: Duration? = none) -> Duration {
+        const raw = self.lookup(name) ?? return self.or_missing(name, default, 0.seconds)
+        parse.duration(name, raw) catch p => {
+            self.note(p)
+            default ?? 0.seconds
+        }
+    }
+
+    /// A secret: kept secret, never part of a problem's text. Store it in a
+    /// `secret` field of your settings record. An empty one is refused: it
+    /// is most likely a variable nobody filled in.
+    pub fn secret_text(self, name: String) -> secret String uses Env {
+        if self.from_env {
+            const value = env(name) catch _ => {
+                self.note(Problem(name: name, problem: "is not set"))
+                return ""
+            }
+            self.not_empty(name, reveal(value))
+            return value
+        }
+        const value = self.lookup(name) ?? {
+            self.note(Problem(name: name, problem: "is not set"))
+            return ""
+        }
+        self.not_empty(name, value)
+        value
+    }
+
+    fn not_empty(self, name: String, value: String) {
+        if value.is_empty() {
+            self.note(Problem(name: name, problem: "is set but empty"))
+        }
+    }
+
+    fn or_missing<T>(self, name: String, default: T?, stand_in: T) -> T {
+        default ?? {
+            self.note(Problem(name: name, problem: "is not set"))
+            stand_in
+        }
+    }
+
+    /// Fails with every problem noted so far, if any.
+    pub fn done(self) ! ConfigError {
+        const all = self.problems.get()
+        if not all.is_empty() {
+            fail ConfigError.Invalid(problems: all)
+        }
+    }
+}
+
+/// A reader of the process's environment (and the `.env` file Kavach
+/// reads, spec 10.13). Needs `Env`.
+pub(out) fn from_env() -> Reader uses Env {
+    Reader(lookup: name => env_text(name), from_env: true, problems: Shared([]))
+}
+
+/// The one place non-secret settings are revealed.
+fn env_text(name: String) -> String? uses Env {
+    const value = env(name) catch _ => return none
+    reveal(value)
+}
+
+/// A reader of fixed values, for tests and tools.
+pub(out) fn from_map(values: {String: String}) -> Reader
+    example from_map({"PORT": "80"}).int("PORT") == 80
+{
+    Reader(lookup: name => values.get(name), from_env: false, problems: Shared([]))
+}
+
+/// Every problem as one text, one per line, for the log when start fails.
+pub(out) fn describe(error: ConfigError) -> String
+    example describe(ConfigError.Invalid(problems: [Problem(name: "PORT", problem: "is not set")])) == `settings are not right:\n  PORT is not set`
+{
+    match error {
+        ConfigError.Invalid(problems) => `settings are not right:\n` + problems.map(p => `  {p.name} {p.problem}`).join(`\n`),
+    }
+}

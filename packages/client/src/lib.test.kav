@@ -1,0 +1,35 @@
+// A call's place in a trace, against a server in this process that answers
+// with the `traceparent` each call brought. The test shares the package's
+// scope, so it needs no `use` of its own.
+
+/// What a call sends.
+type Ask {
+    n: Int
+}
+
+/// What the test server answers: the call's `traceparent`, empty when none.
+type Brought {
+    traceparent: String
+}
+
+/// The route's error; the test server never sends it.
+type Never = Nope
+
+fn brought() -> Route<Ask, Brought, Never> {
+    contract.route("GET", "/brought")
+}
+
+test "a call inside a span names it as the callee's parent; outside one, sends none" uses Net, Clock, Random {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const target = Target(address: listener.address(), tls: false)
+    // The test cancels the server when it ends (Kavach spec 11.8).
+    const _server = spawn http.serve(listener, r => http.json_response(200, json.of(Brought(traceparent: r.header("traceparent") ?? ""))))
+    const (inside, current) = log.span("job", from: "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01") {
+        const got = call(target, brought(), Ask(n: 1)) catch e => panic(`{e}`)
+        (got, log.traceparent() ?? "")
+    }
+    assert current.starts_with("00-4bf92f3577b34da6a3ce929d0e0e4736-")
+    assert inside.traceparent == current
+    const outside = call(target, brought(), Ask(n: 2)) catch e => panic(`{e}`)
+    assert outside.traceparent.is_empty()
+}

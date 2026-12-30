@@ -1,0 +1,20 @@
+// Item: realtime.origin_ok
+// Category: misuse
+// About: origin_ok has no default list of trusted origins; pass [] to allow only the server's own host.
+// Spec: readme realtime, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use realtime
+//
+//     fn main() {
+//         print(realtime.origin_ok("https://chat.example.com", "chat.example.com", []))
+//     }
+// expect compile error
+
+use realtime
+
+fn main() {
+    print(realtime.origin_ok("https://chat.example.com", "chat.example.com"))     // error: arguments
+}

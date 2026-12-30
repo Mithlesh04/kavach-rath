@@ -1,0 +1,29 @@
+// Item: router.path.PathError
+// Category: edges
+// About: The PathError inside Found.BadPath is matched in the same pattern, down to the UrlError.
+// Spec: readme router, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: router.new, router.Router.find, router.Found, url.UrlError, match
+// expect output: a byte 0 in the path
+// expect output: 400
+
+use router
+use router.{Found}
+use router.path.{PathError}
+use url.{UrlError}
+
+fn say(found: Found) -> String {
+    match found {
+        Found.BadPath(PathError.BadEscape(UrlError.NulByte)) => "a byte 0 in the path",
+        Found.BadPath(_) => "400",
+        other => `{other}`,
+    }
+}
+
+fn main() {
+    const routes = router.new()
+    print(say(routes.find("GET", "/a%00")))
+    print(say(routes.find("GET", "/a/./b")))
+}

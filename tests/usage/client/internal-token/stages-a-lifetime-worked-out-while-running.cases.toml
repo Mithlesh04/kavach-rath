@@ -1,0 +1,29 @@
+schema = 1
+item = "client.internal_token"
+category = "stages"
+about = "A lifetime of {seconds} seconds worked out while running breaks internal_token's require when the call is made: a panic."
+spec = "readme client, decision 0006, kavach 7.4"
+since = "0.1.0"
+source = "ai"
+template = '''
+use std.crypto
+use auth.jwt
+use client
+
+fn lifetime(minutes: Int, extra: Int) -> Int {
+    minutes * 60 + extra
+}
+
+fn main() {
+    const billing = jwt.ed25519_key("billing", crypto.ed25519_secret()) catch e => panic(`{{e}}`)
+    const token = client.internal_token(billing, "orders", "anna", [], 1_000, seconds: lifetime({minutes}, {extra})) catch e => panic(`{{e}}`)
+    print(token.len() > 0)
+}
+'''
+expect_panic = "contract failed: require seconds > 0 and seconds <= 300"
+columns = ["seconds", "minutes", "extra"]
+rows = [
+  ["301", "5",  "1"],
+  ["0",   "0",  "0"],
+  ["-60", "-1", "0"],
+]

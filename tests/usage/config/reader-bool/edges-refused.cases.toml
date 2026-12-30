@@ -1,0 +1,25 @@
+schema = 1
+item = "config.Reader.bool"
+category = "edges"
+about = "bool refuses \"{raw}\" ({name}): it gives the default, and done reports the problem."
+spec = "readme config, contract"
+since = "0.1.0"
+source = "ai"
+uses = "config.from_map, config.Reader.done, config.describe"
+template = '''
+use config
+
+fn main() {
+    const c = config.from_map({{"DEBUG": "{raw}"}})
+    print(c.bool("DEBUG", default: true))
+    c.done() catch e => print(config.describe(e))
+}
+'''
+expect_output = ["true", "settings are not right:", "  DEBUG must be true or false, not \"{raw}\""]
+columns = ["name", "raw"]
+rows = [
+  ["maybe", "maybe"],
+  ["two", "2"],
+  ["a-single-letter", "y"],
+  ["empty", ""],
+]

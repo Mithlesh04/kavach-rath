@@ -1,0 +1,28 @@
+// Item: realtime.Events
+// Category: misuse
+// About: Events has a private field, so only the realtime package makes one; a program gets it from realtime.events.
+// Spec: readme realtime, kavach 10.1, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use std.http
+//     use realtime
+//
+//     fn main() {
+//         const r = Request(method: "GET", path: "/feed", headers: [], body: Bytes([]))
+//         print(realtime.events<String>(r, out => try out.send("hello")).status)
+//     }
+// expect compile error
+
+use std.http
+use realtime
+
+fn wrap(stream: EventStream) -> realtime.Events<String> {
+    realtime.Events(out: stream)     // error: private
+}
+
+fn main() {
+    const r = Request(method: "GET", path: "/feed", headers: [], body: Bytes([]))
+    print(http.events(r, stream => try wrap(stream).send("hello")).status)
+}

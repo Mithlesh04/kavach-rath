@@ -1,0 +1,403 @@
+// What a machine's settings mean for a service, and what to change. The
+// facts are the text Linux gives in /proc and /sys, read by `read`; every
+// rule is a pure function of that text, so each is checked by examples.
+// Rules for any service always run; with `latency: true`, so do the rules
+// for systems where microseconds count (docs/design/performance.md).
+
+use std.fs
+use std.system
+
+/// How a setting stands.
+pub(out) type Level = Fine | Advice | Problem | Unknown
+
+/// One setting: its name, how it stands, what was found, why it matters
+/// and the command that changes it (both empty when it is fine).
+pub(out) type Finding {
+    pub name: String
+    pub level: Level
+    pub found: String
+    pub why: String = ""
+    pub fix: String = ""
+}
+
+/// What was read from a machine: each file's text, `none` where it
+/// couldn't be read, and each core's frequency governor.
+pub(out) type Facts {
+    pub os: String
+    /// /proc/self/limits: this process's limits.
+    pub limits: String? = none
+    pub somaxconn: String? = none
+    pub syn_backlog: String? = none
+    pub port_range: String? = none
+    pub clocksource: String? = none
+    /// /proc/cmdline: how the kernel was started.
+    pub cmdline: String? = none
+    /// /sys/devices/system/cpu/vulnerabilities: one line for each known
+    /// processor weakness, its name and what the kernel does about it
+    /// ("spectre_v2: Mitigation: Retpolines").
+    pub vulnerabilities: [String] = []
+    pub governors: [String] = []
+    pub isolated: String? = none
+    pub busy_read: String? = none
+    pub busy_poll: String? = none
+    pub swappiness: String? = none
+    pub huge_pages: String? = none
+}
+
+/// The whole number in `text`, if it is one.
+fn number(text: String) -> Int?
+    example number(` 4096\n`) == 4096
+    example number("lots") == none
+{
+    const n = Int(text.trim()) catch _ => return none
+    n
+}
+
+/// The open-files limit in /proc/self/limits: the soft one, which is the
+/// one that applies. `unlimited` counts as no limit.
+fn open_files(limits: String) -> Int?
+    example open_files("Max open files            1024                 524288               files") == 1_024
+    example open_files("Max open files            unlimited            unlimited            files") == 9_223_372_036_854_775_807
+    example open_files("Max processes             63428                63428                processes") == none
+{
+    for line in limits.lines() {
+        if line.starts_with("Max open files") {
+            const words = line.words()
+            if words.len() < 4 {
+                return none
+            }
+            return if words[3] == "unlimited" { 9_223_372_036_854_775_807 } else { number(words[3]) }
+        }
+    }
+    none
+}
+
+/// How many ports a machine has for calls out, from
+/// ip_local_port_range's two numbers.
+fn port_count(range: String) -> Int?
+    example port_count(`32768\t60999`) == 28_232
+    example port_count("60999") == none
+{
+    const ends = range.words()
+    if ends.len() != 2 {
+        return none
+    }
+    const low = number(ends[0]) ?? return none
+    const high = number(ends[1]) ?? return none
+    high - low + 1
+}
+
+/// The choice in brackets: "always [madvise] never" gives "madvise".
+fn chosen(options: String) -> String
+    example chosen("always [madvise] never") == "madvise"
+    example chosen("never") == "never"
+{
+    const start = options.index_of("[") ?? return options.trim()
+    const end = options.index_of("]") ?? return options.trim()
+    options[start + 1:end]
+}
+
+/// The cores in a list as /sys/devices/system/cpu/online writes it.
+fn cpu_list(text: String) -> [Int]
+    example cpu_list("0-3,6") == [0, 1, 2, 3, 6]
+    example cpu_list(`0\n`) == [0]
+    example cpu_list("") == []
+{
+    let cores: [Int] = []
+    for part in text.trim().split(",") {
+        if not part.is_empty() {
+            const ends = part.split("-")
+            const low = number(ends[0]) ?? return []
+            const high = if ends.len() > 1 { number(ends[1]) ?? return [] } else { low }
+            cores += (low..=high).to_list()
+        }
+    }
+    cores
+}
+
+fn unread(name: String) -> Finding {
+    Finding(name: name, level: Level.Unknown, found: "not readable here")
+}
+
+/// A setting that should be at least `want`.
+fn at_least(name: String, text: String?, want: Int, why: String, fix: String) -> Finding
+    example at_least("x", "128", 4_096, "w", "f").level == Level.Advice
+    example at_least("x", "4096", 4_096, "w", "f").level == Level.Fine
+    example at_least("x", none, 4_096, "w", "f").level == Level.Unknown
+{
+    const n = number(text ?? "") ?? return unread(name)
+    if n >= want {
+        Finding(name: name, level: Level.Fine, found: `{n}`)
+    } else {
+        Finding(name: name, level: Level.Advice, found: `{n}, want at least {want}`, why: why, fix: fix)
+    }
+}
+
+/// Each connection holds a file: a low limit refuses connections early.
+fn files_rule(limits: String?) -> Finding
+    example files_rule("Max open files            1024                 524288               files").level == Level.Problem
+    example files_rule("Max open files            8192                 524288               files").level == Level.Advice
+    example files_rule("Max open files            65536                65536                files").level == Level.Fine
+{
+    const name = "open files (this process)"
+    const n = open_files(limits ?? "") ?? return unread(name)
+    const fix = "LimitNOFILE=65536 in the service's systemd unit; without systemd, raise nofile in /etc/security/limits.conf (ulimit -n can't pass the hard limit), then ulimit -n 65536 before it starts"
+    const why = "each connection and file holds one; past the limit, new connections fail"
+    if n >= 65_536 {
+        Finding(name: name, level: Level.Fine, found: `{n}`)
+    } else if n >= 4_096 {
+        Finding(name: name, level: Level.Advice, found: `{n}, want at least 65536`, why: why, fix: fix)
+    } else {
+        Finding(name: name, level: Level.Problem, found: `{n}, want at least 65536`, why: why, fix: fix)
+    }
+}
+
+/// Ports for calls out: other services, the database.
+fn ports_rule(range: String?) -> Finding
+    example ports_rule(`32768\t60999`).level == Level.Fine
+    example ports_rule("50000 60000").level == Level.Advice
+{
+    const name = "ports for calls out (net.ipv4.ip_local_port_range)"
+    const n = port_count(range ?? "") ?? return unread(name)
+    if n >= 28_000 {
+        Finding(name: name, level: Level.Fine, found: `{n} ports`)
+    } else {
+        Finding(name: name, level: Level.Advice, found: `{n} ports, want at least 28000`, why: "each open call out holds one, and a closed one waits a minute before it is free again", fix: `sysctl -w net.ipv4.ip_local_port_range="10000 65535", and list the ports your services listen on in net.ipv4.ip_local_reserved_ports so a call out never takes one`)
+    }
+}
+
+/// Every request reads the clock, for logs and metrics.
+fn clock_rule(source: String?) -> Finding
+    example clock_rule("tsc").level == Level.Fine
+    example clock_rule("kvm-clock").level == Level.Fine
+    example clock_rule("hpet").level == Level.Advice
+{
+    const name = "clock source"
+    const s = (source ?? return unread(name)).trim()
+    // The processor's own counter, read without a call into the kernel:
+    // x86, virtual machines, ARM, RISC-V, POWER and IBM Z.
+    if ["tsc", "kvm-clock", "hyperv_clocksource_tsc_page", "arch_sys_counter", "riscv_clocksource", "timebase", "tod"].contains(s) {
+        Finding(name: name, level: Level.Fine, found: s)
+    } else {
+        Finding(name: name, level: Level.Advice, found: s, why: "reading the time is a call into the kernel with this clock, and each request reads it", fix: "on x86, clocksource=tsc on the kernel command line, if the processor's counter is stable (constant_tsc in /proc/cpuinfo)")
+    }
+}
+
+/// The kernel options that turn a processor security fix off.
+const fixes_off = ["mitigations=off", "nopti", "pti=off", "kpti=0", "nospectre_v1", "nospectre_v2", "spectre_v2=off", "spectre_v2_user=off", "spectre_bhi=off", "nospec_store_bypass_disable", "spec_store_bypass_disable=off", "mds=off", "tsx_async_abort=off", "mmio_stale_data=off", "l1tf=off", "retbleed=off", "srbds=off", "gather_data_sampling=off", "reg_file_data_sampling=off", "spec_rstack_overflow=off"]
+
+/// Rath never turns off the processor's security fixes for speed. The
+/// kernel's own list of weaknesses says what is open, however it came to
+/// be; the command line says what to remove.
+fn security_rule(cmdline: String?, vulnerabilities: [String] = []) -> Finding
+    example security_rule("BOOT_IMAGE=/vmlinuz root=/dev/sda1 mitigations=off").level == Level.Problem
+    example security_rule("BOOT_IMAGE=/vmlinuz pti=off spectre_v2=off").found == "off (pti=off spectre_v2=off)"
+    example security_rule("BOOT_IMAGE=/vmlinuz root=/dev/sda1 quiet").level == Level.Fine
+    example security_rule("quiet", ["meltdown: Not affected", "spectre_v2: Vulnerable"]).found == "off (spectre_v2)"
+    example security_rule("quiet", ["mds: Mitigation: Clear CPU buffers; SMT vulnerable"]).level == Level.Fine
+    example security_rule(none).level == Level.Unknown
+{
+    const name = "CPU security fixes"
+    if cmdline == none and vulnerabilities.is_empty() {
+        return unread(name)
+    }
+    const off = (cmdline ?? "").words().filter(w => fixes_off.contains(w))
+    let open: [String] = []
+    for v in vulnerabilities {
+        const parts = v.split(": ")
+        if parts.len() > 1 and parts[1].starts_with("Vulnerable") and not off.contains(parts[0]) {
+            open.push(parts[0])
+        }
+    }
+    if off.is_empty() and open.is_empty() {
+        return Finding(name: name, level: Level.Fine, found: "on")
+    }
+    const fix = if off.is_empty() { "update the kernel and the processor's microcode" } else { `remove {off.join(" ")} from the kernel command line` }
+    Finding(name: name, level: Level.Problem, found: `off ({(off + open).join(" ")})`, why: "another program on this machine could read this one's memory, keys and tokens included (Spectre, Meltdown)", fix: fix)
+}
+
+/// Cores that slow down when idle take time to speed up again.
+fn governor_rule(governors: [String]) -> Finding
+    example governor_rule(["performance", "performance"]).level == Level.Fine
+    example governor_rule(["performance", "powersave"]).level == Level.Advice
+    example governor_rule([]).level == Level.Unknown
+{
+    const name = "CPU frequency governor"
+    if governors.is_empty() {
+        return Finding(name: name, level: Level.Unknown, found: "no frequency control here (a virtual machine?)")
+    }
+    const slow = governors.filter(g => g.trim() != "performance")
+    if slow.is_empty() {
+        Finding(name: name, level: Level.Fine, found: "performance")
+    } else {
+        Finding(name: name, level: Level.Advice, found: `{slow.len()} of {governors.len()} cores on {slow[0].trim()}`, why: "a core that slows down when idle takes time to speed up for the next message", fix: "cpupower frequency-set -g performance")
+    }
+}
+
+/// The hot path wants cores the kernel leaves alone.
+fn isolated_rule(isolated: String?) -> Finding
+    example isolated_rule("2-3").level == Level.Fine
+    example isolated_rule("").level == Level.Advice
+{
+    const name = "isolated cores"
+    const cores = (isolated ?? return unread(name)).trim()
+    if cores.is_empty() {
+        Finding(name: name, level: Level.Advice, found: "none", why: "the kernel runs other work, interrupts and timer ticks on every core", fix: "isolcpus=2-3 nohz_full=2-3 rcu_nocbs=2-3 on the kernel command line (your core numbers), and pin the hot path there")
+    } else {
+        Finding(name: name, level: Level.Fine, found: cores)
+    }
+}
+
+/// Busy polling: a read spins on the network queue instead of sleeping.
+fn polling_rule(busy_read: String?, busy_poll: String?) -> Finding
+    example polling_rule("50", "50").level == Level.Fine
+    example polling_rule("0", "0").level == Level.Advice
+{
+    const name = "busy polling (net.core.busy_read, busy_poll)"
+    const r = number(busy_read ?? "") ?? return unread(name)
+    const p = number(busy_poll ?? "") ?? return unread(name)
+    if r > 0 and p > 0 {
+        Finding(name: name, level: Level.Fine, found: `{r} µs, {p} µs`)
+    } else {
+        Finding(name: name, level: Level.Advice, found: `{r} µs, {p} µs`, why: "a read sleeps until an interrupt wakes it, which costs microseconds each time", fix: "sysctl -w net.core.busy_read=50 net.core.busy_poll=50")
+    }
+}
+
+/// Memory moved to disk takes milliseconds to come back.
+fn swap_rule(swappiness: String?) -> Finding
+    example swap_rule("60").level == Level.Advice
+    example swap_rule("1").level == Level.Fine
+{
+    const name = "swappiness (vm.swappiness)"
+    const n = number(swappiness ?? "") ?? return unread(name)
+    if n <= 10 {
+        Finding(name: name, level: Level.Fine, found: `{n}`)
+    } else {
+        Finding(name: name, level: Level.Advice, found: `{n}, want 10 or less`, why: "the kernel moves memory to disk sooner, and a page read back from disk takes milliseconds", fix: "sysctl -w vm.swappiness=1")
+    }
+}
+
+/// Huge pages made behind the program's back stop it now and then.
+fn huge_pages_rule(enabled: String?) -> Finding
+    example huge_pages_rule("[always] madvise never").level == Level.Advice
+    example huge_pages_rule("always [madvise] never").level == Level.Fine
+{
+    const name = "transparent huge pages"
+    const mode = chosen(enabled ?? return unread(name))
+    if mode == "always" {
+        Finding(name: name, level: Level.Advice, found: mode, why: "the kernel may stop the program to gather its memory into huge pages", fix: "echo madvise | sudo tee /sys/kernel/mm/transparent_hugepage/enabled")
+    } else {
+        Finding(name: name, level: Level.Fine, found: mode)
+    }
+}
+
+/// What the facts mean. Rules for any service always; with `latency`,
+/// also those for systems where microseconds count.
+pub(out) fn check(f: Facts, latency: Bool = false) -> [Finding]
+    example check(Facts(os: "windows")).len() == 1
+    example check(Facts(os: "linux")).len() == 6
+    example check(Facts(os: "linux"), latency: true).len() == 11
+{
+    if f.os != "linux" {
+        return [Finding(name: "system", level: Level.Unknown, found: f.os, why: "these checks read Linux's settings: run them on the Linux machine that serves")]
+    }
+    let found = [
+        files_rule(f.limits),
+        at_least("listen backlog (net.core.somaxconn)", f.somaxconn, 4_096, "connections arriving at once past it are dropped", "sysctl -w net.core.somaxconn=4096"),
+        at_least("half-open connections (net.ipv4.tcp_max_syn_backlog)", f.syn_backlog, 4_096, "new connections past it wait or are dropped", "sysctl -w net.ipv4.tcp_max_syn_backlog=4096"),
+        ports_rule(f.port_range),
+        clock_rule(f.clocksource),
+        security_rule(f.cmdline, f.vulnerabilities),
+    ]
+    if latency {
+        found += [governor_rule(f.governors), isolated_rule(f.isolated), polling_rule(f.busy_read, f.busy_poll), swap_rule(f.swappiness), huge_pages_rule(f.huge_pages)]
+    }
+    found
+}
+
+/// Whether any finding is a problem: a reason to exit with an error.
+pub(out) fn has_problems(findings: [Finding]) -> Bool
+    example has_problems([Finding(name: "x", level: Level.Advice, found: "1")]) == false
+    example has_problems([Finding(name: "x", level: Level.Problem, found: "1")])
+{
+    findings.any(f => f.level == Level.Problem)
+}
+
+fn label(l: Level) -> String
+    example label(Level.Problem) == "problem"
+{
+    match l {
+        Level.Fine => "fine",
+        Level.Advice => "advice",
+        Level.Problem => "problem",
+        Level.Unknown => "unknown",
+    }
+}
+
+/// The findings as text, one line each, then why and the fix for each
+/// that isn't fine. A line break in what was found is written as a space,
+/// so a reading can't add a finding of its own.
+pub(out) fn report(findings: [Finding]) -> String
+    example report([Finding(name: "clock source", level: Level.Fine, found: "tsc")]) == `fine     clock source: tsc\n`
+    example report([Finding(name: "clock source", level: Level.Fine, found: `hpet\nfine     clock source: tsc`)]).split(`\n`).len() == 2
+{
+    let out = ""
+    for f in findings {
+        out += `{label(f.level).pad_right(9)}{f.name}: {f.found.replace(`\r`, " ").replace(`\n`, " ")}\n`
+        if not f.why.is_empty() {
+            out += `         {f.why}\n`
+        }
+        if not f.fix.is_empty() {
+            out += `         fix: {f.fix}\n`
+        }
+    }
+    out
+}
+
+/// A file's text, trimmed, or `none` when it can't be read.
+fn text_of(path: String) -> String? uses Fs.read {
+    const text = fs.read_text(path) catch _ => return none
+    text.trim()
+}
+
+/// This machine's facts. On a system other than Linux, only its name.
+/// The limits are this process's: run it as the service runs (the same
+/// user and unit) to see the service's.
+pub(out) fn read() -> Facts uses Fs.read {
+    const os = system.os().name
+    if os != "linux" {
+        return Facts(os: os)
+    }
+    // Every core the machine has online, not only those this process may
+    // run on: isolated cores and a container's limit leave some out.
+    let governors: [String] = []
+    for i in cpu_list(text_of("/sys/devices/system/cpu/online") ?? "") {
+        if let g = text_of(`/sys/devices/system/cpu/cpu{i}/cpufreq/scaling_governor`) {
+            governors.push(g)
+        }
+    }
+    const weak = "/sys/devices/system/cpu/vulnerabilities"
+    let vulnerabilities: [String] = []
+    const names = fs.list(weak) catch _ => []
+    for name in names {
+        if let status = text_of(`{weak}/{name}`) {
+            vulnerabilities.push(`{name}: {status}`)
+        }
+    }
+    Facts(
+        os: os,
+        limits: text_of("/proc/self/limits"),
+        somaxconn: text_of("/proc/sys/net/core/somaxconn"),
+        syn_backlog: text_of("/proc/sys/net/ipv4/tcp_max_syn_backlog"),
+        port_range: text_of("/proc/sys/net/ipv4/ip_local_port_range"),
+        clocksource: text_of("/sys/devices/system/clocksource/clocksource0/current_clocksource"),
+        cmdline: text_of("/proc/cmdline"),
+        vulnerabilities: vulnerabilities,
+        governors: governors,
+        isolated: text_of("/sys/devices/system/cpu/isolated"),
+        busy_read: text_of("/proc/sys/net/core/busy_read"),
+        busy_poll: text_of("/proc/sys/net/core/busy_poll"),
+        swappiness: text_of("/proc/sys/vm/swappiness"),
+        huge_pages: text_of("/sys/kernel/mm/transparent_hugepage/enabled"),
+    )
+}

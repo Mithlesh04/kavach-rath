@@ -1,0 +1,59 @@
+// Accounts, kept in memory and shared by every core. A real shop keeps
+// them in PostgreSQL (docs/guide/09-settings-and-data.md); the handlers
+// wouldn't change. Passwords are stored only as Argon2id hashes.
+
+use std.crypto
+
+/// One account.
+pub type Account {
+    pub id: String
+    pub email: String
+    pub password_hash: String
+}
+
+/// Every account, by email.
+pub type Users {
+    by_email: Shared<{String: Account}>
+
+    /// A new account, or `none` when the email is taken.
+    pub fn add_account(self, email: String, password: String) -> Account? {
+        const key = email.lower()
+        if self.by_email.get().contains_key(key) {
+            return none
+        }
+        const account = Account(id: crypto.token()[:22], email: key, password_hash: crypto.hash_password(password))
+        self.by_email.update(all => {
+            let more = all
+            if not more.contains_key(key) {
+                more[key] = account
+            }
+            more
+        })
+        if self.by_email.get().get(key)?.id == account.id { account } else { none }
+    }
+
+    /// The account with id `id`, if any.
+    pub fn by_id(self, id: String) -> Account? {
+        self.by_email.get().values().find(a => a.id == id)
+    }
+
+    /// The account `email` and `password` sign in to, if any.
+    pub fn check(self, email: String, password: String) -> Account? {
+        const account = self.by_email.get().get(email.lower())
+        if let a = account {
+            if crypto.check_password(password, a.password_hash) {
+                return a
+            }
+        } else {
+            // Spend the same time as a real check, so timing doesn't tell
+            // which emails have accounts.
+            const _ = crypto.check_password(password, "$argon2id$v=19$m=19456,t=2,p=1$c29tZXNhbHRzb21lc2FsdA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
+        }
+        none
+    }
+}
+
+/// No accounts yet.
+pub fn new_users() -> Users {
+    Users(by_email: Shared({:}))
+}

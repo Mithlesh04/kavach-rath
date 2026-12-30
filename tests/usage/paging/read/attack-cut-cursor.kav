@@ -1,0 +1,21 @@
+// Item: paging.read
+// Category: attack
+// About: A cursor with its end cut off is refused as Bad.
+// Spec: readme paging, design security-model
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: paging.next_cursor
+// expect output: Bad
+
+use paging
+
+fn main() {
+    const key = "k".repeat(32).bytes()
+    const good = paging.next_cursor(key, "orders", "o-41", 1_000) catch e => panic(`{e}`)
+    const after = paging.read(good[:good.len() - 4], key, "orders", 1_000) catch e => {
+        print(e)
+        return
+    }
+    print(after)
+}

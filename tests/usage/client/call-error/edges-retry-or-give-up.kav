@@ -1,0 +1,27 @@
+// Item: client.CallError
+// Category: edges
+// About: A caller sorts CallErrors into the ones worth trying later (no answer, open breaker, out of time) and the rest.
+// Spec: readme client, design services
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: match
+// expect output: later later later now now
+
+use client.{CallError}
+
+type OrderError = NotFound
+
+fn when(e: CallError<OrderError>) -> String {
+    match e {
+        CallError.Network(_) => "later",
+        CallError.Open => "later",
+        CallError.TimedOut => "later",
+        _ => "now",
+    }
+}
+
+fn main() {
+    const errors: [CallError<OrderError>] = [CallError.Network(reason: "reset"), CallError.Open, CallError.TimedOut, CallError.Failed(error: OrderError.NotFound), CallError.Refused(status: 403, code: "Forbidden")]
+    print(errors.map(e => when(e)).join(" "))
+}

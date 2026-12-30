@@ -1,0 +1,36 @@
+// Item: rath.App.auth
+// Category: recipes
+// About: FastAPI adds `current_user = Depends(get_current_user)` to each route that needs it; in Rath one `auth` function signs in every route that isn't public, and the handler reads `ctx.user`.
+// Spec: guide 5, decision 0002, decision 0003
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.Ctx, rath.User, rath.AuthError, rath.bearer, rath.App.get, rath.request
+// expect output: {"id":"anna"}
+// expect output: 401 Bearer
+
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+
+type Me {
+    id: String
+}
+
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    if token != "t-anna" {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "anna")
+}
+
+fn me(_: NoInput, ctx: Ctx<NoState>) -> Me ! ApiError {
+    Me(id: ctx.user.id)
+}
+
+fn main() {
+    const app = rath.new().auth(sign_in).get("/users/me", me).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/users/me", token: "t-anna")).body.text() ?? "")
+    const refused = app.handle(rath.request("GET", "/users/me"))
+    print(refused.status, refused.header("www-authenticate") ?? "")
+}

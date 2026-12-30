@@ -1,0 +1,24 @@
+schema = 1
+item = "client.retryable"
+category = "inputs"
+about = "A {method} {key.name} that got {status} is never retried: the service answered, and the same call would get the same answer."
+spec = "readme client, contract, guide 7"
+since = "0.1.0"
+source = "ai"
+strength = "pairwise"
+template = '''
+use client
+
+fn main() {
+    print(client.retryable("{method}", {status}, {key.value}))
+}
+'''
+expect_output = ["false"]
+
+[axes]
+method = ["GET", "PUT", "DELETE", "POST", "PATCH"]
+key = [
+  { name = "with an idempotency key",    value = "true" },
+  { name = "without an idempotency key", value = "false" },
+]
+status = ["200", "400", "401", "403", "404", "409", "422", "429", "500", "501", "505"]

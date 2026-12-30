@@ -1,0 +1,30 @@
+schema = 1
+item = "realtime.room.Room"
+category = "edges"
+about = "A Room of {name} messages carries {sample} to a member."
+spec = "readme realtime"
+since = "0.1.0"
+source = "ai"
+uses = "realtime.room.new_room, realtime.room.Room.join, realtime.room.Room.send"
+template = '''
+use realtime.room
+
+fn main() {
+    const hall = room.new_room<{type}>()
+    const member = hall.join()
+    const _reached = hall.send({sample})
+    match member.inbox.take() {
+        Taken.Item(value) => print(value),
+        Taken.Closed => print("closed"),
+    }
+}
+'''
+expect_output = ["{shown}"]
+columns = ["name", "type", "sample", "shown"]
+rows = [
+  ["Int",          "Int",      "42",          "42"],
+  ["String",       "String",   '"hello"',     "hello"],
+  ["empty String", "String",   '""',          ""],
+  ["Bool",         "Bool",     "true",        "true"],
+  ["list",         "[Int]",    "[1, 2, 3]",   "[1, 2, 3]"],
+]

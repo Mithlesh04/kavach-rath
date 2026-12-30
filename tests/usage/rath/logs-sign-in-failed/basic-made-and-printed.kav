@@ -1,0 +1,14 @@
+// Item: rath.logs.SignInFailed
+// Category: basic
+// About: A SignInFailed event holds why a single sign-on failed; it prints with its reason.
+// Spec: decision 0011, guide 5, kavach 1.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: SignInFailed(reason: "the state differs")
+
+use rath.logs
+
+fn main() {
+    print(logs.SignInFailed(reason: "the state differs"))
+}

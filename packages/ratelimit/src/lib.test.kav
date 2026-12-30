@@ -1,0 +1,28 @@
+// A client hammering a limit gets exactly what the limit says.
+
+test "a client asking every 10 ms gets the burst, then the rate" {
+    const limit = Limit(requests: 10, window_ms: 1_000, burst: 10)
+    let bucket = full(limit, 0)
+    let allowed = 0
+    let now = 0
+    while now < 10_000 {
+        const t = take(limit, bucket, now)
+        bucket = t.bucket
+        if t.allowed {
+            allowed += 1
+        }
+        now += 10
+    }
+    // 10 at once, then 10 a second for the 10 seconds after: 110, give or take one
+    assert allowed >= 109 and allowed <= 111
+}
+
+test "a refused client is told when to come back, and may then go" {
+    const limit = Limit(requests: 2, window_ms: 1_000, burst: 1)
+    const first = take(limit, full(limit, 0), 0)
+    assert first.allowed
+    const second = take(limit, first.bucket, 0)
+    assert not second.allowed
+    assert second.retry_after_ms == 500
+    assert take(limit, second.bucket, 500).allowed
+}

@@ -1,0 +1,48 @@
+// Item: rath.App.idempotency
+// Category: attack
+// About: A POST retried with the same idempotency key and body gets the first answer again, marked replayed, and charges once.
+// Spec: readme rath, guide 7, design services
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.post, rath.App.handle, rath.request
+// expect output: 201
+// expect output: 201
+// expect output: true
+// expect output: true
+// expect output: 1
+
+use rath
+use rath.{ApiError, App, Ctx}
+
+type Till {
+    charges: Shared<Int>
+}
+
+type Charge {
+    amount: Int
+}
+
+type Charged {
+    number: Int
+}
+
+fn charge(_: Charge, ctx: Ctx<Till>) -> Charged ! ApiError {
+    Charged(number: ctx.state.charges.update(n => n + 1))
+}
+
+fn pay(app: App<Till>, key: String, amount: Int) -> Response {
+    app.handle(rath.request("POST", "/charges", body: `\{"amount":{amount}}`, headers: [Header(name: "idempotency-key", value: key)]))
+}
+
+fn main() {
+    const till = Till(charges: Shared(0))
+    const app = rath.app(till).idempotency().post("/charges", charge, public: true, status: 201).ready() catch e => panic(`{e}`)
+    const first = pay(app, "pay-7f3a", 500)
+    const again = pay(app, "pay-7f3a", 500)
+    print(first.status)
+    print(again.status)
+    print(again.body == first.body)
+    print(again.header("idempotent-replayed") == "true")
+    print(till.charges.get())
+}

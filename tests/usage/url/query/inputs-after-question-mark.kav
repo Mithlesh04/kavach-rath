@@ -1,0 +1,21 @@
+// Item: url.query
+// Category: inputs
+// About: The query string is the part of a request target after its ?, cut out before calling query.
+// Spec: readme url, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: string.index_of, string.slice
+// expect output: q: green tea
+// expect output: sort: new
+
+use url
+use url.{UrlError}
+
+fn main() ! UrlError {
+    const target = "/search?q=green+tea&sort=new"
+    const at = target.index_of("?") ?? target.len()
+    for pair in try url.query(target[at + 1:]) {
+        print(`{pair.name}: {pair.value}`)
+    }
+}

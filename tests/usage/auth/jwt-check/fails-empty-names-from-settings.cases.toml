@@ -1,0 +1,29 @@
+schema = 1
+item = "auth.jwt.Check"
+category = "fails"
+about = "A Check made with try from settings whose {case} fails with an InvariantError, so the service can't start without that check."
+spec = "readme auth, contract, kavach 7.3"
+since = "0.1.0"
+source = "ai"
+template = '''
+use auth.jwt
+
+fn check_from(issuer: String, audience: String) -> jwt.Check ! InvariantError {
+    try jwt.Check(issuer: issuer, audience: audience, now: 1_500)
+}
+
+fn main() {
+    const _check = check_from("{issuer}", "{audience}") catch _ => {
+        print("refused")
+        return
+    }
+    print("made")
+}
+'''
+expect_output = ["refused"]
+columns = ["case", "issuer", "audience"]
+rows = [
+  ["issuer-is-empty",   "",                        "orders"],
+  ["audience-is-empty", "https://id.example.com",  ""],
+  ["both-are-empty",    "",                        ""],
+]

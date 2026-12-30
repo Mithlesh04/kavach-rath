@@ -1,0 +1,29 @@
+// Item: rath.input.kind
+// Category: nest
+// About: input.kind is called inside a condition, to list which of a record's fields take numbers.
+// Spec: contract, kavach 2.12
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.input.fields, std.json.schema
+// expect output: qty
+// expect output: price
+
+use std.json
+use rath.input
+
+type Line {
+    item: String
+    qty: Int
+    price: Float
+    gift: Bool = false
+}
+
+fn main() {
+    const fields = input.fields(json.schema<Line>())
+    for name in fields.keys() {
+        if ["integer", "number"].contains(input.kind(fields.get(name) ?? json.of(0))) {
+            print(name)
+        }
+    }
+}

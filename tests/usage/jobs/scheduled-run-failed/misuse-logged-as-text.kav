@@ -1,0 +1,18 @@
+// Item: jobs.ScheduledRunFailed
+// Category: misuse
+// About: Only log events can be logged; a string saying the same is refused.
+// Spec: guide 10, kavach 14.12, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     log.error(ScheduledRunFailed(kind: "report", id: "j-3", error: "timed out"))
+// expect compile error
+
+use std.log
+use jobs.{ScheduledRunFailed}
+
+fn main() {
+    log.error("scheduled run report failed: timed out")     // error: type-mismatch
+    print(ScheduledRunFailed(kind: "report", id: "j-3", error: "timed out"))
+}

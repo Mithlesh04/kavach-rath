@@ -1,0 +1,35 @@
+// Item: rath.context
+// Category: fails
+// About: A handler called with rath.context fails as a plain function does: its error comes back to the caller, with no answer made.
+// Spec: guide 8, guide 3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.User, rath.ApiError
+// expect output: NotFound
+
+use rath
+use rath.{ApiError, Ctx, User}
+
+type OrderRef {
+    id: Int
+}
+
+type Order {
+    id: Int
+}
+
+fn get(input: OrderRef, _: Ctx<Int>) -> Order ! ApiError {
+    if input.id != 7 {
+        fail ApiError.NotFound
+    }
+    Order(id: 7)
+}
+
+fn main() {
+    const order = get(OrderRef(id: 9), rath.context(0, User(id: "anna"))) catch e => {
+        print(e)
+        return
+    }
+    print(order.id)
+}

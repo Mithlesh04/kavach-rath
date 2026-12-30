@@ -1,0 +1,30 @@
+// Item: jobs.Handlers.cron
+// Category: forms
+// About: Without a zone, 09:00 is UTC; with India's zone, it is 09:00 in India, 03:30 UTC.
+// Spec: guide 10, decision 0013, kavach 14.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.cron, jobs.plan, jobs.Queue.claim, std.time.zone, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.{cron}
+use jobs.memory
+
+type ReportError = Down
+
+test "UTC, and India's clocks" uses Net, Clock, Random {
+    const midnight = 1_767_225_600_000
+    time.freeze(midnight)
+    const india = time.zone("Asia/Kolkata") catch e => panic(`{e}`)
+    const utc_queue = memory.new()
+    jobs.plan(utc_queue, jobs.handlers().cron<ReportError>("report", cron"0 9 * * *", _ => {})) catch e => panic(`{e}`)
+    assert (utc_queue.claim(midnight + 9 * 3_600_000, 1_000, 10, ["report"], {:}) catch e => panic(`{e}`)).len() == 1
+    const india_queue = memory.new()
+    jobs.plan(india_queue, jobs.handlers().cron<ReportError>("report", cron"0 9 * * *", _ => {}, zone: india)) catch e => panic(`{e}`)
+    assert (india_queue.claim(midnight + 3 * 3_600_000 + 1_799_999, 1_000, 10, ["report"], {:}) catch e => panic(`{e}`)).is_empty()
+    assert (india_queue.claim(midnight + 3 * 3_600_000 + 1_800_000, 1_000, 10, ["report"], {:}) catch e => panic(`{e}`)).len() == 1
+}

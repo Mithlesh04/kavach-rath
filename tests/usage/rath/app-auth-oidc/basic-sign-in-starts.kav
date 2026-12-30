@@ -1,0 +1,53 @@
+// Item: rath.App.auth_oidc
+// Category: basic
+// About: auth_oidc adds GET /auth/sign-in, which sends the browser to the provider with 302 and keeps the flow in a __Host-oidc cookie.
+// Spec: decision 0011, guide 5, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.sso.connect, rath.App.auth_session, rath.App.get, rath.request, auth.jwt.Claims
+// Needs: net
+// Fixture: rath_provider
+// expect output: 302
+// expect output: true
+// expect output: true
+
+use std.http
+use std.net
+use auth.jwt.{Claims}
+use rath
+use rath.sso
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+use rath_provider
+
+type Me {
+    id: String
+}
+
+fn me(_: NoInput, ctx: Ctx<NoState>) -> Me ! ApiError {
+    Me(id: ctx.user.id)
+}
+
+/// The app's user for a provider's claims: here, its `sub`.
+fn find_user(claims: Claims, _: NoState) -> User ! AuthError {
+    User(id: claims.sub)
+}
+
+fn main() uses Net {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const base = `http://{listener.address()}`
+    const published = Shared([rath_provider.new_key("k-1")])
+    const server = spawn http.serve(listener, r => rath_provider.answer(r, base, base, published))
+    // A fixed time: the fake provider's keys don't depend on it.
+    const provider = sso.connect(base, 1_700_000_000_000) catch e => panic(`{e}`)
+    const app = rath.new()
+        .auth_session("k".repeat(32).bytes())
+        .auth_oidc(provider, "shop", "s3cret", "http://localhost/auth/callback", find_user)
+        .get("/me", me)
+        .ready() catch e => panic(`{e}`)
+    const started = app.handle(rath.request("GET", "/auth/sign-in"))
+    print(started.status)
+    print((started.header("location") ?? "").starts_with(`{base}/authorize?`))
+    print(started.headers.any(h => h.name == "set-cookie" and h.value.starts_with("__Host-oidc=")))
+    server.cancel()
+}

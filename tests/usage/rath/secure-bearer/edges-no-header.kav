@@ -1,0 +1,15 @@
+// Item: rath.secure.bearer
+// Category: edges
+// About: A request with no authorization header has no token.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: none
+
+use rath.secure
+
+fn main() {
+    const r = Request(method: "GET", path: "/", headers: [], body: Bytes([]))
+    print(secure.bearer(r) ?? "none")
+}

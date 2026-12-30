@@ -1,0 +1,34 @@
+// Item: rath.throttle.By
+// Category: basic
+// About: Limited per API key: the second request with the same key, past a burst of one, gets 429.
+// Spec: readme rath, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.rate_limit, rath.App.get, rath.App.handle, rath.request, ratelimit.Limit
+// expect output: 200
+// expect output: 429
+
+use ratelimit
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.throttle
+
+type Hello {
+    text: String
+}
+
+fn hello(_: NoInput, _: Ctx<NoState>) -> Hello ! ApiError {
+    Hello(text: "hello")
+}
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 1)
+    const app = rath.new()
+        .get("/hello", hello, public: true)
+        .rate_limit(limit, by: throttle.By.Header(name: "x-api-key"))
+        .ready() catch e => panic(`{e}`)
+    const keyed = [Header(name: "x-api-key", value: "key-anna")]
+    print(app.handle(rath.request("GET", "/hello", headers: keyed)).status)
+    print(app.handle(rath.request("GET", "/hello", headers: keyed)).status)
+}

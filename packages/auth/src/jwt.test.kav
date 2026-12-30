@@ -1,0 +1,106 @@
+// Signed tokens: the good path, then the attacks, each refused.
+
+fn signing_key() -> Key {
+    ed25519_key("k1", crypto.ed25519_secret()) catch e => panic(`{e}`)
+}
+
+fn claims() -> Claims {
+    Claims(sub: "anna", iss: "https://id.example.com", aud: ["orders"], exp: 2_000, iat: 1_000, roles: ["buyer"])
+}
+
+fn check_at(now: Int) -> Check {
+    Check(issuer: "https://id.example.com", audience: "orders", now: now)
+}
+
+fn forged(header: Json, body: Json, signature: Bytes) -> String {
+    `{encode_part(header)}.{encode_part(body)}.{base64.encode(signature, url: true, pad: false)}`
+}
+
+fn refused(token: String, keys: [Key], check: Check) -> JwtError? {
+    const _claims = verify(token, keys, check) catch e => return e
+    none
+}
+
+test "a signed token gives its claims back" {
+    const key = signing_key()
+    const token = sign(claims(), key) catch e => panic(`{e}`)
+    const got = verify(token, [key], check_at(1_500)) catch e => panic(`{e}`)
+    assert got.sub == "anna"
+    assert got.roles == ["buyer"]
+}
+
+test "ES256 and HS256 work the same way" {
+    const es = es256_key("e1", crypto.p256_secret()) catch e => panic(`{e}`)
+    const hs = hs256_key("h1", crypto.random_bytes(32))
+    for key in [es, hs] {
+        const token = sign(claims(), key) catch e => panic(`{e}`)
+        assert (verify(token, [key], check_at(1_500)) catch e => panic(`{e}`)).sub == "anna"
+    }
+}
+
+test "a token naming alg none is refused" {
+    const key = signing_key()
+    const token = forged(json.of({"alg": "none", "kid": "k1"}), claims_json(claims()), Bytes([]))
+    assert refused(token, [key], check_at(1_500)) == JwtError.WrongAlgorithm
+}
+
+test "HS256 signed with the public key is refused (algorithm confusion)" {
+    const key = signing_key()
+    const header = json.of({"alg": "HS256", "kid": "k1"})
+    const body = claims_json(claims())
+    const data = `{encode_part(header)}.{encode_part(body)}`.bytes()
+    const token = forged(header, body, crypto.hmac_sha256(key.checking, data))
+    assert refused(token, [key], check_at(1_500)) == JwtError.WrongAlgorithm
+}
+
+test "a changed claim breaks the signature" {
+    const key = signing_key()
+    const parts = (sign(claims(), key) catch e => panic(`{e}`)).split(".")
+    const admin = claims() with { roles: ["admin"] }
+    const token = `{parts[0]}.{encode_part(claims_json(admin))}.{parts[2]}`
+    assert refused(token, [key], check_at(1_500)) == JwtError.BadSignature
+}
+
+test "keys are never taken from the token" {
+    const key = signing_key()
+    const header = json.of({"alg": "EdDSA", "kid": "k1", "jku": "https://evil.example/keys"})
+    const token = forged(header, claims_json(claims()), Bytes([1, 2, 3]))
+    assert refused(token, [key], check_at(1_500)) == JwtError.Unsupported(header: "jku")
+}
+
+test "expiry, start, issuer and audience are checked" {
+    const key = signing_key()
+    const token = sign(claims(), key) catch e => panic(`{e}`)
+    assert refused(token, [key], check_at(2_030)) == JwtError.Expired
+    assert refused(token, [key], check_at(2_029)) == none
+    const early = sign(claims() with { nbf: 1_800 }, key) catch e => panic(`{e}`)
+    assert refused(early, [key], check_at(1_500)) == JwtError.NotYet
+    const elsewhere = Check(issuer: "https://other.example.com", audience: "orders", now: 1_500)
+    assert refused(token, [key], elsewhere) == JwtError.WrongIssuer
+    const billing = Check(issuer: "https://id.example.com", audience: "billing", now: 1_500)
+    assert refused(token, [key], billing) == JwtError.WrongAudience
+}
+
+test "rotation: the kid picks the key, an unknown kid is refused" {
+    const old_key = signing_key()
+    const new_key = ed25519_key("k2", crypto.ed25519_secret()) catch e => panic(`{e}`)
+    const token = sign(claims(), new_key) catch e => panic(`{e}`)
+    assert refused(token, [old_key, new_key], check_at(1_500)) == none
+    assert refused(token, [old_key], check_at(1_500)) == JwtError.UnknownKey
+}
+
+test "huge and broken tokens are refused before any work" {
+    const key = signing_key()
+    assert refused("a".repeat(9_000), [key], check_at(1_500)) == JwtError.TooLarge
+    assert refused("a.b", [key], check_at(1_500)) == JwtError.Malformed(reason: "a token has three parts")
+    assert refused("!!.e30.e30", [key], check_at(1_500)) == JwtError.Malformed(reason: "a part is not base64url")
+}
+
+test "a key that only checks can't sign" {
+    const key = signing_key()
+    const checker = public_key("k1", Algorithm.EdDSA, key.checking)
+    assert (sign(claims(), checker) catch e => {
+        assert e == JwtError.CantSign(reason: "this key only checks")
+        ""
+    }) == ""
+}

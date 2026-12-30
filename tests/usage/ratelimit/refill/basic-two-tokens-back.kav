@@ -1,0 +1,16 @@
+// Item: ratelimit.refill
+// Category: basic
+// About: At 10 requests a second, an empty bucket left for 200 ms gets two tokens back and is marked filled at that moment.
+// Spec: readme ratelimit, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 2000 200
+
+use ratelimit
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 10, window_ms: 1_000, burst: 5)
+    const bucket = ratelimit.refill(limit, ratelimit.Bucket(milli: 0, at_ms: 0), 200)
+    print(`{bucket.milli} {bucket.at_ms}`)
+}

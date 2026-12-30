@@ -1,0 +1,24 @@
+// Item: config.describe
+// Category: inputs
+// About: describe takes a ConfigError made by hand, or the one done fails with; both read the same.
+// Spec: contract, readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.ConfigError, config.parse.Problem, config.from_map, config.Reader.int, config.Reader.done
+// expect output: true
+
+use config
+use config.{ConfigError}
+use config.parse.{Problem}
+
+fn main() {
+    const by_hand = config.describe(ConfigError.Invalid(problems: [Problem(name: "PORT", problem: "is not set")]))
+    const c = config.from_map({:})
+    const _port = c.int("PORT")
+    let from_done = ""
+    c.done() catch e => {
+        from_done = config.describe(e)
+    }
+    print(by_hand == from_done)
+}

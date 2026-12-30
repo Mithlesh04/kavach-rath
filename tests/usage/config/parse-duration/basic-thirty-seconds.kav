@@ -1,0 +1,14 @@
+// Item: config.parse.duration
+// Category: basic
+// About: parse.duration reads 30s as thirty seconds.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: true
+
+use config.parse
+
+fn main() {
+    print((parse.duration("TIMEOUT", "30s") catch p => panic(p.problem)) == 30.seconds)
+}

@@ -1,0 +1,16 @@
+// Item: config.parse.choice
+// Category: nest
+// About: parse.choice, with a fallback, is compared inside an if expression.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: if
+// expect output: 5 per page
+
+use config.parse
+
+fn main() {
+    const per_page = if (parse.choice("PAGE", "SMALL", ["small", "large"]) catch _ => "large") == "small" { 5 } else { 50 }
+    print(`{per_page} per page`)
+}

@@ -1,0 +1,29 @@
+schema = 1
+item = "problem.of_error"
+category = "edges"
+about = "A {status} problem from the error {error.name} keeps its code {error.code} and its data."
+spec = "readme problem, contract, guide 3, kavach 2.12"
+since = "0.1.0"
+source = "ai"
+strength = "full"
+template = '''
+use problem
+use std.json
+
+type ShopError = NotFound | OutOfStock(item: String) | TooBig(size: Int, limit: Int)
+
+fn main() {
+    const p = problem.of_error({status}, json.of({error.value}))
+    print(`{{p.status}} {{p.code}}`)
+    print(p.data)
+}
+'''
+expect_output = ["{status} {error.code}", "{error.data}"]
+
+[axes]
+status = ["400", "404", "409", "422", "429", "451"]
+error = [
+  { name = "no-fields",   value = "ShopError.NotFound",                   code = "NotFound",   data = "null" },
+  { name = "one-field",   value = 'ShopError.OutOfStock(item: "pen")',    code = "OutOfStock", data = '{"item":"pen"}' },
+  { name = "two-fields",  value = "ShopError.TooBig(size: 9, limit: 5)",  code = "TooBig",     data = '{"size":9,"limit":5}' },
+]

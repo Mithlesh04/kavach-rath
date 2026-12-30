@@ -1,0 +1,38 @@
+// Item: rath.App.patch
+// Category: basic
+// About: A public PATCH route takes a body with only the fields to change; the record's optional fields left out are none.
+// Spec: guide 2, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.ready, rath.App.handle, rath.request
+// expect output: 200
+// expect output: {"id":7,"qty":5,"note":"unchanged"}
+
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+/// The fields of an order that may change; each may be left out.
+type Change {
+    id: Int
+    qty: Int? = none
+    note: String? = none
+}
+
+/// What the change did.
+type Changed {
+    id: Int
+    qty: Int
+    note: String
+}
+
+fn change(input: Change, _: Ctx<NoState>) -> Changed ! ApiError {
+    Changed(id: input.id, qty: input.qty ?? 1, note: input.note ?? "unchanged")
+}
+
+fn main() {
+    const app = rath.new().patch("/orders/:id", change, public: true).ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("PATCH", "/orders/7", body: `\{"qty":5}`))
+    print(answer.status)
+    print(answer.body.text() ?? "")
+}

@@ -1,0 +1,26 @@
+schema = 1
+item = "config.parse.bool"
+category = "fails"
+about = "parse.bool refuses \"{raw}\" ({name})."
+spec = "contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use config.parse
+
+fn main() {
+    const b = parse.bool("DEBUG", "{raw}") catch p => {
+        print(p.problem)
+        return
+    }
+    print(b)
+}
+'''
+expect_output = ["must be true or false, not \"{raw}\""]
+columns = ["name", "raw"]
+rows = [
+  ["maybe", "maybe"],
+  ["two", "2"],
+  ["a-letter", "t"],
+  ["empty", ""],
+]

@@ -1,0 +1,17 @@
+// Item: problem.response
+// Category: misuse
+// About: response takes a Problem, not a bare status.
+// Spec: readme problem, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const answer = problem.response(problem.of_status(404))
+// expect compile error
+
+use problem
+
+fn main() {
+    const answer = problem.response(404)      // error: type-mismatch
+    print(answer.status)
+}

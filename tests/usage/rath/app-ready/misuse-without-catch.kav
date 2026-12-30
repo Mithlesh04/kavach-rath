@@ -1,0 +1,27 @@
+// Item: rath.App.ready
+// Category: misuse
+// About: ready can fail with a StartError, so its result must be handled with try or catch before the app is used.
+// Spec: readme rath, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.get, rath.App.handle, rath.request
+// Fix:
+//     const app = rath.new().get("/", hello, public: true).ready() catch e => panic(`{e}`)
+// expect compile error
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Hello {
+    message: String
+}
+
+fn hello(_: NoInput, _: Ctx<NoState>) -> Hello ! ApiError {
+    Hello(message: "hi")
+}
+
+fn main() {
+    const app = rath.new().get("/", hello, public: true).ready()      // error: can-fail
+    print(app.handle(rath.request("GET", "/")).status)
+}

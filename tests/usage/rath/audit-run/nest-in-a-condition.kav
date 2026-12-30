@@ -1,0 +1,20 @@
+// Item: rath.audit.run
+// Category: nest
+// About: The audit's result is checked inside an if, as a start-up check might.
+// Spec: guide 8
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.audit.Target, std.http.text
+// expect output: the audit found problems
+
+use std.http
+use rath.audit
+
+fn main() {
+    if audit.run([audit.Target(method: "GET", pattern: "/", public: true)], (_: Request) => http.text(200, "home")).is_empty() {
+        print("clean")
+    } else {
+        print("the audit found problems")
+    }
+}

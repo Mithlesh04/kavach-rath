@@ -1,0 +1,41 @@
+schema = 1
+item = "rath.App.rate_limit"
+category = "edges"
+about = "A limit of {requests} requests per {window_ms} ms is announced as ratelimit-policy {policy}: the window in whole seconds, rounded up."
+spec = "guide 5, readme rath, contract"
+since = "0.1.0"
+source = "ai"
+uses = "ratelimit.Limit, ratelimit.policy_header, rath.App.auth, rath.App.get, rath.request"
+template = '''
+use ratelimit
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+
+type Report {
+    ok: Bool
+}
+
+fn report(_: NoInput, _: Ctx<NoState>) -> Report ! ApiError {
+    Report(ok: true)
+}
+
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    User(id: reveal(rath.bearer(r) ?? fail AuthError.Missing))
+}
+
+fn main() {
+    const limit = ratelimit.Limit(requests: {requests}, window_ms: {window_ms}, burst: 5)
+    const app = rath.new().auth(sign_in).get("/report", report).rate_limit(limit).ready() catch e => panic(`{{e}}`)
+    print(app.handle(rath.request("GET", "/report", token: "anna")).header("ratelimit-policy") ?? "none")
+}
+'''
+expect_output = ["{policy}"]
+columns = ["case", "requests", "window_ms", "policy"]
+rows = [
+  ["one-a-minute",        "1",          "60_000",      '"default";q=1;w=60'],
+  ["hundred-a-second",    "100",        "1_000",       '"default";q=100;w=1'],
+  ["window-rounded-up",   "5",          "1_500",       '"default";q=5;w=2'],
+  ["shortest-window",     "1",          "1",           '"default";q=1;w=1'],
+  ["longest-window",      "1",          "86_400_000",  '"default";q=1;w=86400'],
+  ["most-requests",       "1_000_000",  "60_000",      '"default";q=1000000;w=60'],
+]

@@ -1,0 +1,22 @@
+// Item: rath.logs.request
+// Category: misuse
+// About: A secret, such as a session token, can't go into a log line, even as the user.
+// Spec: design security-model, kavach 8.7, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     logs.request("GET", "/orders/:id", 200, 12, "req-00000001", "", login.user)
+// expect compile error
+
+use rath.logs
+
+type Login {
+    user: String
+    secret token: String
+}
+
+fn main() {
+    const login = Login(user: "anna", token: "t-anna")
+    logs.request("GET", "/orders/:id", 200, 12, "req-00000001", "", login.token)        // error: secret
+}

@@ -1,0 +1,52 @@
+schema = 1
+item = "rath.App.idempotency"
+category = "attack"
+about = "A {method} sent twice with one idempotency key and one body runs {runs} time(s): only POST and PATCH claim a key."
+spec = "readme rath, guide 7"
+since = "0.1.0"
+source = "ai"
+uses = "rath.App.post, rath.App.put, rath.App.patch, rath.App.delete, rath.App.handle, rath.request"
+template = '''
+use rath
+use rath.{ApiError, Ctx}
+
+type Till {
+    charges: Shared<Int>
+}
+
+type Charge {
+    amount: Int
+}
+
+type Charged {
+    number: Int
+}
+
+fn charge(_: Charge, ctx: Ctx<Till>) -> Charged ! ApiError {
+    Charged(number: ctx.state.charges.update(n => n + 1))
+}
+
+fn main() {
+    const till = Till(charges: Shared(0))
+    const app = rath.app(till)
+        .idempotency()
+        .post("/charges", charge, public: true)
+        .put("/charges", charge, public: true)
+        .patch("/charges", charge, public: true)
+        .delete("/charges", charge, public: true)
+        .ready() catch e => panic(`{{e}}`)
+    const r = rath.request("{method}", "/charges", body: `\{"amount":500}`, headers: [Header(name: "idempotency-key", value: "pay-7f3a")])
+    const _first = app.handle(r)
+    const again = app.handle(r)
+    print(again.header("idempotent-replayed") ?? "none")
+    print(till.charges.get())
+}
+'''
+expect_output = ["{replayed}", "{runs}"]
+columns = ["method", "replayed", "runs"]
+rows = [
+  ["POST",   "true", "1"],
+  ["PATCH",  "true", "1"],
+  ["PUT",    "none", "2"],
+  ["DELETE", "none", "2"],
+]

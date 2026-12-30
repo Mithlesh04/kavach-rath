@@ -1,0 +1,16 @@
+// Item: jobs.next
+// Category: basic
+// About: A first try that failed, under the default five tries, is tried again with its error.
+// Spec: contract, guide 10
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Policy, jobs.Outcome, jobs.Next
+// expect output: Again(error: "busy")
+
+use jobs
+use jobs.{Outcome, Policy}
+
+fn main() {
+    print(jobs.next(Policy(), 1, Outcome.Failed(error: "busy")))
+}

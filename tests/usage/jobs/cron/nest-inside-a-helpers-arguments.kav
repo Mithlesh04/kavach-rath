@@ -1,0 +1,22 @@
+// Item: jobs.cron
+// Category: nest
+// About: A cron literal is written inside the arguments of a helper call, itself inside the expression that prints its result.
+// Spec: guide 10, kavach 10.15
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Cron, jobs.Handlers.cron, jobs.Handlers.kinds
+// expect output: 1 schedule
+
+use jobs
+use jobs.{Cron, Handlers, cron}
+
+type TickError = Down
+
+fn scheduled(h: Handlers, kind: String, when: Cron) -> Handlers {
+    h.cron<TickError>(kind, when, _ => {})
+}
+
+fn main() {
+    print(`{scheduled(jobs.handlers(), "digest", cron"0 8 * * MON").kinds().len()} schedule`)
+}

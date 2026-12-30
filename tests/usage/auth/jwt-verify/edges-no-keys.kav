@@ -1,0 +1,25 @@
+// Item: auth.jwt.verify
+// Category: edges
+// About: With no keys to check with, every token is refused: no key has the token's kid.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.jwt.sign
+// expect output: UnknownKey
+
+use std.crypto
+use auth.jwt
+
+fn main() {
+    const key = jwt.ed25519_key("k1", crypto.ed25519_secret()) catch e => panic(`{e}`)
+    const claims = jwt.Claims(sub: "anna", iss: "https://id.example.com", aud: ["orders"], exp: 2_000)
+    const token = jwt.sign(claims, key) catch e => panic(`{e}`)
+    const none_trusted: [jwt.Key] = []
+    const check = jwt.Check(issuer: "https://id.example.com", audience: "orders", now: 1_500)
+    const _claims = jwt.verify(token, none_trusted, check) catch e => {
+        print(e)
+        return
+    }
+    print("accepted")
+}

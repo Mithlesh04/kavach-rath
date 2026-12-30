@@ -1,0 +1,64 @@
+schema = 1
+item = "uploads.save"
+category = "attack"
+about = "{count.name} of {real.name} declared as {declared.name}, in a form {size.name}, is {real.verdict}; what the client says about a file's type changes nothing."
+spec = "readme uploads, contract"
+since = "0.1.0"
+source = "ai"
+uses = "std.fs.list"
+needs = "files"
+fixtures = ["uploads_form"]
+files = { "uploads/" = "" }
+strength = "pairwise"
+template = '''
+use std.fs
+use uploads
+use uploads_form
+use uploads_form.{FormItem}
+
+fn main() {
+    const head = {real.head}
+    let items: [FormItem] = []
+    for i in 0..{count.n} {
+        items.push(FormItem(name: `photo{{i}}`, filename: `cat{{i}}.{declared.ext}`, content_type: "{declared.type}", data: head + "x".repeat(64 - head.len()).bytes()))
+    }
+    const rules = uploads.Rules(max_bytes: {count.n} * 64{size.delta}, max_files: {count.most})
+    const got = uploads.save(uploads_form.form_request(items), "uploads", rules) catch e => {
+        print(`refused {{e}}`)
+        print(`left {{(fs.list("uploads") catch _ => []).len()}}`)
+        return
+    }
+    print(`saved {{got.files.len()}}`)
+    print(`left {{(fs.list("uploads") catch _ => []).len()}}`)
+}
+'''
+expect_output = ["saved {count.n}", "left {count.n}"]
+
+[axes]
+size = [
+  { name = "one byte under max_bytes",   delta = " + 1" },
+  { name = "exactly at max_bytes",       delta = "" },
+  { name = "one byte past max_bytes",    delta = " - 1", expect_output = ["refused TooLarge", "left 0"] },
+]
+declared = [
+  { name = "a PNG",                       ext = "png",  type = "image/png" },
+  { name = "an SVG",                      ext = "svg",  type = "image/svg+xml" },
+  { name = "an HTML page",                ext = "html", type = "text/html" },
+  { name = "a program",                   ext = "exe",  type = "application/octet-stream" },
+  { name = "nothing in particular",       ext = "bin",  type = "" },
+]
+real = [
+  { name = "PNG bytes",           verdict = "saved",   head = "Bytes([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82])" },
+  { name = "JPEG bytes",          verdict = "saved",   head = "Bytes([255, 216, 255, 224, 0, 16, 74, 70, 73, 70, 0, 1])" },
+  { name = "GIF bytes",           verdict = "saved",   head = '"GIF89a".bytes()' },
+  { name = "WebP bytes",          verdict = "saved",   head = '`RIFF\u{0}\u{0}\u{0}\u{0}WEBPVP8 `.bytes()' },
+  { name = "PDF bytes",           verdict = "refused, as PDF isn't a default kind", head = '"%PDF-1.7".bytes()',                           expect_output = ['refused NotAllowed(field: "photo0")', "left 0"] },
+  { name = "an SVG with a script", verdict = "refused", head = '"<svg onload=alert(1)>".bytes()',                expect_output = ['refused NotAllowed(field: "photo0")', "left 0"] },
+  { name = "an HTML page",        verdict = "refused", head = '"<html><script>alert(1)</script>".bytes()',       expect_output = ['refused NotAllowed(field: "photo0")', "left 0"] },
+  { name = "a program",           verdict = "refused", head = '"MZ".bytes()',                                    expect_output = ['refused NotAllowed(field: "photo0")', "left 0"] },
+]
+count = [
+  { name = "one file",                    n = "1", most = "1" },
+  { name = "three files, max_files 3",    n = "3", most = "3" },
+  { name = "four files, max_files 3",     n = "4", most = "3", expect_output = ["refused TooMany", "left 0"] },
+]

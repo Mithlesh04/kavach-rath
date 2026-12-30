@@ -1,0 +1,26 @@
+// Item: rath.logs.failed
+// Category: basic
+// About: A handler's server error is logged as one ERROR line holding a HandlerFailed event.
+// Spec: design security-model, kavach 14.12
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.logs.HandlerFailed
+// File: kavach.toml
+//     [package]
+//     name = "usage_case"
+//     version = "0.1.0"
+//     edition = "2026"
+//
+//     [dependencies]
+//     rath = { path = "{repo}/packages/rath", can = ["Net"] }
+//
+//     [log]
+//     console = true
+// expect output: ERROR HandlerFailed(route: "/orders/:id", request_id: "req-00000001", trace_id: "", error: "the database is down")
+
+use rath.logs
+
+fn main() {
+    logs.failed("/orders/:id", "req-00000001", "", "the database is down")
+}

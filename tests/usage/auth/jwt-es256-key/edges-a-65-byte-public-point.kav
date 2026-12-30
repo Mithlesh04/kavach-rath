@@ -1,0 +1,16 @@
+// Item: auth.jwt.es256_key
+// Category: edges
+// About: An ES256 key's public half is the uncompressed P-256 point, 65 bytes starting with 4, as a key set's x and y join into.
+// Spec: readme auth, kavach 14.19
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 65 4
+
+use std.crypto
+use auth.jwt
+
+fn main() {
+    const key = jwt.es256_key("e1", crypto.p256_secret()) catch e => panic(`{e}`)
+    print(`{key.checking.len()} {key.checking[0]}`)
+}

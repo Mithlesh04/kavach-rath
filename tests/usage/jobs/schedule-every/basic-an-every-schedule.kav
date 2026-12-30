@@ -1,0 +1,20 @@
+// Item: jobs.schedule.every
+// Category: basic
+// About: schedule.every gives a Schedule of the Every kind.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.schedule.Schedule, match
+// expect output: every so often
+
+use jobs.schedule
+use jobs.schedule.{Schedule}
+
+fn main() {
+    const s = schedule.every(60_000, 30_000)
+    print(match s {
+        Schedule.Every(_) => "every so often",
+        Schedule.At(_, _) => "by a cron expression",
+    })
+}

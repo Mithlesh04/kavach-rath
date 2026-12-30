@@ -1,0 +1,28 @@
+// Item: rath.Entry
+// Category: misuse
+// About: An Entry in a const can't be changed in place; make a changed copy with `with`.
+// Spec: readme rath, kavach 1.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.typed.entry
+// Fix:
+//     const shown = e with { pattern: "/notes/all" }
+// expect compile error
+
+use rath.typed
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Notes {
+    items: [String]
+}
+
+fn list(_: NoInput, _: Ctx<NoState>) -> Notes ! ApiError {
+    Notes(items: [])
+}
+
+fn main() {
+    const e = typed.entry<NoInput, Notes, ApiError, NoState>("GET", "/notes", list, true, 200)
+    e.pattern = "/notes/all"      // error: cannot-change
+    print(e.pattern)
+}

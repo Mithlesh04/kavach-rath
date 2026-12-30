@@ -1,0 +1,17 @@
+// Item: rath.signin.max_session
+// Category: edges
+// About: A session cookie of exactly max_session seconds is allowed.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.signin.session_cookie, rath.User
+// expect output: true
+
+use rath.{User}
+use rath.signin
+
+fn main() {
+    const set = signin.session_cookie("k".repeat(32).bytes(), User(id: "anna"), signin.max_session, "__Host-sid") catch e => panic(`{e}`)
+    print(set.contains("; Max-Age=34560000;"))
+}

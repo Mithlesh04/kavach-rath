@@ -1,0 +1,19 @@
+// Item: uploads.sweep
+// Category: fails
+// About: Sweeping a folder that isn't there fails with the FsError of listing it.
+// Spec: readme uploads, contract, kavach 14.3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: files
+// expect output: NotFound(path: "no-such-folder")
+
+use uploads
+
+fn main() {
+    const removed = uploads.sweep("no-such-folder", 1) catch e => {
+        print(e)
+        return
+    }
+    print(removed)
+}

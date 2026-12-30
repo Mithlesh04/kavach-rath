@@ -1,0 +1,27 @@
+// Item: router.Found
+// Category: forms
+// About: Each variant of Found can be written by hand, as a test of a dispatcher would.
+// Spec: readme router, kavach 2.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: router.path.PathError
+// expect output: Matched(route: 2, params: {"id": "7"})
+// expect output: NotAllowed(allowed: ["GET"])
+// expect output: NotFound
+// expect output: BadPath(error: DotSegment)
+
+use router.{Found}
+use router.path.{PathError}
+
+fn main() {
+    const all = [
+        Found.Matched(route: 2, params: {"id": "7"}),
+        Found.NotAllowed(allowed: ["GET"]),
+        Found.NotFound,
+        Found.BadPath(error: PathError.DotSegment),
+    ]
+    for found in all {
+        print(found)
+    }
+}

@@ -1,0 +1,18 @@
+// Item: jobs.Job
+// Category: forms
+// About: with copies a Job and changes one field: the next try of the same job.
+// Spec: readme jobs, kavach 2.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: j-41 2
+// expect output: j-41 1
+
+use jobs.{Job}
+
+fn main() {
+    const first = Job(id: "j-41", kind: "receipt", payload: "{}", attempt: 1)
+    const second = first with { attempt: first.attempt + 1 }
+    print(`{second.id} {second.attempt}`)
+    print(`{first.id} {first.attempt}`)
+}

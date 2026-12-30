@@ -1,0 +1,50 @@
+// Item: rath.App.get
+// Category: recipes
+// About: A product catalogue answers a known product by id, and an unknown one with a 404 problem whose code is NotFound.
+// Spec: guide 2, guide 3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.app, rath.ApiError, rath.App.ready, rath.App.handle, rath.request, std.json.parse
+// expect output: 200
+// expect output: {"id":"pen","name":"Blue pen","price":20}
+// expect output: 404
+// expect output: NotFound
+
+use std.json
+use rath
+use rath.{ApiError, Ctx}
+
+/// The products the shop sells, by id.
+type Catalogue {
+    products: {String: Product}
+}
+
+/// One product.
+type Product {
+    id: String
+    name: String
+    price: Int
+}
+
+/// A product, by the `:id` piece of the path.
+type ProductRef {
+    id: String
+}
+
+/// One product of the catalogue.
+fn product(input: ProductRef, ctx: Ctx<Catalogue>) -> Product ! ApiError {
+    ctx.state.products.get(input.id) ?? fail ApiError.NotFound
+}
+
+fn main() {
+    const shop = Catalogue(products: {"pen": Product(id: "pen", name: "Blue pen", price: 20)})
+    const app = rath.app(shop).get("/products/:id", product, public: true).ready() catch e => panic(`{e}`)
+    const found = app.handle(rath.request("GET", "/products/pen"))
+    print(found.status)
+    print(found.body.text() ?? "")
+    const missing = app.handle(rath.request("GET", "/products/ink"))
+    print(missing.status)
+    const problem = json.parse(missing.body.text() ?? "") catch _ => json.of(0)
+    print(problem["code"].text() ?? "")
+}

@@ -1,0 +1,27 @@
+// Item: rath.NoInput
+// Category: forms
+// About: NoInput() is the one value of NoInput: a test passes it when calling a handler directly.
+// Spec: guide 2, guide 8
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.context, rath.User
+// expect output: true
+// expect output: ok
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState, User}
+
+type Health {
+    status: String
+}
+
+fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
+    Health(status: "ok")
+}
+
+fn main() {
+    print(NoInput() == NoInput())
+    const said = health(NoInput(), rath.context(NoState(), User(id: ""))) catch e => panic(`{e}`)
+    print(said.status)
+}

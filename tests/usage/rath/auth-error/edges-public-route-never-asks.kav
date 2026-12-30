@@ -1,0 +1,35 @@
+// Item: rath.AuthError
+// Category: edges
+// About: A public route never calls the auth check, so a check that always fails with Expired leaves it answering 200.
+// Spec: guide 5, decision 0012, decision 0003
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.auth, rath.App.get, rath.App.ready, rath.App.handle, rath.request
+// expect output: 200
+// expect output: 401
+
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+
+type Health {
+    ok: Bool
+}
+
+fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+fn sign_in(_: Request, _: NoState) -> User ! AuthError {
+    fail AuthError.Expired
+}
+
+fn main() {
+    const app = rath.new()
+        .auth(sign_in)
+        .get("/health", health, public: true)
+        .get("/me", health)
+        .ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/health", token: "t-old")).status)
+    print(app.handle(rath.request("GET", "/me", token: "t-old")).status)
+}

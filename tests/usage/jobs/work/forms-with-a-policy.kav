@@ -1,0 +1,40 @@
+// Item: jobs.work
+// Category: forms
+// About: work takes the policy by name too; with batch 1 and a short idle wait, it still runs every job.
+// Spec: readme jobs, guide 10
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, spawn, jobs.add, jobs.Policy, Task.cancel
+// expect test pass
+
+use std.time
+use jobs
+use jobs.{Policy}
+use jobs.memory
+
+pub type Ping {
+    pub n: Int
+}
+
+type PingError = Down
+
+test "every job, one at a time" uses Net, Clock, Random {
+    const queue = memory.new()
+    const done = Shared(0)
+    const work = jobs.handlers().on<Ping, PingError>("ping", (_, _) => {
+        const _n = done.update(n => n + 1)
+    })
+    for n in 0..3 {
+        const _id = jobs.add(queue, "ping", Ping(n: n)) catch e => panic(`{e}`)
+    }
+    const worker = spawn jobs.work(queue, work, policy: Policy(batch: 1, idle_ms: 10))
+    let waited = 0
+    while done.get() < 3 and waited < 500 {
+        time.sleep_ms(10)
+        waited += 1
+    }
+    worker.cancel()
+    assert done.get() == 3
+}

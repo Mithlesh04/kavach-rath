@@ -1,0 +1,14 @@
+// Item: auth.session.cookie_safe
+// Category: basic
+// About: session.cookie_safe says whether text can be a cookie's value without quoting.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: true true false false
+
+use auth.session
+
+fn main() {
+    print(`{session.cookie_safe("sid")} {session.cookie_safe("a=b")} {session.cookie_safe("a;b")} {session.cookie_safe("")}`)
+}

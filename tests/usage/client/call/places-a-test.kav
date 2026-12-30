@@ -1,0 +1,25 @@
+// Item: client.call
+// Category: places
+// About: A test that uses the network says so with uses; a call with no time left fails with TimedOut there too.
+// Spec: readme client, kavach 11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fixture: client_routes
+// Uses: test
+// expect test pass
+
+use client
+use client.{CallError, Target}
+use client_routes
+use client_routes.{Ask, Seen}
+
+test "a call with no time left is refused before it is sent" uses Net, Clock, Random {
+    const orders = Target(address: "orders.internal:8443")
+    let failed = false
+    const _seen = client.call(orders, client_routes.seen_at("/seen"), Ask(n: 1), deadline_ms: 0) catch e => {
+        failed = e == CallError.TimedOut
+        Seen(text: "")
+    }
+    assert failed
+}

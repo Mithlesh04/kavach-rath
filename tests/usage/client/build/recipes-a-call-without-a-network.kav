@@ -1,0 +1,71 @@
+// Item: client.build
+// Category: recipes
+// About: A test builds a call, sends it through the orders service's Rath app with handle, and reads the answer into the contract's types.
+// Spec: readme client, guide 7, guide 8
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.answer, rath.new, rath.App.serve, rath.App.ready, rath.App.handle, contract.route
+// expect output: 201
+// expect output: pen
+
+use std.json
+use rath
+use rath.{App, Ctx, NoState, Status}
+use client
+use contract
+use contract.{Route}
+
+type NewOrder {
+    pub item: String
+}
+
+type Order {
+    pub id: String
+    pub item: String
+}
+
+type OrderError = OutOfStock(item: String)
+
+extend OrderError: Status {
+    fn status(self) -> Int {
+        409
+    }
+}
+
+fn create_order() -> Route<NewOrder, Order, OrderError> {
+    contract.route("POST", "/orders")
+}
+
+fn create(input: NewOrder, _: Ctx<NoState>) -> Order ! OrderError {
+    if input.item == "unicorn" {
+        fail OrderError.OutOfStock(item: input.item)
+    }
+    Order(id: "o-1", item: input.item)
+}
+
+/// Sends a built request to `app`, as HTTP/2 would carry it.
+fn send(app: App<NoState>, built: client.Built) -> Response {
+    let method = ""
+    let path = ""
+    let headers: [Header] = []
+    for h in built.headers {
+        if h.name == ":method" {
+            method = h.value
+        } else if h.name == ":path" {
+            path = h.value
+        } else if not h.name.starts_with(":") {
+            headers.push(h)
+        }
+    }
+    app.handle(Request(method: method, path: path, headers: headers, body: built.body))
+}
+
+fn main() {
+    const app = rath.new().serve(create_order(), create, status: 201, public: true).ready() catch e => panic(`{e}`)
+    const built = client.build("POST", "/orders", json.of(NewOrder(item: "pen")), "orders", "", "req-0000001") catch e => panic(`{e}`)
+    const answer = send(app, built)
+    print(answer.status)
+    const order = client.answer<Order, OrderError>(answer.status, answer.body) catch e => panic(`{e}`)
+    print(order.item)
+}

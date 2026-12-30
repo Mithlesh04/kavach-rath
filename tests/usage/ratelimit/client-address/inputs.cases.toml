@@ -1,0 +1,26 @@
+schema = 1
+item = "ratelimit.client_address"
+category = "inputs"
+about = "client_address takes x-forwarded-for as {name}."
+spec = "readme ratelimit, contract, kavach 14.11"
+since = "0.1.0"
+source = "ai"
+template = '''
+use std.http
+use ratelimit
+
+fn main() {
+    const r = Request(method: "GET", path: "/", headers: [Header(name: "x-forwarded-for", value: "198.51.100.9")], body: Bytes([]), peer: "10.0.0.1:443")
+    const proxies = ["10.0.0.1"]
+    {setup}
+    print(ratelimit.client_address(r.peer, {forwarded}, proxies))
+}
+'''
+expect_output = ["198.51.100.9"]
+columns = ["name", "setup", "forwarded"]
+rows = [
+  ["a literal",                         "// the header's value is written out",        '"198.51.100.9"'],
+  ["a variable",                        'const forwarded = "198.51.100.9"',            "forwarded"],
+  ["an optional variable",              'const forwarded: String? = "198.51.100.9"',   "forwarded"],
+  ["the request's header, in place",    "// the header is read from the request",      'r.header("x-forwarded-for")'],
+]

@@ -1,0 +1,21 @@
+// Item: problem.Problem
+// Category: forms
+// About: Made with only status, title and code, a Problem has an empty detail and instance, no errors and null data.
+// Spec: readme problem, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: true
+// expect output: true
+// expect output: []
+// expect output: null
+
+use problem
+
+fn main() {
+    const p = problem.Problem(status: 404, title: "Not Found", code: "NoSuchOrder")
+    print(p.detail == "")
+    print(p.instance == "")
+    print(p.errors)
+    print(p.data)
+}

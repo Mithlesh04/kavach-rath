@@ -1,0 +1,110 @@
+// Percent-encoding and query strings (RFC 3986, and the
+// `application/x-www-form-urlencoded` form browsers send).
+// Pure: no capabilities, so any package may use it.
+
+use std.http
+
+/// Why a piece of a URL can't be decoded: a `%` not followed by two
+/// hexadecimal digits (`BadEscape`), bytes that are not UTF-8 text
+/// (`NotText`), or a byte 0, which no name or value may hold (`NulByte`).
+pub(out) type UrlError = BadEscape(at: Int) | NotText | NulByte
+
+/// One `name=value` of a query string, both decoded.
+pub(out) type Pair {
+    pub name: String
+    pub value: String
+}
+
+/// The value of one hexadecimal digit, or `none`.
+fn hex_digit(b: Int) -> Int?
+    example hex_digit(55) == 7
+    example hex_digit(102) == 15
+    example hex_digit(71) == none
+{
+    if b >= 48 and b <= 57 {
+        return b - 48
+    }
+    if b >= 65 and b <= 70 {
+        return b - 55
+    }
+    if b >= 97 and b <= 102 {
+        return b - 87
+    }
+    none
+}
+
+/// `text` with each `%XX` turned back into its byte. With `plus`, a `+`
+/// becomes a space too, as in query strings and forms.
+pub(out) fn decode(text: String, plus: Bool = false) -> String ! UrlError
+    example decode("caf%C3%A9") == "café"
+    example decode("a+b", plus: true) == "a b"
+    example decode("a+b") == "a+b"
+    example decode("100%") fails UrlError.BadEscape(at: 3)
+    example decode("%00") fails UrlError.NulByte
+    example decode(`a\u{0}b`) fails UrlError.NulByte
+    example decode(`%41\u{0}`) fails UrlError.NulByte
+{
+    if text.contains(`\u{0}`) {
+        fail UrlError.NulByte
+    }
+    if not text.contains("%") and not (plus and text.contains("+")) {
+        return text
+    }
+    const b = text.bytes()
+    let out: [UInt8] = []
+    let i = 0
+    while i < b.len() {
+        const c = Int(b[i])
+        if c == 37 {
+            const hi = hex_digit(Int(b.get(i + 1) ?? 0)) ?? fail UrlError.BadEscape(at: i)
+            const lo = hex_digit(Int(b.get(i + 2) ?? 0)) ?? fail UrlError.BadEscape(at: i)
+            const v = hi * 16 + lo
+            if v == 0 {
+                fail UrlError.NulByte
+            }
+            out.push(UInt8(v))
+            i += 3
+        } else {
+            if plus and c == 43 {
+                out.push(UInt8(32))
+            } else {
+                out.push(b[i])
+            }
+            i += 1
+        }
+    }
+    Bytes(out).text() ?? fail UrlError.NotText
+}
+
+/// `text` with every byte but the unreserved ones (RFC 3986: letters,
+/// digits and `-._~`) written as `%XX`, safe in a path piece or a query
+/// value. Kavach's `http.percent_encode` does the work.
+pub(out) fn encode(text: String) -> String
+    ensure text.contains(`\u{0}`) or (decode(result) catch _ => "") == text
+    example encode("café au lait") == "caf%C3%A9%20au%20lait"
+    example encode("a/b?c") == "a%2Fb%3Fc"
+    example encode("A-z_0.9~") == "A-z_0.9~"
+{
+    http.percent_encode(text)
+}
+
+/// The pairs of a query string such as `a=1&b=x%20y`, in order, decoded.
+/// A piece without `=` has an empty value; empty pieces are skipped.
+pub(out) fn query(text: String) -> [Pair] ! UrlError
+    example query("a=1&b=x+y").len() == 2
+    example query("a=1&b=x+y")[1].value == "x y"
+    example query("flag&&n=2")[0].value == ""
+    example query("").len() == 0
+{
+    let pairs: [Pair] = []
+    for piece in text.split("&") {
+        if piece.is_empty() {
+            continue
+        }
+        const eq = piece.index_of("=")
+        const raw_name = if let at = eq { piece[:at] } else { piece }
+        const raw_value = if let at = eq { piece[at + 1:] } else { "" }
+        pairs.push(Pair(name: try decode(raw_name, plus: true), value: try decode(raw_value, plus: true)))
+    }
+    pairs
+}

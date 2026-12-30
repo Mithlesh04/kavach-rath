@@ -1,0 +1,25 @@
+schema = 1
+item = "config.Reader.duration"
+category = "edges"
+about = "duration reads \"{raw}\" ({name}) as {ms} ms."
+spec = "readme config, contract"
+since = "0.1.0"
+source = "ai"
+uses = "config.from_map"
+template = '''
+use config
+
+fn main() {
+    print(config.from_map({{"WAIT": "{raw}"}}).duration("WAIT").ms)
+}
+'''
+expect_output = ["{ms}"]
+columns = ["name", "raw", "ms"]
+rows = [
+  ["milliseconds", "250ms", "250"],
+  ["seconds", "30s", "30000"],
+  ["minutes", "5m", "300000"],
+  ["hours", "2h", "7200000"],
+  ["zero-seconds", "0s", "0"],
+  ["spaces-and-capitals", " 30S ", "30000"],
+]

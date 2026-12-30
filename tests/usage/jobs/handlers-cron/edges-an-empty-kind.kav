@@ -1,0 +1,20 @@
+// Item: jobs.Handlers.cron
+// Category: edges
+// About: A kind worked out while running that is empty breaks cron's require and panics.
+// Spec: contract, kavach 7.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.cron
+// expect panic: contract failed
+
+use jobs
+use jobs.{cron}
+
+type ReportError = Down
+
+fn main() {
+    const names = ["", "report"]
+    const work = jobs.handlers().cron<ReportError>(names[0], cron"0 9 * * *", _ => {})
+    print(work.kinds())
+}

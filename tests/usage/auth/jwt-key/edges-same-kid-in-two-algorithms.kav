@@ -1,0 +1,24 @@
+// Item: auth.jwt.Key
+// Category: edges
+// About: A token signed by an EdDSA key named k1 is refused by an ES256 key named k1: the key's algorithm decides.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.jwt.sign, auth.jwt.verify
+// expect output: WrongAlgorithm
+
+use std.crypto
+use auth.jwt
+
+fn main() {
+    const signer = jwt.ed25519_key("k1", crypto.ed25519_secret()) catch e => panic(`{e}`)
+    const other = jwt.es256_key("k1", crypto.p256_secret()) catch e => panic(`{e}`)
+    const token = jwt.sign(jwt.Claims(sub: "anna", iss: "https://id.example.com", aud: ["orders"], exp: 2_000), signer) catch e => panic(`{e}`)
+    const check = jwt.Check(issuer: "https://id.example.com", audience: "orders", now: 1_500)
+    const _claims = jwt.verify(token, [other], check) catch e => {
+        print(e)
+        return
+    }
+    print("accepted")
+}

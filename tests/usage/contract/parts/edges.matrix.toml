@@ -1,0 +1,34 @@
+schema = 1
+item = "contract.parts"
+category = "edges"
+about = "For {method.name} on the {pattern.name} pattern {pattern.text}, the named pieces go into the path and the field note goes {method.place}."
+spec = "readme contract, contract"
+since = "0.1.0"
+source = "ai"
+strength = "full"
+template = '''
+use contract
+use contract.{ContractError}
+
+fn main() ! ContractError {
+    const p = try contract.parts("{method.name}", "{pattern.text}", {pattern.input})
+    print(p.path)
+    print(p.body)
+}
+'''
+expect_output = ["{pattern.path}{method.suffix}", "{method.body}"]
+
+[axes]
+method = [
+  { name = "GET",    place = "into the query string", suffix = "?note=hi", body = "none" },
+  { name = "DELETE", place = "into the query string", suffix = "?note=hi", body = "none" },
+  { name = "POST",   place = "into the JSON body",    suffix = "",         body = '{"note":"hi"}' },
+  { name = "PUT",    place = "into the JSON body",    suffix = "",         body = '{"note":"hi"}' },
+  { name = "PATCH",  place = "into the JSON body",    suffix = "",         body = '{"note":"hi"}' },
+]
+pattern = [
+  { name = "fixed",     text = "/orders",                 input = '{"note": "hi"}',                             path = "/orders" },
+  { name = "named",     text = "/orders/:id",             input = '{"id": 7, "note": "hi"}',                    path = "/orders/7" },
+  { name = "two-named", text = "/shops/:shop/orders/:id", input = '{"shop": "s1", "id": 7, "note": "hi"}',      path = "/shops/s1/orders/7" },
+  { name = "encoded",   text = "/users/:name",            input = '{"name": "Anna Berg", "note": "hi"}',         path = "/users/Anna%20Berg" },
+]

@@ -1,0 +1,23 @@
+// Item: jobs.memory.MemoryQueue
+// Category: basic
+// About: A MemoryQueue is a Queue, so it can be given to a function that takes any queue.
+// Spec: readme jobs, decision 0013, kavach 2.5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.memory.new, jobs.Queue, jobs.Queue.add, jobs.Queue.claim
+// expect output: 1
+
+use jobs.{Queue}
+use jobs.memory
+
+fn due_now(queue: Queue) -> Int {
+    const got = queue.claim(1_000, 60_000, 10, ["mail"], {:}) catch e => panic(`{e}`)
+    got.len()
+}
+
+fn main() {
+    const queue = memory.new()
+    const _id = queue.add("mail", "{}", 0, "", 0) catch e => panic(`{e}`)
+    print(due_now(queue))
+}

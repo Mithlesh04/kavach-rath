@@ -1,0 +1,17 @@
+// Item: uploads.Rules
+// Category: basic
+// About: Rules() holds the defaults: 10 MB in all, 10 files, 50 fields of 64 KB each, and images only.
+// Spec: readme uploads, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 10000000 10 50 65536
+// expect output: 4 false
+
+use uploads
+
+fn main() {
+    const rules = uploads.Rules()
+    print(`{rules.max_bytes} {rules.max_files} {rules.max_fields} {rules.max_field_bytes}`)
+    print(`{rules.kinds.len()} {rules.kinds.contains(uploads.Kind.Pdf)}`)
+}

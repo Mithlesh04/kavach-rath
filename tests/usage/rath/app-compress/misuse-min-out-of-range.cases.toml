@@ -1,0 +1,30 @@
+schema = 1
+item = "rath.App.compress"
+category = "misuse"
+about = "compress(min_bytes: {min}) always breaks `require min_bytes >= 1 and min_bytes <= 1_048_576`, so it doesn't compile."
+spec = "contract, kavach 7.7, kavach 13.6"
+since = "0.1.0"
+source = "ai"
+template = '''
+use rath
+
+fn main() {
+    const app = rath.new().compress(min_bytes: {min}).ready() catch e => panic(`{{e}}`)      // error: always-fails
+    print(app.handle(rath.request("GET", "/")).status)
+}
+'''
+fix = '''
+use rath
+
+fn main() {
+    const app = rath.new().compress(min_bytes: 1_024).ready() catch e => panic(`{{e}}`)
+    print(app.handle(rath.request("GET", "/")).status)
+}
+'''
+expect_compile_error = true
+columns = ["min"]
+rows = [
+  ["0"],
+  ["-1"],
+  ["1_048_577"],
+]

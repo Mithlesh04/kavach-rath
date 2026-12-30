@@ -1,0 +1,21 @@
+// Item: config.Reader.secret_text
+// Category: misuse
+// About: secret_text gives a secret, which can't be printed.
+// Spec: readme config, kavach 8.7, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(Keys(token: c.secret_text("TOKEN")))
+// expect compile error
+
+use config
+
+type Keys {
+    secret token: String
+}
+
+fn main() {
+    const c = config.from_map({"TOKEN": "t-123"})
+    print(c.secret_text("TOKEN"))     // error: secret
+}

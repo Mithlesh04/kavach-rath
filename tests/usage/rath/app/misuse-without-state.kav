@@ -1,0 +1,27 @@
+// Item: rath.app
+// Category: misuse
+// About: rath.app needs its state; an app without state is made by rath.new().
+// Spec: readme rath, guide 2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.get, rath.App.ready, rath.App.handle, rath.request
+// Fix:
+//     const app = rath.new().get("/health", health, public: true).ready() catch e => panic(`{e}`)
+// expect compile error
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Health {
+    ok: Bool
+}
+
+fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+fn main() {
+    const app = rath.app().get("/health", health, public: true).ready() catch e => panic(`{e}`)      // error: arguments
+    print(app.handle(rath.request("GET", "/health")).status)
+}

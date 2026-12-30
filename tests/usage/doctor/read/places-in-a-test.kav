@@ -1,0 +1,21 @@
+// Item: doctor.read
+// Category: places
+// About: A test that reads this machine says uses Fs.read, as the package's own test does; check accepts it, and the case never runs it.
+// Spec: readme doctor
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: test, doctor.check, doctor.Level
+// Stages: check
+
+use doctor
+use doctor.{Level}
+
+test "this machine's facts can be read and checked" uses Fs.read {
+    const facts = doctor.read()
+    const findings = doctor.check(facts, latency: true)
+    assert not findings.is_empty()
+    if facts.os != "linux" {
+        assert findings.len() == 1 and findings[0].level == Level.Unknown
+    }
+}

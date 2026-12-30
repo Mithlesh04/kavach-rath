@@ -1,0 +1,17 @@
+// Item: rath.swagger.setup
+// Category: misuse
+// About: The OpenAPI document's path is text.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const script = swagger.setup("/docs/openapi.json")
+// expect compile error
+
+use rath.swagger
+
+fn main() {
+    const script = swagger.setup(404)        // error: type-mismatch
+    print(script.status)
+}

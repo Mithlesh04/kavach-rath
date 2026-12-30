@@ -1,0 +1,15 @@
+// Item: problem.response
+// Category: nest
+// About: The answer's body is read as text inside a print.
+// Spec: readme problem, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: problem.of_status
+// expect output: {"type":"about:blank","title":"Bad Gateway","status":502,"code":"BadGateway"}
+
+use problem
+
+fn main() {
+    print(problem.response(problem.of_status(502)).body.text() ?? "")
+}

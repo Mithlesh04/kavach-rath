@@ -1,0 +1,29 @@
+schema = 1
+item = "url.decode"
+category = "fails"
+about = "{says}"
+spec = "readme url, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use url
+
+fn main() {
+    const text = url.decode("{raw}") catch e => {
+        print(e)
+        return
+    }
+    print(text)
+}
+'''
+expect_output = ["{out}"]
+columns = ["case", "raw", "out", "says"]
+rows = [
+  ["trailing-percent", "50%",     "BadEscape(at: 2)", "A % at the end has no digits after it: BadEscape at the %."],
+  ["one-digit",        "%4",      "BadEscape(at: 0)", "A % with only one digit after it is a bad escape."],
+  ["not-hex",          "%GG",     "BadEscape(at: 0)", "A % followed by letters that aren't hexadecimal is a bad escape."],
+  ["later-escape",     "ok%zz",   "BadEscape(at: 2)", "The error says where the bad % is."],
+  ["lone-percent",     "%",       "BadEscape(at: 0)", "A lone % is a bad escape."],
+  ["not-utf8",         "%FF",     "NotText",          "A byte that is never UTF-8 is NotText."],
+  ["cut-utf8",         "caf%C3",  "NotText",          "The first byte of a two-byte character, alone, is NotText."],
+]

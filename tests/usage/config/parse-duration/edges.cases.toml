@@ -1,0 +1,24 @@
+schema = 1
+item = "config.parse.duration"
+category = "edges"
+about = "parse.duration reads \"{raw}\" ({name}) as {ms} ms."
+spec = "contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use config.parse
+
+fn main() {
+    print((parse.duration("WAIT", "{raw}") catch p => panic(p.problem)).ms)
+}
+'''
+expect_output = ["{ms}"]
+columns = ["name", "raw", "ms"]
+rows = [
+  ["milliseconds", "250ms", "250"],
+  ["seconds", "30s", "30000"],
+  ["minutes", "5m", "300000"],
+  ["hours", "2h", "7200000"],
+  ["zero-minutes", "0m", "0"],
+  ["capitals-and-spaces", " 2H ", "7200000"],
+]

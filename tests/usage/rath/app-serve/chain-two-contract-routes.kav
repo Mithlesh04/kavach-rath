@@ -1,0 +1,64 @@
+// Item: rath.App.serve
+// Category: chain
+// About: Two routes of one contract served in a chain, as a service answers its contract: placing an order, then reading it back.
+// Spec: guide 7, readme contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: contract.route, contract.Route, rath.app, rath.App.ready, rath.App.handle, rath.request
+// expect output: 201
+// expect output: {"id":"o-1","item":"pen"}
+
+use contract
+use contract.{Route}
+use rath
+use rath.{ApiError, Ctx}
+
+type NewOrder {
+    item: String
+}
+
+type OrderRef {
+    id: String
+}
+
+type Order {
+    id: String
+    item: String
+}
+
+/// The orders, shared by every request.
+type Store {
+    orders: Shared<{String: Order}>
+}
+
+fn create_order() -> Route<NewOrder, Order, ApiError> {
+    contract.route("POST", "/orders")
+}
+
+fn get_order() -> Route<OrderRef, Order, ApiError> {
+    contract.route("GET", "/orders/:id")
+}
+
+fn create(input: NewOrder, ctx: Ctx<Store>) -> Order ! ApiError {
+    const all = ctx.state.orders.update(orders => {
+        let more = orders
+        const id = `o-{more.len() + 1}`
+        more[id] = Order(id: id, item: input.item)
+        more
+    })
+    Order(id: `o-{all.len()}`, item: input.item)
+}
+
+fn show(input: OrderRef, ctx: Ctx<Store>) -> Order ! ApiError {
+    ctx.state.orders.get().get(input.id) ?? fail ApiError.NotFound
+}
+
+fn main() {
+    const app = rath.app(Store(orders: Shared({:})))
+        .serve(create_order(), create, public: true, status: 201)
+        .serve(get_order(), show, public: true)
+        .ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("POST", "/orders", body: `\{"item":"pen"}`)).status)
+    print(app.handle(rath.request("GET", "/orders/o-1")).body.text() ?? "")
+}

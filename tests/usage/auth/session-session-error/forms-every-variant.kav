@@ -1,0 +1,19 @@
+// Item: auth.session.SessionError
+// Category: forms
+// About: Every SessionError variant, made and printed.
+// Spec: contract, kavach 2.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: Malformed
+// expect output: Tampered
+// expect output: Expired
+// expect output: WrongPurpose
+
+use auth.session.{SessionError}
+
+fn main() {
+    for e in [SessionError.Malformed, SessionError.Tampered, SessionError.Expired, SessionError.WrongPurpose] {
+        print(e)
+    }
+}

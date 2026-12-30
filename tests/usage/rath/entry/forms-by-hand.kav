@@ -1,0 +1,32 @@
+// Item: rath.Entry
+// Category: forms
+// About: An Entry can be written as a record literal, with its run function and an Operation, and an app answers it after with_route.
+// Spec: readme rath, design architecture
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.openapi.Operation, rath.App.with_route, rath.new, rath.App.ready, rath.App.handle, rath.request, std.http.text, std.json.of
+// expect output: 200
+// expect output: pong
+
+use std.http
+use std.json
+use rath
+use rath.openapi.{Operation}
+use rath.{Entry, NoState}
+
+fn main() {
+    const op = Operation(method: "GET", pattern: "/ping", public: true, status: 200, input: json.of(0), output: json.of(0), error: json.of(0))
+    const ping: Entry<NoState> = Entry(
+        method: "GET",
+        pattern: "/ping",
+        public: true,
+        roles: [],
+        run: (_, _, _) => http.text(200, "pong"),
+        op: op,
+    )
+    const app = rath.new().with_route(ping).ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("GET", "/ping"))
+    print(answer.status)
+    print(answer.body.text() ?? "")
+}

@@ -1,0 +1,22 @@
+// Item: auth.session.clear_cookie
+// Category: misuse
+// About: A cookie name with a space breaks clear_cookie's require cookie_safe(name).
+// Spec: contract, kavach 7.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     fn name_of() -> String {
+//         "my_session"
+//     }
+// expect panic: contract failed: require cookie_safe(name)
+
+use auth.session
+
+fn name_of() -> String {
+    "my session"
+}
+
+fn main() {
+    print(session.clear_cookie(name_of()))
+}

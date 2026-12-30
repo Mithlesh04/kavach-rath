@@ -1,0 +1,18 @@
+// Item: rath.secure.headers
+// Category: nest
+// About: The headers are searched inside a condition, to find whether no-store is among them.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: kept by no cache
+
+use rath.secure
+
+fn main() {
+    if secure.headers(true).any(h => h.name == "cache-control" and h.value == "no-store") {
+        print("kept by no cache")
+    } else {
+        print("may be cached")
+    }
+}

@@ -1,0 +1,20 @@
+// Item: rath.signin.max_session
+// Category: edges
+// About: A session one second longer than max_session, worked out while running, breaks session_cookie's contract.
+// Spec: contract, kavach 7.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.signin.session_cookie, rath.User
+// expect panic: contract failed: require seconds > 0
+
+use rath.{User}
+use rath.signin
+
+fn sign(extra: Int) -> String {
+    signin.session_cookie("k".repeat(32).bytes(), User(id: "anna"), signin.max_session + extra, "__Host-sid") catch _ => ""
+}
+
+fn main() {
+    print(sign(1))
+}

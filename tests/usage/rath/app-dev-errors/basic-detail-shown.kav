@@ -1,0 +1,45 @@
+// Item: rath.App.dev_errors
+// Category: basic
+// About: With dev_errors on, a handler's server error comes back as a 500 whose detail is the error's printed form.
+// Spec: guide 3, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.Status, rath.App.get, rath.request, std.json.parse
+// expect output: 500
+// expect output: Down(cause: Cause(reason: "relation orders does not exist", host: "db.internal"))
+
+use std.json
+use rath
+use rath.{Ctx, NoInput, NoState, Status}
+
+/// Why a server failed: a reason, and the host it tried.
+type Cause {
+    reason: String
+    host: String
+}
+
+/// A server error with a reason and a host.
+type Broke = Down(cause: Cause)
+
+extend Broke: Status {
+    fn status(self) -> Int {
+        500
+    }
+}
+
+type Orders {
+    count: Int
+}
+
+fn orders(_: NoInput, _: Ctx<NoState>) -> Orders ! Broke {
+    fail Broke.Down(cause: Cause(reason: "relation orders does not exist", host: "db.internal"))
+}
+
+fn main() {
+    const app = rath.new().get("/orders", orders, public: true).dev_errors().ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("GET", "/orders"))
+    print(answer.status)
+    const doc = json.parse(answer.body.text() ?? "") catch _ => json.of(0)
+    print(doc["detail"].text() ?? "no detail")
+}

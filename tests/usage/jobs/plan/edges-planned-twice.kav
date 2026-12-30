@@ -1,0 +1,28 @@
+// Item: jobs.plan
+// Category: edges
+// About: A second plan, later, adds nothing: the schedule's job is kept, due when it was.
+// Spec: readme jobs, decision 0013
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.Queue.claim, std.time.freeze, std.time.sleep_ms
+// expect test pass
+
+use std.time
+use jobs
+use jobs.memory
+
+type TickError = Down
+
+test "planned twice, one job" uses Net, Clock, Random {
+    const midnight = 1_767_225_600_000
+    time.freeze(midnight)
+    const work = jobs.handlers().every<TickError>("tick", 3_600_000, _ => {})
+    const queue = memory.new()
+    jobs.plan(queue, work) catch e => panic(`{e}`)
+    time.sleep_ms(1_800_000)
+    jobs.plan(queue, work) catch e => panic(`{e}`)
+    assert queue.size() == 1
+    assert (queue.claim(midnight + 3_600_000, 1_000, 10, ["tick"], {:}) catch e => panic(`{e}`)).len() == 1
+}

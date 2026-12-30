@@ -1,0 +1,27 @@
+// Item: rath.App.handle
+// Category: recipes
+// About: Django's `APPEND_SLASH` redirects `/products` to `/products/`; Rath never fixes a path up: a request for `/products/` has an empty piece and is refused with 400, while `/products` is answered.
+// Spec: decision 0003, readme router, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.get, rath.request, rath.new
+// expect output: 200
+// expect output: 400
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Products {
+    names: [String]
+}
+
+fn list_products(_: NoInput, _: Ctx<NoState>) -> Products ! ApiError {
+    Products(names: ["pen", "ink"])
+}
+
+fn main() {
+    const app = rath.new().get("/products", list_products, public: true).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/products")).status)
+    print(app.handle(rath.request("GET", "/products/")).status)
+}

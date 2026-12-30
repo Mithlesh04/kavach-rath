@@ -1,0 +1,17 @@
+// Item: paging.Page
+// Category: misuse
+// About: A Page<String> holds text items only.
+// Spec: readme paging, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const page: Page<String> = Page(items: ["1", "2"], next: none)
+// expect compile error
+
+use paging.{Page}
+
+fn main() {
+    const page: Page<String> = Page(items: [1, 2], next: none)      // error: type-mismatch
+    print(page.items)
+}

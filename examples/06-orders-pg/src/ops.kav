@@ -1,0 +1,78 @@
+// Looking after background jobs: the buried ones, each with why it was
+// given up, and trying one again once its cause is fixed. Only users with
+// the "ops" role reach these routes (main.kav), and each revive is logged
+// with who asked. A scheduled job removes buried jobs a month old.
+
+use std.log
+use std.time
+use jobs
+use jobs.{Buried, Job, JobError}
+use rath.{Ctx, Status}
+use queue.{PgQueue}
+use store.{Store}
+
+/// Which buried jobs to list: the oldest `most`.
+pub type Listing {
+    pub most: Int = 100
+
+    invariant most >= 1 and most <= 1_000
+}
+
+/// A job, by its id.
+pub type JobRef {
+    pub id: String
+
+    invariant not id.is_empty() and id.len() <= 200
+}
+
+/// What can go wrong when looking after jobs.
+pub type OpsError = NotFound | Unavailable(reason: String)
+
+extend OpsError: Status {
+    fn status(self) -> Int {
+        match self {
+            OpsError.NotFound => 404,
+            OpsError.Unavailable(_) => 503,
+        }
+    }
+}
+
+/// A buried job was tried again, at someone's asking.
+pub type JobRevived: LogEvent {
+    pub id: String
+    pub by: String
+}
+
+/// Buried jobs a month old were removed.
+pub type BuriedPruned: LogEvent {
+    pub removed: Int
+}
+
+/// How long a buried job is kept: 30 days.
+const kept_ms = 30 * 86_400_000
+
+/// The scheduled job: removes buried jobs last due over 30 days ago.
+pub fn prune(queue: PgQueue, _: Job) ! JobError uses Net, Clock {
+    const removed = try queue.prune(time.now_ms() - kept_ms)
+    log.info(BuriedPruned(removed: removed))
+}
+
+fn unavailable(e: JobError) -> OpsError {
+    OpsError.Unavailable(reason: `{e}`)
+}
+
+/// The buried jobs, oldest first, each with why it was given up.
+pub fn buried(input: Listing, ctx: Ctx<Store>) -> [Buried] ! OpsError uses Net, Clock {
+    ctx.state.jobs().buried(input.most) catch e => fail unavailable(e)
+}
+
+/// Tries a buried job again now, with all its tries. "Not found" when no
+/// buried job has that id (it may have been revived already).
+pub fn revive(input: JobRef, ctx: Ctx<Store>) -> JobRef ! OpsError uses Net, Clock {
+    const found = jobs.revive(ctx.state.jobs(), input.id) catch e => fail unavailable(e)
+    if not found {
+        fail OpsError.NotFound
+    }
+    log.info(JobRevived(id: input.id, by: ctx.user.id))
+    input
+}

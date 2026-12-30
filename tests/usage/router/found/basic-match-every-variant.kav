@@ -1,0 +1,32 @@
+// Item: router.Found
+// Category: basic
+// About: A match on Found handles a route, a 405 with its methods, a 404 and a refused path.
+// Spec: readme router
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: router.new, router.Router.route, router.Router.find, match
+// expect output: route 1 with {"id": "3"}
+// expect output: 405, allow ["GET"]
+// expect output: 404
+// expect output: 400: EncodedSlash
+
+use router
+use router.{Found, RouteError}
+
+fn say(found: Found) -> String {
+    match found {
+        Found.Matched(route, params) => `route {route} with {params}`,
+        Found.NotAllowed(allowed) => `405, allow {allowed}`,
+        Found.NotFound => "404",
+        Found.BadPath(error) => `400: {error}`,
+    }
+}
+
+fn main() ! RouteError {
+    const routes = try router.new().route("GET", "/carts/:id", 1)
+    print(say(routes.find("GET", "/carts/3")))
+    print(say(routes.find("PUT", "/carts/3")))
+    print(say(routes.find("GET", "/wishlist")))
+    print(say(routes.find("GET", "/carts/a%2Fb")))
+}

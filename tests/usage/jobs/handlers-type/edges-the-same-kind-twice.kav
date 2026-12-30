@@ -1,0 +1,37 @@
+// Item: jobs.Handlers
+// Category: edges
+// About: Adding a handler for a kind that has one leaves one handler for it, the one added last.
+// Spec: readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.handlers, jobs.Handlers.on, jobs.Handlers.kinds, jobs.add, jobs.step, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.memory
+
+pub type Mail {
+    pub to: String
+}
+
+type MailError = Down
+
+test "the later handler runs" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const ran: Shared<[String]> = Shared([])
+    const work = jobs.handlers()
+        .on<Mail, MailError>("mail", (_, _) => {
+            const _a = ran.update(all => all + ["first"])
+        })
+        .on<Mail, MailError>("mail", (_, _) => {
+            const _b = ran.update(all => all + ["second"])
+        })
+    assert work.kinds() == ["mail"]
+    const queue = memory.new()
+    const _id = jobs.add(queue, "mail", Mail(to: "anna")) catch e => panic(`{e}`)
+    const _n = jobs.step(queue, work) catch e => panic(`{e}`)
+    assert ran.get() == ["second"]
+}

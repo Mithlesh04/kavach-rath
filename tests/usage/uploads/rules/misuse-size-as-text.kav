@@ -1,0 +1,22 @@
+// Item: uploads.Rules
+// Category: misuse
+// About: Sizes are whole numbers of bytes, not text such as "2MB".
+// Spec: readme uploads, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use uploads
+//
+//     fn main() {
+//         const rules = uploads.Rules(max_bytes: 2_000_000)
+//         print(rules.max_bytes)
+//     }
+// expect compile error
+
+use uploads
+
+fn main() {
+    const rules = uploads.Rules(max_bytes: "2MB")     // error: type-mismatch
+    print(rules.max_bytes)
+}

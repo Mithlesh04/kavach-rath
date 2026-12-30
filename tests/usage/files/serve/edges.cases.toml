@@ -1,0 +1,41 @@
+schema = 1
+item = "files.serve"
+category = "edges"
+about = "serve answers {name} with {status}."
+spec = "readme files, contract"
+since = "0.1.0"
+source = "ai"
+needs = "files"
+files = { "public/index.html" = '''
+<h1>home</h1>
+''', "public/docs/index.html" = '''
+<h1>docs</h1>
+''', "public/old/page.htm" = '''
+<p>old</p>
+''', "public/a/b/c/d.txt" = '''
+deep
+''', "public/empty.txt" = "", "public/images/" = "" }
+template = '''
+use std.http
+use files
+
+fn main() {
+    const r = Request(method: "GET", path: "/", headers: [], body: Bytes([]))
+    const answer = files.serve(r, "public", "{path}"{more})
+    print(answer.status)
+    print(answer.header("{header}") ?? "none")
+}
+'''
+expect_output = ["{status}", "{want}"]
+columns = ["name", "path", "more", "header", "status", "want"]
+rows = [
+  ["the folder itself, with its index page",   "",              "",               "content-security-policy", "200", "default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'"],
+  ["a folder inside, with its index page",     "docs",          "",               "content-length",          "200", "14"],
+  ["an .htm page",                             "old/page.htm",  "",               "content-security-policy", "200", "default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'"],
+  ["a file four folders deep",                 "a/b/c/d.txt",   "",               "content-length",          "200", "5"],
+  ["an empty file",                            "empty.txt",     "",               "content-length",          "200", "0"],
+  ["a folder with no index page",              "images",        "",               "x-content-type-options",  "404", "nosniff"],
+  ["the folder when no index is named",        "",              ', index: ""',    "x-content-type-options",  "404", "nosniff"],
+  ["a file that isn't there",                  "missing.css",   "",               "content-security-policy", "404", "default-src 'none'; frame-ancestors 'none'"],
+  ["a folder that isn't there",                "nowhere/a.css", "",               "x-content-type-options",  "404", "nosniff"],
+]

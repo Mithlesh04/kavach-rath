@@ -1,0 +1,21 @@
+schema = 1
+item = "rath.secure.deadline"
+category = "edges"
+about = "A caller's {ms} ms, {how} the five-minute cap, read at 1000, gives {want}."
+spec = "contract, design services"
+since = "0.1.0"
+source = "ai"
+template = '''
+use rath.secure
+
+fn main() {
+    print(secure.deadline("{ms}", 1_000))
+}
+'''
+expect_output = ["{want}"]
+columns = ["ms", "how", "want"]
+rows = [
+  ["299999", "one under", "300999"],
+  ["300000", "at",        "301000"],
+  ["300001", "one past",  "301000"],
+]

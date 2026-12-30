@@ -1,0 +1,16 @@
+// Item: uploads.sweep
+// Category: edges
+// About: A folder with nothing in it has nothing to sweep.
+// Spec: readme uploads, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: files
+// File: uploads/
+// expect output: 0
+
+use uploads
+
+fn main() {
+    print(uploads.sweep("uploads", 9_999_999_999_999) catch e => panic(`{e}`))
+}

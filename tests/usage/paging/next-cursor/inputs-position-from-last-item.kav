@@ -1,0 +1,23 @@
+// Item: paging.next_cursor
+// Category: inputs
+// About: The position is the last item's id on this page, written as text.
+// Spec: readme paging, guide 2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: paging.read
+// expect output: 30
+
+use paging
+
+type Order {
+    id: Int
+}
+
+fn main() {
+    const key = "k".repeat(32).bytes()
+    const page = [Order(id: 28), Order(id: 29), Order(id: 30)]
+    const last = page[page.len() - 1]
+    const cursor = paging.next_cursor(key, "orders", `{last.id}`, 7_000) catch e => panic(`{e}`)
+    print(paging.read(cursor, key, "orders", 7_000) catch e => panic(`{e}`))
+}

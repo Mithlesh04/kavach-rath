@@ -1,0 +1,30 @@
+schema = 1
+item = "ratelimit.Limit"
+category = "edges"
+about = "A Limit with {name}, worked out while running, breaks its invariant and panics."
+spec = "contract, kavach 7.3, kavach 7.4"
+since = "0.1.0"
+source = "ai"
+template = '''
+use ratelimit
+
+fn limit_of(requests: Int, window_ms: Int, burst: Int) -> ratelimit.Limit {
+    ratelimit.Limit(requests: requests, window_ms: window_ms, burst: burst)
+}
+
+fn main() {
+    const limit = limit_of({requests}, {window}, {burst})
+    print(limit.requests)
+}
+'''
+expect_panic = "contract failed: invariant {field} >= 1"
+columns = ["name", "requests", "window", "burst", "field"]
+rows = [
+  ["no requests",                    "0",       "60000",    "10", "requests"],
+  ["a negative number of requests",  "-5",      "60000",    "10", "requests"],
+  ["one request past the largest",   "1000001", "60000",    "10", "requests"],
+  ["a window of no time",            "10",      "0",        "10", "window_ms"],
+  ["a window one past a day",        "10",      "86400001", "10", "window_ms"],
+  ["no burst",                       "10",      "60000",    "0",  "burst"],
+  ["a burst one past the largest",   "10",      "60000",    "1000001", "burst"],
+]

@@ -1,0 +1,16 @@
+// Item: rath.swagger.policy
+// Category: misuse
+// About: The policy is a constant of the package; an app can't loosen it.
+// Spec: decision 0005, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(swagger.policy)
+// expect compile error
+
+use rath.swagger
+
+fn main() {
+    swagger.policy = "default-src *"        // error: cannot-change
+}

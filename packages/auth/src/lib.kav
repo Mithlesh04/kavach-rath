@@ -1,0 +1,14 @@
+// Sign-in building blocks. Pure: none of it needs a capability, so a
+// service grants this package nothing.
+//
+//   auth.jwt       signed tokens: EdDSA, ES256, HS256, hardened checks
+//   auth.session   sealed session cookies; `set-cookie` with safe defaults
+//   auth.apikey    API keys shown once, stored as hashes
+//   auth.jwk       identity providers' key sets (JWKS)
+//   auth.oidc      single sign-on with OpenID Connect (code flow, PKCE)
+//
+// Passwords: `crypto.hash_password` and `crypto.check_password` (Argon2id)
+// from Kavach's std.crypto, used directly.
+
+/// The version of this package's token and cookie formats.
+pub(out) const format_version = 1

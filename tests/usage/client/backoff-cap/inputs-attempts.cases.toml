@@ -1,0 +1,29 @@
+schema = 1
+item = "client.backoff_cap"
+category = "inputs"
+about = "With base {base} ms and cap {max} ms, the most to wait before attempt {n} is {shown} ms."
+spec = "readme client, contract"
+since = "0.1.0"
+source = "ai"
+uses = "client.Retry"
+template = '''
+use client
+use client.{Retry}
+
+fn main() {
+    print(client.backoff_cap(Retry(attempts: 10, base_ms: {base}, max_ms: {max}), {n}))
+}
+'''
+expect_output = ["{shown}"]
+columns = ["case", "base", "max", "n", "shown"]
+rows = [
+  ["first",          "50",  "2_000",  "1",     "50"],
+  ["second",         "50",  "2_000",  "2",     "100"],
+  ["third",          "50",  "2_000",  "3",     "200"],
+  ["sixth",          "50",  "2_000",  "6",     "1600"],
+  ["seventh-capped", "50",  "2_000",  "7",     "2000"],
+  ["far-later",      "50",  "2_000",  "1_000", "2000"],
+  ["base-is-cap",    "500", "500",    "1",     "500"],
+  ["base-is-cap-later", "500", "500", "5",     "500"],
+  ["a-minute-cap",   "1",   "60_000", "17",    "60000"],
+]

@@ -1,0 +1,14 @@
+// Item: jobs.schedule.problems
+// Category: basic
+// About: A good cron expression has no problems.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: true
+
+use jobs.schedule
+
+fn main() {
+    print(schedule.problems("0 3 * * MON-FRI").is_empty())
+}

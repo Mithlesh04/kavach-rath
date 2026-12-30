@@ -1,0 +1,18 @@
+// Item: auth.apikey.check
+// Category: nest
+// About: check is the test in a filter that finds which stored hash a given key matches.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.apikey.new_key, list.filter
+// expect output: 1
+
+use auth.apikey
+
+fn main() {
+    const keys = [apikey.new_key("shop_live"), apikey.new_key("shop_live"), apikey.new_key("shop_live")]
+    const hashes = keys.map(k => k.hash)
+    const given = keys[1].shown
+    print(hashes.filter(h => apikey.check(given, h)).len())
+}

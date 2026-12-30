@@ -1,0 +1,40 @@
+// Item: paging.read
+// Category: recipes
+// About: Walk a list of 45 orders a page at a time, each page's cursor leading to the next, until the last page.
+// Spec: readme paging, guide 2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: paging.size, paging.next_cursor, paging.Page, while
+// expect output: 20 orders, from 1
+// expect output: 20 orders, from 21
+// expect output: 5 orders, from 41
+
+use paging
+use paging.{Page}
+
+fn page_of(ids: [Int], cursor: String?, key: Bytes, now: Int) -> Page<Int> {
+    const resume = paging.read(cursor, key, "orders", now) catch e => panic(`{e}`)
+    const after = if resume.is_empty() { 0 } else { Int(resume) catch _ => 0 }
+    const n = paging.size(0)
+    const rows = ids.filter(id => id > after)
+    const items = rows[:n]
+    let next: String? = none
+    if rows.len() > n {
+        next = paging.next_cursor(key, "orders", `{items[n - 1]}`, now) catch e => panic(`{e}`)
+    }
+    Page(items: items, next: next)
+}
+
+fn main() {
+    const key = "k".repeat(32).bytes()
+    const ids = (1..=45).to_list()
+    let cursor: String? = none
+    let more = true
+    while more {
+        const page = page_of(ids, cursor, key, 1_000)
+        print(`{page.items.len()} orders, from {page.items[0]}`)
+        cursor = page.next
+        more = page.next != none
+    }
+}

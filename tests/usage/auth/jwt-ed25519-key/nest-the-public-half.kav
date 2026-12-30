@@ -1,0 +1,17 @@
+// Item: auth.jwt.ed25519_key
+// Category: nest
+// About: The public half of a new key is read inside the call that makes a key that only checks.
+// Spec: readme auth, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.jwt.public_key
+// expect output: billing EdDSA 32
+
+use std.crypto
+use auth.jwt
+
+fn main() {
+    const checker = jwt.public_key("billing", jwt.Algorithm.EdDSA, (jwt.ed25519_key("billing", crypto.ed25519_secret()) catch e => panic(`{e}`)).checking)
+    print(`{checker.kid} {checker.alg} {checker.checking.len()}`)
+}

@@ -1,0 +1,37 @@
+// Item: rath.App.idempotency
+// Category: edges
+// About: A POST without an idempotency key just runs, every time.
+// Spec: readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.post, rath.App.handle, rath.request
+// expect output: 2
+
+use rath
+use rath.{ApiError, Ctx}
+
+type Till {
+    charges: Shared<Int>
+}
+
+type Charge {
+    amount: Int
+}
+
+type Charged {
+    number: Int
+}
+
+fn charge(_: Charge, ctx: Ctx<Till>) -> Charged ! ApiError {
+    Charged(number: ctx.state.charges.update(n => n + 1))
+}
+
+fn main() {
+    const till = Till(charges: Shared(0))
+    const app = rath.app(till).idempotency().post("/charges", charge, public: true).ready() catch e => panic(`{e}`)
+    const r = rath.request("POST", "/charges", body: `\{"amount":500}`)
+    const _one = app.handle(r)
+    const _two = app.handle(r)
+    print(till.charges.get())
+}

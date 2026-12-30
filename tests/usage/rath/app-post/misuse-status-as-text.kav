@@ -1,0 +1,27 @@
+// Item: rath.App.post
+// Category: misuse
+// About: A POST route's success status is an Int; text is refused.
+// Spec: readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.ready, rath.App.handle, rath.request
+// Fix:
+//     const app = rath.new().post("/notes", save, public: true, status: 201).ready() catch e => panic(`{e}`)
+// expect compile error
+
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type Note {
+    text: String
+}
+
+fn save(input: Note, _: Ctx<NoState>) -> Note ! ApiError {
+    input
+}
+
+fn main() {
+    const app = rath.new().post("/notes", save, public: true, status: "201").ready() catch e => panic(`{e}`)      // error: type-mismatch
+    print(app.handle(rath.request("POST", "/notes", body: `\{"text":"hi"}`)).status)
+}

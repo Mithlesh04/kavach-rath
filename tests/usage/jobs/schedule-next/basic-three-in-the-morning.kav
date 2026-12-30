@@ -1,0 +1,14 @@
+// Item: jobs.schedule.next
+// Category: basic
+// About: The first time after the moment 0 that 0 3 * * * matches is 03:00 UTC that day.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 10800000
+
+use jobs.schedule
+
+fn main() {
+    print(schedule.next("0 3 * * *", 0))
+}

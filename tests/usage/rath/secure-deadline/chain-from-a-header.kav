@@ -1,0 +1,20 @@
+// Item: rath.secure.deadline
+// Category: chain
+// About: The header read from a request feeds the deadline, then a check whether any is set.
+// Spec: contract, guide 7
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.request
+// expect output: true
+// expect output: false
+
+use rath
+use rath.secure
+
+fn main() {
+    const given = rath.request("GET", "/", headers: [Header(name: "x-timeout-ms", value: "2500")])
+    const plain = rath.request("GET", "/")
+    print(secure.deadline(given.header("x-timeout-ms"), 1_000) != 0)
+    print(secure.deadline(plain.header("x-timeout-ms"), 1_000) != 0)
+}

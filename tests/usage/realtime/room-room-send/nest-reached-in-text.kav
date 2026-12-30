@@ -1,0 +1,19 @@
+// Item: realtime.room.Room.send
+// Category: nest
+// About: How many members a message reached is read inside a template.
+// Spec: readme realtime
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: realtime.room.new_room, realtime.room.Room.join
+// expect output: reached 1 reader
+
+use realtime.room
+
+type News = Shipped(id: Int) | Closed
+
+fn main() {
+    const news = room.new_room<News>()
+    const _reader = news.join()
+    print(`reached {news.send(News.Closed)} reader`)
+}

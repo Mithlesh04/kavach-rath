@@ -1,0 +1,15 @@
+// Item: config.parse.list
+// Category: chain
+// About: The items parse.list gives are mapped to capitals.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: list.map, string.upper
+// expect output: ["GET", "POST"]
+
+use config.parse
+
+fn main() {
+    print(parse.list("get, post").map(m => m.upper()))
+}

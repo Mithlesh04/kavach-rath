@@ -1,0 +1,27 @@
+// Item: rath.audit.run
+// Category: recipes
+// About: An app's test asserts that the audit of its routes is empty, as the guide shows.
+// Spec: guide 8
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.audit.Target, rath.App.handle, rath.App.get
+// Stages: check, fmt, test
+// expect test pass
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.audit
+
+type Health {
+    ok: Bool
+}
+
+fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+test "the app passes Rath's security audit" {
+    const app = rath.new().get("/health", health, public: true).ready() catch e => panic(`{e}`)
+    assert audit.run([audit.Target(method: "GET", pattern: "/health", public: true)], r => app.handle(r)) == []
+}

@@ -1,0 +1,28 @@
+// Item: auth.jwt.verify
+// Category: inputs
+// About: With an old and a new key in the list, the token's kid picks the key that checks it.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.jwt.ed25519_key, auth.jwt.sign
+// expect output: 2026-12 anna
+// expect output: 2026-11 liam
+
+use std.crypto
+use auth.jwt
+
+fn checked(user: String, signer: jwt.Key, keys: [jwt.Key]) -> String {
+    const claims = jwt.Claims(sub: user, iss: "https://id.example.com", aud: ["orders"], exp: 2_000)
+    const token = jwt.sign(claims, signer) catch e => panic(`{e}`)
+    const check = jwt.Check(issuer: "https://id.example.com", audience: "orders", now: 1_500)
+    const got = jwt.verify(token, keys, check) catch e => panic(`{e}`)
+    `{got.signed_by} {got.sub}`
+}
+
+fn main() {
+    const old_key = jwt.ed25519_key("2026-11", crypto.ed25519_secret()) catch e => panic(`{e}`)
+    const new_key = jwt.ed25519_key("2026-12", crypto.ed25519_secret()) catch e => panic(`{e}`)
+    print(checked("anna", new_key, [old_key, new_key]))
+    print(checked("liam", old_key, [old_key, new_key]))
+}

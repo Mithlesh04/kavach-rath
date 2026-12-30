@@ -1,0 +1,18 @@
+// Item: url.encode
+// Category: misuse
+// About: encode takes text; a number must be turned into text first.
+// Spec: readme url, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const page = 42
+//     print(url.encode(`{page}`))
+// expect compile error
+
+use url
+
+fn main() {
+    const page = 42
+    print(url.encode(page))      // error: type-mismatch
+}

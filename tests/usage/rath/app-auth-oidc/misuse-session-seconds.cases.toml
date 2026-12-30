@@ -1,0 +1,52 @@
+schema = 1
+item = "rath.App.auth_oidc"
+category = "misuse"
+about = "auth_oidc with seconds: {seconds} always breaks the `seconds > 0` part of its require, so it doesn't compile."
+spec = "contract, kavach 7.7, kavach 13.6"
+since = "0.1.0"
+source = "ai"
+uses = "rath.sso.connect, rath.App.auth_session, auth.jwt.Claims"
+template = '''
+use auth.jwt.{Claims}
+use rath
+use rath.sso
+use rath.{AuthError, NoState, User}
+
+fn find_user(claims: Claims, _: NoState) -> User ! AuthError {
+    User(id: claims.sub)
+}
+
+fn main() uses Net {
+    const provider = sso.connect("https://id.example.com", 1_700_000_000_000) catch e => panic(`{{e}}`)
+    const app = rath.new()
+        .auth_session("k".repeat(32).bytes())
+        .auth_oidc(provider, "shop", "s3cret", "https://shop.example.com/auth/callback", find_user, seconds: {seconds})      // error: always-fails
+        .ready() catch e => panic(`{{e}}`)
+    print(app.handle(rath.request("GET", "/auth/sign-in")).status)
+}
+'''
+fix = '''
+use auth.jwt.{Claims}
+use rath
+use rath.sso
+use rath.{AuthError, NoState, User}
+
+fn find_user(claims: Claims, _: NoState) -> User ! AuthError {
+    User(id: claims.sub)
+}
+
+fn main() uses Net {
+    const provider = sso.connect("https://id.example.com", 1_700_000_000_000) catch e => panic(`{{e}}`)
+    const app = rath.new()
+        .auth_session("k".repeat(32).bytes())
+        .auth_oidc(provider, "shop", "s3cret", "https://shop.example.com/auth/callback", find_user, seconds: 43_200)
+        .ready() catch e => panic(`{{e}}`)
+    print(app.handle(rath.request("GET", "/auth/sign-in")).status)
+}
+'''
+expect_compile_error = true
+columns = ["seconds"]
+rows = [
+  ["0"],
+  ["-1"],
+]

@@ -1,0 +1,27 @@
+schema = 1
+item = "rath.App.raw"
+category = "attack"
+about = "A public raw route on /files/*path refuses the {name} path {path} with 400 before its function runs, so the piece it gets is always safe."
+spec = "guide 2, decision 0003, design security-model, readme router"
+since = "0.1.0"
+source = "ai"
+uses = "std.http.text, rath.new, rath.App.ready, rath.App.handle, rath.request"
+rows_from = "values"
+where = { family = "path-attack", name = ["dot-dot", "encoded-dot-dot", "encoded-slash", "backslash", "nul-byte", "double-slash"] }
+template = '''
+use std.http
+use rath
+use rath.{Ctx, NoState}
+
+fn main() {
+    const download = (_: Request, pieces: {String: String}, _: Ctx<NoState>) => {
+        print("the route ran")
+        http.text(200, pieces["path"] ?? "")
+    }
+    const app = rath.new().raw("GET", "/files/*path", download, public: true).ready() catch e => panic(`{{e}}`)
+    const answer = app.handle(rath.request("GET", "{path}"))
+    print(answer.status)
+    print(answer.header("content-type") ?? "")
+}
+'''
+expect_output = ["400", "application/problem+json"]

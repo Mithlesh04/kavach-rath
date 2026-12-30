@@ -1,0 +1,43 @@
+// Item: config.from_env
+// Category: chain
+// About: The guide's load reads every setting into one record, and done reports every problem at once.
+// Spec: readme config, guide 9
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.Reader.int, config.Reader.list, config.Reader.duration, config.Reader.secret_text, config.Reader.done, config.describe, config.ConfigError
+// Env: SHOP_PORT=80a SHOP_TIMEOUT=soon
+// expect output: settings are not right:
+// expect output:   SHOP_PORT must be a whole number, not "80a"
+// expect output:   SHOP_TIMEOUT must be a time such as 250ms, 30s, 5m or 2h, not "soon"
+// expect output:   SHOP_DATABASE_URL is not set
+
+use config
+use config.{ConfigError}
+
+type Settings {
+    port: Int
+    origins: [String]
+    timeout: Duration
+    secret database_url: String
+}
+
+fn load() -> Settings ! ConfigError uses Env {
+    const c = config.from_env()
+    const s = Settings(
+        port: c.int("SHOP_PORT", default: 8080, min: 1, max: 65_535),
+        origins: c.list("SHOP_CORS_ORIGINS", default: []),
+        timeout: c.duration("SHOP_TIMEOUT", default: 30.seconds),
+        database_url: c.secret_text("SHOP_DATABASE_URL"),
+    )
+    try c.done()
+    s
+}
+
+fn main() {
+    const s = load() catch e => {
+        print(config.describe(e))
+        return
+    }
+    print(s.port)
+}

@@ -1,0 +1,35 @@
+schema = 1
+item = "rath.App.delete"
+category = "fails"
+about = "An app whose /orders/:id has only a {route} route answers {asked} with 405, and allow says {route}."
+spec = "guide 3, design architecture, readme router"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.App.get, rath.App.ready, rath.App.handle, rath.request"
+template = '''
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type OrderRef {
+    id: Int
+}
+
+fn act(input: OrderRef, _: Ctx<NoState>) -> OrderRef ! ApiError {
+    input
+}
+
+fn main() {
+    const app = rath.new().{call}("/orders/:id", act, public: true).ready() catch e => panic(`{{e}}`)
+    const answer = app.handle(rath.request("{asked}", "/orders/7"))
+    print(answer.status)
+    print(answer.header("allow") ?? "")
+}
+'''
+expect_output = ["405", "{route}"]
+columns = ["case", "call", "route", "asked"]
+rows = [
+  ["delete-asked-of-get",    "get",    "GET",    "DELETE"],
+  ["get-asked-of-delete",    "delete", "DELETE", "GET"],
+  ["post-asked-of-delete",   "delete", "DELETE", "POST"],
+  ["patch-asked-of-delete",  "delete", "DELETE", "PATCH"],
+]

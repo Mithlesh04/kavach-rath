@@ -1,0 +1,16 @@
+// Item: auth.apikey.new_key
+// Category: attack
+// About: What is stored, the id and the hash, never holds the key: a leaked table gives no key back.
+// Spec: readme auth, design security-model
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: string.contains
+// expect output: false false
+
+use auth.apikey
+
+fn main() {
+    const made = apikey.new_key("shop_live")
+    print(`{made.hash.contains(made.shown)} {made.id == made.shown}`)
+}

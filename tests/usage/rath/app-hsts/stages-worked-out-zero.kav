@@ -1,0 +1,20 @@
+// Item: rath.App.hsts
+// Category: stages
+// About: seconds worked out while running to 0 breaks `require seconds > 0` with a panic; the same 0 written as a literal is a compile error (misuse-not-positive).
+// Spec: contract, kavach 7.4, kavach 7.7
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect panic: contract failed: require seconds > 0
+
+use rath
+
+/// The days of HSTS a setting's text asks for; one when it isn't a number.
+fn days_asked(setting: String) -> Int {
+    Int(setting) catch _ => 1
+}
+
+fn main() {
+    const app = rath.new().hsts(seconds: days_asked("0") * 86_400).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/")).status)
+}

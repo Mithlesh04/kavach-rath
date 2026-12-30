@@ -1,0 +1,37 @@
+// Item: uploads.UploadError
+// Category: misuse
+// About: A match on an UploadError must name every variant; one without CantSave is refused.
+// Spec: readme uploads, kavach 4.3, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use uploads.{UploadError}
+//
+//     fn retry(e: UploadError) -> Bool {
+//         match e {
+//             UploadError.CantSave => true,
+//             _ => false,
+//         }
+//     }
+//
+//     fn main() {
+//         print(retry(UploadError.CutOff))
+//     }
+// expect compile error
+
+use uploads.{UploadError}
+
+fn retry(e: UploadError) -> Bool {
+    match e {     // error: not-covered
+        UploadError.NotAForm => false,
+        UploadError.TooLarge => false,
+        UploadError.TooMany => false,
+        UploadError.NotAllowed(_) => false,
+        UploadError.CutOff => false,
+    }
+}
+
+fn main() {
+    print(retry(UploadError.CutOff))
+}

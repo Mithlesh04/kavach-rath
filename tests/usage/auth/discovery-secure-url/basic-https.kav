@@ -1,0 +1,14 @@
+// Item: auth.discovery.secure_url
+// Category: basic
+// About: An https address is secure; a plain http one to another host is not.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: true false
+
+use auth.discovery
+
+fn main() {
+    print(`{discovery.secure_url("https://id.example.com/token")} {discovery.secure_url("http://id.example.com/token")}`)
+}

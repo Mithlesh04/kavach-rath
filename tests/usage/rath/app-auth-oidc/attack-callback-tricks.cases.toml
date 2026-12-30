@@ -1,0 +1,61 @@
+schema = 1
+item = "rath.App.auth_oidc"
+category = "attack"
+about = "A callback {how} is refused with a plain 401 and sets no session cookie."
+spec = "decision 0011, guide 5"
+since = "0.1.0"
+source = "ai"
+uses = "rath.sso.connect, rath.App.auth_session, rath.request, auth.jwt.Claims"
+needs = "net"
+fixtures = ["rath_provider"]
+template = '''
+use std.http
+use std.net
+use auth.jwt.{Claims}
+use rath
+use rath.sso
+use rath.{AuthError, NoState, User}
+use rath_provider
+
+fn find_user(claims: Claims, _: NoState) -> User ! AuthError {
+    User(id: claims.sub)
+}
+
+/// The `name=value` of the cookie `name` that `answer` sets, or "".
+fn cookie_set(answer: Response, name: String) -> String {
+    for h in answer.headers {
+        if h.name == "set-cookie" and h.value.starts_with(`{{name}}=`) {
+            return h.value.split(";")[0]
+        }
+    }
+    ""
+}
+
+fn main() uses Net {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{{e}}`)
+    const base = `http://{{listener.address()}}`
+    const published = Shared([rath_provider.new_key("k-1")])
+    const server = spawn http.serve(listener, r => rath_provider.answer(r, base, base, published))
+    const provider = sso.connect(base, 1_700_000_000_000) catch e => panic(`{{e}}`)
+    const app = rath.new()
+        .auth_session("k".repeat(32).bytes())
+        .auth_oidc(provider, "shop", "s3cret", "http://localhost/auth/callback", find_user)
+        .ready() catch e => panic(`{{e}}`)
+    const flow = cookie_set(app.handle(rath.request("GET", "/auth/sign-in")), "__Host-oidc")
+    const sent = {cookie}
+    const headers = if sent.is_empty() { [] } else { [Header(name: "cookie", value: sent)] }
+    const back = app.handle(rath.request("GET", "/auth/callback?{query}", headers: headers))
+    print(back.status)
+    print(cookie_set(back, "__Host-sid").is_empty())
+    server.cancel()
+}
+'''
+expect_output = ["401", "true"]
+columns = ["case", "how", "cookie", "query"]
+rows = [
+  ["no-flow-cookie",     "without the flow cookie",                      "flow[flow.len():]",                               "code=c-1&state=s-1"],
+  ["made-up-flow",       "with a made-up flow cookie",                   "\"__Host-oidc=forged\" + flow[flow.len():]",       "code=c-1&state=s-1"],
+  ["wrong-state",        "with the real flow cookie but another state",  "flow",                                            "code=c-1&state=wrong"],
+  ["no-state",           "with the real flow cookie but no state",       "flow",                                            "code=c-1"],
+  ["no-code",            "with the real flow cookie but no code",        "flow",                                            "state=wrong"],
+]

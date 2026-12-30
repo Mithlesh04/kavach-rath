@@ -1,0 +1,34 @@
+// Item: client.call
+// Category: places
+// About: A handler calls another service with its request id; a failed call becomes the handler's own Unavailable.
+// Spec: readme client, guide 7, guide 8
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fixture: client_routes
+// Uses: rath.context, rath.User, rath.ApiError
+// expect output: Unavailable
+
+use rath
+use rath.{ApiError, Ctx, User}
+use client
+use client.{Target}
+use client_routes
+use client_routes.{Ask, Seen}
+
+type Store {
+    stock: Target
+}
+
+fn check_stock(input: Ask, ctx: Ctx<Store>) -> Seen ! ApiError {
+    client.call(ctx.state.stock, client_routes.seen_at("/seen"), input, request_id: ctx.request_id, deadline_ms: 0) catch _ => fail ApiError.Unavailable
+}
+
+fn main() {
+    const ctx = rath.context(Store(stock: Target(address: "stock.internal:8443")), User(id: "anna"))
+    const _seen = check_stock(Ask(n: 1), ctx) catch e => {
+        print(e)
+        return
+    }
+    print("in stock")
+}

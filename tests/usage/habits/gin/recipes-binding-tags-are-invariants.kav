@@ -1,0 +1,50 @@
+// Item: rath.App.post
+// Category: recipes
+// About: Gin checks a body with struct tags, `binding:"required,min=1,max=100"`; in Rath the input record's invariants are the validation, and a body that breaks one gets 422 before the handler runs.
+// Spec: guide 2, kavach 2.12, kavach 7.3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.auth, rath.User, rath.AuthError, rath.bearer, rath.request, std.json.parse
+// expect output: 201
+// expect output: 422 Invalid
+// expect output: expected invariant `qty >= 1 and qty <= 100`
+
+use std.json
+use rath
+use rath.{ApiError, AuthError, Ctx, NoState, User}
+
+/// What a client sends to place an order.
+type NewOrder {
+    item: String
+    qty: Int
+
+    invariant item.len() > 0 and item.len() <= 80
+    invariant qty >= 1 and qty <= 100
+}
+
+type Order {
+    item: String
+    qty: Int
+}
+
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    if token != "t-anna" {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "anna")
+}
+
+fn place(input: NewOrder, _: Ctx<NoState>) -> Order ! ApiError {
+    Order(item: input.item, qty: input.qty)
+}
+
+fn main() {
+    const app = rath.new().auth(sign_in).post("/orders", place, status: 201).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("POST", "/orders", body: `\{"item":"pen","qty":2}`, token: "t-anna")).status)
+    const zero = app.handle(rath.request("POST", "/orders", body: `\{"item":"pen","qty":0}`, token: "t-anna"))
+    const problem = json.parse(zero.body.text() ?? "") catch _ => json.of(0)
+    print(zero.status, problem["code"].text() ?? "")
+    print(problem["errors"][0]["problem"].text() ?? "")
+}

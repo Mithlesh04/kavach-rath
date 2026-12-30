@@ -1,0 +1,24 @@
+// Item: problem.to_json
+// Category: inputs
+// About: A problem with a detail, an instance and field errors writes each of them.
+// Spec: readme problem, contract, guide 2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: problem.Problem, problem.FieldError
+// expect output: {"type":"about:blank","title":"Unprocessable Content","status":422,"code":"Invalid","detail":"Two fields are wrong.","instance":"req-5f2c","errors":[{"path":"qty","problem":"expected a number"},{"path":"item","problem":"expected text"}]}
+
+use problem
+use problem.{FieldError, Problem}
+
+fn main() {
+    const p = Problem(
+        status: 422,
+        title: "Unprocessable Content",
+        code: "Invalid",
+        detail: "Two fields are wrong.",
+        instance: "req-5f2c",
+        errors: [FieldError(path: "qty", problem: "expected a number"), FieldError(path: "item", problem: "expected text")],
+    )
+    print(problem.to_json(p))
+}

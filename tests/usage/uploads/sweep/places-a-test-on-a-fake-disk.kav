@@ -1,0 +1,21 @@
+// Item: uploads.sweep
+// Category: places
+// About: In a test given a fake disk, sweep removes the old part file the test wrote and keeps a saved photo.
+// Spec: readme uploads, kavach 11.8
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: test, std.fs.write_text, std.fs.info, std.fs.list
+// Stages: test
+// expect test pass
+
+use std.fs
+use uploads
+
+test "an old part is swept, a photo is kept" uses Fs with Fs = fake {
+    try fs.write_text("uploads/.part-left.png", "half")
+    try fs.write_text("uploads/k3j9x.png", "whole")
+    const later = (try fs.info("uploads/.part-left.png")).modified_ms + 1
+    assert (try uploads.sweep("uploads", later)) == 1
+    assert (try fs.list("uploads")) == ["k3j9x.png"]
+}

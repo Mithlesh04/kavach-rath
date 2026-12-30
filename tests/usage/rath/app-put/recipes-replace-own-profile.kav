@@ -1,0 +1,44 @@
+// Item: rath.App.put
+// Category: recipes
+// About: A signed-in user replaces their own profile; another user's profile is answered "not found", so ids can't be probed.
+// Spec: guide 5, guide 2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.app, rath.App.auth, rath.bearer, rath.ApiError, rath.App.ready, rath.App.handle, rath.request
+// expect output: 200
+// expect output: {"user":"anna","name":"Anna R"}
+// expect output: 404
+
+use rath
+use rath.{ApiError, AuthError, Ctx, NoState, User}
+
+/// A profile, replaced whole; `user` comes from the path.
+type Profile {
+    user: String
+    name: String
+}
+
+/// Replaces the signed-in user's own profile.
+fn replace(input: Profile, ctx: Ctx<NoState>) -> Profile ! ApiError {
+    if input.user != ctx.user.id {
+        fail ApiError.NotFound
+    }
+    input
+}
+
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    if token != "t-anna" {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "anna")
+}
+
+fn main() {
+    const app = rath.new().auth(sign_in).put("/profiles/:user", replace).ready() catch e => panic(`{e}`)
+    const own = app.handle(rath.request("PUT", "/profiles/anna", body: `\{"name":"Anna R"}`, token: "t-anna"))
+    print(own.status)
+    print(own.body.text() ?? "")
+    print(app.handle(rath.request("PUT", "/profiles/liam", body: `\{"name":"Anna R"}`, token: "t-anna")).status)
+}

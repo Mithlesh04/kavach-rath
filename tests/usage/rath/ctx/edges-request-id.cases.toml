@@ -1,0 +1,40 @@
+schema = 1
+item = "rath.Ctx"
+category = "edges"
+about = "A caller's x-request-id of {case} is {what} as ctx.request_id: only 8 to 64 safe characters are kept."
+spec = "decision 0003, readme rath, guide 3"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.App.get, rath.App.handle, rath.request"
+template = '''
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+/// The request id the handler saw.
+type Seen {
+    request_id: String
+}
+
+fn seen(_: NoInput, ctx: Ctx<NoState>) -> Seen ! ApiError {
+    Seen(request_id: ctx.request_id)
+}
+
+fn main() {
+    const given = "{id}"
+    const app = rath.new().get("/seen", seen, public: true).ready() catch e => panic(`{{e}}`)
+    const answer = app.handle(rath.request("GET", "/seen", headers: [Header(name: "x-request-id", value: given)]))
+    print(answer.body.text() == `\{"request_id":"{{given}}"}`)
+}
+'''
+expect_output = ["{kept}"]
+columns = ["case", "id", "what", "kept"]
+rows = [
+  ["eight-characters",          "abcd-123",                                                          "kept",     "true"],
+  ["sixty-four-characters",     "a234567890123456789012345678901234567890123456789012345678901234",  "kept",     "true"],
+  ["letters-digits-dash-under", "gw_2026-12-08_0001",                                                "kept",     "true"],
+  ["seven-characters",          "abcd-12",                                                           "replaced", "false"],
+  ["sixty-five-characters",     "a2345678901234567890123456789012345678901234567890123456789012345", "replaced", "false"],
+  ["with-spaces",               "a b c d e f g h",                                                   "replaced", "false"],
+  ["with-a-dot",                "order.7.abcdef",                                                    "replaced", "false"],
+  ["with-a-slash",              "orders/7/abcdef",                                                   "replaced", "false"],
+]

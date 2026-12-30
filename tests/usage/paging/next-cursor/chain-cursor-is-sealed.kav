@@ -1,0 +1,19 @@
+// Item: paging.next_cursor
+// Category: chain
+// About: The cursor's text shows neither the list nor the position: a client can't read it.
+// Spec: readme paging, guide 2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: string.contains
+// expect output: false
+// expect output: false
+
+use paging
+
+fn main() {
+    const key = "k".repeat(32).bytes()
+    const cursor = paging.next_cursor(key, "salaries", "emp-4417", 1_000) catch e => panic(`{e}`)
+    print(cursor.contains("salaries"))
+    print(cursor.contains("emp-4417"))
+}

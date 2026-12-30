@@ -1,0 +1,17 @@
+// Item: rath.signin.max_session
+// Category: misuse
+// About: max_session is a constant of the package: it can't be given another value.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const longest = signin.max_session / 2
+// expect compile error
+
+use rath.signin
+
+fn main() {
+    signin.max_session = 100        // error: cannot-change
+    print(signin.max_session)
+}

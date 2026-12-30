@@ -1,0 +1,20 @@
+// Item: contract.ContractError
+// Category: mix
+// About: A ContractError becomes a problem like any error value: its variant's name the code, its fields the data.
+// Spec: readme contract, readme problem, kavach 2.12
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: problem.of_error, std.json.of
+// expect output: MissingPiece
+// expect output: {"name":"id"}
+
+use contract.{ContractError}
+use problem
+use std.json
+
+fn main() {
+    const p = problem.of_error(400, json.of(ContractError.MissingPiece(name: "id")))
+    print(p.code)
+    print(p.data)
+}

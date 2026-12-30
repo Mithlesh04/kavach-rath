@@ -1,0 +1,104 @@
+# Rath
+
+**Typed, fast and secure web services in [Kavach](https://github.com/mithlesh04/kavach).**
+
+Rath (रथ, "chariot") is a backend framework, in the family of FastAPI, NestJS and Express. A handler is a plain function. Its input type is the validation, its types are the API docs, and the compiler checks what other frameworks leave to code review.
+
+```kavach
+use rath
+use rath.{Ctx, NoState, StartError, Status}
+
+type NewOrder {
+    item: String
+    qty: Int
+
+    invariant qty >= 1 and qty <= 100       // a broken rule is a 422 naming the field
+}
+
+type Order {
+    id: String
+    item: String
+}
+
+type OrderError = OutOfStock(item: String)
+
+extend OrderError: Status {
+    fn status(self) -> Int {
+        match self {
+            OrderError.OutOfStock(_) => 409,    // a new variant without a status won't compile
+        }
+    }
+}
+
+/// Places an order.
+fn create(input: NewOrder, ctx: Ctx<NoState>) -> Order ! OrderError {
+    Order(id: "o-1", item: input.item)
+}
+
+// `keys`: your identity provider's public keys (auth.jwk); `health`: a public handler
+fn main() ! StartError uses Net {
+    try rath.new()
+        .auth_jwt(keys, "https://id.example.com", "shop")   // every route needs sign-in…
+        .post("/orders", create, status: 201)
+        .get("/health", health, public: true) // …unless it says public
+        .docs("/docs")                        // OpenAPI + Swagger UI, from the types
+        .run("0.0.0.0:8080")
+}
+```
+
+## Why Rath
+
+| | What you get |
+|---|---|
+| **Fast** | Native code with no garbage collector, so no GC pauses. Requests are spread over every core. The server holds each client to size and time limits by default. |
+| **Secure by default** | Sign-in is required unless a route says `public`. Unknown body fields are refused (no mass assignment). Path tricks (`..`, `%2F`) are refused. CORS is strict and unsafe policies stop the app from starting. Errors never show internals. Secrets can't be logged. Each dependency gets only the capabilities you grant it. |
+| **Easy to write** | No decorators, no dependency-injection container, no hand-written validation, no separate API spec. Handlers are tested by calling them. Swagger UI comes from the types. |
+
+The full design is in [docs/design/](docs/design/README.md). How to use Rath is in [docs/guide/](docs/guide/README.md).
+
+## Status
+
+Version 1.0.0, not yet published. Every example is built as a native executable and checked against real HTTP, WebSocket and event-stream clients, with HTTP/2 between two services (`scripts/check-examples.sh`); TLS, HTTP/2 over TLS and mutual TLS were checked natively too, and about 720 checks pass in `kavach test`. Before a deploy, read [guide chapter 11](docs/guide/11-production.md).
+
+| Area | What there is |
+|---|---|
+| APIs | Typed handlers, input from path, query and body checked by types and invariants, problem-details errors, OpenAPI and Swagger UI |
+| Security | Sign-in by default (JWT, sealed session cookies, roles), CSRF protection, strict CORS, security headers, TLS and mutual TLS, `app.audit()` |
+| Services | Contracts shared by a service and its callers, typed calls with typed errors, internal tokens, caller allow-lists, safe retries |
+| Real time | WebSockets and server-sent events with typed messages |
+| Data | Typed settings (`config`); PostgreSQL through the separate [`kavach-postgres`](docs/decisions/0009-general-libraries-in-their-own-repositories.md) |
+
+Not yet fast enough: Kavach's HTTP server is the ceiling today ([benchmarks](benchmarks/README.md)). See the [roadmap](docs/roadmap.md) and the [to-do list](docs/todo.md); what Rath needs from Kavach is in [docs/kavach-needs.md](docs/kavach-needs.md).
+
+## Repository map
+
+| Folder | What is in it |
+|---|---|
+| [packages/](packages/README.md) | The framework (`rath`) and the foundation packages it is built from, each usable on its own |
+| [examples/](examples/README.md) | Small services that show how to use Rath |
+| [benchmarks/](benchmarks/README.md) | Rath against other frameworks, measured the same way |
+| [templates/](templates/README.md) | Starting points for new services, kept working |
+| [tests/](tests/README.md) | Usage tests: every way to use every package, written to run later and to teach AI models |
+| [docs/](docs/README.md) | Vision, roadmap, design, user guide and decision records |
+| [scripts/](scripts/README.md) | Repository checks (`check-repo.sh` and its `.ps1` twin) |
+
+## Start a service
+
+```
+sh scripts/new-service.sh ../my-api          # Windows: powershell -File scripts/new-service.ps1 ..\my-api
+```
+
+## Working on Rath
+
+Read [AGENTS.md](AGENTS.md) first: it holds the rules for people and AI sessions alike.
+
+```
+kavach test                              # every package and example (a workspace, spec 10.14)
+sh scripts/check-repo.sh                 # file length and links; Windows: scripts/check-repo.ps1
+```
+
+Security problems: see [SECURITY.md](SECURITY.md).
+
+## License
+
+Rath is under the Apache License 2.0 or the MIT license, at your choice ([LICENSE-APACHE](LICENSE-APACHE), [LICENSE-MIT](LICENSE-MIT)), as Kavach is. What changed in each version is in [CHANGELOG.md](CHANGELOG.md).

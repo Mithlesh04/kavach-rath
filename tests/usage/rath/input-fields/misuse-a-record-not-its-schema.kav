@@ -1,0 +1,24 @@
+// Item: rath.input.fields
+// Category: misuse
+// About: input.fields takes a JSON schema, not a value of the record; pass json.schema<T>().
+// Spec: contract, kavach 2.12
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.json.schema
+// Fix:
+//     print(input.fields(json.schema<NewOrder>()).len())
+// expect compile error
+
+use std.json
+use rath.input
+
+type NewOrder {
+    item: String
+    qty: Int
+}
+
+fn main() {
+    const order = NewOrder(item: "pen", qty: 2)
+    print(input.fields(order).len())      // error: type-mismatch
+}

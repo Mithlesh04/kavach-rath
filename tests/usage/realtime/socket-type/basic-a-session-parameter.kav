@@ -1,0 +1,31 @@
+// Item: realtime.Socket
+// Category: basic
+// About: A session is a function that takes a Socket of the messages coming in and going out; socket hands it one.
+// Spec: readme realtime, kavach 14.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: realtime.socket, realtime.Socket.send
+// expect output: 101
+
+use std.http
+use realtime
+use realtime.{Socket}
+
+type ChatIn = Say(text: String) | Leave
+
+type ChatOut = Echo(text: String) | Bye
+
+fn chat(ws: Socket<ChatIn, ChatOut>) ! NetError uses Net {
+    try ws.send(ChatOut.Bye)
+}
+
+fn main() {
+    const r = Request(method: "GET", path: "/chat", headers: [
+        Header(name: "upgrade", value: "websocket"),
+        Header(name: "connection", value: "Upgrade"),
+        Header(name: "sec-websocket-key", value: "dGhlIHNhbXBsZSBub25jZQ=="),
+        Header(name: "sec-websocket-version", value: "13"),
+    ], body: Bytes([]))
+    print(realtime.socket<ChatIn, ChatOut>(r, ws => try chat(ws)).status)
+}

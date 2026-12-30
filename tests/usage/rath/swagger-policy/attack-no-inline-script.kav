@@ -1,0 +1,17 @@
+// Item: rath.swagger.policy
+// Category: attack
+// About: The policy lets no inline script run: script-src allows neither 'unsafe-inline' nor 'unsafe-eval', so text injected into the page can't run.
+// Spec: decision 0005, guide 4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: false
+// expect output: false
+
+use rath.swagger
+
+fn main() {
+    const scripts = swagger.policy.split("; ").filter(d => d.starts_with("script-src")).join("")
+    print(scripts.contains("'unsafe-inline'"))
+    print(scripts.contains("'unsafe-eval'"))
+}

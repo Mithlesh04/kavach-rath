@@ -1,0 +1,15 @@
+// Item: rath.request
+// Category: chain
+// About: The request rath.request gives is read straight away: its bearer token comes back from rath.bearer.
+// Spec: guide 8, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.bearer
+// expect output: t-anna
+
+use rath
+
+fn main() {
+    print(reveal(rath.bearer(rath.request("GET", "/orders", token: "t-anna")) ?? "none"))
+}

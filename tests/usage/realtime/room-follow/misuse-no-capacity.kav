@@ -1,0 +1,32 @@
+// Item: realtime.room.follow
+// Category: misuse
+// About: An inbox with room for 0 messages, written out, always breaks follow's require, so it is refused while compiling.
+// Spec: readme realtime, contract, kavach 7.7, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use std.http
+//     use realtime
+//     use realtime.room
+//
+//     type News = Shipped(id: Int) | Closed
+//
+//     fn main() {
+//         const news = room.new_room<News>()
+//         const r = Request(method: "GET", path: "/news", headers: [], body: Bytes([]))
+//         print(realtime.events<News>(r, out => try room.follow(news, out, capacity: 1)).status)
+//     }
+// expect compile error
+
+use std.http
+use realtime
+use realtime.room
+
+type News = Shipped(id: Int) | Closed
+
+fn main() {
+    const news = room.new_room<News>()
+    const r = Request(method: "GET", path: "/news", headers: [], body: Bytes([]))
+    print(realtime.events<News>(r, out => try room.follow(news, out, capacity: 0)).status)     // error: always-fails
+}

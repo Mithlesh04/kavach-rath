@@ -1,0 +1,30 @@
+schema = 1
+item = "config.Reader.bool"
+category = "edges"
+about = "bool reads \"{raw}\" ({name}) as {want}."
+spec = "readme config, contract"
+since = "0.1.0"
+source = "ai"
+uses = "config.from_map, config.Reader.done"
+template = '''
+use config
+
+fn main() {
+    const c = config.from_map({{"DEBUG": "{raw}"}})
+    print(c.bool("DEBUG", default: {opposite}))
+    c.done() catch e => print(config.describe(e))
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "raw", "opposite", "want"]
+rows = [
+  ["true", "true", "false", "true"],
+  ["one", "1", "false", "true"],
+  ["yes-in-capitals", "YES", "false", "true"],
+  ["on", "on", "false", "true"],
+  ["false", "false", "true", "false"],
+  ["zero", "0", "true", "false"],
+  ["no", "no", "true", "false"],
+  ["off", "off", "true", "false"],
+  ["true-with-spaces-and-capitals", " True ", "false", "true"],
+]

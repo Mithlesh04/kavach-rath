@@ -1,0 +1,32 @@
+// Item: jobs.Handlers.on
+// Category: edges
+// About: An error from the handler is tried again, not buried at once: after a failed first try of five, the job still waits.
+// Spec: readme jobs, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.add, jobs.step, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.memory
+
+pub type Receipt {
+    pub order: String
+}
+
+type MailError = Down
+
+test "a handler error waits for another try" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const queue = memory.new()
+    const failing = jobs.handlers().on<Receipt, MailError>("receipt", (_, _) => {
+        fail MailError.Down
+    })
+    const _id = jobs.add(queue, "receipt", Receipt(order: "o-2")) catch e => panic(`{e}`)
+    assert (jobs.step(queue, failing) catch e => panic(`{e}`)) == 1
+    assert queue.size() == 1
+    assert (queue.buried(10) catch e => panic(`{e}`)).is_empty()
+}

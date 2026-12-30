@@ -1,0 +1,22 @@
+// Item: uploads.sweep
+// Category: misuse
+// About: sweep can fail with an FsError, which must be handled.
+// Spec: readme uploads, kavach 5, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use uploads
+//
+//     fn main() {
+//         const removed = uploads.sweep("uploads", 0) catch _ => 0
+//         print(removed)
+//     }
+// expect compile error
+
+use uploads
+
+fn main() {
+    const removed = uploads.sweep("uploads", 0)     // error: can-fail
+    print(removed)
+}

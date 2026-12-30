@@ -1,0 +1,19 @@
+// Item: rath.Ctx.added_headers
+// Category: basic
+// About: added_headers gives the headers a handler added, in the order it added them.
+// Spec: contract, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.context, rath.Ctx.set_header
+// expect output: [Header(name: "location", value: "/orders/8"), Header(name: "x-total-count", value: "3")]
+
+use rath
+use rath.{User}
+
+fn main() {
+    const ctx = rath.context(0, User(id: "anna"))
+    ctx.set_header("location", "/orders/8")
+    ctx.set_header("x-total-count", "3")
+    print(ctx.added_headers())
+}

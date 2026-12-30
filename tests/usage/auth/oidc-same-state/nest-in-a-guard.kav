@@ -1,0 +1,24 @@
+// Item: auth.oidc.same_state
+// Category: nest
+// About: same_state guards a callback in an if, refusing a state that doesn't match.
+// Spec: readme auth
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: if
+// expect output: refused
+// expect output: go on
+
+use auth.oidc
+
+fn callback(kept: String, given: String) -> String {
+    if not oidc.same_state(kept, given) {
+        return "refused"
+    }
+    "go on"
+}
+
+fn main() {
+    print(callback("s-1", "s-2"))
+    print(callback("s-1", "s-1"))
+}

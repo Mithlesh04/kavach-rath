@@ -1,0 +1,15 @@
+// Item: contract.parts
+// Category: inputs
+// About: For a GET, fields the pattern doesn't name go into the query string, in the input's order.
+// Spec: readme contract, contract, guide 2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: /orders?status=Paid&page=3
+
+use contract
+use contract.{ContractError}
+
+fn main() ! ContractError {
+    print((try contract.parts("GET", "/orders", {"status": "Paid", "page": 3})).path)
+}

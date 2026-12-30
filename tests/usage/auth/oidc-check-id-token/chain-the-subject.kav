@@ -1,0 +1,20 @@
+// Item: auth.oidc.check_id_token
+// Category: chain
+// About: The checked claims' subject is read and measured in one chain.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.jwt.hs256_key, auth.jwt.sign
+// expect output: 6
+
+use std.crypto
+use auth.jwt
+use auth.oidc
+
+fn main() {
+    const provider = jwt.hs256_key("p-1", crypto.random_bytes(32))
+    const claims = jwt.Claims(sub: "user-7", iss: "https://id.example.com", aud: ["shop"], exp: 2_000, nonce: "n-123")
+    const id_token = jwt.sign(claims, provider) catch e => panic(`{e}`)
+    print((oidc.check_id_token(id_token, [provider], "https://id.example.com", "shop", "n-123", 1_500) catch e => panic(`{e}`)).sub.len())
+}

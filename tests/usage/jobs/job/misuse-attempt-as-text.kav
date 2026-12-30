@@ -1,0 +1,17 @@
+// Item: jobs.Job
+// Category: misuse
+// About: A Job's attempt is a whole number; text for it is refused.
+// Spec: readme jobs, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const job = Job(id: "j-41", kind: "receipt", payload: "{}", attempt: 1)
+// expect compile error
+
+use jobs.{Job}
+
+fn main() {
+    const job = Job(id: "j-41", kind: "receipt", payload: "{}", attempt: "first")     // error: type-mismatch
+    print(job.kind)
+}

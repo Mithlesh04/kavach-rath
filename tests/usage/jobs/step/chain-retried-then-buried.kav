@@ -1,0 +1,43 @@
+// Item: jobs.step
+// Category: chain
+// About: A job that always fails is tried in three rounds under a policy of three tries, then buried with its error and the count.
+// Spec: readme jobs, guide 10, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.Policy, jobs.Queue.buried, std.time.freeze, std.time.sleep_ms
+// expect test pass
+
+use std.time
+use jobs
+use jobs.{Policy}
+use jobs.memory
+
+pub type Receipt {
+    pub order: String
+}
+
+type MailError = Down
+
+test "three tries, then buried" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const queue = memory.new()
+    const tries = Shared(0)
+    const failing = jobs.handlers().on<Receipt, MailError>("receipt", (_, job) => {
+        const _n = tries.update(n => n + 1)
+        assert job.attempt == tries.get()
+        fail MailError.Down
+    })
+    // Waits of at most 2 ms, so a sleep of 3 ms always passes them.
+    const policy = Policy(attempts: 3, base_ms: 1, most_ms: 2)
+    const _id = jobs.add(queue, "receipt", Receipt(order: "o-2")) catch e => panic(`{e}`)
+    for _ in 0..3 {
+        const _ran = jobs.step(queue, failing, policy) catch e => panic(`{e}`)
+        time.sleep_ms(3)
+    }
+    assert tries.get() == 3
+    assert queue.size() == 0
+    const buried = queue.buried(10) catch e => panic(`{e}`)
+    assert buried.map(b => b.error) == ["Down (after 3 tries)"]
+}

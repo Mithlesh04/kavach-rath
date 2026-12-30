@@ -1,0 +1,18 @@
+// Item: rath.session_cookie
+// Category: stages
+// About: A session of 0 seconds written out breaks `require seconds > 0`, so the call is refused while compiling.
+// Spec: contract, kavach 7.7
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.User
+// expect compile error
+
+use rath
+use rath.{User}
+
+fn main() {
+    const key = "k".repeat(32).bytes()
+    const cookie = rath.session_cookie(key, User(id: "u1"), 0) catch e => panic(`{e}`)        // error: always-fails
+    print(cookie)
+}

@@ -1,0 +1,18 @@
+// Item: auth.jwt.Algorithm
+// Category: misuse
+// About: A variant is written with its type, Algorithm.EdDSA, never alone.
+// Spec: kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const key = jwt.public_key("p1", jwt.Algorithm.EdDSA, crypto.random_bytes(32))
+// expect compile error
+
+use std.crypto
+use auth.jwt
+
+fn main() {
+    const key = jwt.public_key("p1", EdDSA, crypto.random_bytes(32))     // error: variant
+    print(key.kid)
+}

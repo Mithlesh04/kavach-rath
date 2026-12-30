@@ -1,0 +1,19 @@
+// Item: jobs.Queue.revive
+// Category: misuse
+// About: revive can fail, so it needs try or catch; a bare call is refused.
+// Spec: decision 0013, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const found = queue.revive(id, 0) catch e => panic(`{e}`)
+// expect compile error
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const id = queue.add("mail", "{}", 0, "", 0) catch e => panic(`{e}`)
+    const found = queue.revive(id, 0)     // error: can-fail
+    print(found)
+}

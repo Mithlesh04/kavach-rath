@@ -1,0 +1,29 @@
+// Item: jobs.Handlers.kinds
+// Category: nest
+// About: kinds() is read in a condition, to say whether this worker runs a kind.
+// Spec: readme jobs, decision 0013
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.handlers, jobs.Handlers.on, list.contains
+// expect output: receipt: runs here
+// expect output: invoice: waits for a newer worker
+
+use jobs
+
+pub type Receipt {
+    pub order: String
+}
+
+type WorkError = Failed
+
+fn main() {
+    const work = jobs.handlers().on<Receipt, WorkError>("receipt", (_, _) => {})
+    for kind in ["receipt", "invoice"] {
+        if work.kinds().contains(kind) {
+            print(`{kind}: runs here`)
+        } else {
+            print(`{kind}: waits for a newer worker`)
+        }
+    }
+}

@@ -1,0 +1,109 @@
+// The orders feature: its types, its errors and its handlers. Handlers
+// check who owns what; Rath has already checked who is asking. The
+// database's errors become a 503 whose reason only the log sees.
+
+use std.time.{DateTime}
+use pg
+use pg.{PgError}
+use rath.{Ctx, Status}
+use store.{Store}
+
+/// An order a user placed.
+pub type Order {
+    pub id: String
+    pub item: String
+    pub qty: Int
+    pub owner: String
+    pub status: OrderStatus
+    /// When it was placed, in UTC.
+    pub placed_at: DateTime
+}
+
+/// An order's receipt, once its job has sent it.
+pub type Receipt {
+    pub order_id: String
+    /// When it was sent, in UTC.
+    pub sent_at: DateTime
+}
+
+/// Where an order is.
+pub type OrderStatus = Placed | Cancelled
+
+/// What a client sends to place an order. The invariants are the
+/// validation: a broken one is a 422 naming the field, before the handler.
+pub type NewOrder {
+    /// What to buy.
+    pub item: String
+    /// How many, 1 to 100.
+    pub qty: Int
+
+    invariant item.len() > 0 and item.len() <= 80
+    invariant qty >= 1 and qty <= 100
+}
+
+/// One order, by the `:id` piece of the path.
+pub type OrderRef {
+    pub id: String
+}
+
+/// Filters for listing orders, from the query string: `?status=Placed`.
+pub type Listing {
+    pub status: OrderStatus? = none
+}
+
+/// What can go wrong with orders. `status` says what each means in HTTP,
+/// and the `match` makes a new variant without a status a compile error.
+pub type OrderError = NotFound | AlreadyCancelled | Unavailable(reason: String)
+
+extend OrderError: Status {
+    fn status(self) -> Int {
+        match self {
+            OrderError.NotFound => 404,
+            OrderError.AlreadyCancelled => 409,
+            OrderError.Unavailable(_) => 503,
+        }
+    }
+}
+
+/// The database's error as an order error: the client sees a 503, the log
+/// sees why, with the SQL marked where it went wrong (and so does the
+/// developer, with `DEV_ERRORS`).
+fn unavailable(e: PgError) -> OrderError {
+    OrderError.Unavailable(reason: pg.explain(e))
+}
+
+/// Places an order for the signed-in user.
+pub fn create(input: NewOrder, ctx: Ctx<Store>) -> Order ! OrderError uses Net {
+    ctx.state.place(ctx.user.id, input.item, input.qty) catch e => fail unavailable(e)
+}
+
+/// One of the signed-in user's orders. Another user's order is "not
+/// found", not "forbidden", so ids can't be probed.
+pub fn get(input: OrderRef, ctx: Ctx<Store>) -> Order ! OrderError uses Net {
+    const found = ctx.state.find(input.id, ctx.user.id) catch e => fail unavailable(e)
+    found ?? fail OrderError.NotFound
+}
+
+/// The receipt of one of the signed-in user's orders: "not found" until
+/// its job has sent it, a moment after the order is placed.
+pub fn receipt(input: OrderRef, ctx: Ctx<Store>) -> Receipt ! OrderError uses Net {
+    const found = ctx.state.receipt(input.id, ctx.user.id) catch e => fail unavailable(e)
+    found ?? fail OrderError.NotFound
+}
+
+/// The signed-in user's orders, newest first.
+pub fn list(input: Listing, ctx: Ctx<Store>) -> [Order] ! OrderError uses Net {
+    const status = if input.status == none { "" } else { `{input.status}` }
+    ctx.state.of_owner(ctx.user.id, status) catch e => fail unavailable(e)
+}
+
+/// Cancels one of the signed-in user's orders.
+pub fn cancel(input: OrderRef, ctx: Ctx<Store>) -> Order ! OrderError uses Net {
+    const cancelled = ctx.state.cancel(input.id, ctx.user.id) catch e => fail unavailable(e)
+    if cancelled != none {
+        return cancelled ?? fail OrderError.NotFound
+    }
+    // Not cancelled now: either it isn't there, or it already was.
+    const _ = try get(input, ctx)
+    fail OrderError.AlreadyCancelled
+}

@@ -1,0 +1,20 @@
+// Item: client.internal_issuer
+// Category: nest
+// About: The callee checks internal tokens with a Check that names client.internal_issuer.
+// Spec: readme client, guide 7, decision 0006
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.internal_token, auth.jwt.verify
+// expect output: anna billing
+
+use std.crypto
+use auth.jwt
+use client
+
+fn main() {
+    const billing = jwt.ed25519_key("billing", crypto.ed25519_secret()) catch e => panic(`{e}`)
+    const token = client.internal_token(billing, "orders", "anna", ["buyer"], 1_000) catch e => panic(`{e}`)
+    const claims = jwt.verify(token, [billing], jwt.Check(issuer: client.internal_issuer, audience: "orders", now: 1_010)) catch e => panic(`{e}`)
+    print(`{claims.sub} {claims.signed_by}`)
+}

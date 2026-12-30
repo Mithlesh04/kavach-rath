@@ -1,0 +1,19 @@
+// Item: ratelimit.latest
+// Category: edges
+// About: A bucket can be filled and taken from at latest itself, the last moment the contracts allow.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: ratelimit.full, ratelimit.take
+// expect output: true
+// expect output: true
+
+use ratelimit
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 10, window_ms: 1_000, burst: 5)
+    const bucket = ratelimit.full(limit, ratelimit.latest)
+    print(bucket.at_ms == ratelimit.latest)
+    print(ratelimit.take(limit, bucket, ratelimit.latest).allowed)
+}

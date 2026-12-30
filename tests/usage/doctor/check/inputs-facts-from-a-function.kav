@@ -1,0 +1,19 @@
+// Item: doctor.check
+// Category: inputs
+// About: The facts come from a function, and with changes one setting: the untuned server with its open-files limit raised has one problem left.
+// Spec: readme doctor
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: doctor.Facts, doctor.Level, with
+// Fixture: doctor_machines
+// expect output: 1
+
+use doctor
+use doctor.{Level}
+use doctor_machines
+
+fn main() {
+    const raised = doctor_machines.untuned() with { limits: "Max open files            65536                65536                files" }
+    print(doctor.check(raised).filter(f => f.level == Level.Problem).len())
+}

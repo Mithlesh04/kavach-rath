@@ -1,0 +1,14 @@
+// Item: client.internal_issuer
+// Category: basic
+// About: client.internal_issuer is the issuer every internal token names.
+// Spec: readme client, guide 7
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: internal
+
+use client
+
+fn main() {
+    print(client.internal_issuer)
+}

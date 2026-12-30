@@ -1,0 +1,23 @@
+schema = 1
+item = "auth.apikey.new_key"
+category = "inputs"
+about = "A key made with the prefix {prefix} starts with {prefix}_ and its id is the prefix and 8 more characters."
+spec = "readme auth, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use auth.apikey
+
+fn main() {
+    const made = apikey.new_key("{prefix}")
+    print(`{{made.shown.starts_with("{prefix}_")}} {{made.id.len() == "{prefix}_".len() + 8}}`)
+}
+'''
+expect_output = ["true true"]
+columns = ["prefix"]
+rows = [
+  ["shop_live"],
+  ["shop_test"],
+  ["k"],
+  ["acme-billing-prod"],
+]

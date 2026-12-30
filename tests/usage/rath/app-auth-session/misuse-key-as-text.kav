@@ -1,0 +1,18 @@
+// Item: rath.App.auth_session
+// Category: misuse
+// About: The session key is 32 bytes, not text; a password-like string is refused.
+// Spec: guide 5, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const app = rath.new().auth_session(crypto.aes_key()).ready() catch e => panic(`{e}`)
+// expect compile error
+
+use std.crypto
+use rath
+
+fn main() {
+    const app = rath.new().auth_session("my-session-secret").ready() catch e => panic(`{e}`)      // error: type-mismatch
+    print(app.handle(rath.request("GET", "/")).status)
+}

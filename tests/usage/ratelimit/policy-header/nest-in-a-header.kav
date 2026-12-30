@@ -1,0 +1,18 @@
+// Item: ratelimit.policy_header
+// Category: nest
+// About: The policy value goes straight into a ratelimit-policy header, as Rath's throttle sends it.
+// Spec: readme ratelimit, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.http.Header
+// expect output: ratelimit-policy: "default";q=1;w=60
+
+use std.http
+use ratelimit
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 2)
+    const header = Header(name: "ratelimit-policy", value: ratelimit.policy_header("default", limit))
+    print(`{header.name}: {header.value}`)
+}

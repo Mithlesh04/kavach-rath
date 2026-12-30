@@ -1,0 +1,24 @@
+// Item: jobs.Queue.finish
+// Category: inputs
+// About: The id given to finish may come from a claimed Job or from what add gave earlier: both name the same job.
+// Spec: decision 0013
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Queue.claim, jobs.Job
+// expect output: 1
+// expect output: 0
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const kept = queue.add("mail", "a", 0, "", 0) catch e => panic(`{e}`)
+    const _other = queue.add("mail", "b", 0, "", 0) catch e => panic(`{e}`)
+    const got = queue.claim(0, 1_000, 10, ["mail"], {:}) catch e => panic(`{e}`)
+    const claimed = got.filter(job => job.id != kept)[0]
+    queue.finish(claimed.id) catch e => panic(`{e}`)
+    print(queue.size())
+    queue.finish(kept) catch e => panic(`{e}`)
+    print(queue.size())
+}

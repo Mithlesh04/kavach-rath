@@ -1,0 +1,22 @@
+// Item: paging.read
+// Category: attack
+// About: A cursor a client wrote itself, base64 of the right lines but not sealed, is refused as Bad.
+// Spec: readme paging, design security-model
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.base64.encode
+// expect output: Bad
+
+use paging
+use std.base64
+
+fn main() {
+    const key = "k".repeat(32).bytes()
+    const forged = base64.encode(`999999999999\norders\nadmin-0`.bytes(), url: true, pad: false)
+    const after = paging.read(forged, key, "orders", 1_000) catch e => {
+        print(e)
+        return
+    }
+    print(after)
+}

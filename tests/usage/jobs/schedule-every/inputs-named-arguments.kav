@@ -1,0 +1,17 @@
+// Item: jobs.schedule.every
+// Category: inputs
+// About: The period and the offset may be named, and come from Durations' milliseconds.
+// Spec: contract, kavach 14.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.schedule.Schedule, match
+// expect output: true
+
+use jobs.schedule
+use jobs.schedule.{Schedule}
+
+fn main() {
+    const s = schedule.every(every_ms: 1.days.ms, offset_ms: 2.hours.ms)
+    print(s is Schedule.Every)
+}

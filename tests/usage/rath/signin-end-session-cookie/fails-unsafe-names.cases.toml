@@ -1,0 +1,28 @@
+schema = 1
+item = "rath.signin.end_session_cookie"
+category = "fails"
+about = "A cookie name {how} breaks the contract: a panic, not a broken header."
+spec = "contract, kavach 7.4"
+since = "0.1.0"
+source = "ai"
+template = '''
+use rath.signin
+
+fn end(name: String) -> String {
+    signin.end_session_cookie(name)
+}
+
+fn main() {
+    print(end("{name}"))
+}
+'''
+expect_panic = "contract failed: require"
+columns = ["how", "name"]
+rows = [
+  ["that-is-empty",         ""],
+  ["with-an-equals-sign",   "a=b"],
+  ["with-a-semicolon",      "sid;Domain=evil.example"],
+  ["with-a-space",          "my sid"],
+  ["with-a-comma",          "sid,other"],
+  ["without-__Host-",       "sid"],
+]

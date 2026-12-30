@@ -1,0 +1,42 @@
+schema = 1
+item = "rath.App.auth_jwt"
+category = "mix"
+about = "A token whose roles are {token_roles}, sent to a route needing one of {route_roles}, answers {status}: the token's roles are the user's roles."
+spec = "guide 5, readme rath"
+since = "0.1.0"
+source = "ai"
+uses = "auth.jwt.ed25519_key, auth.jwt.Claims, auth.jwt.sign, rath.App.delete, rath.request"
+template = '''
+use std.crypto
+use auth.jwt
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Done {
+    ok: Bool
+}
+
+fn remove(_: NoInput, _: Ctx<NoState>) -> Done ! ApiError {
+    Done(ok: true)
+}
+
+fn main() {
+    const key = jwt.ed25519_key("k1", crypto.ed25519_secret()) catch e => panic(`{{e}}`)
+    const app = rath.new()
+        .auth_jwt([key], "https://id.example.com", "shop")
+        .delete("/products", remove, roles: {route_roles})
+        .ready() catch e => panic(`{{e}}`)
+    const claims = jwt.Claims(sub: "anna", iss: "https://id.example.com", aud: ["shop"], exp: 4_102_444_800, roles: {token_roles})
+    const token = jwt.sign(claims, key) catch e => panic(`{{e}}`)
+    print(app.handle(rath.request("DELETE", "/products", token: token)).status)
+}
+'''
+expect_output = ["{status}"]
+columns = ["case", "token_roles", "route_roles", "status"]
+rows = [
+  ["role-held",          '["admin"]',            '["admin"]',            "200"],
+  ["role-missing",       '["buyer"]',            '["admin"]',            "403"],
+  ["no-roles-in-token",  "[]",                   '["admin"]',            "403"],
+  ["one-of-two-held",    '["buyer", "support"]', '["admin", "support"]', "200"],
+  ["route-needs-none",   "[]",                   "[]",                   "200"],
+]

@@ -1,0 +1,46 @@
+schema = 1
+item = "rath.App.rate_limit"
+category = "edges"
+about = "With a burst of {burst}, exactly {burst} requests in a row pass and the next one gets 429."
+spec = "guide 5, readme ratelimit"
+since = "0.1.0"
+source = "ai"
+uses = "ratelimit.Limit, rath.App.auth, rath.App.get, rath.request"
+template = '''
+use ratelimit
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+
+type Report {
+    ok: Bool
+}
+
+fn report(_: NoInput, _: Ctx<NoState>) -> Report ! ApiError {
+    Report(ok: true)
+}
+
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    User(id: reveal(rath.bearer(r) ?? fail AuthError.Missing))
+}
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 1, window_ms: 60_000, burst: {burst})
+    const app = rath.new().auth(sign_in).get("/report", report).rate_limit(limit).ready() catch e => panic(`{{e}}`)
+    let passed = 0
+    for _ in 0..{burst} {
+        if app.handle(rath.request("GET", "/report", token: "anna")).status == 200 {
+            passed += 1
+        }
+    }
+    print(passed)
+    print(app.handle(rath.request("GET", "/report", token: "anna")).status)
+}
+'''
+expect_output = ["{burst}", "429"]
+columns = ["burst"]
+rows = [
+  ["1"],
+  ["2"],
+  ["10"],
+  ["100"],
+]

@@ -1,0 +1,137 @@
+// Sessions kept in a cookie, sealed: encrypted and authenticated with
+// AES-256-GCM, so the browser can neither read nor change them. Each
+// sealed value carries its expiry and its purpose (the cookie's name), so
+// a value sealed for one cookie can't be replayed in another. Plus the
+// `set-cookie` text, with safe defaults, and reading a `cookie` header.
+
+use std.crypto
+use std.base64
+
+/// Why a sealed value can't be opened.
+pub(out) type SessionError = Malformed | Tampered | Expired | WrongPurpose
+
+/// `n` as 8 bytes, most significant first.
+fn eight_bytes(n: Int) -> Bytes
+    require n >= 0
+    example eight_bytes(258) == Bytes([0, 0, 0, 0, 0, 0, 1, 2])
+{
+    let out: [UInt8] = []
+    let shift = 72_057_594_037_927_936
+    while shift >= 1 {
+        out.push(UInt8(n / shift % 256))
+        shift = shift / 256
+    }
+    Bytes(out)
+}
+
+/// The number 8 bytes hold, most significant first.
+fn from_eight(b: Bytes) -> Int
+    require b.len() == 8 and Int(b[0]) < 128
+    example from_eight(Bytes([0, 0, 0, 0, 0, 0, 1, 2])) == 258
+{
+    let n = 0
+    for byte in b.to_list() {
+        n = n * 256 + Int(byte)
+    }
+    n
+}
+
+/// `value` sealed with `key` (from `crypto.aes_key()`) for the cookie
+/// `purpose`, good until `expires` (seconds since 1970), as cookie-safe text.
+pub(out) fn seal(secret key: Bytes, purpose: String, value: Bytes, expires: Int) -> String ! CryptoError
+    require expires >= 0
+{
+    const tag = crypto.sha256(purpose.bytes())[:8]
+    const sealed = try crypto.encrypt(key, eight_bytes(expires) + tag + value)
+    base64.encode(sealed, url: true, pad: false)
+}
+
+/// The value inside `text`, sealed with `key` for `purpose`, at time `now`.
+pub(out) fn open(secret key: Bytes, purpose: String, text: String, now: Int) -> Bytes ! SessionError {
+    if text.len() > 8_192 {
+        fail SessionError.Malformed
+    }
+    const sealed = base64.decode(text, url: true) catch _ => fail SessionError.Malformed
+    const plain = crypto.decrypt(key, sealed) catch _ => fail SessionError.Tampered
+    if plain.len() < 16 or Int(plain[0]) >= 128 {
+        fail SessionError.Malformed
+    }
+    if plain[8:16] != crypto.sha256(purpose.bytes())[:8] {
+        fail SessionError.WrongPurpose
+    }
+    if now >= from_eight(plain[:8]) {
+        fail SessionError.Expired
+    }
+    plain[16:]
+}
+
+/// Whether `text` can be a cookie's value without quoting (RFC 6265): no
+/// spaces, `;`, `,`, `"`, `\` or control characters. A name must also
+/// have no `=`.
+pub(out) fn cookie_safe(text: String) -> Bool
+    example cookie_safe("sid")
+    example cookie_safe("a=b")
+    example not cookie_safe("a;b")
+    example not cookie_safe("")
+{
+    if text.is_empty() {
+        return false
+    }
+    const bad = ` ;,"\\\t\u{D}\n`
+    not text.chars().any(c => bad.contains(`{c}`))
+}
+
+/// How a cookie travels to other sites: `Strict` never, `Lax` on top-level
+/// links only (the default), `None` always (needs `Secure`).
+pub(out) type SameSite = Strict | Lax | None
+
+/// The `set-cookie` value for a cookie, `HttpOnly` and `Secure` unless
+/// turned off, `SameSite=Lax` and `Path=/` by default. A name starting with
+/// `__Host-` must be `Secure`, have `Path=/` and no domain: browsers then
+/// refuse it from any other host.
+pub(out) fn set_cookie(name: String, value: String, max_age: Int, same_site: SameSite = SameSite.Lax, http_only: Bool = true, secure: Bool = true, path: String = "/") -> String
+    require cookie_safe(name) and not name.contains("=") and (value.is_empty() or cookie_safe(value))
+    require max_age >= 0
+    require not name.starts_with("__Host-") or (secure and path == "/")
+    require same_site != SameSite.None or secure
+    example set_cookie("__Host-sid", "abc", 3_600) == "__Host-sid=abc; Path=/; Max-Age=3600; SameSite=Lax; HttpOnly; Secure"
+{
+    let parts = [`{name}={value}`, `Path={path}`, `Max-Age={max_age}`]
+    parts.push(match same_site {
+        SameSite.Strict => "SameSite=Strict",
+        SameSite.Lax => "SameSite=Lax",
+        SameSite.None => "SameSite=None",
+    })
+    if http_only {
+        parts.push("HttpOnly")
+    }
+    if secure {
+        parts.push("Secure")
+    }
+    parts.join("; ")
+}
+
+/// The `set-cookie` value that removes cookie `name`.
+pub(out) fn clear_cookie(name: String) -> String
+    require cookie_safe(name)
+    example clear_cookie("__Host-sid") == "__Host-sid=; Path=/; Max-Age=0; SameSite=Lax; HttpOnly; Secure"
+{
+    set_cookie(name, "", 0)
+}
+
+/// The cookies of a `cookie` request header, by name; the first wins
+/// when a name comes twice.
+pub(out) fn cookies(header: String) -> {String: String}
+    example cookies("a=1; b=2; a=3") == {"a": "1", "b": "2"}
+    example cookies("") == {:}
+{
+    let out: {String: String} = {:}
+    for piece in header.split(";") {
+        const eq = piece.index_of("=") ?? continue
+        const name = piece[:eq].trim()
+        if not name.is_empty() and not out.contains_key(name) {
+            out[name] = piece[eq + 1:].trim()
+        }
+    }
+    out
+}

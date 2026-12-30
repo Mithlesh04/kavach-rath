@@ -1,0 +1,23 @@
+// Item: router.pattern.PatternError
+// Category: basic
+// About: A pattern route refuses comes back as a PatternError inside RouteError.BadPattern.
+// Spec: readme router, decision 0004
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: router.new, router.Router.route, router.RouteError, match
+// expect output: BadName(pattern: "/users/:userId", name: "userId")
+
+use router
+use router.{RouteError}
+
+fn main() {
+    const routes = router.new().route("GET", "/users/:userId", 1) catch e => {
+        match e {
+            RouteError.BadPattern(error) => print(error),
+            other => print(other),
+        }
+        return
+    }
+    print(routes.find("GET", "/"))
+}

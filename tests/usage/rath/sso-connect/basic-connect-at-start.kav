@@ -1,0 +1,29 @@
+// Item: rath.sso.connect
+// Category: basic
+// About: At start, connect reads a provider's discovery document and fetches its keys.
+// Spec: decision 0011, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.sso.Connected, rath.sso.Keys.current
+// Needs: net
+// Fixture: rath_provider
+// expect output: true
+// expect output: true
+// expect output: 1
+
+use std.http
+use std.net
+use rath.sso
+use rath_provider
+
+fn main() {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const base = `http://{listener.address()}`
+    const published = Shared([rath_provider.new_key("k-1")])
+    const _server = spawn http.serve(listener, r => rath_provider.answer(r, base, base, published))
+    const idp = sso.connect(base, 1_700_000_000_000) catch e => panic(`{e}`)
+    print(idp.provider.issuer == base)
+    print(idp.provider.token_endpoint == `{base}/token`)
+    print(idp.keys.current().len())
+}

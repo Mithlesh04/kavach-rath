@@ -1,0 +1,22 @@
+// Item: files.safe_path
+// Category: misuse
+// About: safe_path gives a String?, none for an unsafe path, so it can't be used as a String without handling none.
+// Spec: readme files, kavach 2.7, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use files
+//
+//     fn main() {
+//         const path: String = files.safe_path("css/site.css") ?? ""
+//         print(path)
+//     }
+// expect compile error
+
+use files
+
+fn main() {
+    const path: String = files.safe_path("css/site.css")     // error: type-mismatch
+    print(path)
+}

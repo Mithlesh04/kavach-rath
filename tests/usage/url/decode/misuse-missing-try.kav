@@ -1,0 +1,21 @@
+// Item: url.decode
+// Category: misuse
+// About: decode can fail, so its result needs try, catch or match before it is used.
+// Spec: readme url, kavach 5.2, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     fn main() ! UrlError {
+//         const name = try url.decode("Anna%20Berg")
+//         print(name)
+//     }
+// expect compile error
+
+use url
+use url.{UrlError}
+
+fn main() ! UrlError {
+    const name = url.decode("Anna%20Berg")      // error: can-fail
+    print(name)
+}

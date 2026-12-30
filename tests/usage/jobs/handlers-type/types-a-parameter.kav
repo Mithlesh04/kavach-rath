@@ -1,0 +1,46 @@
+// Item: jobs.Handlers
+// Category: types
+// About: A function takes Handlers and gives them back with one more kind, so features can each add their own.
+// Spec: readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.handlers, jobs.Handlers.on, jobs.Handlers.kinds
+// expect output: ["mail", "resize"]
+
+use jobs
+use jobs.{Handlers, Job}
+
+pub type Mail {
+    pub to: String
+}
+
+pub type Resize {
+    pub photo: String
+}
+
+type WorkError = Failed
+
+fn send(m: Mail, _: Job) ! WorkError {
+    if m.to.is_empty() {
+        fail WorkError.Failed
+    }
+}
+
+fn resize(r: Resize, _: Job) ! WorkError {
+    if r.photo.is_empty() {
+        fail WorkError.Failed
+    }
+}
+
+fn with_mail(h: Handlers) -> Handlers {
+    h.on<Mail, WorkError>("mail", send)
+}
+
+fn with_photos(h: Handlers) -> Handlers {
+    h.on<Resize, WorkError>("resize", resize, at_once: 2)
+}
+
+fn main() {
+    print(with_photos(with_mail(jobs.handlers())).kinds().sort())
+}

@@ -1,0 +1,17 @@
+// Item: client.Target
+// Category: misuse
+// About: A Target must say where the service is.
+// Spec: readme client, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const orders = Target(address: "orders.internal:8443", tls: false)
+// expect compile error
+
+use client.{Target}
+
+fn main() {
+    const orders = Target(tls: false)     // error: arguments
+    print(orders.tls)
+}

@@ -1,0 +1,26 @@
+// Item: jobs.schedule.problems
+// Category: recipes
+// About: An admin form takes a schedule typed by an operator, and refuses one with problems before saving it, with each message.
+// Spec: contract, guide 10
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: list.map, string.join
+// expect output: saved: 0 6 * * MON
+// expect output: refused: minute is 0 to 59
+
+use jobs.schedule
+
+fn save_schedule(text: String) -> String {
+    const found = schedule.problems(text)
+    if found.is_empty() {
+        return `saved: {text}`
+    }
+    `refused: {found.map(p => p.message).join("; ")}`
+}
+
+fn main() {
+    for typed in ["0 6 * * MON", "75 6 * * MON"] {
+        print(save_schedule(typed))
+    }
+}

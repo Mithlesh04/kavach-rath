@@ -1,0 +1,36 @@
+// Item: rath.App.docs
+// Category: basic
+// About: docs("/docs", public: true) serves the OpenAPI document at /docs/openapi.json, with the title and version given.
+// Spec: guide 4, decision 0005
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.get, rath.request, std.json.parse
+// expect output: 200
+// expect output: Orders
+// expect output: 1.0.0
+
+use std.json
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Health {
+    ok: Bool
+}
+
+/// Whether the service is up.
+fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+fn main() {
+    const app = rath.new()
+        .get("/health", health, public: true)
+        .docs("/docs", public: true, title: "Orders", version: "1.0.0")
+        .ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("GET", "/docs/openapi.json"))
+    print(answer.status)
+    const doc = json.parse(answer.body.text() ?? "") catch _ => json.of(0)
+    print(doc["info"]["title"].text() ?? "")
+    print(doc["info"]["version"].text() ?? "")
+}

@@ -1,0 +1,35 @@
+schema = 1
+item = "rath.App.with_route"
+category = "inputs"
+about = "with_route given the entry {how} adds a route that answers GET /notes/7 with 200."
+spec = "readme rath"
+since = "0.1.0"
+source = "ai"
+uses = "rath.typed.entry, rath.Entry, rath.new, rath.App.ready, rath.App.handle, rath.request"
+template = '''
+use rath
+use rath.typed
+use rath.{ApiError, Ctx, NoState}
+
+type NoteRef {
+    id: Int
+}
+
+fn show(input: NoteRef, _: Ctx<NoState>) -> NoteRef ! ApiError {
+    input
+}
+{decl}
+fn main() {
+    {setup}const app = rath.new().with_route({entry}).ready() catch e => panic(`{{e}}`)
+    const answer = app.handle(rath.request("GET", "/notes/7"))
+    print(answer.status)
+    print(answer.body.text() ?? "")
+}
+'''
+expect_output = ["200", '{"id":7}']
+columns = ["how", "decl", "setup", "entry"]
+rows = [
+  ["inline",           "", "", 'typed.entry<NoteRef, NoteRef, ApiError, NoState>("GET", "/notes/:id", show, true, 200)'],
+  ["from-a-const",     "", "const showing = typed.entry<NoteRef, NoteRef, ApiError, NoState>(\"GET\", \"/notes/:id\", show, true, 200)\n    ", "showing"],
+  ["from-a-function",  "\nfn showing() -> rath.Entry<NoState> {\n    typed.entry<NoteRef, NoteRef, ApiError, NoState>(\"GET\", \"/notes/:id\", show, true, 200)\n}\n", "", "showing()"],
+]

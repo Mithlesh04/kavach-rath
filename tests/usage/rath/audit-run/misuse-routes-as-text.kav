@@ -1,0 +1,18 @@
+// Item: rath.audit.run
+// Category: misuse
+// About: The routes are Targets, not text like "GET /orders".
+// Spec: readme rath, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const found = audit.run([audit.Target(method: "GET", pattern: "/orders", public: false)], (_: Request) => http.text(401, ""))
+// expect compile error
+
+use std.http
+use rath.audit
+
+fn main() {
+    const found = audit.run(["GET /orders"], (_: Request) => http.text(401, ""))        // error: type-mismatch
+    print(found.len())
+}

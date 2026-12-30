@@ -1,0 +1,29 @@
+schema = 1
+item = "client.retryable"
+category = "inputs"
+about = "A {method} {key.name} that got {status.name} {key.verdict}: only an idempotency key makes it safe to repeat."
+spec = "readme client, contract, guide 7"
+since = "0.1.0"
+source = "ai"
+strength = "full"
+template = '''
+use client
+
+fn main() {
+    print(client.retryable("{method}", {status.code}, {key.value}))
+}
+'''
+expect_output = ["{key.shown}"]
+
+[axes]
+method = ["POST", "PATCH"]
+key = [
+  { name = "with an idempotency key",    value = "true",  shown = "true",  verdict = "may be retried" },
+  { name = "without an idempotency key", value = "false", shown = "false", verdict = "is not retried" },
+]
+status = [
+  { name = "no answer", code = "0" },
+  { name = "502",       code = "502" },
+  { name = "503",       code = "503" },
+  { name = "504",       code = "504" },
+]

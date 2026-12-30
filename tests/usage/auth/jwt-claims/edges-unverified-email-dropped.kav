@@ -1,0 +1,21 @@
+// Item: auth.jwt.Claims
+// Category: edges
+// About: An email signed without email_verified comes back empty from verify, so an unverified email never names a user.
+// Spec: contract, guide 5, decision 0011
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.jwt.sign, auth.jwt.verify
+// expect output: [] false
+
+use std.crypto
+use auth.jwt
+
+fn main() {
+    const key = jwt.ed25519_key("k1", crypto.ed25519_secret()) catch e => panic(`{e}`)
+    const claims = jwt.Claims(sub: "anna", iss: "https://id.example.com", aud: ["shop"], exp: 2_000, email: "ceo@example.com")
+    const token = jwt.sign(claims, key) catch e => panic(`{e}`)
+    const check = jwt.Check(issuer: "https://id.example.com", audience: "shop", now: 1_500)
+    const got = jwt.verify(token, [key], check) catch e => panic(`{e}`)
+    print(`[{got.email}] {got.email_verified}`)
+}

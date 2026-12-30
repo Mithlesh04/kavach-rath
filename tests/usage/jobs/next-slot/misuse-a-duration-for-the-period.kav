@@ -1,0 +1,16 @@
+// Item: jobs.next_slot
+// Category: misuse
+// About: next_slot takes whole milliseconds; a Duration for the period is refused.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(jobs.next_slot(1_500, 1.days.ms))
+// expect compile error
+
+use jobs
+
+fn main() {
+    print(jobs.next_slot(1_500, 1.days))     // error: type-mismatch
+}

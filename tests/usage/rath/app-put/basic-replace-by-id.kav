@@ -1,0 +1,32 @@
+// Item: rath.App.put
+// Category: basic
+// About: A public PUT route takes the id from the path and the rest from the JSON body, and answers 200 with the handler's result.
+// Spec: guide 2, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.ready, rath.App.handle, rath.request
+// expect output: 200
+// expect output: {"id":7,"item":"ink","qty":3}
+
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+/// An order, replaced whole.
+type Replace {
+    id: Int
+    item: String
+    qty: Int
+}
+
+/// Replaces an order.
+fn replace(input: Replace, _: Ctx<NoState>) -> Replace ! ApiError {
+    input
+}
+
+fn main() {
+    const app = rath.new().put("/orders/:id", replace, public: true).ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("PUT", "/orders/7", body: `\{"item":"ink","qty":3}`))
+    print(answer.status)
+    print(answer.body.text() ?? "")
+}

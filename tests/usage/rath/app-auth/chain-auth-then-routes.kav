@@ -1,0 +1,42 @@
+// Item: rath.App.auth
+// Category: chain
+// About: auth gives the app back, so routes chain after it; one check signs in every route that isn't public.
+// Spec: guide 5, decision 0003
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.get, rath.App.post, rath.App.delete, rath.App.ready, rath.App.handle, rath.request
+// expect output: 401
+// expect output: 401
+// expect output: 401
+// expect output: 200
+
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+
+type Done {
+    ok: Bool
+}
+
+fn act(_: NoInput, _: Ctx<NoState>) -> Done ! ApiError {
+    Done(ok: true)
+}
+
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    const token = reveal(rath.bearer(r) ?? fail AuthError.Missing)
+    User(id: token)
+}
+
+fn main() {
+    const app = rath.new()
+        .auth(sign_in)
+        .get("/orders", act)
+        .post("/orders", act)
+        .delete("/orders", act)
+        .get("/health", act, public: true)
+        .ready() catch e => panic(`{e}`)
+    for method in ["GET", "POST", "DELETE"] {
+        print(app.handle(rath.request(method, "/orders")).status)
+    }
+    print(app.handle(rath.request("GET", "/health")).status)
+}

@@ -1,0 +1,40 @@
+// Item: realtime.Socket.send
+// Category: misuse
+// About: A socket sends only its outgoing type; an incoming message can't be sent back as it is.
+// Spec: readme realtime, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use realtime
+//     use realtime.{Socket}
+//
+//     type ChatIn = Say(text: String) | Leave
+//
+//     type Heard {
+//         text: String
+//     }
+//
+//     fn echo(ws: Socket<ChatIn, Heard>) ! NetError uses Net {
+//         try ws.send(Heard(text: "left"))
+//     }
+//
+//     fn main() {
+//     }
+// expect compile error
+
+use realtime
+use realtime.{Socket}
+
+type ChatIn = Say(text: String) | Leave
+
+type Heard {
+    text: String
+}
+
+fn echo(ws: Socket<ChatIn, Heard>) ! NetError uses Net {
+    try ws.send(ChatIn.Leave)     // error: type-mismatch
+}
+
+fn main() {
+}

@@ -1,0 +1,96 @@
+// Stories of building a router and asking it for routes.
+
+fn sample() -> Router {
+    const r = new()
+    const r1 = r.route("GET", "/", 0) catch _ => r
+    const r2 = r1.route("GET", "/orders", 1) catch _ => r1
+    const r3 = r2.route("POST", "/orders", 2) catch _ => r2
+    const r4 = r3.route("GET", "/orders/:id", 3) catch _ => r3
+    const r5 = r4.route("GET", "/orders/latest", 4) catch _ => r4
+    const r6 = r5.route("GET", "/orders/:id/items", 5) catch _ => r5
+    const r7 = r6.route("GET", "/orders/latest/summary", 6) catch _ => r6
+    const r8 = r7.route("GET", "/files/*path", 7) catch _ => r7
+    r8.route("DELETE", "/orders/:id", 8) catch _ => r8
+}
+
+fn route_of(found: Found) -> Int {
+    match found {
+        Found.Matched(route, _) => route,
+        _ => -1,
+    }
+}
+
+test "fixed text wins over a named piece, which wins over the rest" {
+    const r = sample()
+    assert route_of(r.find("GET", "/")) == 0
+    assert route_of(r.find("GET", "/orders")) == 1
+    assert route_of(r.find("POST", "/orders")) == 2
+    assert route_of(r.find("GET", "/orders/latest")) == 4
+    assert route_of(r.find("GET", "/orders/7")) == 3
+    assert route_of(r.find("DELETE", "/orders/7")) == 8
+}
+
+test "a failed fixed branch falls back to the named piece" {
+    // `/orders/latest/items` has no fixed route, but `/orders/:id/items` takes it
+    const r = sample()
+    const found = r.find("GET", "/orders/latest/items")
+    assert found == Found.Matched(route: 5, params: {"id": "latest"})
+}
+
+test "named pieces and the rest come back decoded" {
+    const r = sample()
+    assert r.find("GET", "/orders/caf%C3%A9") == Found.Matched(route: 3, params: {"id": "café"})
+    assert r.find("GET", "/files/docs/2026/report.pdf") == Found.Matched(route: 7, params: {"path": "docs/2026/report.pdf"})
+}
+
+test "a path whose routes take other methods is 405, with the methods" {
+    const r = sample()
+    assert r.find("PUT", "/orders") == Found.NotAllowed(allowed: ["GET", "POST"])
+    assert r.find("PATCH", "/orders/7") == Found.NotAllowed(allowed: ["GET", "DELETE"])
+}
+
+test "HEAD takes the GET route; unknown paths are 404" {
+    const r = sample()
+    assert route_of(r.find("HEAD", "/orders")) == 1
+    assert r.find("GET", "/customers") == Found.NotFound
+    assert r.find("GET", "/orders/7/items/9") == Found.NotFound
+}
+
+test "unsafe paths are refused, never matched" {
+    const r = sample()
+    assert r.find("GET", "/files/../etc/passwd") == Found.BadPath(error: PathError.DotSegment)
+    assert r.find("GET", "/files/a%2Fb") == Found.BadPath(error: PathError.EncodedSlash)
+    assert r.find("GET", "/orders//7") == Found.BadPath(error: PathError.EmptySegment)
+}
+
+test "conflicting routes are refused when they are added" {
+    const r = sample()
+    const taken = r.route("GET", "/orders/:id", 9) catch e => {
+        assert e == RouteError.Taken(method: "GET", pattern: "/orders/:id")
+        r
+    }
+    const clash = r.route("GET", "/orders/:order_id/notes", 9) catch e => {
+        assert e == RouteError.NameClash(pattern: "/orders/:order_id/notes", name: "order_id", other: "id")
+        r
+    }
+    const lower = r.route("get", "/x", 9) catch e => {
+        assert e == RouteError.BadMethod(method: "get")
+        r
+    }
+    assert taken.nodes.len() == r.nodes.len()
+    assert clash.nodes.len() == r.nodes.len()
+    assert lower.nodes.len() == r.nodes.len()
+}
+
+test "a method is a word of capital letters" {
+    for method in ["", "get", "GE T", "GET1", "GET/", "M-SEARCH", "ÉT"] {
+        const e = refused(method)
+        assert e == RouteError.BadMethod(method: method)
+    }
+    assert refused("PROPFIND") == none
+}
+
+fn refused(method: String) -> RouteError? {
+    const _r = new().route(method, "/x", 1) catch e => return e
+    none
+}

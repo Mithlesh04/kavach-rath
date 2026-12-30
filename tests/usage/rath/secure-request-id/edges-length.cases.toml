@@ -1,0 +1,26 @@
+schema = 1
+item = "rath.secure.request_id"
+category = "edges"
+about = "A caller's id of {how} is {result}."
+spec = "contract, decision 0003"
+since = "0.1.0"
+source = "ai"
+template = '''
+use rath.secure
+
+fn main() {
+    const given = "{id}"
+    const id = secure.request_id(given)
+    print(id == given)
+    print(id.len())
+}
+'''
+expect_output = ["{kept}", "{len}"]
+columns = ["how", "id", "result", "kept", "len"]
+rows = [
+  ["eight-characters",      "abcd1234",                                                          "kept, the shortest allowed",            "true",  "8"],
+  ["sixty-four-characters", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",  "kept, the longest allowed",             "true",  "64"],
+  ["seven-characters",      "abcd123",                                                           "replaced by a new one, one too short",  "false", "43"],
+  ["sixty-five-characters", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdefx", "replaced by a new one, one too long",   "false", "43"],
+  ["no-characters",         "",                                                                  "replaced by a new one",                 "false", "43"],
+]

@@ -1,0 +1,60 @@
+// Order changes as they happen, on every instance. A trigger in the
+// database sends a notification for each change when its transaction
+// commits (migration 3), whoever made it. Each instance listens on a
+// connection of its own, not the pool's (the pool's reset stops
+// listening), and hands each change to its room; each signed-in stream
+// reads the changes to its own orders.
+
+use std.json
+use std.time
+use pg
+use pg.{PgError}
+use realtime.{Events}
+use realtime.room.{Room}
+use rath.{Ctx}
+use orders.{OrderStatus}
+use store.{Store}
+
+/// One change to an order, as the trigger sends it.
+pub type Change {
+    pub id: String
+    pub owner: String
+    pub status: OrderStatus
+}
+
+/// Listens for changes and hands each to `changes`, for as long as the
+/// program runs. A lost connection is opened again a second later; a
+/// change made meanwhile is in the database, where a client catches up.
+pub fn listen(db: pg.Settings, changes: Room<Change>) uses Net, Clock, Console {
+    while true {
+        relay(db, changes) catch e => print(`order changes: {e}; listening again in a second`)
+        time.sleep(1.seconds)
+    }
+}
+
+/// One connection's worth of listening.
+fn relay(db: pg.Settings, changes: Room<Change>) ! PgError uses Net {
+    const conn = try pg.connect(db)
+    try conn.listen("order_changes")    // the channel the trigger sends on
+    while true {
+        for note in try conn.wait(within: 30.seconds) {
+            const change = json.decode<Change>(note.payload) catch _ => continue
+            const _reached = changes.send(change)
+        }
+    }
+}
+
+/// The signed-in user's order changes, as server-sent events, until the
+/// client goes away or is too slow to keep up.
+pub fn follow(changes: Room<Change>, out: Events<Change>, ctx: Ctx<Store>) ! NetError uses Net {
+    const me = changes.join(key: ctx.user.id)
+    for change in me.inbox {
+        if change.owner == ctx.user.id {
+            out.send(change) catch e => {
+                changes.leave(me.id)
+                fail e
+            }
+        }
+    }
+    changes.leave(me.id)
+}

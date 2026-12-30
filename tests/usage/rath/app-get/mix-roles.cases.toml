@@ -1,0 +1,54 @@
+schema = 1
+item = "rath.App.get"
+category = "mix"
+about = "A GET route with roles {roles}, asked by {who}, answers {status}: the user needs one of the roles, matched exactly."
+spec = "guide 5, readme rath, design architecture"
+since = "0.1.0"
+source = "ai"
+uses = "rath.App.auth, rath.User, rath.bearer, rath.AuthError, rath.request"
+template = '''
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+
+type Report {
+    ok: Bool
+}
+
+fn report(_: NoInput, _: Ctx<NoState>) -> Report ! ApiError {
+    Report(ok: true)
+}
+
+/// A fake sign-in: each token names a user with fixed roles.
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    match token {
+        "t-admin" => User(id: "anna", roles: ["admin"]),
+        "t-buyer" => User(id: "liam", roles: ["buyer"]),
+        "t-both" => User(id: "mira", roles: ["buyer", "admin"]),
+        "t-shouty" => User(id: "noor", roles: ["Admin"]),
+        "t-plain" => User(id: "lee"),
+        _ => fail AuthError.Invalid(reason: "unknown token"),
+    }
+}
+
+fn main() {
+    const app = rath.new()
+        .auth(sign_in)
+        .get("/report", report, roles: {roles})
+        .ready() catch e => panic(`{{e}}`)
+    print(app.handle(rath.request("GET", "/report", token: "{token}")).status)
+}
+'''
+expect_output = ["{status}"]
+columns = ["case", "roles", "who", "token", "status"]
+rows = [
+  ["no-roles-any-user",       "[]",                    "a user with no roles",          "t-plain",  "200"],
+  ["one-role-held",           '["admin"]',             "an admin",                      "t-admin",  "200"],
+  ["one-role-missing",        '["admin"]',             "a buyer",                       "t-buyer",  "403"],
+  ["one-role-user-has-none",  '["admin"]',             "a user with no roles",          "t-plain",  "403"],
+  ["one-role-other-case",     '["admin"]',             "a user whose role is Admin",    "t-shouty", "403"],
+  ["two-roles-first-held",    '["admin", "support"]',  "an admin",                      "t-admin",  "200"],
+  ["two-roles-second-held",   '["support", "buyer"]',  "a buyer",                       "t-buyer",  "200"],
+  ["user-holds-two",          '["admin"]',             "a user with buyer and admin",   "t-both",   "200"],
+  ["roles-but-no-token",      '["admin"]',             "nobody signed in",              "",         "401"],
+]

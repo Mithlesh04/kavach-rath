@@ -1,0 +1,13 @@
+[package]
+name = "rath"
+version = "1.0.0"
+edition = "2026"
+
+[dependencies]
+url = { path = "../url" }
+router = { path = "../router" }
+problem = { path = "../problem" }
+cors = { path = "../cors" }
+auth = { path = "../auth" }
+contract = { path = "../contract" }
+ratelimit = { path = "../ratelimit" }

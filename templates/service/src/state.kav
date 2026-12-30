@@ -1,0 +1,8 @@
+// The service's shared state: what every handler reaches as `ctx.state`.
+
+use items.store.{Items}
+
+/// The stores and clients the handlers share.
+pub type State {
+    pub items: Items
+}

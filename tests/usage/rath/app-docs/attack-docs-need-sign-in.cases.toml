@@ -1,0 +1,34 @@
+schema = 1
+item = "rath.App.docs"
+category = "attack"
+about = "Docs without public: true need sign-in like every route: GET {page} with no token answers 401."
+spec = "guide 4, design security-model, decision 0003"
+since = "0.1.0"
+source = "ai"
+uses = "rath.App.auth, rath.bearer, rath.request"
+template = '''
+use rath
+use rath.{AuthError, NoState, User}
+
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    if token != "t-anna" {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "anna")
+}
+
+fn main() {
+    const app = rath.new().auth(sign_in).docs("/docs").ready() catch e => panic(`{{e}}`)
+    print(app.handle(rath.request("GET", "{page}")).status)
+    print(app.handle(rath.request("GET", "{page}", token: "t-nobody")).status)
+    print(app.handle(rath.request("GET", "{page}", token: "t-anna")).status)
+}
+'''
+expect_output = ["401", "401", "200"]
+columns = ["case", "page"]
+rows = [
+  ["page",       "/docs"],
+  ["setup",      "/docs/setup.js"],
+  ["document",   "/docs/openapi.json"],
+]

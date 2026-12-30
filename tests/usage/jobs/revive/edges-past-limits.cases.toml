@@ -1,0 +1,24 @@
+schema = 1
+item = "jobs.revive"
+category = "edges"
+about = "revive with {name}, worked out while running, breaks its require and panics."
+spec = "contract, kavach 7.4"
+since = "0.1.0"
+source = "ai"
+uses = "string.repeat"
+template = '''
+use jobs
+use jobs.memory
+
+fn main() {
+    const lengths = [{length}]
+    const queue = memory.new()
+    print(jobs.revive(queue, "j".repeat(lengths[0])) catch e => panic(`{{e}}`))
+}
+'''
+expect_panic = "contract failed"
+columns = ["name", "length"]
+rows = [
+  ["an-empty-id", "0"],
+  ["an-id-of-201-characters", "201"],
+]

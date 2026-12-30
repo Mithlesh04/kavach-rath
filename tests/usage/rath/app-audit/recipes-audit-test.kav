@@ -1,0 +1,63 @@
+// Item: rath.App.audit
+// Category: recipes
+// About: The audit in one line of a test, as guide 8 writes it, for an app with sign-in, a public sign-up and docs.
+// Spec: guide 8
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.app, rath.App.auth, rath.App.get, rath.App.post, rath.App.docs, rath.App.ready
+// expect output: findings: 0
+// expect test pass
+
+use rath
+use rath.{App, ApiError, AuthError, Ctx, User}
+
+type Shop {
+    name: String
+}
+
+type OrderRef {
+    id: Int
+}
+
+type SignUpForm {
+    email: String
+}
+
+type Welcome {
+    email: String
+}
+
+fn order(input: OrderRef, _: Ctx<Shop>) -> OrderRef ! ApiError {
+    input
+}
+
+fn sign_up(input: SignUpForm, _: Ctx<Shop>) -> Welcome ! ApiError {
+    Welcome(email: input.email)
+}
+
+fn sign_in(r: Request, _: Shop) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    if token != "t-anna" {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "anna")
+}
+
+fn my_app() -> App<Shop> {
+    rath.app(Shop(name: "corner"))
+        .auth(sign_in)
+        .get("/orders/:id", order)
+        .post("/sign-up", sign_up, public: true, status: 201)
+        .docs("/docs", public: true)
+}
+
+test "the app passes Rath's security audit" {
+    const app = my_app().ready() catch e => panic(`{e}`)
+    assert app.audit() == []
+}
+
+fn main() {
+    const app = my_app().ready() catch e => panic(`{e}`)
+    print(`findings: {app.audit().len()}`)
+}

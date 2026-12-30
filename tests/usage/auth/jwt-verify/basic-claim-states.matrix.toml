@@ -1,0 +1,45 @@
+schema = 1
+item = "auth.jwt.verify"
+category = "basic"
+about = "A token signed with {alg.name}, for {aud.name}, that is {state.name}, is answered {state.shown}."
+spec = "readme auth, contract"
+since = "0.1.0"
+source = "ai"
+uses = "auth.jwt.sign, auth.jwt.Claims, auth.jwt.Check, auth.jwt.ed25519_key, auth.jwt.es256_key, auth.jwt.hs256_key"
+strength = "pairwise"
+template = '''
+use std.crypto
+use auth.jwt
+
+fn outcome(token: String, key: jwt.Key, check: jwt.Check) -> String {
+    const claims = jwt.verify(token, [key], check) catch e => return `{{e}}`
+    `ok {{claims.sub}}`
+}
+
+fn main() {
+    const key = {alg.make}
+    const claims = jwt.Claims(sub: "anna", iss: "https://id.example.com", aud: {aud.list}, exp: 2_000, nbf: {state.nbf})
+    const token = jwt.sign(claims, key) catch e => panic(`{{e}}`)
+    const check = jwt.Check(issuer: "{state.issuer}", audience: "{state.audience}", now: {state.now})
+    print(outcome(token, key, check))
+}
+'''
+expect_output = ["{state.shown}"]
+
+[axes]
+alg = [
+  { name = "EdDSA", make = "jwt.ed25519_key(\"k1\", crypto.ed25519_secret()) catch e => panic(`{{e}}`)" },
+  { name = "ES256", make = "jwt.es256_key(\"k1\", crypto.p256_secret()) catch e => panic(`{{e}}`)" },
+  { name = "HS256", make = "jwt.hs256_key(\"k1\", crypto.random_bytes(32))" },
+]
+aud = [
+  { name = "one audience",   list = "[\"orders\"]" },
+  { name = "two audiences",  list = "[\"orders\", \"billing\"]" },
+]
+state = [
+  { name = "good",              now = "1_500", nbf = "0",     issuer = "https://id.example.com",    audience = "orders",  shown = "ok anna" },
+  { name = "expired",           now = "2_030", nbf = "0",     issuer = "https://id.example.com",    audience = "orders",  shown = "Expired" },
+  { name = "not valid yet",     now = "1_500", nbf = "1_800", issuer = "https://id.example.com",    audience = "orders",  shown = "NotYet" },
+  { name = "from another issuer", now = "1_500", nbf = "0",   issuer = "https://other.example.com", audience = "orders",  shown = "WrongIssuer" },
+  { name = "for another service", now = "1_500", nbf = "0",   issuer = "https://id.example.com",    audience = "payments", shown = "WrongAudience" },
+]

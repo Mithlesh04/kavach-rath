@@ -1,0 +1,11 @@
+[package]
+name = "shop"
+version = "0.1.0"
+edition = "2026"
+
+[dependencies]
+rath = { path = "../../packages/rath", can = ["Net"] }
+config = { path = "../../packages/config", can = ["Env"] }
+cors = { path = "../../packages/cors" }
+files = { path = "../../packages/files", can = ["Fs.read"] }
+uploads = { path = "../../packages/uploads", can = ["Fs", "Net"] }

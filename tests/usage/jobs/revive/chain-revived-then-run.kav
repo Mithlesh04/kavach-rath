@@ -1,0 +1,39 @@
+// Item: jobs.revive
+// Category: chain
+// About: A job buried after its last try runs again in the next round once revived.
+// Spec: guide 10, decision 0013
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.add, jobs.step, jobs.Policy, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.{Policy}
+use jobs.memory
+
+pub type Receipt {
+    pub order: String
+}
+
+type MailError = Down
+
+test "buried, fixed, revived, sent" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const queue = memory.new()
+    const sent: Shared<[String]> = Shared([])
+    const broken = jobs.handlers().on<Receipt, MailError>("receipt", (_, _) => {
+        fail MailError.Down
+    })
+    const fixed = jobs.handlers().on<Receipt, MailError>("receipt", (r, _) => {
+        const _all = sent.update(all => all + [r.order])
+    })
+    const id = jobs.add(queue, "receipt", Receipt(order: "o-5")) catch e => panic(`{e}`)
+    assert (jobs.step(queue, broken, Policy(attempts: 1)) catch e => panic(`{e}`)) == 1
+    assert queue.size() == 0
+    assert jobs.revive(queue, id) catch e => panic(`{e}`)
+    assert (jobs.step(queue, fixed) catch e => panic(`{e}`)) == 1
+    assert sent.get() == ["o-5"]
+}

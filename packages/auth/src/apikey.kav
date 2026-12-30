@@ -1,0 +1,60 @@
+// API keys for programs that call a service. The key is shown once, when
+// it is made; the service stores only its SHA-256 hash, so a leaked
+// database leaks no keys. A short public id, kept beside the hash, finds
+// the key without scanning, and is safe to show in dashboards and logs.
+
+use std.crypto
+
+/// A new key: `shown` goes to its owner once; `id` and `hash` are stored.
+pub(out) type NewKey {
+    pub shown: String
+    pub id: String
+    pub hash: String
+}
+
+/// Lowercase hexadecimal.
+pub fn hex(data: Bytes) -> String
+    example hex(Bytes([0, 15, 255])) == "000fff"
+{
+    const digits = "0123456789abcdef"
+    data.to_list().map(b => digits[Int(b) / 16:Int(b) / 16 + 1] + digits[Int(b) % 16:Int(b) % 16 + 1]).join("")
+}
+
+/// The stored hash of a key's text.
+pub fn hash_of(key: String) -> String
+    example hash_of("x").len() == 64
+{
+    hex(crypto.sha256(key.bytes()))
+}
+
+/// A new key, `prefix_` then 43 random characters (256 bits), such as
+/// `shop_live_Xb3…`. A prefix lets secret scanners find leaked keys.
+pub(out) fn new_key(prefix: String) -> NewKey
+    require not prefix.is_empty() and not prefix.contains(" ")
+    example new_key("shop_live").shown.starts_with("shop_live_")
+    example new_key("shop_live").id.len() == "shop_live_".len() + 8
+{
+    const shown = `{prefix}_{crypto.token()}`
+    NewKey(shown: shown, id: id_of(shown), hash: hash_of(shown))
+}
+
+/// The public id of a key's text: its prefix and first 8 random
+/// characters. Text too short to be a key gives itself.
+pub fn id_of(key: String) -> String
+    example id_of("shop_" + "A".repeat(43)) == "shop_AAAAAAAA"
+    example id_of("short") == "short"
+{
+    if key.len() <= 43 {
+        return key
+    }
+    key[:#35]
+}
+
+/// Whether `given` is the key whose hash is `hash`, compared in constant
+/// time.
+pub(out) fn check(given: String, hash: String) -> Bool
+    example check("k", hash_of("k"))
+    example not check("k2", hash_of("k"))
+{
+    crypto.equal(hash_of(given).bytes(), hash.bytes())
+}

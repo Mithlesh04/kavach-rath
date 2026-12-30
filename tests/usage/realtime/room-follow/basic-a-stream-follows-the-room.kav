@@ -1,0 +1,41 @@
+// Item: realtime.room.follow
+// Category: basic
+// About: A server-sent event stream that follows a room sends each message the room gets, until the room drops the member.
+// Spec: readme realtime
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: realtime.events, realtime.room.new_room, realtime.room.Room.send, realtime.room.Room.join, std.http.serve, std.http.get, spawn
+// Needs: net, clock
+// Fixture: realtime_events
+// expect output: Shipped {"id":7}
+// expect output: Closed null
+
+use std.http
+use std.net
+use std.time
+use realtime
+use realtime_events
+use realtime.room
+
+type News = Shipped(id: Int) | Closed
+
+fn main() {
+    // A room of one seat: the last join below drops the follower, which ends its stream.
+    const news = room.new_room<News>(most: 1)
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const _server = spawn http.serve(listener, r => realtime.events<News>(r, out => try room.follow(news, out)))
+    const url = `http://{listener.address()}/news`
+    const reader = spawn http.get(url)
+    // Waiting only until the follower has joined; the output doesn't depend on how long.
+    let waited = 0
+    while news.size() == 0 and waited < 500 {
+        time.sleep_ms(10)
+        waited += 1
+    }
+    const _first = news.send(News.Shipped(id: 7))
+    const _second = news.send(News.Closed)
+    const _last = news.join()
+    const answer = reader.wait() catch e => panic(`{e}`)
+    realtime_events.show_events(answer.body.text() ?? "")
+}

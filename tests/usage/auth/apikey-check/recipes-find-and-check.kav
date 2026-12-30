@@ -1,0 +1,36 @@
+// Item: auth.apikey.check
+// Category: recipes
+// About: A service finds a stored key by the id at the start of the given key, then checks the given key against its hash.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.apikey.new_key, dict, optional
+// expect output: billing-bot
+// expect output: unknown
+
+use auth.apikey
+
+type Stored {
+    owner: String
+    hash: String
+}
+
+fn who(given: String, by_id: {String: Stored}, id_len: Int) -> String {
+    if given.len() < id_len {
+        return "unknown"
+    }
+    const stored = by_id.get(given[:id_len]) ?? return "unknown"
+    if not apikey.check(given, stored.hash) {
+        return "unknown"
+    }
+    stored.owner
+}
+
+fn main() {
+    const made = apikey.new_key("shop_live")
+    let by_id: {String: Stored} = {:}
+    by_id[made.id] = Stored(owner: "billing-bot", hash: made.hash)
+    print(who(made.shown, by_id, made.id.len()))
+    print(who(made.id + "forged-rest-of-the-key-0000000000000000", by_id, made.id.len()))
+}

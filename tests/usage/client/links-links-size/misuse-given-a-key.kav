@@ -1,0 +1,17 @@
+// Item: client.links.Links.size
+// Category: misuse
+// About: size counts what is kept; it takes no key.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(kept.size())
+// expect compile error
+
+use client.links
+
+fn main() {
+    const kept = links.new()
+    print(kept.size("orders"))     // error: arguments
+}

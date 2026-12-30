@@ -1,0 +1,37 @@
+schema = 1
+item = "cors.allows"
+category = "attack"
+about = "A policy naming https://shop.example {listing.name}, with credentials {credentials}, answers {origin.want} for the {origin.name} origin {origin.value}."
+spec = "readme cors, contract, guide 5, decision 0003"
+since = "0.1.0"
+source = "ai"
+strength = "full"
+template = '''
+use cors
+
+fn main() {
+    const policy = cors.Policy(origins: {listing.origins}, credentials: {credentials})
+    print(cors.allows(policy, "{origin.value}"))
+}
+'''
+expect_output = ["{origin.want}"]
+
+[axes]
+listing = [
+  { name = "alone",          origins = '["https://shop.example"]' },
+  { name = "among-others",   origins = '["https://admin.example", "https://shop.example"]' },
+]
+credentials = ["true", "false"]
+origin = [
+  { name = "same",          value = "https://shop.example",               want = "true" },
+  { name = "other-site",    value = "https://evil.example",               want = "false" },
+  { name = "null",          value = "null",                               want = "false" },
+  { name = "suffix-trick",  value = "https://shop.example.evil.example",  want = "false" },
+  { name = "prefix-trick",  value = "https://evilshop.example",           want = "false" },
+  { name = "plain-http",    value = "http://shop.example",                want = "false" },
+  { name = "other-port",    value = "https://shop.example:444",           want = "false" },
+  { name = "subdomain",     value = "https://a.shop.example",             want = "false" },
+  { name = "with-path",     value = "https://shop.example/",              want = "false" },
+  { name = "trailing-dot",  value = "https://shop.example.",              want = "false" },
+  { name = "empty",         value = "",                                   want = "false" },
+]

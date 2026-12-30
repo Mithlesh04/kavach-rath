@@ -1,0 +1,27 @@
+// Item: client.breaker.Breaker.allow
+// Category: nest
+// About: allow guards hand-written work in an if: while the breaker is open, the work is skipped.
+// Spec: readme client, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.breaker.new_breaker, client.breaker.Breaker.record, if
+// expect output: sent
+// expect output: skipped
+
+use client.breaker
+use client.breaker.{Breaker}
+
+fn send(b: Breaker, now: Int) -> String {
+    if not b.allow(now) {
+        return "skipped"
+    }
+    b.record(false, now)
+    "sent"
+}
+
+fn main() {
+    const b = breaker.new_breaker(failures: 1, open_ms: 60_000)
+    print(send(b, 1_000))
+    print(send(b, 2_000))
+}

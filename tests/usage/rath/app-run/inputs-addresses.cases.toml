@@ -1,0 +1,33 @@
+schema = 1
+item = "rath.App.run"
+category = "inputs"
+about = "run at {address} refuses an app whose public route names roles, before it listens at that address."
+spec = "readme rath, design architecture"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.App.get, rath.StartError"
+template = '''
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Health {
+    ok: Bool
+}
+
+fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+fn main() uses Net {
+    {setup}rath.new().get("/health", health, public: true, roles: ["admin"]).run({address}) catch e => print(e)
+}
+'''
+expect_output = ['PublicWithRoles(pattern: "/health")']
+columns = ["case", "setup", "address"]
+rows = [
+  ["every-interface",       "",                                                   '"0.0.0.0:8080"'],
+  ["loopback-any-port",     "",                                                   '"127.0.0.1:0"'],
+  ["ipv6-loopback",         "",                                                   '"[::1]:8443"'],
+  ["kept-in-a-const",       "const address = \"127.0.0.1:8080\"\n    ",          "address"],
+  ["made-from-a-port",      "const port = 8080\n    ",                           '`127.0.0.1:{port}`'],
+]

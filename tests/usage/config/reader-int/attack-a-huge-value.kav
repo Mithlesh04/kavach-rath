@@ -1,0 +1,19 @@
+// Item: config.Reader.int
+// Category: attack
+// About: A setting holding 10,000 characters is refused, and the problem shows only its first 40, so a hostile value can't flood the log.
+// Spec: readme config, contract, AGENTS.md 4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map, config.Reader.done, config.describe, string.repeat
+// expect output: 8080
+// expect output: settings are not right:
+// expect output:   PORT must be a whole number, not "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…"
+
+use config
+
+fn main() {
+    const c = config.from_map({"PORT": "a".repeat(10_000)})
+    print(c.int("PORT", default: 8080, min: 1, max: 65_535))
+    c.done() catch e => print(config.describe(e))
+}

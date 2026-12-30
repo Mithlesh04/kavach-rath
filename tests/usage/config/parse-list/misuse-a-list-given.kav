@@ -1,0 +1,16 @@
+// Item: config.parse.list
+// Category: misuse
+// About: parse.list reads text; a list is refused.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(parse.list("a,b"))
+// expect compile error
+
+use config.parse
+
+fn main() {
+    print(parse.list(["a", "b"]))     // error: type-mismatch
+}

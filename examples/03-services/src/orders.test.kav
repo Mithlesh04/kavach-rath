@@ -1,0 +1,95 @@
+// A call from another service, end to end without a network: the client
+// builds the request, the orders service answers it through Rath's whole
+// pipeline, and the client reads the answer back into the contract's types.
+
+use std.crypto
+use std.json
+use std.time
+use auth.jwt
+use client.{CallError}
+
+fn key_of(name: String) -> Key {
+    jwt.ed25519_key(name, crypto.ed25519_secret()) catch e => panic(`{e}`)
+}
+
+fn checking(k: Key) -> Key {
+    jwt.public_key(k.kid, jwt.Algorithm.EdDSA, k.checking)
+}
+
+fn token(k: Key) -> String {
+    client.internal_token(k, "orders", "anna", ["buyer"], time.now_ms() / 1_000) catch _ => ""
+}
+
+fn setup(billing: Key, reports: Key) -> App<Store> {
+    service([checking(billing), checking(reports)]).ready() catch e => panic(`{e}`)
+}
+
+/// Sends a built request to `app`, as HTTP/2 would carry it.
+fn send(app: App<Store>, built: client.Built) -> Response {
+    let method = ""
+    let path = ""
+    let headers: [Header] = []
+    for h in built.headers {
+        if h.name == ":method" {
+            method = h.value
+        } else if h.name == ":path" {
+            path = h.value
+        } else if not h.name.starts_with(":") {
+            headers.push(h)
+        }
+    }
+    app.handle(Request(method: method, path: path, headers: headers, body: built.body))
+}
+
+test "a caller places an order and gets the contract's type back" {
+    const billing = key_of("billing")
+    const app = setup(billing, key_of("reports"))
+    const built = client.build("POST", "/orders", json.of(NewOrder(item: "pen", qty: 2)), "orders", token(billing), "req-0000001") catch e => panic(`{e}`)
+    const answer = send(app, built)
+    assert answer.status == 201
+    assert answer.header("x-request-id") == "req-0000001"
+    const order = client.answer<Order, OrderError>(answer.status, answer.body) catch e => panic(`{e}`)
+    assert order.item == "pen"
+}
+
+test "the service's own error arrives typed, so the caller can match on it" {
+    const billing = key_of("billing")
+    const app = setup(billing, key_of("reports"))
+    const built = client.build("POST", "/orders", json.of(NewOrder(item: "unicorn", qty: 1)), "orders", token(billing), "") catch e => panic(`{e}`)
+    const answer = send(app, built)
+    assert answer.status == 409
+    let seen = ""
+    const _order = client.answer<Order, OrderError>(answer.status, answer.body) catch e => {
+        seen = match e {
+            CallError.Failed(OrderError.OutOfStock(item)) => `out of stock: {item}`,
+            other => `{other}`,
+        }
+        Order(id: "", item: "", qty: 0)
+    }
+    assert seen == "out of stock: unicorn"
+}
+
+test "a caller without a token is refused" {
+    const app = setup(key_of("billing"), key_of("reports"))
+    const built = client.build("GET", "/orders/:id", json.of(OrderRef(id: "o-1")), "orders", "", "") catch e => panic(`{e}`)
+    const answer = send(app, built)
+    let seen = ""
+    const _order = client.answer<Order, OrderError>(answer.status, answer.body) catch e => {
+        seen = `{e}`
+        Order(id: "", item: "", qty: 0)
+    }
+    assert seen == `Refused(status: 401, code: "Unauthorized")`
+}
+
+test "only the callers a route names may call it; others are refused" {
+    const billing = key_of("billing")
+    const reports = key_of("reports")
+    const app = setup(billing, reports)
+    const place = client.build("POST", "/orders", json.of(NewOrder(item: "pen", qty: 1)), "orders", token(reports), "") catch e => panic(`{e}`)
+    assert send(app, place).status == 403
+    const read = client.build("GET", "/orders/:id", json.of(OrderRef(id: "o-9")), "orders", token(reports), "") catch e => panic(`{e}`)
+    assert send(app, read).status == 404
+    const stranger = key_of("billing")
+    const forged = client.build("POST", "/orders", json.of(NewOrder(item: "pen", qty: 1)), "orders", token(stranger), "") catch e => panic(`{e}`)
+    assert send(app, forged).status == 401
+}

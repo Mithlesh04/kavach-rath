@@ -1,0 +1,159 @@
+// Cross-origin requests from browsers (CORS, the Fetch standard), made
+// hard to get wrong: origins match exactly or by an explicit subdomain
+// pattern, never by substring; the origin `null` is never allowed; and a
+// policy that lets every site send cookies is refused when the program
+// starts, not found in a security review. Pure: no capabilities.
+
+use std.http
+
+/// Which other sites' pages may call this API from a browser.
+/// `origins` holds exact origins (`https://shop.example.com`), subdomain
+/// patterns (`https://*.example.com`, which does not match the bare
+/// `example.com`), or `*` for any site, which can't go with `credentials`.
+pub(out) type Policy {
+    pub origins: [String]
+    /// Whether browsers may send cookies and `authorization` along.
+    pub credentials: Bool = false
+    /// Request headers pages may send, beyond the ones always allowed.
+    pub headers: [String] = ["content-type", "authorization"]
+    /// Response headers pages may read.
+    pub expose: [String] = []
+    /// How long, in seconds, a browser may keep a preflight's answer.
+    pub max_age: Int = 7_200
+}
+
+/// Why a policy is refused: `*` with credentials (every site could act
+/// as the user), an origin that isn't `scheme://host[:port]`, or a
+/// negative `max_age`.
+pub(out) type PolicyError =
+    AnyOriginWithCredentials |
+    BadOrigin(origin: String, reason: String) |
+    BadMaxAge(seconds: Int)
+
+/// The policy, checked: Rath calls this when the program starts.
+pub(out) fn check(policy: Policy) -> Policy ! PolicyError
+    example check(Policy(origins: ["https://a.com"])).origins == ["https://a.com"]
+    example check(Policy(origins: ["HTTPS://Shop.Example.com"])).origins == ["HTTPS://Shop.Example.com"]
+    example check(Policy(origins: ["*"], credentials: true)) fails PolicyError.AnyOriginWithCredentials
+    example check(Policy(origins: ["https://a.com/"])) fails PolicyError.BadOrigin(origin: "https://a.com/", reason: "an origin has no path")
+    example check(Policy(origins: ["a.com"])) fails PolicyError.BadOrigin(origin: "a.com", reason: "an origin starts with https:// or http://")
+    example check(Policy(origins: ["null"])) fails PolicyError.BadOrigin(origin: "null", reason: "the origin null is never allowed: sandboxed pages and files send it")
+{
+    if policy.max_age < 0 {
+        fail PolicyError.BadMaxAge(seconds: policy.max_age)
+    }
+    for origin in policy.origins {
+        if origin == "*" {
+            if policy.credentials {
+                fail PolicyError.AnyOriginWithCredentials
+            }
+            continue
+        }
+        if origin == "null" {
+            fail PolicyError.BadOrigin(origin: origin, reason: "the origin null is never allowed: sandboxed pages and files send it")
+        }
+        const o = origin.lower()
+        if not o.starts_with("https://") and not o.starts_with("http://") {
+            fail PolicyError.BadOrigin(origin: origin, reason: "an origin starts with https:// or http://")
+        }
+        const host = origin[(origin.index_of("://") ?? 0) + 3:]
+        if host.contains("/") {
+            fail PolicyError.BadOrigin(origin: origin, reason: "an origin has no path")
+        }
+        if host.is_empty() or (host.contains("*") and not (host.starts_with("*.") and host.index_of("*") == 0 and host.len() > 2)) {
+            fail PolicyError.BadOrigin(origin: origin, reason: "a pattern is *. followed by a domain")
+        }
+    }
+    policy
+}
+
+/// Whether `origin`, as a browser sent it, may call the API. With
+/// `credentials`, `*` allows no site, even in a policy never checked.
+pub(out) fn allows(policy: Policy, origin: String) -> Bool
+    example allows(Policy(origins: ["https://shop.example.com"]), "https://shop.example.com")
+    example allows(Policy(origins: ["https://shop.example.com"]), "HTTPS://Shop.Example.com")
+    example not allows(Policy(origins: ["https://shop.example.com"]), "https://shop.example.com.evil.io")
+    example not allows(Policy(origins: ["https://shop.example.com"]), "http://shop.example.com")
+    example allows(Policy(origins: ["https://*.example.com"]), "https://a.b.example.com")
+    example not allows(Policy(origins: ["https://*.example.com"]), "https://example.com")
+    example not allows(Policy(origins: ["https://*.example.com"]), "https://evilexample.com")
+    example not allows(Policy(origins: ["https://*.example.com"]), "https://a.example.com:8443")
+    example not allows(Policy(origins: ["*"]), "null")
+    example allows(Policy(origins: ["*"]), "https://any.site")
+    example not allows(Policy(origins: ["*"], credentials: true), "https://any.site")
+    example allows(Policy(origins: ["*", "https://a.com"], credentials: true), "https://a.com")
+{
+    const o = origin.lower()
+    if o == "null" or o.is_empty() {
+        return false
+    }
+    for allowed in policy.origins {
+        const a = allowed.lower()
+        if a == o or (a == "*" and not policy.credentials) {
+            return true
+        }
+        if let star = a.index_of("://*.") {
+            const scheme = a[:star + 3]
+            const suffix = a[star + 4:]     // `.example.com`
+            if o.starts_with(scheme) and o.ends_with(suffix) {
+                const sub = o[scheme.len():#suffix.len()]
+                if not sub.is_empty() and not sub.contains(":") and not sub.contains("/") {
+                    return true
+                }
+            }
+        }
+    }
+    false
+}
+
+/// The headers that go on an ordinary response to `origin`. `vary:
+/// origin` always goes, so a cache never gives one site's answer to
+/// another.
+pub(out) fn headers(policy: Policy, origin: String?) -> [Header]
+    example headers(Policy(origins: ["https://a.com"]), none).len() == 1
+    example headers(Policy(origins: ["https://a.com"]), "https://evil.io").len() == 1
+    example headers(Policy(origins: ["*"], credentials: true), "https://evil.io").len() == 1
+    example headers(Policy(origins: ["https://a.com"]), "https://a.com")[1].value == "https://a.com"
+{
+    let out = [Header(name: "vary", value: "origin")]
+    const o = origin ?? return out
+    if not allows(policy, o) {
+        return out
+    }
+    const any = policy.origins.contains("*") and not policy.credentials
+    out.push(Header(name: "access-control-allow-origin", value: if any { "*" } else { o }))
+    if policy.credentials {
+        out.push(Header(name: "access-control-allow-credentials", value: "true"))
+    }
+    if not policy.expose.is_empty() {
+        out.push(Header(name: "access-control-expose-headers", value: policy.expose.join(", ")))
+    }
+    out
+}
+
+/// The answer to a preflight (`OPTIONS` with `access-control-request-method`):
+/// its headers when `origin` may send `method` with `wanted` headers to a
+/// path whose routes take `methods`, or `none` to refuse it.
+pub(out) fn preflight(policy: Policy, origin: String, method: String, wanted: [String], methods: [String]) -> [Header]?
+    example preflight(Policy(origins: ["https://a.com"]), "https://a.com", "POST", ["content-type"], ["GET", "POST"]) != none
+    example preflight(Policy(origins: ["https://a.com"]), "https://a.com", "DELETE", [], ["GET", "POST"]) == none
+    example preflight(Policy(origins: ["https://a.com"]), "https://a.com", "POST", ["x-secret"], ["POST"]) == none
+    example preflight(Policy(origins: ["https://a.com"]), "https://evil.io", "GET", [], ["GET"]) == none
+{
+    if not allows(policy, origin) or not methods.contains(method) {
+        return none
+    }
+    const allowed = policy.headers.map(h => h.lower())
+    for h in wanted {
+        if not allowed.contains(h.trim().lower()) {
+            return none
+        }
+    }
+    let out = headers(policy, origin)
+    out.push(Header(name: "access-control-allow-methods", value: methods.join(", ")))
+    if not wanted.is_empty() {
+        out.push(Header(name: "access-control-allow-headers", value: wanted.map(h => h.trim().lower()).join(", ")))
+    }
+    out.push(Header(name: "access-control-max-age", value: `{policy.max_age}`))
+    out
+}

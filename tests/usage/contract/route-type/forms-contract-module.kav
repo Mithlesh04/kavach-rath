@@ -1,0 +1,35 @@
+// Item: contract.Route
+// Category: forms
+// About: A contract lives in its own module, as a contract package would, and callers name its routes through it.
+// Spec: readme contract, guide 7
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: contract.route
+// File: src/shop.kav
+//     use contract
+//     use contract.{Route}
+//
+//     pub type ItemRef {
+//         pub sku: String
+//     }
+//
+//     pub type Item {
+//         pub sku: String
+//         pub price: Int
+//     }
+//
+//     pub type ItemError = NotFound
+//
+//     /// `GET /items/:sku`
+//     pub fn get_item() -> Route<ItemRef, Item, ItemError> {
+//         contract.route("GET", "/items/:sku")
+//     }
+// expect output: GET /items/:sku
+
+use shop
+
+fn main() {
+    const r = shop.get_item()
+    print(`{r.method} {r.pattern}`)
+}

@@ -1,0 +1,15 @@
+// Item: rath.end_session_cookie
+// Category: edges
+// About: The shortest cookie name cookie_ok allows, __Host- and one letter, can be ended.
+// Spec: contract, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.cookie_ok
+// expect output: __Host-s=; Path=/; Max-Age=0; SameSite=Lax; HttpOnly; Secure
+
+use rath
+
+fn main() {
+    print(rath.end_session_cookie(cookie: "__Host-s"))
+}

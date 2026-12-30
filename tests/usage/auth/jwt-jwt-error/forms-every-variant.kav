@@ -1,0 +1,39 @@
+// Item: auth.jwt.JwtError
+// Category: forms
+// About: Every JwtError variant, made and printed; the ones with fields print them by name.
+// Spec: contract, kavach 2.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: TooLarge
+// expect output: Malformed(reason: "a token has three parts")
+// expect output: WrongAlgorithm
+// expect output: UnknownKey
+// expect output: Unsupported(header: "jku")
+// expect output: BadSignature
+// expect output: Expired
+// expect output: NotYet
+// expect output: WrongIssuer
+// expect output: WrongAudience
+// expect output: CantSign(reason: "this key only checks")
+
+use auth.jwt.{JwtError}
+
+fn main() {
+    const all = [
+        JwtError.TooLarge,
+        JwtError.Malformed(reason: "a token has three parts"),
+        JwtError.WrongAlgorithm,
+        JwtError.UnknownKey,
+        JwtError.Unsupported(header: "jku"),
+        JwtError.BadSignature,
+        JwtError.Expired,
+        JwtError.NotYet,
+        JwtError.WrongIssuer,
+        JwtError.WrongAudience,
+        JwtError.CantSign(reason: "this key only checks"),
+    ]
+    for e in all {
+        print(e)
+    }
+}

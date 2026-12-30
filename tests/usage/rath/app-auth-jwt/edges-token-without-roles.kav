@@ -1,0 +1,31 @@
+// Item: rath.App.auth_jwt
+// Category: edges
+// About: A token with no roles signs in a user with an empty role list.
+// Spec: guide 5, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.jwt.ed25519_key, auth.jwt.Claims, auth.jwt.sign, rath.App.get, rath.request
+// expect output: {"id":"anna","roles":[]}
+
+use std.crypto
+use auth.jwt
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Me {
+    id: String
+    roles: [String]
+}
+
+fn me(_: NoInput, ctx: Ctx<NoState>) -> Me ! ApiError {
+    Me(id: ctx.user.id, roles: ctx.user.roles)
+}
+
+fn main() {
+    const key = jwt.ed25519_key("k1", crypto.ed25519_secret()) catch e => panic(`{e}`)
+    const app = rath.new().auth_jwt([key], "https://id.example.com", "shop").get("/me", me).ready() catch e => panic(`{e}`)
+    const claims = jwt.Claims(sub: "anna", iss: "https://id.example.com", aud: ["shop"], exp: 4_102_444_800)
+    const token = jwt.sign(claims, key) catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/me", token: token)).body.text() ?? "")
+}

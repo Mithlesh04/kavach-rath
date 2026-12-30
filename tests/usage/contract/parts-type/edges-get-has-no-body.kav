@@ -1,0 +1,17 @@
+// Item: contract.Parts
+// Category: edges
+// About: The Parts of a GET have no body: every field went into the path or the query.
+// Spec: readme contract, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: contract.parts
+// expect output: true
+
+use contract
+use contract.{ContractError}
+
+fn main() ! ContractError {
+    const p = try contract.parts("GET", "/orders/:id", {"id": "o-1"})
+    print(p.body == none)
+}

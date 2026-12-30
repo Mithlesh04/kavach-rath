@@ -1,0 +1,21 @@
+// Item: jobs.Buried
+// Category: basic
+// About: Each Buried holds the job that was given up and why.
+// Spec: readme jobs, guide 10
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.memory.new, jobs.Queue.add, jobs.Queue.bury, jobs.Queue.buried
+// expect output: charge: card declined
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const id = queue.add("charge", "{}", 0, "", 0) catch e => panic(`{e}`)
+    queue.bury(id, "card declined") catch e => panic(`{e}`)
+    const waiting = queue.buried(10) catch e => panic(`{e}`)
+    for b in waiting {
+        print(`{b.job.kind}: {b.error}`)
+    }
+}

@@ -1,0 +1,21 @@
+// Item: uploads.sweep
+// Category: nest
+// About: At start, a service sweeps parts older than an hour before its start time, inside a catch that keeps a sweep failure from stopping it, as the shop example does.
+// Spec: readme uploads
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.fs.info
+// Needs: files
+// File: uploads/.part-left.png
+//     half a photo
+// expect output: swept 1
+
+use std.fs
+use uploads
+
+fn main() {
+    // A fixed start time, an hour and a moment after the part last changed.
+    const started_ms = (fs.info("uploads/.part-left.png") catch e => panic(`{e}`)).modified_ms + 3_600_001
+    print(`swept {(uploads.sweep("uploads", started_ms - 3_600_000) catch _ => 0)}`)
+}

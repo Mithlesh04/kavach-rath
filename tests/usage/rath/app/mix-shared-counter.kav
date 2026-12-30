@@ -1,0 +1,35 @@
+// Item: rath.app
+// Category: mix
+// About: State that changes between requests is a Shared value in the app's state, so every request sees the same counter.
+// Spec: design architecture, kavach 6.2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.post, rath.App.ready, rath.App.handle, rath.request, shared.update
+// expect output: {"number":1}
+// expect output: {"number":2}
+// expect output: 2
+
+use rath
+use rath.{ApiError, Ctx, NoInput}
+
+/// The till: how many charges it took.
+type Till {
+    charges: Shared<Int>
+}
+
+type Charged {
+    number: Int
+}
+
+fn charge(_: NoInput, ctx: Ctx<Till>) -> Charged ! ApiError {
+    Charged(number: ctx.state.charges.update(n => n + 1))
+}
+
+fn main() {
+    const till = Till(charges: Shared(0))
+    const app = rath.app(till).post("/charges", charge, public: true).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("POST", "/charges")).body.text() ?? "")
+    print(app.handle(rath.request("POST", "/charges")).body.text() ?? "")
+    print(till.charges.get())
+}

@@ -1,0 +1,16 @@
+// Item: paging.CursorError
+// Category: edges
+// About: A CursorError is written to JSON as its name, as every variant without fields is.
+// Spec: readme paging, kavach 2.12
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.json.of
+// expect output: "Expired"
+
+use paging.{CursorError}
+use std.json
+
+fn main() {
+    print(json.of(CursorError.Expired))
+}

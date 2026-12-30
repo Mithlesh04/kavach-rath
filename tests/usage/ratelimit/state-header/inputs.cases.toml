@@ -1,0 +1,24 @@
+schema = 1
+item = "ratelimit.state_header"
+category = "inputs"
+about = "state_header takes the Taken as {name}."
+spec = "readme ratelimit, contract"
+since = "0.1.0"
+source = "ai"
+uses = "ratelimit.take, ratelimit.full"
+template = '''
+use ratelimit
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 100, window_ms: 60_000, burst: 20)
+    {setup}
+    print(ratelimit.state_header("api", {taken}))
+}
+'''
+expect_output = ['"api";r=19;t=0']
+columns = ["name", "setup", "taken"]
+rows = [
+  ["take's result, in place",   "// the Taken comes straight from take",                         "ratelimit.take(limit, ratelimit.full(limit, 0), 0)"],
+  ["a variable",                "const taken = ratelimit.take(limit, ratelimit.full(limit, 0), 0)", "taken"],
+  ["a literal",                 "// the Taken is written out",                                   "ratelimit.Taken(bucket: ratelimit.full(limit, 0), allowed: true, remaining: 19, retry_after_ms: 0)"],
+]

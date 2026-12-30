@@ -1,0 +1,38 @@
+schema = 1
+item = "realtime.Events.send"
+category = "inputs"
+about = "Events.send sends {name}."
+spec = "readme realtime, contract"
+since = "0.1.0"
+source = "ai"
+uses = "realtime.events, std.http.serve, std.http.get"
+fixtures = ["realtime_events"]
+needs = "net"
+template = '''
+use std.http
+use std.net
+use realtime
+use realtime_events
+use realtime.{Events}
+
+type Order = Placed(id: Int) | Cancelled
+
+fn feed(out: Events<Order>) ! NetError uses Net {
+    {sends}
+}
+
+fn main() {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{{e}}`)
+    const _server = spawn http.serve(listener, r => realtime.events<Order>(r, out => try feed(out)))
+    const answer = http.get(`http://{{listener.address()}}/feed`) catch e => panic(`{{e}}`)
+    realtime_events.show_events(answer.body.text() ?? "")
+    print("end")
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "sends", "want"]
+rows = [
+  ["a variant with an id",                 'try out.send(Order.Placed(id: 7), id: "41")',                                  'Placed {"id":7} id=41\nend'],
+  ["a variable",                           "const placed = Order.Placed(id: 7)\n    try out.send(placed)",               'Placed {"id":7}\nend'],
+  ["three events, in the order sent",      "for n in 1..4 {\n        try out.send(Order.Placed(id: n))\n    }",          'Placed {"id":1}\nPlaced {"id":2}\nPlaced {"id":3}\nend'],
+]

@@ -1,0 +1,32 @@
+schema = 1
+item = "realtime.room.Room.join"
+category = "inputs"
+about = "join takes its inbox's capacity as {name}."
+spec = "readme realtime, contract"
+since = "0.1.0"
+source = "ai"
+uses = "realtime.room.new_room, realtime.room.Room.send"
+template = '''
+use realtime.room
+
+type News = Shipped(id: Int) | Closed
+
+fn main() {
+    const news = room.new_room<News>()
+    {setup}
+    const member = news.join({capacity})
+    const _reached = news.send(News.Closed)
+    match member.inbox.take() {
+        Taken.Item(value) => print(value),
+        Taken.Closed => print("closed"),
+    }
+}
+'''
+expect_output = ["Closed"]
+columns = ["name", "setup", "capacity"]
+rows = [
+  ["the default, 64",    "// capacity is left out",     ""],
+  ["a literal",          "// capacity is written out",  "capacity: 8"],
+  ["a variable",         "const backlog = 16",          "capacity: backlog"],
+  ["an expression",      "// capacity is worked out",   "capacity: 4 * 4"],
+]

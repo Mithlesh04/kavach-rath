@@ -1,0 +1,173 @@
+// Single sign-on's calls against a fake identity provider in this process,
+// on a local port: discovery, keys, the code exchange, rotated keys, and
+// a whole sign-in through an app.
+
+use std.crypto
+use std.net
+use std.time
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState, User}
+
+/// A provider's key set as it publishes it.
+fn jwks_of(keys: [Key]) -> String {
+    let list: [Json] = []
+    for key in keys {
+        const point = key.checking
+        list.push(json.of({
+            "kty": json.of("EC"),
+            "crv": json.of("P-256"),
+            "kid": json.of(key.kid),
+            "use": json.of("sig"),
+            "alg": json.of("ES256"),
+            "x": json.of(base64.encode(point[1:33], url: true, pad: false)),
+            "y": json.of(base64.encode(point[33:65], url: true, pad: false)),
+        }))
+    }
+    json.stringify(json.of({"keys": json.of(list)}), 0)
+}
+
+/// The fake provider at `base`: it publishes `published`, signs ID tokens
+/// with `signing`, and takes the code `c-1` from the client `shop` with the
+/// secret `s3cret` and the verifier `v-1`.
+fn provider(r: Request, base: String, published: [Key], signing: Key, now_s: Int, nonce: String = "n-1", challenge: String = "") -> Response {
+    if r.path == "/.well-known/openid-configuration" {
+        return http.json_response(200, json.of({
+            "issuer": json.of(base),
+            "authorization_endpoint": json.of(`{base}/authorize`),
+            "token_endpoint": json.of(`{base}/token`),
+            "jwks_uri": json.of(`{base}/keys`),
+            "response_types_supported": json.of(["code"]),
+            "code_challenge_methods_supported": json.of(["S256"]),
+        }))
+    }
+    if r.path == "/keys" {
+        return http.text(200, jwks_of(published))
+    }
+    if r.path == "/token" and r.method == "POST" {
+        const form = query_of(`?{r.body.text() ?? ""}`)
+        const client = `Basic {base64.encode("shop:s3cret".bytes())}`
+        const verifier = form.get("code_verifier") ?? ""
+        const pkce = if challenge.is_empty() { verifier == "v-1" } else { oidc.challenge_of(verifier) == challenge }
+        if r.header("authorization") != client or form.get("code") != "c-1" or not pkce {
+            return http.text(401, "invalid_client")
+        }
+        const claims = jwt.Claims(sub: "anna", iss: base, aud: ["shop"], exp: now_s + 300, iat: now_s, nonce: nonce)
+        return http.json_response(200, json.of({"id_token": json.of(jwt.sign(claims, signing) catch _ => ""), "token_type": json.of("Bearer")}))
+    }
+    http.text(404, "")
+}
+
+fn exchange_error(p: Provider, password: String) -> SsoError? uses Net {
+    const _token = exchange(p, "shop", password, "c-1", "https://shop.example.com/back", "v-1") catch e => return e
+    none
+}
+
+fn discover_error(issuer: String) -> SsoError? uses Net {
+    const _p = discover(issuer) catch e => return e
+    none
+}
+
+fn verify_error(token: String, keys: Keys, p: Provider, now_ms: Int) -> OidcError? uses Net {
+    const _claims = verified(token, keys, p, "shop", "n-1", now_ms) catch e => return e
+    none
+}
+
+test "a sign-in's calls: discovery, keys, the code exchange and the ID token" uses Net {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const base = `http://{listener.address()}`
+    const key = jwt.es256_key("k-1", crypto.p256_secret()) catch e => panic(`{e}`)
+    const now_ms = 1_700_000_000_000
+    // The test cancels the server when it ends (Kavach spec 11.8).
+    const _server = spawn http.serve(listener, r => provider(r, base, [key], key, now_ms / 1_000))
+    const p = discover(base) catch e => panic(`{e}`)
+    assert p.token_endpoint == `{base}/token`
+    const keys = keys_of(p, now_ms) catch e => panic(`{e}`)
+    const token = exchange(p, "shop", "s3cret", "c-1", "https://shop.example.com/back", "v-1") catch e => panic(`{e}`)
+    const claims = verified(token, keys, p, "shop", "n-1", now_ms) catch e => panic(`{e}`)
+    assert claims.sub == "anna"
+    assert exchange_error(p, "wrong") == SsoError.Refused(what: "token", status: 401)
+    assert discover_error(`{base}/elsewhere`) == SsoError.Refused(what: "discovery", status: 404)
+}
+
+test "a rotated key is fetched again, but at most once a minute" uses Net {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const base = `http://{listener.address()}`
+    const old = jwt.es256_key("k-1", crypto.p256_secret()) catch e => panic(`{e}`)
+    const fresh = jwt.es256_key("k-2", crypto.p256_secret()) catch e => panic(`{e}`)
+    const published = Shared([old])
+    const now_ms = 1_700_000_000_000
+    const _server = spawn http.serve(listener, r => provider(r, base, published.get(), fresh, now_ms / 1_000))
+    const p = discover(base) catch e => panic(`{e}`)
+    const keys = keys_of(p, now_ms) catch e => panic(`{e}`)
+    const _rotated = published.update(_ => [old, fresh])
+    const token = exchange(p, "shop", "s3cret", "c-1", "https://shop.example.com/back", "v-1") catch e => panic(`{e}`)
+    assert verify_error(token, keys, p, now_ms + 1_000) == OidcError.Token(error: JwtError.UnknownKey)
+    const later = verified(token, keys, p, "shop", "n-1", now_ms + 61_000) catch e => panic(`{e}`)
+    assert later.sub == "anna"
+}
+
+/// Who `/me` says is signed in.
+type Me {
+    id: String
+}
+
+fn me(_: NoInput, ctx: Ctx<NoState>) -> Me ! ApiError {
+    Me(id: ctx.user.id)
+}
+
+/// The value of the cookie `name` that `answer` sets, as a `cookie` header.
+fn cookie_set(answer: Response, name: String) -> String {
+    for h in answer.headers {
+        if h.name == "set-cookie" and h.value.starts_with(`{name}=`) {
+            return h.value.split(";")[0]
+        }
+    }
+    ""
+}
+
+fn get_with(path: String, cookie: String) -> Request {
+    rath.request("GET", path, headers: if cookie.is_empty() { [] } else { [Header(name: "cookie", value: cookie)] })
+}
+
+test "a whole sign-in through the app: provider, callback, session; tricks refused" uses Net, Clock {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const base = `http://{listener.address()}`
+    const key = jwt.es256_key("k-1", crypto.p256_secret()) catch e => panic(`{e}`)
+    const nonce = Shared("")
+    const challenge = Shared("")
+    const _server = spawn http.serve(listener, r => provider(r, base, [key], key, time.now_ms() / 1_000, nonce: nonce.get(), challenge: challenge.get()))
+    const idp = connect(base, time.now_ms()) catch e => panic(`{e}`)
+    const app = rath.new()
+        .auth_session(crypto.aes_key())
+        .auth_oidc(idp, "shop", "s3cret", "http://localhost/auth/callback", (claims, _) => User(id: claims.sub))
+        .get("/me", me)
+        .ready() catch e => panic(`{e}`)
+    const started = app.handle(get_with("/auth/sign-in", ""))
+    assert started.status == 302
+    const location = started.header("location") ?? ""
+    assert location.starts_with(`{base}/authorize?`)
+    const q = query_of(location)
+    const _n = nonce.update(_ => q.get("nonce") ?? "")
+    const _c = challenge.update(_ => q.get("code_challenge") ?? "")
+    const flow = cookie_set(started, "__Host-oidc")
+    const state = q.get("state") ?? ""
+    assert app.handle(get_with("/auth/callback?code=c-1&state=wrong", flow)).status == 401
+    assert app.handle(get_with(`/auth/callback?code=c-1&state={state}`, "")).status == 401
+    const back = app.handle(get_with(`/auth/callback?code=c-1&state={state}`, flow))
+    assert back.status == 302
+    assert back.header("location") == "/"
+    const signed_in = app.handle(get_with("/me", cookie_set(back, "__Host-sid")))
+    assert signed_in.status == 200
+    assert (signed_in.body.text() ?? "").contains("anna")
+    assert app.handle(get_with("/me", "")).status == 401
+}
+
+/// The query of a URL or path, decoded.
+fn query_of(address: String) -> {String: String} {
+    const at = address.index_of("?") ?? return {:}
+    let out: {String: String} = {:}
+    for pair in url.query(address[at + 1:]) catch _ => [] {
+        out[pair.name] = pair.value
+    }
+    out
+}

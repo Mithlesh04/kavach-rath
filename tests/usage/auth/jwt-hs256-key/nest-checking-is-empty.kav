@@ -1,0 +1,15 @@
+// Item: auth.jwt.hs256_key
+// Category: nest
+// About: An HS256 key keeps its secret only in its private signing bytes, so its public checking bytes are empty.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: true
+
+use std.crypto
+use auth.jwt
+
+fn main() {
+    print(jwt.hs256_key("h1", crypto.random_bytes(32)).checking.is_empty())
+}

@@ -1,0 +1,18 @@
+// Item: rath.App.cors
+// Category: misuse
+// About: cors takes a cors.Policy, not a list of origins.
+// Spec: guide 5, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const app = rath.new().cors(cors.Policy(origins: ["https://shop.example"])).ready() catch e => panic(`{e}`)
+// expect compile error
+
+use cors
+use rath
+
+fn main() {
+    const app = rath.new().cors(["https://shop.example"]).ready() catch e => panic(`{e}`)      // error: type-mismatch
+    print(app.handle(rath.request("GET", "/")).status)
+}

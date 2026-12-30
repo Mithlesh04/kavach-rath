@@ -1,0 +1,26 @@
+// Item: rath.sso.verified
+// Category: misuse
+// About: verified may fetch the keys again, so a `pub fn` calling it must say uses Net.
+// Spec: decision 0011, kavach 8.1, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     pub fn check(token: String, idp: sso.Connected, now_ms: Int) -> Claims ! OidcError uses Net {
+//         try sso.verified(token, idp.keys, idp.provider, "shop", "n-1", now_ms)
+//     }
+// expect compile error
+
+use auth.jwt.{Claims}
+use auth.oidc.{OidcError}
+use rath.sso
+
+pub fn check(token: String, idp: sso.Connected, now_ms: Int) -> Claims ! OidcError {     // error: capability
+    try sso.verified(token, idp.keys, idp.provider, "shop", "n-1", now_ms)
+}
+
+fn main() {
+    const idp = sso.connect("https://id.example.com", 1_700_000_000_000) catch e => panic(`{e}`)
+    const claims = check("a.b.c", idp, 1_700_000_000_000) catch e => panic(`{e}`)
+    print(claims.sub)
+}

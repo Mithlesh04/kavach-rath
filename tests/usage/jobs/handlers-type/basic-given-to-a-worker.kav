@@ -1,0 +1,33 @@
+// Item: jobs.Handlers
+// Category: basic
+// About: A Handlers value given to step runs the job of its kind.
+// Spec: readme jobs, decision 0013
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.handlers, jobs.Handlers.on, jobs.add, jobs.step, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.{Handlers}
+use jobs.memory
+
+pub type Receipt {
+    pub order: String
+}
+
+type MailError = Down
+
+test "the worker runs the receipt" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const sent: Shared<[String]> = Shared([])
+    const work: Handlers = jobs.handlers().on<Receipt, MailError>("receipt", (r, _) => {
+        const _all = sent.update(all => all + [r.order])
+    })
+    const queue = memory.new()
+    const _id = jobs.add(queue, "receipt", Receipt(order: "o-1")) catch e => panic(`{e}`)
+    assert (jobs.step(queue, work) catch e => panic(`{e}`)) == 1
+    assert sent.get() == ["o-1"]
+}

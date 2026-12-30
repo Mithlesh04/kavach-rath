@@ -1,0 +1,64 @@
+// The API docs page: Swagger UI, where people read the API, sign in with
+// a token and try each call. Its files come from a pinned version on a CDN,
+// each checked by its hash (Subresource Integrity), so a changed file is
+// refused by the browser instead of run. The page runs no inline script:
+// its setup comes from Rath, which keeps its content policy strict.
+
+use std.http
+
+/// The Swagger UI version, and the SHA-384 of each file Rath loads.
+/// Changing the version means new hashes: see docs/decisions/0005.
+const version = "5.17.14"
+
+const bundle_hash = "sha384-wmyclcVGX/WhUkdkATwhaK1X1JtiNrr2EoYJ+diV3vj4v6OC5yCeSu+yW13SYJep"
+
+const css_hash = "sha384-wxLW6kwyHktdDGr6Pv1zgm/VGJh99lfUbzSn6HNHBENZlCN7W602k9VkGdxuFvPn"
+
+/// What the docs page may load: its own setup script and the pinned CDN
+/// files, and calls back to this API only.
+pub(out) const policy = "default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; " +
+    "style-src https://cdn.jsdelivr.net 'unsafe-inline'; img-src 'self' data:; " +
+    "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+
+/// Text made safe to put inside HTML.
+pub fn escape(text: String) -> String
+    example escape(`<b>"x" & 'y'</b>`) == "&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39;&lt;/b&gt;"
+{
+    text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        .replace(`"`, "&quot;").replace("'", "&#39;")
+}
+
+/// The docs page for the API called `title`, whose setup script is at
+/// `setup_path`.
+pub(out) fn page(title: String, setup_path: String) -> Response
+    example page("Shop <API>", "/docs/setup.js").status == 200
+    example (page("Shop <API>", "/docs/setup.js").body.text() ?? "").contains("Shop &lt;API&gt;")
+{
+    const cdn = `https://cdn.jsdelivr.net/npm/swagger-ui-dist@{version}`
+    const html = `<!doctype html>\n<html lang="en">\n<head>\n` +
+        `<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n` +
+        `<title>{escape(title)}</title>\n` +
+        `<link rel="stylesheet" href="{cdn}/swagger-ui.css" integrity="{css_hash}" crossorigin="anonymous">\n` +
+        `</head>\n<body>\n<div id="ui"></div>\n` +
+        `<script src="{cdn}/swagger-ui-bundle.js" integrity="{bundle_hash}" crossorigin="anonymous"></script>\n` +
+        `<script src="{escape(setup_path)}"></script>\n</body>\n</html>\n`
+    Response(status: 200, headers: [
+        Header(name: "content-type", value: "text/html; charset=utf-8"),
+        Header(name: "content-security-policy", value: policy),
+        Header(name: "cache-control", value: "no-cache"),
+    ], body: html.bytes())
+}
+
+/// The script that starts Swagger UI on the OpenAPI document at
+/// `spec_path`. Tokens typed into it stay in the page's memory only.
+pub(out) fn setup(spec_path: String) -> Response
+    example (setup("/docs/openapi.json").body.text() ?? "").contains("persistAuthorization: false")
+{
+    const quoted = spec_path.replace("\", "\\").replace(`"`, `\\"`).replace("<", "\u003c")
+    const js = `window.ui = SwaggerUIBundle(\{ url: "{quoted}", dom_id: "#ui", ` +
+        `deepLinking: true, persistAuthorization: false, tryItOutEnabled: true });\n`
+    Response(status: 200, headers: [
+        Header(name: "content-type", value: "text/javascript; charset=utf-8"),
+        Header(name: "cache-control", value: "no-cache"),
+    ], body: js.bytes())
+}

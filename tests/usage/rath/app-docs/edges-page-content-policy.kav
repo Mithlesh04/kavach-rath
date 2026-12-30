@@ -1,0 +1,19 @@
+// Item: rath.App.docs
+// Category: edges
+// About: The docs page has its own content policy, which lets it load the pinned Swagger UI from its CDN.
+// Spec: guide 4, decision 0005, design security-model
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.request
+// expect output: 200
+// expect output: true
+
+use rath
+
+fn main() {
+    const app = rath.new().docs("/docs", public: true).ready() catch e => panic(`{e}`)
+    const page = app.handle(rath.request("GET", "/docs"))
+    print(page.status)
+    print((page.header("content-security-policy") ?? "").contains("script-src 'self' https://cdn.jsdelivr.net"))
+}

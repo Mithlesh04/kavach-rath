@@ -1,0 +1,24 @@
+// Item: jobs.Cron
+// Category: misuse
+// About: A function that takes a Cron refuses a String, so text known only while running can't become a schedule unchecked.
+// Spec: guide 10, kavach 10.15, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(with_backup(jobs.handlers(), cron"0 2 * * SUN").kinds())
+// expect compile error
+
+use jobs
+use jobs.{Cron, Handlers, cron}
+
+type BackupError = Down
+
+fn with_backup(h: Handlers, when: Cron) -> Handlers {
+    h.cron<BackupError>("backup", when, _ => {})
+}
+
+fn main() {
+    const from_settings = "0 2 * * SUN"
+    print(with_backup(jobs.handlers(), from_settings).kinds())     // error: type-mismatch
+}

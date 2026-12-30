@@ -1,0 +1,21 @@
+// Item: client.answer
+// Category: chain
+// About: A field of the result answer gives is read in one chain.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: pen
+
+use client
+
+type Order {
+    pub id: String
+    pub item: String
+}
+
+type OrderError = NotFound
+
+fn main() {
+    print((client.answer<Order, OrderError>(200, `\{"id":"o-1","item":"pen"}`.bytes()) catch e => panic(`{e}`)).item)
+}

@@ -1,0 +1,17 @@
+// Item: ratelimit.take
+// Category: basic
+// About: take lets a client's first request go ahead and leaves the rest of its burst in the bucket.
+// Spec: readme ratelimit, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: ratelimit.full
+// expect output: true 4 0
+
+use ratelimit
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 10, window_ms: 1_000, burst: 5)
+    const taken = ratelimit.take(limit, ratelimit.full(limit, 0), 0)
+    print(`{taken.allowed} {taken.remaining} {taken.retry_after_ms}`)
+}

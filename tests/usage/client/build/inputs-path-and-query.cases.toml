@@ -1,0 +1,26 @@
+schema = 1
+item = "client.build"
+category = "inputs"
+about = "A {method} on {pattern} with the input {input} goes to the path {path}."
+spec = "readme contract, contract"
+since = "0.1.0"
+source = "ai"
+uses = "contract.parts, std.json.of"
+template = '''
+use std.json
+use client
+
+fn main() {
+    const built = client.build("{method}", "{pattern}", json.of({input}), "orders.internal:8443", "", "") catch e => panic(`{{e}}`)
+    print(built.headers.filter(h => h.name == ":path").map(h => h.value).join(""))
+}
+'''
+expect_output = ["{path}"]
+columns = ["case", "method", "pattern", "input", "path"]
+rows = [
+  ["a-path-piece",          "GET",    "/orders/:id", '{"id": "o-1"}',                                   "/orders/o-1"],
+  ["a-piece-with-a-slash",  "GET",    "/orders/:id", '{"id": "a/b"}',                                   "/orders/a%2Fb"],
+  ["the-rest-in-the-query", "GET",    "/orders",     '{"status": json.of("Placed"), "page": json.of(2)}', "/orders?status=Placed&page=2"],
+  ["a-delete-by-id",        "DELETE", "/orders/:id", '{"id": "o-1"}',                                   "/orders/o-1"],
+  ["a-post-keeps-its-path", "POST",   "/orders",     '{"item": "pen"}',                                 "/orders"],
+]

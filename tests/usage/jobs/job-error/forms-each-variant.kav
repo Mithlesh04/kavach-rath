@@ -1,0 +1,25 @@
+// Item: jobs.JobError
+// Category: forms
+// About: Both variants of JobError are made with a reason, printed, and told apart by match.
+// Spec: readme jobs, kavach 1.11, kavach 2.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: match
+// expect output: Unavailable(reason: "connection refused") -> try later
+// expect output: Invalid(reason: "kind is empty") -> fix the code
+
+use jobs.{JobError}
+
+fn advice(e: JobError) -> String {
+    match e {
+        JobError.Unavailable(_) => "try later",
+        JobError.Invalid(_) => "fix the code",
+    }
+}
+
+fn main() {
+    for e in [JobError.Unavailable(reason: "connection refused"), JobError.Invalid(reason: "kind is empty")] {
+        print(`{e} -> {advice(e)}`)
+    }
+}

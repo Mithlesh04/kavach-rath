@@ -1,0 +1,32 @@
+schema = 1
+item = "jobs.Queue.claim"
+category = "fails"
+about = "A claim with most {most} and a lease of {lease} ms asks for nothing, and the memory queue refuses it with JobError.Invalid."
+spec = "decision 0013, readme jobs"
+since = "0.1.0"
+source = "ai"
+uses = "jobs.memory.new, jobs.JobError, match"
+template = '''
+use jobs.{JobError}
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const _id = queue.add("mail", "1", 0, "", 0) catch e => panic(`{{e}}`)
+    const got = queue.claim(0, {lease}, {most}, ["mail"], {{:}}) catch e => {
+        match e {
+            JobError.Invalid(_) => print("refused: invalid"),
+            JobError.Unavailable(_) => print("refused: unavailable"),
+        }
+        []
+    }
+    print(got.len())
+}
+'''
+expect_output = ["refused: invalid", "0"]
+columns = ["name", "most", "lease"]
+rows = [
+  ["most-zero", "0", "1_000"],
+  ["most-below-zero", "-1", "1_000"],
+  ["lease-zero", "5", "0"],
+]

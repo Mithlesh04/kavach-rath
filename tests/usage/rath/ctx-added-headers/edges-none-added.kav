@@ -1,0 +1,16 @@
+// Item: rath.Ctx.added_headers
+// Category: edges
+// About: A context no handler added a header to gives an empty list.
+// Spec: contract, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.context
+// expect output: []
+
+use rath
+use rath.{User}
+
+fn main() {
+    print(rath.context(0, User(id: "anna")).added_headers())
+}

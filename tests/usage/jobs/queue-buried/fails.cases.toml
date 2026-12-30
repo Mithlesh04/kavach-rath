@@ -1,0 +1,30 @@
+schema = 1
+item = "jobs.Queue.buried"
+category = "fails"
+about = "buried({most}) asks for no jobs, and the memory queue refuses it with JobError.Invalid."
+spec = "decision 0013"
+since = "0.1.0"
+source = "ai"
+uses = "jobs.memory.new, jobs.JobError, match"
+template = '''
+use jobs.{JobError}
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const listed = queue.buried({most}) catch e => {
+        match e {
+            JobError.Invalid(_) => print("refused: invalid"),
+            JobError.Unavailable(_) => print("refused: unavailable"),
+        }
+        []
+    }
+    print(listed.len())
+}
+'''
+expect_output = ["refused: invalid", "0"]
+columns = ["name", "most"]
+rows = [
+  ["zero", "0"],
+  ["below-zero", "-10"],
+]

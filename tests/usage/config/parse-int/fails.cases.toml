@@ -1,0 +1,27 @@
+schema = 1
+item = "config.parse.int"
+category = "fails"
+about = "parse.int refuses \"{raw}\" ({name}) with a Problem."
+spec = "contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use config.parse
+
+fn main() {
+    const n = parse.int("PORT", "{raw}", 1, 65_535) catch p => {
+        print(`{{p.name}} {{p.problem}}`)
+        return
+    }
+    print(n)
+}
+'''
+expect_output = ["PORT {problem}"]
+columns = ["name", "raw", "problem"]
+rows = [
+  ["letters-after-digits", "80a", 'must be a whole number, not "80a"'],
+  ["zero-below-the-range", "0", "must be from 1 to 65535, not 0"],
+  ["one-past-the-range", "65536", "must be from 1 to 65535, not 65536"],
+  ["a-fraction", "1.5", 'must be a whole number, not "1.5"'],
+  ["empty", "", 'must be a whole number, not ""'],
+]

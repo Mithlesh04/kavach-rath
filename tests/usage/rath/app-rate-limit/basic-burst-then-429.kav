@@ -1,0 +1,43 @@
+// Item: rath.App.rate_limit
+// Category: basic
+// About: A limit per signed-in user lets the burst through, then answers 429 with retry-after as a problem.
+// Spec: guide 5, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: ratelimit.Limit, rath.App.auth, rath.App.get, rath.request
+// expect output: 200
+// expect output: 200
+// expect output: 429
+// expect output: true
+// expect output: application/problem+json
+
+use ratelimit
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+
+type Report {
+    ok: Bool
+}
+
+fn report(_: NoInput, _: Ctx<NoState>) -> Report ! ApiError {
+    Report(ok: true)
+}
+
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    User(id: reveal(rath.bearer(r) ?? fail AuthError.Missing))
+}
+
+fn main() {
+    // One request a minute, two at once: the third in a row is refused.
+    const limit = ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 2)
+    const app = rath.new().auth(sign_in).get("/report", report).rate_limit(limit).ready() catch e => panic(`{e}`)
+    let last = app.handle(rath.request("GET", "/report", token: "anna"))
+    print(last.status)
+    last = app.handle(rath.request("GET", "/report", token: "anna"))
+    print(last.status)
+    last = app.handle(rath.request("GET", "/report", token: "anna"))
+    print(last.status)
+    print(last.header("retry-after") != none)
+    print(last.header("content-type") ?? "")
+}

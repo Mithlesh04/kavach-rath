@@ -1,0 +1,46 @@
+schema = 1
+item = "rath.App.serve"
+category = "inputs"
+about = "serve given the contract route as {how}{extra} answers POST /orders with {code}."
+spec = "guide 7, readme rath, readme contract"
+since = "0.1.0"
+source = "ai"
+uses = "contract.route, contract.Route, rath.new, rath.App.ready, rath.App.handle, rath.request"
+template = '''
+use contract
+use contract.{Route}
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type NewOrder {
+    item: String
+}
+
+type Order {
+    item: String
+}
+
+fn create_order() -> Route<NewOrder, Order, ApiError> {
+    contract.route("POST", "/orders")
+}
+
+fn create(input: NewOrder, _: Ctx<NoState>) -> Order ! ApiError {
+    Order(item: input.item)
+}
+
+fn main() {
+    {setup}const app = rath.new().serve({route}, create, public: true{args}).ready() catch e => panic(`{{e}}`)
+    const answer = app.handle(rath.request("POST", "/orders", body: `\{"item":"pen"}`))
+    print(answer.status)
+    print(answer.body.text() ?? "")
+}
+'''
+expect_output = ["{code}", '{"item":"pen"}']
+columns = ["case", "how", "extra", "setup", "route", "args", "code"]
+rows = [
+  ["call",             "a call",    "",                  "",                                     "create_order()",  "",               "200"],
+  ["const",            "a const",   "",                  "const placing = create_order()\n    ", "placing",         "",               "200"],
+  ["call-status-201",  "a call",    " with status 201",  "",                                     "create_order()",  ", status: 201",  "201"],
+  ["const-status-202", "a const",   " with status 202",  "const placing = create_order()\n    ", "placing",         ", status: 202",  "202"],
+  ["status-and-roles", "a call",    " with status 201 and no roles", "",                         "create_order()",  ", status: 201, roles: []", "201"],
+]

@@ -1,0 +1,23 @@
+// Item: jobs.cron
+// Category: places
+// About: Several cron literals in a list are each checked when compiling, and each given to its own schedule.
+// Spec: guide 10, kavach 10.15
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Cron, jobs.Handlers.cron, jobs.Handlers.kinds
+// expect output: 3
+
+use jobs
+use jobs.{Cron, Handlers, cron}
+
+type TickError = Down
+
+fn main() {
+    const whens: [Cron] = [cron"@hourly", cron"0 12 * * *", cron"*/10 * * * *"]
+    let work: Handlers = jobs.handlers()
+    for (i, when) in whens.enumerate() {
+        work = work.cron<TickError>(`tick-{i}`, when, _ => {})
+    }
+    print(work.kinds().len())
+}

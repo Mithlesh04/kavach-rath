@@ -1,0 +1,20 @@
+// Item: files.matches
+// Category: misuse
+// About: The file's tag is needed: it can't be none, only the client's header may be.
+// Spec: readme files, kavach 2.7, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use files
+//
+//     fn main() {
+//         print(files.matches(`W/"1-2"`, files.etag(1, 2)))
+//     }
+// expect compile error
+
+use files
+
+fn main() {
+    print(files.matches(`W/"1-2"`, none))     // error: type-mismatch
+}

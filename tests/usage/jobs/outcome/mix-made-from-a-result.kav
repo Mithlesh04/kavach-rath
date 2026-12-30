@@ -1,0 +1,38 @@
+// Item: jobs.Outcome
+// Category: mix
+// About: An app's own runner turns a call that may fail into an Outcome with catch: a refusal it can't fix is Hopeless, any other error Failed.
+// Spec: readme jobs, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: catch, match
+// expect output: Done
+// expect output: Failed(error: "Busy")
+// expect output: Hopeless(error: "Blocked")
+
+use jobs.{Outcome}
+
+type SendError = Busy | Blocked
+
+fn send(to: String) ! SendError {
+    if to == "busy@example.com" {
+        fail SendError.Busy
+    }
+    if to == "blocked@example.com" {
+        fail SendError.Blocked
+    }
+}
+
+fn try_once(to: String) -> Outcome {
+    send(to) catch e => return match e {
+        SendError.Blocked => Outcome.Hopeless(error: `{e}`),
+        SendError.Busy => Outcome.Failed(error: `{e}`),
+    }
+    Outcome.Done
+}
+
+fn main() {
+    for to in ["anna@example.com", "busy@example.com", "blocked@example.com"] {
+        print(try_once(to))
+    }
+}

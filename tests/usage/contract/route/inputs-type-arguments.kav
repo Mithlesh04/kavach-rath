@@ -1,0 +1,21 @@
+// Item: contract.route
+// Category: inputs
+// About: The three types may be given to contract.route itself instead of a result type.
+// Spec: readme contract, kavach 2.9
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: PUT /profile
+
+use contract
+
+type Profile {
+    name: String
+}
+
+type ProfileError = Invalid
+
+fn main() {
+    const r = contract.route<Profile, Profile, ProfileError>("PUT", "/profile")
+    print(`{r.method} {r.pattern}`)
+}

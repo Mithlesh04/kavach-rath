@@ -1,0 +1,23 @@
+schema = 1
+item = "auth.oidc.same_state"
+category = "edges"
+about = "A given state that is {case} of the kept one is not the same state."
+spec = "contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use auth.oidc
+
+fn main() {
+    print(oidc.same_state("{kept}", "{given}"))
+}
+'''
+expect_output = ["false"]
+columns = ["case", "kept", "given"]
+rows = [
+  ["a-prefix",          "Xb3kQ9", "Xb3k"],
+  ["a-longer-copy",     "Xb3kQ9", "Xb3kQ9a"],
+  ["another-case",      "Xb3kQ9", "xb3kq9"],
+  ["with-a-space",      "Xb3kQ9", "Xb3kQ9 "],
+  ["empty",             "Xb3kQ9", ""],
+]

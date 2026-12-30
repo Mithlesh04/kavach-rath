@@ -1,0 +1,28 @@
+// Item: jobs.plan
+// Category: inputs
+// About: The handlers given to plan come from the app's own function, the same one its workers use.
+// Spec: readme jobs, guide 10
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.Handlers, jobs.cron, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.{Handlers, cron}
+use jobs.memory
+
+type ReportError = Down
+
+fn app_handlers() -> Handlers {
+    jobs.handlers().cron<ReportError>("report", cron"@daily", _ => {})
+}
+
+test "the app's schedules are planned" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const queue = memory.new()
+    jobs.plan(queue, app_handlers()) catch e => panic(`{e}`)
+    assert queue.size() == 1
+}

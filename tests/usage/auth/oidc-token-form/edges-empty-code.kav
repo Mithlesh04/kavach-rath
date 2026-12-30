@@ -1,0 +1,15 @@
+// Item: auth.oidc.token_form
+// Category: edges
+// About: An empty code still gives five fields, the code's empty.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 5 true
+
+use auth.oidc
+
+fn main() {
+    const fields = oidc.token_form("", "https://a.example/back", "shop", "v").split("&")
+    print(`{fields.len()} {fields.contains("code=")}`)
+}

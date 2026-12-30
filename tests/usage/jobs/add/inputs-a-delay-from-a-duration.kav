@@ -1,0 +1,29 @@
+// Item: jobs.add
+// Category: inputs
+// About: The delay comes from a Duration's milliseconds and the key from interpolation over the order's id.
+// Spec: readme jobs, kavach 14.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.Queue.claim, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.memory
+
+pub type Reminder {
+    pub order: String
+}
+
+test "a reminder a day later" uses Net, Clock, Random {
+    const now = 1_767_225_600_000
+    time.freeze(now)
+    const queue = memory.new()
+    const order = "o-42"
+    const wait = 1.days
+    const _id = jobs.add(queue, "reminder", Reminder(order: order), after_ms: wait.ms, key: `reminder:{order}`) catch e => panic(`{e}`)
+    assert (queue.claim(now + wait.ms - 1, 1_000, 10, ["reminder"], {:}) catch e => panic(`{e}`)).is_empty()
+    assert (queue.claim(now + wait.ms, 1_000, 10, ["reminder"], {:}) catch e => panic(`{e}`)).len() == 1
+}

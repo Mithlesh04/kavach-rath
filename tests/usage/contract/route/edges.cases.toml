@@ -1,0 +1,30 @@
+schema = 1
+item = "contract.route"
+category = "edges"
+about = "contract.route takes the method {method} on {pattern}."
+spec = "readme contract, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use contract
+
+type Thing {
+    id: String
+}
+
+type ThingError = NotFound
+
+fn main() {
+    const r = contract.route<Thing, Thing, ThingError>("{method}", "{pattern}")
+    print(`{{r.method}} {{r.pattern}}`)
+}
+'''
+expect_output = ["{method} {pattern}"]
+columns = ["method", "pattern"]
+rows = [
+  ["GET",    "/"],
+  ["POST",   "/things"],
+  ["PUT",    "/things/:id"],
+  ["PATCH",  "/things/:id"],
+  ["DELETE", "/files/*path"],
+]

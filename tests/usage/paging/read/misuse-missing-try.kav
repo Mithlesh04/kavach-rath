@@ -1,0 +1,19 @@
+// Item: paging.read
+// Category: misuse
+// About: read can refuse a cursor, so its result needs try or catch.
+// Spec: readme paging, kavach 5.2, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const after = try paging.read(none, key, "orders", 1_000)
+// expect compile error
+
+use paging
+use paging.{CursorError}
+
+fn main() ! CursorError {
+    const key = "k".repeat(32).bytes()
+    const after = paging.read(none, key, "orders", 1_000)      // error: can-fail
+    print(after)
+}

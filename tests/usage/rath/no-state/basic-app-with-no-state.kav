@@ -1,0 +1,25 @@
+// Item: rath.NoState
+// Category: basic
+// About: An app made with rath.new() has no state, and its handlers take Ctx<NoState>.
+// Spec: guide 2, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.get, rath.App.handle, rath.request
+// expect output: {"message":"hello"}
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Hello {
+    message: String
+}
+
+fn hello(_: NoInput, _: Ctx<NoState>) -> Hello ! ApiError {
+    Hello(message: "hello")
+}
+
+fn main() {
+    const app = rath.new().get("/", hello, public: true).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/")).body.text() ?? "")
+}

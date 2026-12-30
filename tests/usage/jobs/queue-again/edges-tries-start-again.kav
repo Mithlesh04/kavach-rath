@@ -1,0 +1,23 @@
+// Item: jobs.Queue.again
+// Category: edges
+// About: A job whose lease ran out twice is on its third try; after again, its next run is its first try.
+// Spec: decision 0013
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Queue.claim
+// expect output: 3
+// expect output: 1
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const id = queue.add("report", "{}", 0, "", 0) catch e => panic(`{e}`)
+    const _one = queue.claim(0, 100, 1, ["report"], {:}) catch e => panic(`{e}`)
+    const _two = queue.claim(100, 100, 1, ["report"], {:}) catch e => panic(`{e}`)
+    const three = queue.claim(200, 100, 1, ["report"], {:}) catch e => panic(`{e}`)
+    print(three[0].attempt)
+    queue.again(id, 1_000) catch e => panic(`{e}`)
+    print((queue.claim(1_000, 100, 1, ["report"], {:}) catch e => panic(`{e}`))[0].attempt)
+}

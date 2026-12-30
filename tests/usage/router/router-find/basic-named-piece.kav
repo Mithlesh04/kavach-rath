@@ -1,0 +1,17 @@
+// Item: router.Router.find
+// Category: basic
+// About: find gives the route a request's method and path lead to, with the path's named pieces.
+// Spec: readme router
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: router.new, router.Router.route
+// expect output: Matched(route: 1, params: {"id": "42"})
+
+use router
+use router.{RouteError}
+
+fn main() ! RouteError {
+    const routes = try router.new().route("GET", "/users/:id", 1)
+    print(routes.find("GET", "/users/42"))
+}

@@ -1,0 +1,16 @@
+// Item: rath.sso.SsoError
+// Category: misuse
+// About: Refused carries the status the provider answered with.
+// Spec: decision 0011, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(SsoError.Refused(what: "token", status: 401))
+// expect compile error
+
+use rath.sso.{SsoError}
+
+fn main() {
+    print(SsoError.Refused(what: "token"))        // error: arguments
+}

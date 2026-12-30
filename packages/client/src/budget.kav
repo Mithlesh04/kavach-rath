@@ -1,0 +1,51 @@
+// A retry budget shared by a service's calls (gRPC's "retry throttling"):
+// a bucket of 10 tokens; each successful call adds 0.1, each retry costs 1,
+// and retries go out only while more than half the tokens are left. When a
+// whole service struggles, retries stop by themselves instead of
+// multiplying its load, and come back as calls succeed again. Whole
+// numbers: tokens are kept in thousandths.
+
+/// The most tokens (in thousandths), and what a success adds back.
+const max_milli = 10_000
+
+/// Tokens after a successful call: a tenth of one more, never past the top.
+pub fn after_success(milli: Int) -> Int
+    require milli >= 0 and milli <= max_milli
+    example after_success(9_950) == 10_000
+    example after_success(4_000) == 4_100
+{
+    (milli + 100).min(max_milli)
+}
+
+/// Whether a retry may go out with `milli` tokens, and the tokens after.
+pub(out) fn retry(milli: Int) -> (Int, Bool)
+    require milli >= 0 and milli <= max_milli
+    example retry(10_000) == (9_000, true)
+    example retry(5_500) == (4_500, true)
+    example retry(5_000) == (5_000, false)
+{
+    if milli > max_milli / 2 {
+        return (milli - 1_000, true)
+    }
+    (milli, false)
+}
+
+/// A retry budget for calls to one service, shared by every task and core.
+pub(out) type Budget {
+    milli: Shared<Int>
+
+    /// Takes a retry, if the budget allows one.
+    pub fn take_retry(self) -> Bool {
+        self.milli.update_with(m => retry(m.clamp(0, max_milli)))
+    }
+
+    /// Counts a successful call.
+    pub fn success(self) {
+        const _ = self.milli.update(m => after_success(m.clamp(0, max_milli)))
+    }
+}
+
+/// A full budget.
+pub(out) fn new_budget() -> Budget {
+    Budget(milli: Shared(max_milli))
+}

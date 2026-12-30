@@ -1,0 +1,18 @@
+// Item: client.breaker.Breaker.is_open
+// Category: basic
+// About: is_open says whether the breaker is open now, for health pages and metrics.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.breaker.new_breaker, client.breaker.Breaker.record
+// expect output: false true
+
+use client.breaker
+
+fn main() {
+    const b = breaker.new_breaker(failures: 1)
+    const before = b.is_open()
+    b.record(false, 1_000)
+    print(`{before} {b.is_open()}`)
+}

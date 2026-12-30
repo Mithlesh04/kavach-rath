@@ -1,0 +1,20 @@
+// Item: jobs.schedule.next
+// Category: recipes
+// About: A status page shows when the weekday report runs next on India's clocks: asked on Friday evening, it is Monday at nine.
+// Spec: contract, guide 10, kavach 14.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.time.zone, std.time.utc
+// expect output: next report: 2026-01-05T03:30:00 UTC
+
+use std.time
+use jobs.schedule
+
+fn main() {
+    const india = time.zone("Asia/Kolkata") catch e => panic(`{e}`)
+    // Friday 2026-01-02, 18:00 in India.
+    const asked = 1_767_225_600_000 + 86_400_000 + 12 * 3_600_000 + 1_800_000
+    const at = schedule.next("0 9 * * MON-FRI", asked, zone: india)
+    print(`next report: {time.utc(at).iso()} UTC`)
+}

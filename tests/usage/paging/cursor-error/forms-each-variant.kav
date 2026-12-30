@@ -1,0 +1,14 @@
+// Item: paging.CursorError
+// Category: forms
+// About: The three variants of CursorError written by hand.
+// Spec: readme paging, kavach 2.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: [Bad, WrongList, Expired]
+
+use paging.{CursorError}
+
+fn main() {
+    print([CursorError.Bad, CursorError.WrongList, CursorError.Expired])
+}

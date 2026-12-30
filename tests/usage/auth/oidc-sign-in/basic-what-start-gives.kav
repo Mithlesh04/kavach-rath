@@ -1,0 +1,16 @@
+// Item: auth.oidc.SignIn
+// Category: basic
+// About: A SignIn holds the URL to send the user to, and the state, nonce and verifier to keep until they come back.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.oidc.start
+// expect output: true false false false
+
+use auth.oidc
+
+fn main() {
+    const s = oidc.start("https://id.example.com/authorize", "shop", "https://shop.example.com/back")
+    print(`{s.url.starts_with("https://")} {s.state.is_empty()} {s.nonce.is_empty()} {s.verifier.is_empty()}`)
+}

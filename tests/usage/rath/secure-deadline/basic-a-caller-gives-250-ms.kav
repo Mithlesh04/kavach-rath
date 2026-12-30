@@ -1,0 +1,14 @@
+// Item: rath.secure.deadline
+// Category: basic
+// About: A caller's x-timeout-ms of 250, read at 1000 on the monotonic clock, is the moment 1250.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 1250
+
+use rath.secure
+
+fn main() {
+    print(secure.deadline("250", 1_000))
+}

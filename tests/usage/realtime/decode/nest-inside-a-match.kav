@@ -1,0 +1,27 @@
+// Item: realtime.decode
+// Category: nest
+// About: A message is decoded inside the match that answers it, with a bad one read as leaving.
+// Spec: readme realtime, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: match
+// expect output: echo: hi
+// expect output: bye
+
+use std.http
+use realtime
+
+type ChatIn = Say(text: String) | Leave
+
+fn answer(m: WsMessage) -> String {
+    match (realtime.decode<ChatIn>(m) catch _ => ChatIn.Leave) {
+        ChatIn.Say(text) => `echo: {text}`,
+        ChatIn.Leave => "bye",
+    }
+}
+
+fn main() {
+    print(answer(WsMessage.Text(text: `\{"Say":\{"text":"hi"}}`)))
+    print(answer(WsMessage.Binary(data: Bytes([0]))))
+}

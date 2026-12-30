@@ -1,0 +1,17 @@
+// Item: rath.audit.Finding
+// Category: edges
+// About: A finding may hold empty texts; it is still a value of its own, unequal to a filled one.
+// Spec: readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 0
+// expect output: false
+
+use rath.audit
+
+fn main() {
+    const blank = audit.Finding(route: "", problem: "")
+    print(blank.route.len())
+    print(blank == audit.Finding(route: "GET /", problem: ""))
+}

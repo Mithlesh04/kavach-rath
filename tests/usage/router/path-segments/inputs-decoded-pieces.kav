@@ -1,0 +1,15 @@
+// Item: router.path.segments
+// Category: inputs
+// About: Each piece of a path held in a variable comes back percent-decoded.
+// Spec: readme router, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: ["tags", "green tea", "日"]
+
+use router.path.{PathError, segments}
+
+fn main() ! PathError {
+    const target = "/tags/green%20tea/%E6%97%A5"
+    print(try segments(target))
+}

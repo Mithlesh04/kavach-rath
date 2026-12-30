@@ -1,0 +1,14 @@
+// Item: config.parse.list
+// Category: basic
+// About: parse.list splits at commas, trims each item and drops empty ones.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: ["a", "b", "c"]
+
+use config.parse
+
+fn main() {
+    print(parse.list("a, b,,c "))
+}

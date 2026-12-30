@@ -1,0 +1,23 @@
+// Item: auth.session.seal
+// Category: edges
+// About: Sealing the same value twice gives two different texts, as each seal uses a new random nonce; both open.
+// Spec: readme auth, kavach 14.19
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.session.open
+// expect output: true
+// expect output: u-7 u-7
+
+use std.crypto
+use auth.session
+
+fn main() {
+    const key = crypto.aes_key()
+    const a = session.seal(key, "__Host-sid", "u-7".bytes(), 2_000) catch e => panic(`{e}`)
+    const b = session.seal(key, "__Host-sid", "u-7".bytes(), 2_000) catch e => panic(`{e}`)
+    print(a != b)
+    const from_a = session.open(key, "__Host-sid", a, 1_000) catch e => panic(`{e}`)
+    const from_b = session.open(key, "__Host-sid", b, 1_000) catch e => panic(`{e}`)
+    print(`{from_a.text() ?? ""} {from_b.text() ?? ""}`)
+}

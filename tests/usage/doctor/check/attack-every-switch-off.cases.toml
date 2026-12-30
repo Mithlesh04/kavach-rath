@@ -1,0 +1,29 @@
+schema = 1
+item = "doctor.check"
+category = "attack"
+about = "The kernel option {switch} turns a processor security fix off, and check calls it a problem."
+spec = "readme doctor, contract"
+since = "0.1.0"
+source = "ai"
+uses = "doctor.Facts, doctor.Level"
+template = '''
+use doctor
+use doctor.{Facts, Level}
+
+fn main() {
+    const findings = doctor.check(Facts(os: "linux", cmdline: "BOOT_IMAGE=/vmlinuz quiet {switch}"))
+    for f in findings.filter(f => f.level != Level.Unknown) {
+        print(`{{f.level}} {{f.found}}`)
+    }
+}
+'''
+expect_output = ["Problem off ({switch})"]
+columns = ["name", "switch"]
+rows = [
+  ["all-of-them", "mitigations=off"],
+  ["page-table-isolation", "pti=off"],
+  ["page-table-isolation-short", "nopti"],
+  ["spectre-v2", "spectre_v2=off"],
+  ["spectre-v1", "nospectre_v1"],
+  ["mds", "mds=off"],
+]

@@ -1,0 +1,21 @@
+// Item: rath.sso.Keys.current
+// Category: misuse
+// About: current takes no argument: it never fetches, so it needs no moment.
+// Spec: decision 0011, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     keys.current().len()
+// expect compile error
+
+use rath.sso
+
+fn count(keys: sso.Keys) -> Int {
+    keys.current(1_700_000_000_000).len()        // error: arguments
+}
+
+fn main() {
+    const idp = sso.connect("https://id.example.com", 1_700_000_000_000) catch e => panic(`{e}`)
+    print(count(idp.keys))
+}

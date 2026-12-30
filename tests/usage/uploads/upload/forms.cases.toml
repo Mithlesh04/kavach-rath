@@ -1,0 +1,22 @@
+schema = 1
+item = "uploads.Upload"
+category = "forms"
+about = "An Upload is made {name}."
+spec = "readme uploads, kavach 2.4"
+since = "0.1.0"
+source = "ai"
+template = '''
+{imports}
+
+fn main() {
+    const got = {make}
+    print(`{{got.fields.len()}} {{got.files.len()}}`)
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "imports", "make", "want"]
+rows = [
+  ["with the package's name and nothing in it",  "use uploads",                "uploads.Upload(fields: {:}, files: [])",                         "0 0"],
+  ["by its own name, imported",                  "use uploads.{Upload}",       'Upload(fields: {"caption": "my cat", "alt": "a cat"}, files: [])', "2 0"],
+  ["from another with `with`",                   "use uploads.{Upload}",       'Upload(fields: {:}, files: []) with { fields: {"caption": "x"} }', "1 0"],
+]

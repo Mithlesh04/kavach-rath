@@ -1,0 +1,20 @@
+// Item: url.query
+// Category: misuse
+// About: query can fail, so its result needs try before it is indexed.
+// Spec: readme url, kavach 5.2, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     fn main() ! UrlError {
+//         const pairs = try url.query("a=1")
+//         print(pairs[0].value)
+//     }
+// expect compile error
+
+use url
+use url.{UrlError}
+
+fn main() ! UrlError {
+    print(url.query("a=1")[0].value)      // error: can-fail
+}

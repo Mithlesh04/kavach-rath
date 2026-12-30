@@ -1,0 +1,81 @@
+schema = 1
+item = "rath.App.handle"
+category = "fails"
+about = "handle answers {case} with {status} itself, as a problem, and the handler never runs."
+spec = "guide 2, guide 3, guide 5, design architecture, decision 0003"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.App.auth, rath.App.get, rath.App.post, rath.App.ready, rath.request, rath.bearer"
+template = '''
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+
+type OrderRef {
+    id: Int
+}
+
+type NewOrder {
+    item: String
+    qty: Int
+
+    invariant qty >= 1 and qty <= 100
+}
+
+type Done {
+    ok: Bool
+}
+
+fn health(_: NoInput, _: Ctx<NoState>) -> Done ! ApiError {
+    print("the handler ran")
+    Done(ok: true)
+}
+
+fn order(_: OrderRef, _: Ctx<NoState>) -> Done ! ApiError {
+    print("the handler ran")
+    Done(ok: true)
+}
+
+fn create(_: NewOrder, _: Ctx<NoState>) -> Done ! ApiError {
+    print("the handler ran")
+    Done(ok: true)
+}
+
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    if token != "t-anna" {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "anna", roles: ["buyer"])
+}
+
+fn main() {
+    const app = rath.new()
+        .auth(sign_in)
+        .get("/health", health, public: true)
+        .get("/orders/:id", order)
+        .post("/orders", create, status: 201)
+        .get("/admin", health, roles: ["admin"])
+        .ready() catch e => panic(`{{e}}`)
+    const answer = app.handle(rath.request({request}))
+    print(answer.status)
+    print(answer.header("{header}") ?? "")
+}
+'''
+expect_output = ["{status}", "{shown}"]
+columns = ["case", "request", "status", "header", "shown"]
+rows = [
+  ["an-unknown-path",          '"GET", "/nowhere"',                                                          "404", "content-type",     "application/problem+json"],
+  ["a-method-the-path-lacks",  '"DELETE", "/orders"',                                                        "405", "allow",            "POST"],
+  ["an-unknown-method",        '"BREW", "/health"',                                                          "405", "allow",            "GET"],
+  ["an-unsafe-path",           '"GET", "/orders/..%2F.."',                                                   "400", "content-type",     "application/problem+json"],
+  ["no-token",                 '"GET", "/orders/7"',                                                         "401", "www-authenticate", "Bearer"],
+  ["an-unknown-token",         '"GET", "/orders/7", token: "t-nobody"',                                      "401", "www-authenticate", "Bearer"],
+  ["a-user-without-the-role",  '"GET", "/admin", token: "t-anna"',                                           "403", "content-type",     "application/problem+json"],
+  ["a-word-for-a-number",      '"GET", "/orders/seven", token: "t-anna"',                                    "422", "content-type",     "application/problem+json"],
+  ["a-body-that-is-not-json",  '"POST", "/orders", body: "item=pen", token: "t-anna"',                      "400", "content-type",     "application/problem+json"],
+  ["a-json-list-body",         '"POST", "/orders", body: "[1]", token: "t-anna"',                           "422", "content-type",     "application/problem+json"],
+  ["an-unknown-body-field",    '"POST", "/orders", body: `\{"item":"pen","qty":1,"price":0}`, token: "t-anna"', "422", "content-type", "application/problem+json"],
+  ["a-broken-invariant",       '"POST", "/orders", body: `\{"item":"pen","qty":0}`, token: "t-anna"',       "422", "content-type",     "application/problem+json"],
+  ["a-missing-body-field",     '"POST", "/orders", body: `\{"item":"pen"}`, token: "t-anna"',               "422", "content-type",     "application/problem+json"],
+  ["a-spent-deadline",         '"GET", "/health", headers: [Header(name: "x-timeout-ms", value: "0")]',      "504", "content-type",     "application/problem+json"],
+]

@@ -1,0 +1,37 @@
+// Item: jobs.work
+// Category: places
+// About: main spawns the worker as the guide does, waits for the job, and the worker is stopped when main returns.
+// Spec: guide 10, kavach 9.2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: spawn, jobs.add, jobs.Policy
+// expect output: sent o-1
+
+use std.time
+use jobs
+use jobs.{Policy}
+use jobs.memory
+
+pub type Receipt {
+    pub order: String
+}
+
+type MailError = Down
+
+fn main() {
+    const queue = memory.new()
+    const sent: Shared<[String]> = Shared([])
+    const work = jobs.handlers().on<Receipt, MailError>("receipt", (r, _) => {
+        const _all = sent.update(all => all + [r.order])
+    })
+    const _worker = spawn jobs.work(queue, work, Policy(idle_ms: 10))
+    const _id = jobs.add(queue, "receipt", Receipt(order: "o-1")) catch e => panic(`{e}`)
+    let waited = 0
+    while sent.get().is_empty() and waited < 500 {
+        time.sleep_ms(10)
+        waited += 1
+    }
+    print(`sent {sent.get().join(", ")}`)
+}

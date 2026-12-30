@@ -1,0 +1,15 @@
+// Item: jobs.Policy
+// Category: basic
+// About: Policy() holds the documented defaults: 5 tries, 1 s to 1 h between them, 60 s a try, a 5-minute lease, 8 at once, 1 s idle.
+// Spec: guide 10, readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 5 1000 3600000 60000 300000 8 1000
+
+use jobs.{Policy}
+
+fn main() {
+    const p = Policy()
+    print(`{p.attempts} {p.base_ms} {p.most_ms} {p.within_ms} {p.lease_ms} {p.batch} {p.idle_ms}`)
+}

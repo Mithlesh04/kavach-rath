@@ -1,0 +1,21 @@
+schema = 1
+item = "rath.bearer"
+category = "inputs"
+about = "rath.bearer of a request whose authorization header is the {name} token \"{header}\" gives {want}."
+spec = "readme rath, guide 5, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use rath
+
+fn main() {
+    const r = Request(method: "GET", path: "/", headers: [Header(name: "authorization", value: "{header}")], body: Bytes([]))
+    print(reveal(rath.bearer(r) ?? "none"))
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "header", "want"]
+rows = [
+  ["good",     "Bearer t-anna",   "t-anna"],
+  ["unknown",  "Bearer t-nobody", "t-nobody"],
+]

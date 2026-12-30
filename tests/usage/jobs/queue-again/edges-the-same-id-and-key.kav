@@ -1,0 +1,21 @@
+// Item: jobs.Queue.again
+// Category: edges
+// About: After again the job keeps its id, and its key stays held: an add with the key gives that same id.
+// Spec: decision 0013
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Queue.add, jobs.Queue.claim
+// expect output: true
+// expect output: true
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const id = queue.add("report", "{}", 0, "every:report", 0) catch e => panic(`{e}`)
+    const _ran = queue.claim(0, 1_000, 1, ["report"], {:}) catch e => panic(`{e}`)
+    queue.again(id, 500) catch e => panic(`{e}`)
+    print((queue.add("report", "{}", 0, "every:report", 0) catch e => panic(`{e}`)) == id)
+    print((queue.claim(500, 1_000, 1, ["report"], {:}) catch e => panic(`{e}`))[0].id == id)
+}

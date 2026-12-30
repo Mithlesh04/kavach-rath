@@ -1,0 +1,25 @@
+// Item: rath.logs.failed
+// Category: edges
+// About: Empty texts are logged as they are.
+// Spec: design security-model, kavach 14.12
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// File: kavach.toml
+//     [package]
+//     name = "usage_case"
+//     version = "0.1.0"
+//     edition = "2026"
+//
+//     [dependencies]
+//     rath = { path = "{repo}/packages/rath", can = ["Net"] }
+//
+//     [log]
+//     console = true
+// expect output: ERROR HandlerFailed(route: "", request_id: "", trace_id: "", error: "")
+
+use rath.logs
+
+fn main() {
+    logs.failed("", "", "", "")
+}

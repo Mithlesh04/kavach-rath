@@ -1,0 +1,60 @@
+schema = 1
+item = "rath.sso.verified"
+category = "attack"
+about = "An ID token {how} is refused with {want}."
+spec = "decision 0011, guide 5, readme auth"
+since = "0.1.0"
+source = "ai"
+uses = "rath.sso.connect, auth.jwt.sign, auth.jwt.Claims, auth.oidc.OidcError"
+needs = "net"
+fixtures = ["rath_provider"]
+template = '''
+use std.http
+use std.net
+use auth.jwt
+use auth.jwt.{JwtError}
+use auth.oidc.{OidcError}
+use rath.sso
+use rath_provider
+
+fn why(e: OidcError) -> String {
+    match e {
+        OidcError.WrongNonce => "WrongNonce",
+        OidcError.Token(error) => match error {
+            JwtError.Malformed(_) => "Malformed",
+            _ => `{{error}}`,
+        },
+    }
+}
+
+fn main() {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{{e}}`)
+    const base = `http://{{listener.address()}}`
+    const published = Shared([rath_provider.new_key("k-1")])
+    const _server = spawn http.serve(listener, r => rath_provider.answer(r, base, base, published))
+    const idp = sso.connect(base, 1_700_000_000_000) catch e => panic(`{{e}}`)
+    const key = published.get()[0]
+    const now_s = 1_700_000_000
+    const good = jwt.Claims(sub: "anna", iss: base, aud: ["shop"], exp: now_s + 300, iat: now_s, nonce: "n-1")
+    const token: String = {token}
+    const claims = sso.verified(token, idp.keys, idp.provider, "shop", "n-1", 1_700_000_000_000) catch e => {
+        print(why(e))
+        return
+    }
+    print(`accepted for {{claims.sub}}`)
+}
+'''
+expect_output = ["{want}"]
+columns = ["how", "token", "want"]
+rows = [
+  ["that-has-expired",                  'jwt.sign(good with { exp: now_s - 3_600 }, key) catch _ => ""',                         "Expired"],
+  ["that-is-not-valid-yet",             'jwt.sign(good with { nbf: now_s + 3_600 }, key) catch _ => ""',                         "NotYet"],
+  ["from-another-issuer",               'jwt.sign(good with { iss: "https://evil.example" }, key) catch _ => ""',               "WrongIssuer"],
+  ["for-another-client",                'jwt.sign(good with { aud: ["billing"] }, key) catch _ => ""',                          "WrongAudience"],
+  ["made-for-another-sign-in",          'jwt.sign(good with { nonce: "n-2" }, key) catch _ => ""',                              "WrongNonce"],
+  ["with-no-nonce",                     'jwt.sign(good with { nonce: "" }, key) catch _ => ""',                                  "WrongNonce"],
+  ["signed-by-a-key-the-set-lacks",     'jwt.sign(good, rath_provider.new_key("k-9")) catch _ => ""',                                "UnknownKey"],
+  ["signed-by-another-key-with-its-id", 'jwt.sign(good, rath_provider.new_key("k-1")) catch _ => ""',                                "BadSignature"],
+  ["signed-with-a-shared-secret-under-its-id", 'jwt.sign(good, jwt.hs256_key("k-1", "x".repeat(32).bytes())) catch _ => ""', "WrongAlgorithm"],
+  ["that-is-not-a-token",               '"a.b.c"',                                                                              "Malformed"],
+]

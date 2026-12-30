@@ -1,0 +1,22 @@
+// Item: ratelimit.state_header
+// Category: misuse
+// About: state_header describes what a take gave, so it takes a Taken; the limit goes to policy_header.
+// Spec: readme ratelimit, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use ratelimit
+//
+//     fn main() {
+//         const limit = ratelimit.Limit(requests: 100, window_ms: 60_000, burst: 20)
+//         print(ratelimit.policy_header("api", limit))
+//     }
+// expect compile error
+
+use ratelimit
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 100, window_ms: 60_000, burst: 20)
+    print(ratelimit.state_header("api", limit))     // error: type-mismatch
+}

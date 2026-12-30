@@ -1,0 +1,47 @@
+schema = 1
+item = "uploads.save"
+category = "edges"
+about = "A form with {file_count} files of {file_size} bytes and {field_count} fields of {field_size} bytes is saved under Rules({rules}): {name}."
+spec = "readme uploads, contract"
+since = "0.1.0"
+source = "ai"
+needs = "files"
+fixtures = ["uploads_form"]
+files = { "uploads/" = "" }
+template = '''
+use uploads
+use uploads_form
+use uploads_form.{FormItem}
+
+fn form_of(file_count: Int, file_size: Int, field_count: Int, field_size: Int) -> [FormItem] {
+    const png = Bytes([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82])
+    let items: [FormItem] = []
+    for i in 0..file_count {
+        items.push(FormItem(name: `photo{{i}}`, filename: `p{{i}}.png`, data: png + "x".repeat(file_size - png.len()).bytes()))
+    }
+    for i in 0..field_count {
+        items.push(FormItem(name: `note{{i}}`, data: "y".repeat(field_size).bytes()))
+    }
+    items
+}
+
+fn main() {
+    const r = uploads_form.form_request(form_of({file_count}, {file_size}, {field_count}, {field_size}))
+    const got = uploads.save(r, "uploads", uploads.Rules({rules})) catch e => panic(`{{e}}`)
+    print(`files: {{got.files.len()}}, fields: {{got.fields.len()}}`)
+}
+'''
+expect_output = ["files: {file_count}, fields: {field_count}"]
+columns = ["name", "file_count", "file_size", "field_count", "field_size", "rules"]
+rows = [
+  ["a file of exactly max_bytes",                    "1",   "64", "0", "0",  "max_bytes: 64"],
+  ["a file one byte under max_bytes",                "1",   "64", "0", "0",  "max_bytes: 65"],
+  ["exactly max_files",                              "2",   "16", "0", "0",  "max_files: 2"],
+  ["the most files a rule allows",                   "100", "16", "0", "0",  "max_files: 100"],
+  ["exactly max_fields",                             "0",   "16", "3", "5",  "max_fields: 3"],
+  ["no fields allowed and none sent",                "1",   "16", "0", "0",  "max_fields: 0"],
+  ["a field of exactly max_field_bytes",             "0",   "16", "1", "10", "max_field_bytes: 10"],
+  ["a field one byte under max_field_bytes",         "0",   "16", "1", "9",  "max_field_bytes: 10"],
+  ["a file and a field exactly filling max_bytes",   "1",   "54", "1", "10", "max_bytes: 64"],
+  ["the default rules",                              "1",   "16", "1", "5",  ""],
+]

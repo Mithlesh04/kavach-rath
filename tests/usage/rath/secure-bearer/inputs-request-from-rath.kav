@@ -1,0 +1,18 @@
+// Item: rath.secure.bearer
+// Category: inputs
+// About: A request made by rath.request with token: carries the token bearer reads back.
+// Spec: contract, readme rath, guide 8
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.request
+// expect output: t-anna
+// expect output: none
+
+use rath
+use rath.secure
+
+fn main() {
+    print(secure.bearer(rath.request("GET", "/orders", token: "t-anna")) ?? "none")
+    print(secure.bearer(rath.request("GET", "/orders")) ?? "none")
+}

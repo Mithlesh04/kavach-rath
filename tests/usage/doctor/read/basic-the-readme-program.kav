@@ -1,0 +1,15 @@
+// Item: doctor.read
+// Category: basic
+// About: The README's program reads this machine's facts, checks them with latency and prints the report; check accepts it, and the case never runs it.
+// Spec: readme doctor
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: doctor.check, doctor.report
+// Stages: check
+
+use doctor
+
+fn main() uses Fs.read, Console {
+    print(doctor.report(doctor.check(doctor.read(), latency: true)))
+}

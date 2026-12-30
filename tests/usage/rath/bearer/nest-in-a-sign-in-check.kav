@@ -1,0 +1,39 @@
+// Item: rath.bearer
+// Category: nest
+// About: In an app's auth function, rath.bearer with ?? fail turns a missing token into AuthError.Missing, which the app answers 401 with www-authenticate: Bearer.
+// Spec: guide 5, guide 3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.auth, rath.App.get, rath.App.handle, rath.request, rath.AuthError
+// expect output: 401
+// expect output: Bearer
+// expect output: 200
+
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+
+type Mine {
+    id: String
+}
+
+fn mine(_: NoInput, ctx: Ctx<NoState>) -> Mine ! ApiError {
+    Mine(id: ctx.user.id)
+}
+
+/// Who a request is from: its bearer token names the user.
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    if token != "t-anna" {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "anna")
+}
+
+fn main() {
+    const app = rath.new().auth(sign_in).get("/mine", mine).ready() catch e => panic(`{e}`)
+    const refused = app.handle(rath.request("GET", "/mine"))
+    print(refused.status)
+    print(refused.header("www-authenticate") ?? "none")
+    print(app.handle(rath.request("GET", "/mine", token: "t-anna")).status)
+}

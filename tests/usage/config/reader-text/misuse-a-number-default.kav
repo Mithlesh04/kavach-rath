@@ -1,0 +1,16 @@
+// Item: config.Reader.text
+// Category: misuse
+// About: text's default is text; a number is refused, and int is the getter for numbers.
+// Spec: readme config, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(config.from_map({:}).int("PORT", default: 8080))
+// expect compile error
+
+use config
+
+fn main() {
+    print(config.from_map({:}).text("PORT", default: 8080))     // error: type-mismatch
+}

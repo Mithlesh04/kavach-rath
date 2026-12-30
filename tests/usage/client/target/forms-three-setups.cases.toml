@@ -1,0 +1,24 @@
+schema = 1
+item = "client.Target"
+category = "forms"
+about = "A Target for {case} is written with {fields}."
+spec = "readme client, guide 7, decision 0006"
+since = "0.1.0"
+source = "ai"
+template = '''
+use client.{Target}
+
+fn main() {
+    const company_ca = "-----BEGIN CERTIFICATE-----fake-ca-----END CERTIFICATE-----"
+    const my_cert = "-----BEGIN CERTIFICATE-----fake-billing-----END CERTIFICATE-----"
+    const t = Target({fields})
+    print(`{{t.address}} {{t.tls}} {{t.roots == company_ca}} {{t.cert == my_cert}}`)
+}
+'''
+expect_output = ["{shown}"]
+columns = ["case", "fields", "shown"]
+rows = [
+  ["a-local-test",       'address: "127.0.0.1:8090", tls: false, roots: company_ca, cert: my_cert',                                          "127.0.0.1:8090 false true true"],
+  ["tls-checked-against-the-company-ca", 'address: "orders.internal:8443", roots: company_ca, cert: my_cert',                                  "orders.internal:8443 true true true"],
+  ["mutual-tls-with-a-token", 'address: "orders.internal:8443", roots: company_ca, cert: my_cert, key: "fake-key", token: "t-1"',            "orders.internal:8443 true true true"],
+]

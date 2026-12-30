@@ -1,0 +1,14 @@
+// Item: paging.max_size
+// Category: basic
+// About: max_size is the most items a page holds: 100.
+// Spec: readme paging, guide 2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 100
+
+use paging
+
+fn main() {
+    print(paging.max_size)
+}

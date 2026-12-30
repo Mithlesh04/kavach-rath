@@ -1,0 +1,19 @@
+# Build output and caches (spec 10.3)
+.kavach/
+# Fetched dependencies: kavach.lock is enough to fetch them again (spec 10.12)
+kavach_modules/
+# Benchmark servers' own dependencies
+node_modules/
+.venv/
+__pycache__/
+# Secrets never go in the repository
+.env
+.env.*
+!.env.example
+# Files users uploaded while trying an example (not the uploads package)
+examples/*/uploads/
+# Editors and systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

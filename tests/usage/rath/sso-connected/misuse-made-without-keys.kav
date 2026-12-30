@@ -1,0 +1,19 @@
+// Item: rath.sso.Connected
+// Category: misuse
+// About: A Connected needs the provider's keys as well as its settings; sso.connect makes both.
+// Spec: decision 0011, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const idp = sso.connect("https://id.example.com", 1_700_000_000_000) catch e => panic(`{e}`)
+// expect compile error
+
+use auth.discovery
+use rath.sso
+
+fn main() {
+    const p = discovery.Provider(issuer: "https://id.example.com", authorization_endpoint: "https://id.example.com/authorize", token_endpoint: "https://id.example.com/token", jwks_uri: "https://id.example.com/keys")
+    const idp = sso.Connected(provider: p)        // error: arguments
+    print(idp.provider.issuer)
+}

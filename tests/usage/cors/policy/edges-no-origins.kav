@@ -1,0 +1,18 @@
+// Item: cors.Policy
+// Category: edges
+// About: A policy with no origins lets no site call, not even one written the same way as the API.
+// Spec: readme cors, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: cors.allows
+// expect output: false
+// expect output: false
+
+use cors
+
+fn main() {
+    const closed = cors.Policy(origins: [])
+    print(cors.allows(closed, "https://shop.example"))
+    print(cors.allows(closed, "null"))
+}

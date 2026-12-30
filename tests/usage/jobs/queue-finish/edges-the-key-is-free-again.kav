@@ -1,0 +1,19 @@
+// Item: jobs.Queue.finish
+// Category: edges
+// About: Once a keyed job is finished, its key is free: the next add with that key makes a new job.
+// Spec: decision 0013, guide 10
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Queue.add
+// expect output: true
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const first = queue.add("sync", "1", 0, "customer-7", 0) catch e => panic(`{e}`)
+    queue.finish(first) catch e => panic(`{e}`)
+    const next = queue.add("sync", "2", 0, "customer-7", 0) catch e => panic(`{e}`)
+    print(next != first)
+}

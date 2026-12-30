@@ -1,0 +1,27 @@
+// Item: rath.end_session_cookie
+// Category: nest
+// About: Inside set_header in a sign-out handler, rath.end_session_cookie with the app's cookie name ends that cookie.
+// Spec: contract, readme rath, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.post, rath.Ctx.set_header, rath.App.handle, rath.request
+// expect output: __Host-shop=; Path=/; Max-Age=0; SameSite=Lax; HttpOnly; Secure
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Done {
+    ok: Bool
+}
+
+/// Signs the user out of the shop.
+fn sign_out(_: NoInput, ctx: Ctx<NoState>) -> Done ! ApiError {
+    ctx.set_header("set-cookie", rath.end_session_cookie(cookie: "__Host-shop"))
+    Done(ok: true)
+}
+
+fn main() {
+    const app = rath.new().post("/sign-out", sign_out, public: true).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("POST", "/sign-out")).header("set-cookie") ?? "none")
+}

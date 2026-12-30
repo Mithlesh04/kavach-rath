@@ -1,0 +1,49 @@
+schema = 1
+item = "rath.signin.session_cookie"
+category = "attack"
+about = "A session cookie that is {how} signs nobody in: the good one gets 200, this one 401."
+spec = "guide 5, decision 0003"
+since = "0.1.0"
+source = "ai"
+uses = "rath.App.auth_session, rath.App.get, rath.App.handle, rath.request, rath.User"
+template = '''
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState, User}
+use rath.signin
+
+type Me {
+    id: String
+}
+
+fn me(_: NoInput, ctx: Ctx<NoState>) -> Me ! ApiError {
+    Me(id: ctx.user.id)
+}
+
+fn session_key() -> Bytes {
+    "k".repeat(32).bytes()
+}
+
+fn with_cookie(cookie: String) -> Request {
+    rath.request("GET", "/me", headers: [Header(name: "cookie", value: cookie)])
+}
+
+fn main() {
+    const app = rath.new().auth_session(session_key()).get("/me", me).ready() catch e => panic(`{{e}}`)
+    const set = signin.session_cookie(session_key(), User(id: "anna"), 3_600, "__Host-sid") catch e => panic(`{{e}}`)
+    const cookie = set.split(";")[0]
+    print(app.handle(with_cookie(cookie)).status)
+    const sent: String = {make}
+    print(app.handle(with_cookie(sent)).status)
+}
+'''
+expect_output = ["200", "401"]
+columns = ["how", "make"]
+rows = [
+  ["made-up",                    '"__Host-sid=forged"'],
+  ["empty",                      '"__Host-sid="'],
+  ["changed-in-one-character",   'cookie[:20] + (if cookie[20:21] == "A" { "B" } else { "A" }) + cookie[21:]'],
+  ["cut-short",                  'cookie[:24]'],
+  ["far-too-long",               '"__Host-sid=" + "A".repeat(9_000)'],
+  ["sealed-with-another-key",    '(signin.session_cookie("x".repeat(32).bytes(), User(id: "anna"), 3_600, "__Host-sid") catch _ => "").split(";")[0]'],
+  ["sent-under-another-name",    '"sid" + cookie[10:]'],
+]

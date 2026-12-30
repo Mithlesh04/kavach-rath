@@ -1,0 +1,16 @@
+// Item: problem.title_of
+// Category: misuse
+// About: title_of takes the status as a number, not as text.
+// Spec: readme problem, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(problem.title_of(404))
+// expect compile error
+
+use problem
+
+fn main() {
+    print(problem.title_of("404"))      // error: type-mismatch
+}

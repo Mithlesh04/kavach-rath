@@ -1,0 +1,26 @@
+// Item: rath.context
+// Category: places
+// About: A background job runs a handler in a task, with a context made by rath.context and its own request id.
+// Spec: guide 8, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.User, syntax.spawn
+// expect output: nightly-report: 3 orders
+
+use rath
+use rath.{ApiError, Ctx, NoInput, User}
+
+type Line {
+    text: String
+}
+
+fn report(_: NoInput, ctx: Ctx<Int>) -> Line ! ApiError {
+    Line(text: `{ctx.request_id}: {ctx.state} orders`)
+}
+
+fn main() {
+    const job = spawn report(NoInput(), rath.context(3, User(id: "system"), request_id: "nightly-report"))
+    const said = job.wait() catch e => panic(`{e}`)
+    print(said.text)
+}

@@ -1,0 +1,26 @@
+schema = 1
+item = "client.build"
+category = "fails"
+about = "A {method} on {pattern} with the input {input} can't be built: {shown}."
+spec = "readme contract, contract"
+since = "0.1.0"
+source = "ai"
+uses = "contract.parts, std.json.of"
+template = '''
+use std.json
+use client
+
+fn main() {
+    const _built = client.build("{method}", "{pattern}", json.of({input}), "orders.internal:8443", "", "") catch e => {
+        print(e)
+        return
+    }
+    print("built")
+}
+'''
+expect_output = ["{shown}"]
+columns = ["case", "method", "pattern", "input", "shown"]
+rows = [
+  ["a-piece-missing",       "GET",  "/orders/:id",        '{"other": 1}',      'MissingPiece(name: "id")'],
+  ["a-second-piece-missing", "GET", "/shops/:shop/orders/:id", '{"shop": "s-1"}', 'MissingPiece(name: "id")'],
+]

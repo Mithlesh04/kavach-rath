@@ -1,0 +1,78 @@
+// A fake OpenID Connect identity provider for the usage cases of Rath's
+// single sign-on (rath.sso, rath.signon): discovery, a key set, and a token
+// endpoint, served by the case itself on a local port.
+
+use std.base64
+use std.crypto
+use std.http
+use std.json
+use auth.jwt
+use auth.jwt.{Key}
+use url
+
+/// A new P-256 signing key for the fake provider.
+pub fn new_key(kid: String) -> Key {
+    jwt.es256_key(kid, crypto.p256_secret()) catch e => panic(`{e}`)
+}
+
+/// A key set as a provider publishes it.
+pub fn jwks_of(keys: [Key]) -> String {
+    let list: [Json] = []
+    for key in keys {
+        const point = key.checking
+        list.push(json.of({
+            "kty": json.of("EC"),
+            "crv": json.of("P-256"),
+            "kid": json.of(key.kid),
+            "use": json.of("sig"),
+            "alg": json.of("ES256"),
+            "x": json.of(base64.encode(point[1:33], url: true, pad: false)),
+            "y": json.of(base64.encode(point[33:65], url: true, pad: false)),
+        }))
+    }
+    json.stringify(json.of({"keys": json.of(list)}), 0)
+}
+
+/// The fake provider: its discovery document names `issuer` and puts its
+/// endpoints under `endpoints`; it publishes the keys `published` holds.
+pub fn answer(r: Request, issuer: String, endpoints: String, published: Shared<[Key]>) -> Response {
+    if r.path == "/.well-known/openid-configuration" {
+        return http.json_response(200, json.of({
+            "issuer": json.of(issuer),
+            "authorization_endpoint": json.of(`{endpoints}/authorize`),
+            "token_endpoint": json.of(`{endpoints}/token`),
+            "jwks_uri": json.of(`{endpoints}/keys`),
+            "response_types_supported": json.of(["code"]),
+            "code_challenge_methods_supported": json.of(["S256"]),
+        }))
+    }
+    if r.path == "/keys" {
+        return http.text(200, jwks_of(published.get()))
+    }
+    http.text(404, "")
+}
+
+/// The fake provider's token endpoint: the code `c-1` from the client
+/// `shop` with the secret `s3cret` gets an ID token for `anna` from
+/// `issuer`, made for `nonce`, signed by `signing`, issued at `now_s`.
+pub fn token(r: Request, issuer: String, signing: Key, nonce: String, now_s: Int) -> Response {
+    let form: {String: String} = {:}
+    for pair in url.query(r.body.text() ?? "") catch _ => [] {
+        form[pair.name] = pair.value
+    }
+    const client = `Basic {base64.encode("shop:s3cret".bytes())}`
+    if r.header("authorization") != client or form.get("code") != "c-1" {
+        return http.text(401, "invalid_client")
+    }
+    const claims = jwt.Claims(sub: "anna", iss: issuer, aud: ["shop"], exp: now_s + 300, iat: now_s, nonce: nonce)
+    http.json_response(200, json.of({"id_token": json.of(jwt.sign(claims, signing) catch _ => ""), "token_type": json.of("Bearer")}))
+}
+
+/// The whole fake provider: discovery and keys, and the token endpoint
+/// signing with `signing` for the nonce `nonce` holds.
+pub fn full(r: Request, base: String, published: Shared<[Key]>, signing: Key, nonce: Shared<String>, now_s: Int) -> Response {
+    if r.path == "/token" and r.method == "POST" {
+        return token(r, base, signing, nonce.get(), now_s)
+    }
+    answer(r, base, base, published)
+}

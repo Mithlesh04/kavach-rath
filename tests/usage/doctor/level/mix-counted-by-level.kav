@@ -1,0 +1,28 @@
+// Item: doctor.Level
+// Category: mix
+// About: The untuned server's findings are counted per level with a match.
+// Spec: readme doctor
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: doctor.check, match
+// Fixture: doctor_machines
+// expect output: fine 3, advice 6, problem 2, unknown 0
+
+use doctor
+use doctor.{Level}
+use doctor_machines
+
+fn main() {
+    let counts = [0, 0, 0, 0]
+    for f in doctor.check(doctor_machines.untuned(), latency: true) {
+        const i = match f.level {
+            Level.Fine => 0,
+            Level.Advice => 1,
+            Level.Problem => 2,
+            Level.Unknown => 3,
+        }
+        counts[i] += 1
+    }
+    print(`fine {counts[0]}, advice {counts[1]}, problem {counts[2]}, unknown {counts[3]}`)
+}

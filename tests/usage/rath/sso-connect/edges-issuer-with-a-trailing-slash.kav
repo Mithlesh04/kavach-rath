@@ -1,0 +1,32 @@
+// Item: rath.sso.connect
+// Category: edges
+// About: The issuer is checked exactly: the same address with a trailing slash isn't the document's issuer.
+// Spec: decision 0011, readme auth
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.sso.SsoError
+// Needs: net
+// Fixture: rath_provider
+// expect output: refused: a bad answer to discovery
+
+use std.http
+use std.net
+use rath.sso
+use rath_provider
+use rath.sso.{SsoError}
+
+fn main() {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const base = `http://{listener.address()}`
+    const published = Shared([rath_provider.new_key("k-1")])
+    const _server = spawn http.serve(listener, r => rath_provider.answer(r, base, base, published))
+    const idp = sso.connect(`{base}/`, 1_700_000_000_000) catch e => {
+        match e {
+            SsoError.BadAnswer(what, _) => print(`refused: a bad answer to {what}`),
+            _ => print("refused for another reason"),
+        }
+        return
+    }
+    print(`connected to {idp.provider.issuer}`)
+}

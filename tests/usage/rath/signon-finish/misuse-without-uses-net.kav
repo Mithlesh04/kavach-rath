@@ -1,0 +1,23 @@
+// Item: rath.signon.finish
+// Category: misuse
+// About: finish exchanges the code with the provider, so a `pub fn` calling it must say uses Net.
+// Spec: decision 0011, kavach 8.1, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     pub fn back(c: signon.Sso<NoState>, key: Bytes, r: Request) -> Response uses Net {
+//         signon.finish(c, key, "__Host-sid", r, NoState(), 1_700_000_000_000)
+//     }
+// expect compile error
+
+use auth.jwt.{Claims}
+use rath.{AuthError, NoState, User}
+use rath.signon
+
+pub fn back(c: signon.Sso<NoState>, key: Bytes, r: Request) -> Response {     // error: capability
+    signon.finish(c, key, "__Host-sid", r, NoState(), 1_700_000_000_000)
+}
+
+fn main() {
+}

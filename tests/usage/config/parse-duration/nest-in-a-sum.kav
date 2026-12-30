@@ -1,0 +1,14 @@
+// Item: config.parse.duration
+// Category: nest
+// About: parse.duration is added to another Duration inside one expression.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 300250
+
+use config.parse
+
+fn main() {
+    print(((parse.duration("GRACE", "5m") catch _ => 0.seconds) + 250.ms).ms)
+}

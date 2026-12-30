@@ -1,0 +1,30 @@
+schema = 1
+item = "rath.input.fields"
+category = "inputs"
+about = "input.fields given the schema {how} has the record's 3 fields."
+spec = "contract, kavach 2.12"
+since = "0.1.0"
+source = "ai"
+uses = "std.json.schema"
+template = '''
+use std.json
+use rath.input
+
+type Listing {
+    status: String? = none
+    page: Int = 1
+    tags: [String] = []
+}
+{decl}
+fn main() {
+    {setup}print(input.fields({schema}).len())
+}
+'''
+expect_output = ["3"]
+columns = ["how", "decl", "setup", "schema"]
+rows = [
+  ["as-a-call",            "",                                                          "",                                            "json.schema<Listing>()"],
+  ["from-a-const",         "",                                                          "const schema = json.schema<Listing>()\n    ", "schema"],
+  ["from-a-function",      "\nfn listing_schema() -> Json {\n    json.schema<Listing>()\n}\n", "",                                    "listing_schema()"],
+  ["parsed-back-from-text", "",                                                         "const text = json.stringify(json.schema<Listing>(), 0)\n    ", "json.parse(text) catch _ => json.of(0)"],
+]

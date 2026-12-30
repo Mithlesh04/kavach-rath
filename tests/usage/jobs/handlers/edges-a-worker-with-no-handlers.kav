@@ -1,0 +1,26 @@
+// Item: jobs.handlers
+// Category: edges
+// About: A worker with no handlers claims nothing in a round, so the jobs wait for a worker that has them.
+// Spec: readme jobs, decision 0013
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.step, jobs.add, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.memory
+
+pub type Receipt {
+    pub order: String
+}
+
+test "no handlers, no claims" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const queue = memory.new()
+    const _id = jobs.add(queue, "receipt", Receipt(order: "o-1")) catch e => panic(`{e}`)
+    assert (jobs.step(queue, jobs.handlers()) catch e => panic(`{e}`)) == 0
+    assert queue.size() == 1
+}

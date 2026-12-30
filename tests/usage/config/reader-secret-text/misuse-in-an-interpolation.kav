@@ -1,0 +1,18 @@
+// Item: config.Reader.secret_text
+// Category: misuse
+// About: A secret can't go into a template, even one written to the log at start.
+// Spec: readme config, kavach 8.7, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print("connecting to the database")
+// expect compile error
+
+use config
+
+fn main() {
+    const c = config.from_map({"DATABASE_URL": "postgres://shop:pw@db/shop"})
+    const url = c.secret_text("DATABASE_URL")
+    print(`connecting to {url}`)     // error: secret
+}

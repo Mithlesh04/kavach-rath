@@ -1,0 +1,34 @@
+// Item: jobs.step
+// Category: inputs
+// About: The policy given to step is built from a setting, here how many jobs run in one round.
+// Spec: readme jobs, readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, config.from_map, config.Reader.int, jobs.Policy, std.time.freeze
+// expect test pass
+
+use std.time
+use config
+use jobs
+use jobs.{Policy}
+use jobs.memory
+
+pub type Ping {
+    pub n: Int
+}
+
+type PingError = Down
+
+test "the batch from settings" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const settings = config.from_map({"JOB_BATCH": "3"})
+    const policy = Policy(batch: settings.int("JOB_BATCH", default: 8, min: 1, max: 1_000))
+    const queue = memory.new()
+    for n in 0..5 {
+        const _id = jobs.add(queue, "ping", Ping(n: n)) catch e => panic(`{e}`)
+    }
+    const work = jobs.handlers().on<Ping, PingError>("ping", (_, _) => {})
+    assert (jobs.step(queue, work, policy) catch e => panic(`{e}`)) == 3
+}

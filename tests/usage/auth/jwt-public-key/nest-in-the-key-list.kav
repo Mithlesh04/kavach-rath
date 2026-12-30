@@ -1,0 +1,21 @@
+// Item: auth.jwt.public_key
+// Category: nest
+// About: Public keys made inside the list given to jwt.verify, one per calling service.
+// Spec: readme auth, guide 7
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.jwt.ed25519_key, auth.jwt.sign, auth.jwt.verify
+// expect output: reports
+
+use std.crypto
+use auth.jwt
+
+fn main() {
+    const billing = jwt.ed25519_key("billing", crypto.ed25519_secret()) catch e => panic(`{e}`)
+    const reports = jwt.ed25519_key("reports", crypto.ed25519_secret()) catch e => panic(`{e}`)
+    const token = jwt.sign(jwt.Claims(sub: "anna", iss: "internal", aud: ["orders"], exp: 2_000), reports) catch e => panic(`{e}`)
+    const check = jwt.Check(issuer: "internal", audience: "orders", now: 1_500)
+    const got = jwt.verify(token, [jwt.public_key("billing", jwt.Algorithm.EdDSA, billing.checking), jwt.public_key("reports", jwt.Algorithm.EdDSA, reports.checking)], check) catch e => panic(`{e}`)
+    print(got.signed_by)
+}

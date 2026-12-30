@@ -1,0 +1,14 @@
+// Item: files.etag
+// Category: basic
+// About: etag makes a weak entity tag from a file's size and the moment it last changed.
+// Spec: readme files, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: W/"1234-1700000000000"
+
+use files
+
+fn main() {
+    print(files.etag(1_234, 1_700_000_000_000))
+}

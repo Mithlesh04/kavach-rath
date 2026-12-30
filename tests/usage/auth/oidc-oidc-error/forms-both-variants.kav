@@ -1,0 +1,18 @@
+// Item: auth.oidc.OidcError
+// Category: forms
+// About: Both variants, made directly: Token wraps the JwtError that refused the token.
+// Spec: contract, kavach 2.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.jwt.JwtError
+// expect output: Token(error: Expired)
+// expect output: WrongNonce
+
+use auth.jwt.{JwtError}
+use auth.oidc.{OidcError}
+
+fn main() {
+    print(OidcError.Token(error: JwtError.Expired))
+    print(OidcError.WrongNonce)
+}

@@ -1,0 +1,17 @@
+// Item: router.Found
+// Category: misuse
+// About: Matched's fields are route and params; id is not one of them.
+// Spec: readme router, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const found = Found.Matched(route: 1, params: {:})
+// expect compile error
+
+use router.{Found}
+
+fn main() {
+    const found = Found.Matched(id: 1, params: {:})      // error: arguments
+    print(found)
+}

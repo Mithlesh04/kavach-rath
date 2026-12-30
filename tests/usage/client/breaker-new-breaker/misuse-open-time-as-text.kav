@@ -1,0 +1,17 @@
+// Item: client.breaker.new_breaker
+// Category: misuse
+// About: open_ms is a number of milliseconds, not text such as "10s".
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const b = breaker.new_breaker(open_ms: 10_000)
+// expect compile error
+
+use client.breaker
+
+fn main() {
+    const b = breaker.new_breaker(open_ms: "10s")     // error: type-mismatch
+    print(b.is_open())
+}

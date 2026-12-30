@@ -1,0 +1,17 @@
+// Item: paging.Page
+// Category: forms
+// About: The item type may be written or left to be inferred, and the type named through the package.
+// Spec: readme paging, kavach 2.9
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: true
+
+use paging
+use paging.{Page}
+
+fn main() {
+    const written = Page<Int>(items: [1, 2], next: none)
+    const inferred: paging.Page<Int> = paging.Page(items: [1, 2], next: none)
+    print(written == inferred)
+}

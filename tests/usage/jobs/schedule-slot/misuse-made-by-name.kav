@@ -1,0 +1,18 @@
+// Item: jobs.schedule.Slot
+// Category: misuse
+// About: A Slot's fields are private to the jobs package, so it can't be made by name.
+// Spec: contract, kavach 10.1, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const s = schedule.every(60_000, 0)
+// expect compile error
+
+use jobs.schedule
+use jobs.schedule.{Slot}
+
+fn main() {
+    const slot = Slot(every_ms: 60_000, offset_ms: 0)     // error: private
+    print(slot == slot)
+}

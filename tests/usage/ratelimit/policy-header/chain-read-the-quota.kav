@@ -1,0 +1,15 @@
+// Item: ratelimit.policy_header
+// Category: chain
+// About: The policy value is split at its semicolons to read the quota back.
+// Spec: readme ratelimit, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: string.split
+// expect output: q=100
+
+use ratelimit
+
+fn main() {
+    print(ratelimit.policy_header("api", ratelimit.Limit(requests: 100, window_ms: 60_000, burst: 100)).split(";")[1])
+}

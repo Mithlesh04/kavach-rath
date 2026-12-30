@@ -1,0 +1,22 @@
+// Item: uploads.Upload
+// Category: misuse
+// About: An Upload's fields are text by name, not a list.
+// Spec: readme uploads, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use uploads
+//
+//     fn main() {
+//         const got = uploads.Upload(fields: {"caption": "my cat"}, files: [])
+//         print(got.fields.len())
+//     }
+// expect compile error
+
+use uploads
+
+fn main() {
+    const got = uploads.Upload(fields: ["my cat"], files: [])     // error: type-mismatch
+    print(got.fields.len())
+}

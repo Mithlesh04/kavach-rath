@@ -1,0 +1,28 @@
+schema = 1
+item = "files.serve"
+category = "attack"
+about = "An app serving files under /files/*path refuses the {name} path trick with 400 before serve is called."
+spec = "readme files, readme router, design security-model, guide 3"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.App.raw, rath.App.handle, rath.request"
+needs = "files"
+files = { "secret" = '''
+top secret
+''', "public/a.txt" = '''
+a
+''' }
+template = '''
+use rath
+use files
+
+fn main() {
+    const app = rath.new()
+        .raw("GET", "/files/*path", (r, p, _) => files.serve(r, "public", p["path"] ?? ""), public: true)
+        .ready() catch e => panic(`{{e}}`)
+    print(app.handle(rath.request("GET", "{path}")).status)
+}
+'''
+expect_output = ["400"]
+rows_from = "values"
+where = { family = "path-attack", name = ["dot-dot", "encoded-dot-dot", "encoded-slash", "backslash", "nul-byte", "double-slash"] }

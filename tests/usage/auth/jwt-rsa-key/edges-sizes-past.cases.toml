@@ -1,0 +1,28 @@
+schema = 1
+item = "auth.jwt.rsa_key"
+category = "edges"
+about = "A {n_len}-byte modulus with a {e_len}-byte exponent ({case}) breaks rsa_key's require."
+spec = "readme auth, contract, kavach 7.4"
+since = "0.1.0"
+source = "ai"
+template = '''
+use std.crypto
+use auth.jwt
+
+fn sized(n: Int) -> Bytes {
+    crypto.random_bytes(n)
+}
+
+fn main() {
+    const key = jwt.rsa_key("r1", jwt.Algorithm.RS256, sized({n_len}), sized({e_len}))
+    print(key.kid)
+}
+'''
+expect_panic = "{panic}"
+columns = ["case", "n_len", "e_len", "panic"]
+rows = [
+  ["modulus-a-byte-short",  "255",   "3", "contract failed: require n.len() >= 256 and n.len() <= 1_024"],
+  ["modulus-a-byte-long",   "1_025", "3", "contract failed: require n.len() >= 256 and n.len() <= 1_024"],
+  ["no-exponent",           "256",   "0", "contract failed: require e.len() >= 1 and e.len() <= 8"],
+  ["nine-byte-exponent",    "256",   "9", "contract failed: require e.len() >= 1 and e.len() <= 8"],
+]

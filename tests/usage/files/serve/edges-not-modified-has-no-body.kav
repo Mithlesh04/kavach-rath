@@ -1,0 +1,27 @@
+// Item: files.serve
+// Category: edges
+// About: The 304 a client with the file gets has no body, only the tag and the cache rule.
+// Spec: readme files, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: Response.header
+// Needs: files
+// File: public/app.js
+//     go()
+// expect output: 304
+// expect output: true
+// expect output: public, max-age=300
+
+use std.http
+use files
+
+fn main() {
+    const first = files.serve(Request(method: "GET", path: "/app.js", headers: [], body: Bytes([])), "public", "app.js")
+    const tag = first.header("etag") ?? panic("no etag")
+    const asked = Request(method: "GET", path: "/app.js", headers: [Header(name: "if-none-match", value: tag)], body: Bytes([]))
+    const again = files.serve(asked, "public", "app.js")
+    print(again.status)
+    print(again.body.is_empty())
+    print(again.header("cache-control") ?? "")
+}

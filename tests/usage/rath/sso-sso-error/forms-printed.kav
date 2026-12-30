@@ -1,0 +1,18 @@
+// Item: rath.sso.SsoError
+// Category: forms
+// About: Each variant made by name through the module, and its printed form.
+// Spec: decision 0011, kavach 1.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: Unreachable(what: "discovery")
+// expect output: Refused(what: "token", status: 401)
+// expect output: BadAnswer(what: "keys", reason: "not JSON")
+
+use rath.sso
+
+fn main() {
+    print(sso.SsoError.Unreachable(what: "discovery"))
+    print(sso.SsoError.Refused(what: "token", status: 401))
+    print(sso.SsoError.BadAnswer(what: "keys", reason: "not JSON"))
+}

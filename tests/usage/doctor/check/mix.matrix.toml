@@ -1,0 +1,43 @@
+schema = 1
+item = "doctor.check"
+category = "mix"
+about = "With only the {rule.name} read, and read as {reading.name}, check with latency finds {reading.says}."
+spec = "readme doctor, contract"
+since = "0.1.0"
+source = "ai"
+strength = "full"
+uses = "doctor.Facts, doctor.Level"
+template = '''
+use doctor
+use doctor.{Facts, Level}
+
+fn main() {
+    const findings = doctor.check(Facts(os: "linux", {reading.code}), latency: true)
+    const known = findings.filter(f => f.level != Level.Unknown)
+    print(known.len())
+    for f in known {
+        print(f.level)
+    }
+}
+'''
+expect_output = ["{reading.out}"]
+
+[axes]
+rule = [
+  { name = "open-files limit", fine = 'limits: "Max open files            65536                65536                files"', off = 'limits: "Max open files            1024                 524288               files"', off_level = "Problem", missing = "limits: none" },
+  { name = "listen backlog", fine = 'somaxconn: "4096"', off = 'somaxconn: "128"', off_level = "Advice", missing = "somaxconn: none" },
+  { name = "half-open connections", fine = 'syn_backlog: "8192"', off = 'syn_backlog: "512"', off_level = "Advice", missing = "syn_backlog: none" },
+  { name = "port range", fine = 'port_range: "32768 60999"', off = 'port_range: "50000 60000"', off_level = "Advice", missing = "port_range: none" },
+  { name = "clock source", fine = 'clocksource: "tsc"', off = 'clocksource: "hpet"', off_level = "Advice", missing = "clocksource: none" },
+  { name = "kernel command line", fine = 'cmdline: "BOOT_IMAGE=/vmlinuz root=/dev/sda1 quiet"', off = 'cmdline: "BOOT_IMAGE=/vmlinuz root=/dev/sda1 mitigations=off"', off_level = "Problem", missing = "cmdline: none" },
+  { name = "frequency governors", fine = 'governors: ["performance", "performance"]', off = 'governors: ["performance", "powersave"]', off_level = "Advice", missing = "governors: []" },
+  { name = "isolated cores", fine = 'isolated: "2-3"', off = 'isolated: ""', off_level = "Advice", missing = "isolated: none" },
+  { name = "busy polling", fine = 'busy_read: "50", busy_poll: "50"', off = 'busy_read: "0", busy_poll: "0"', off_level = "Advice", missing = "busy_read: none, busy_poll: none" },
+  { name = "swappiness", fine = 'swappiness: "1"', off = 'swappiness: "60"', off_level = "Advice", missing = "swappiness: none" },
+  { name = "transparent huge pages", fine = 'huge_pages: "always [madvise] never"', off = 'huge_pages: "[always] madvise never"', off_level = "Advice", missing = "huge_pages: none" },
+]
+reading = [
+  { name = "fine", code = "{rule.fine}", says = "one finding, Fine", out = "1\nFine" },
+  { name = "off", code = "{rule.off}", says = "one finding, at the level the README gives", out = "1\n{rule.off_level}" },
+  { name = "not-readable", code = "{rule.missing}", says = "nothing it knows", out = "0" },
+]

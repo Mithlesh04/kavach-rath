@@ -1,0 +1,10 @@
+[package]
+name = "bench_rath"
+version = "0.1.0"
+edition = "2026"
+
+[dependencies]
+rath = { path = "../../../packages/rath", can = ["Net"] }
+
+[log]
+level = "warn"          # request logs off, as the other servers log nothing

@@ -1,0 +1,24 @@
+schema = 1
+item = "uploads.Kind"
+category = "forms"
+about = "The Kind {shown} is written {name}."
+spec = "readme uploads, contract, kavach 2.6"
+since = "0.1.0"
+source = "ai"
+template = '''
+{imports}
+
+fn main() {
+    const kind = {make}
+    print(kind)
+}
+'''
+expect_output = ["{shown}"]
+columns = ["name", "imports", "make", "shown"]
+rows = [
+  ["with the package's name",       "use uploads",            "uploads.Kind.Png",   "Png"],
+  ["by its own name, imported",     "use uploads.{Kind}",     "Kind.Jpeg",          "Jpeg"],
+  ["as a GIF",                      "use uploads.{Kind}",     "Kind.Gif",           "Gif"],
+  ["as a WebP",                     "use uploads.{Kind}",     "Kind.Webp",          "Webp"],
+  ["as a PDF",                      "use uploads.{Kind}",     "Kind.Pdf",           "Pdf"],
+]

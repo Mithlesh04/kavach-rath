@@ -1,0 +1,26 @@
+// Item: config.Reader.done
+// Category: edges
+// About: done reports every problem at once, in the order the settings were read, as the package's test does.
+// Spec: readme config, guide 9
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map, config.Reader.int, config.Reader.bool, config.Reader.choice, config.Reader.duration, config.Reader.secret_text
+// expect output: settings are not right:
+// expect output:   PORT must be a whole number, not "80a"
+// expect output:   DEBUG must be true or false, not "maybe"
+// expect output:   LOG_LEVEL must be one of debug, info, warn, not "loud"
+// expect output:   TIMEOUT must be a time such as 250ms, 30s, 5m or 2h, not "soon"
+// expect output:   DATABASE_URL is not set
+
+use config
+
+fn main() {
+    const c = config.from_map({"PORT": "80a", "DEBUG": "maybe", "LOG_LEVEL": "loud", "TIMEOUT": "soon"})
+    const _port = c.int("PORT", default: 8080, min: 1, max: 65_535)
+    const _debug = c.bool("DEBUG", default: false)
+    const _level = c.choice("LOG_LEVEL", ["debug", "info", "warn"], default: "info")
+    const _timeout = c.duration("TIMEOUT", default: 30.seconds)
+    const _url = c.secret_text("DATABASE_URL")
+    c.done() catch e => print(config.describe(e))
+}

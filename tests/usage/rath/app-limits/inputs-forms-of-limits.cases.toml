@@ -1,0 +1,34 @@
+schema = 1
+item = "rath.App.limits"
+category = "inputs"
+about = "limits given {how} is taken, and the app starts and answers."
+spec = "readme rath, kavach 14.11"
+since = "0.1.0"
+source = "ai"
+uses = "rath.App.get, rath.request"
+template = '''
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Health {
+    ok: Bool
+}
+
+fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+fn main() {
+    {setup}const app = rath.new().limits({arg}).get("/health", health, public: true).ready() catch e => panic(`{{e}}`)
+    print(app.handle(rath.request("GET", "/health")).status)
+}
+'''
+expect_output = ["200"]
+columns = ["case", "how", "setup", "arg"]
+rows = [
+  ["defaults",          "as Kavach's defaults",                "",                                                         "ServeLimits()"],
+  ["one-field",         "with one field changed",              "",                                                         "ServeLimits(max_body_bytes: 1_000)"],
+  ["variable",          "from a variable",                     "const strict = ServeLimits(max_header_bytes: 4_096)\n    ", "strict"],
+  ["changed-with-with", "as defaults changed with `with`",     "",                                                         "ServeLimits() with { max_body_bytes: 50_000 }"],
+  ["no-trace-follow",   "with follow_trace false",             "",                                                         "ServeLimits(follow_trace: false)"],
+]

@@ -1,0 +1,47 @@
+// Item: rath.App.compress
+// Category: edges
+// About: An answer whose handler set cache-control no-transform goes out uncompressed, and so does any answer of an app without compress.
+// Spec: guide 2, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.Ctx.set_header, rath.App.get, rath.request
+// expect output: none
+// expect output: none
+
+use rath
+use rath.{ApiError, App, Ctx, NoInput, NoState}
+
+type Many {
+    items: [String]
+}
+
+fn items() -> [String] {
+    let all: [String] = []
+    for i in 0..200 {
+        all.push(`item number {i}`)
+    }
+    all
+}
+
+/// An answer that holds a secret beside what the request sent (BREACH).
+fn kept(_: NoInput, ctx: Ctx<NoState>) -> Many ! ApiError {
+    ctx.set_header("cache-control", "no-store, no-transform")
+    Many(items: items())
+}
+
+fn many(_: NoInput, _: Ctx<NoState>) -> Many ! ApiError {
+    Many(items: items())
+}
+
+fn encoding(app: App<NoState>, path: String) -> String {
+    const answer = app.handle(rath.request("GET", path, headers: [Header(name: "accept-encoding", value: "br")]))
+    answer.header("content-encoding") ?? "none"
+}
+
+fn main() {
+    const on = rath.new().get("/kept", kept, public: true).compress().ready() catch e => panic(`{e}`)
+    print(encoding(on, "/kept"))
+    const off = rath.new().get("/many", many, public: true).ready() catch e => panic(`{e}`)
+    print(encoding(off, "/many"))
+}

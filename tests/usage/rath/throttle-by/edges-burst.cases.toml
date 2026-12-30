@@ -1,0 +1,43 @@
+schema = 1
+item = "rath.throttle.By"
+category = "edges"
+about = "With a burst of {burst}, {sent} requests with one API key are answered {want}: under, at and one past the limit."
+spec = "readme rath, guide 5, readme ratelimit"
+since = "0.1.0"
+source = "ai"
+uses = "rath.App.rate_limit, rath.App.get, rath.App.handle, rath.request, ratelimit.Limit"
+template = '''
+use ratelimit
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.throttle
+
+type Hello {
+    text: String
+}
+
+fn hello(_: NoInput, _: Ctx<NoState>) -> Hello ! ApiError {
+    Hello(text: "hello")
+}
+
+fn main() {
+    const app = rath.new()
+        .get("/hello", hello, public: true)
+        .rate_limit(ratelimit.Limit(requests: 1, window_ms: 60_000, burst: {burst}), by: throttle.By.Header(name: "x-api-key"))
+        .ready() catch e => panic(`{{e}}`)
+    let statuses: [String] = []
+    for _ in 0..{sent} {
+        statuses.push(`{{app.handle(rath.request("GET", "/hello", headers: [Header(name: "x-api-key", value: "key-anna")])).status}}`)
+    }
+    print(statuses.join(" "))
+}
+'''
+expect_output = ["{want}"]
+columns = ["case", "burst", "sent", "want"]
+rows = [
+  ["one-under-a-burst-of-one",    "1", "1", "200"],
+  ["one-past-a-burst-of-one",     "1", "2", "200 429"],
+  ["at-a-burst-of-two",           "2", "2", "200 200"],
+  ["one-past-a-burst-of-two",     "2", "3", "200 200 429"],
+  ["one-past-a-burst-of-three",   "3", "4", "200 200 200 429"],
+]

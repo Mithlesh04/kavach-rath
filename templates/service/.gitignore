@@ -1,0 +1,5 @@
+.kavach/
+kavach_modules/
+.env
+.env.*
+!.env.example

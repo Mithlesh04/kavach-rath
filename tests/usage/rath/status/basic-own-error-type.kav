@@ -1,0 +1,50 @@
+// Item: rath.Status
+// Category: basic
+// About: An error type implements Status with a match, and a handler failing with it is answered with that status and the variant's name as code.
+// Spec: guide 3, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.post, rath.App.handle, rath.request, std.json.parse
+// expect output: 409
+// expect output: OutOfStock
+// expect output: unicorn
+
+use std.json
+use rath
+use rath.{Ctx, NoState, Status}
+
+type NewOrder {
+    item: String
+}
+
+type Order {
+    item: String
+}
+
+type OrderError = NotFound | OutOfStock(item: String)
+
+extend OrderError: Status {
+    fn status(self) -> Int {
+        match self {
+            OrderError.NotFound => 404,
+            OrderError.OutOfStock(_) => 409,
+        }
+    }
+}
+
+fn create(input: NewOrder, _: Ctx<NoState>) -> Order ! OrderError {
+    if input.item == "unicorn" {
+        fail OrderError.OutOfStock(item: input.item)
+    }
+    Order(item: input.item)
+}
+
+fn main() {
+    const app = rath.new().post("/orders", create, public: true, status: 201).ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("POST", "/orders", body: `\{"item":"unicorn"}`))
+    const problem = json.parse(answer.body.text() ?? "") catch _ => json.of(0)
+    print(answer.status)
+    print(problem["code"].text() ?? "")
+    print(problem["data"]["item"].text() ?? "")
+}

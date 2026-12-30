@@ -1,0 +1,17 @@
+// Item: rath.App.hsts
+// Category: basic
+// About: hsts() with no argument, for an app behind a TLS-ending load balancer, tells browsers to keep to HTTPS for two years.
+// Spec: guide 5, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.raw, rath.request, std.http.text
+// expect output: max-age=63072000; includeSubDomains
+
+use std.http
+use rath
+
+fn main() {
+    const app = rath.new().hsts().raw("GET", "/health", (_, _, _) => http.text(200, "ok"), public: true).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/health")).header("strict-transport-security") ?? "none")
+}

@@ -1,0 +1,101 @@
+// Turning a setting's text into a value. Pure, so every rule is checked by
+// examples and generated tests.
+
+use std.json
+
+/// What is wrong with one setting, without its value when it may be secret.
+pub(out) type Problem {
+    pub name: String
+    pub problem: String
+}
+
+/// At most 40 characters of `value`, for a problem's text: quoted as JSON
+/// is, so a line break in it can't start a line of its own in a log.
+pub(out) fn shown(value: String) -> String
+    example shown("80a") == `"80a"`
+    example shown("x".repeat(50)).len() == 43
+    example shown(`a\nPORT is fine`) == `"a\\nPORT is fine"`
+{
+    json.stringify(json.of(if value.len() > 40 { `{value[:40]}…` } else { value }), 0)
+}
+
+/// A whole number from `min` to `max`; `_` may group digits (`10_000`).
+pub(out) fn int(name: String, raw: String, min: Int, max: Int) -> Int ! Problem
+    example int("PORT", " 8080 ", 1, 65_535) == 8080
+    example int("PORT", "10_000", 1, 65_535) == 10_000
+    example int("PORT", "80a", 1, 65_535) fails Problem(name: "PORT", problem: `must be a whole number, not "80a"`)
+    example int("PORT", "0", 1, 65_535) fails Problem(name: "PORT", problem: "must be from 1 to 65535, not 0")
+{
+    const n = Int(raw.trim().replace("_", "")) catch _ => fail Problem(name: name, problem: `must be a whole number, not {shown(raw)}`)
+    if n < min or n > max {
+        fail Problem(name: name, problem: `must be from {min} to {max}, not {n}`)
+    }
+    n
+}
+
+/// `true` or `false`, and the usual other spellings.
+pub(out) fn bool(name: String, raw: String) -> Bool ! Problem
+    example bool("DEBUG", "YES") == true
+    example bool("DEBUG", "off") == false
+    example bool("DEBUG", "maybe") fails Problem(name: "DEBUG", problem: `must be true or false, not "maybe"`)
+{
+    const word = raw.trim().lower()
+    if ["true", "1", "yes", "on"].contains(word) {
+        return true
+    }
+    if ["false", "0", "no", "off"].contains(word) {
+        return false
+    }
+    fail Problem(name: name, problem: `must be true or false, not {shown(raw)}`)
+}
+
+/// The items of a comma-separated list, trimmed, empty ones dropped.
+pub(out) fn list(raw: String) -> [String]
+    example list("a, b,,c ") == ["a", "b", "c"]
+    example list("") == []
+{
+    raw.split(",").map(s => s.trim()).filter(s => not s.is_empty())
+}
+
+/// `raw` when it is one of `choices` (case does not matter).
+pub(out) fn choice(name: String, raw: String, choices: [String]) -> String ! Problem
+    example choice("LEVEL", "Info", ["debug", "info"]) == "info"
+    example choice("LEVEL", "loud", ["debug", "info"]) fails Problem(name: "LEVEL", problem: `must be one of debug, info, not "loud"`)
+{
+    const want = raw.trim().lower()
+    choices.find(c => c.lower() == want) ?? fail Problem(name: name, problem: `must be one of {choices.join(", ")}, not {shown(raw)}`)
+}
+
+/// The longest `Duration` there is, in milliseconds.
+const longest_ms = 1_000_000_000_000_000
+
+/// A length of time: a whole number and `ms`, `s`, `m` or `h`.
+pub(out) fn duration(name: String, raw: String) -> Duration ! Problem
+    example duration("TIMEOUT", "250ms") == 250.ms
+    example duration("TIMEOUT", "30s") == 30.seconds
+    example duration("TIMEOUT", "5m") == 300.seconds
+    example duration("TIMEOUT", "2h") == 7_200.seconds
+    example duration("TIMEOUT", "soon") fails Problem(name: "TIMEOUT", problem: `must be a time such as 250ms, 30s, 5m or 2h, not "soon"`)
+    example duration("TIMEOUT", "") fails Problem(name: "TIMEOUT", problem: `must be a time such as 250ms, 30s, 5m or 2h, not ""`)
+    example duration("TIMEOUT", "-5ms") fails Problem(name: "TIMEOUT", problem: `must be a time such as 250ms, 30s, 5m or 2h, not "-5ms"`)
+    example duration("TIMEOUT", "9223372036854775807h") fails Problem(name: "TIMEOUT", problem: `must be a time such as 250ms, 30s, 5m or 2h, not "9223372036854775807h"`)
+{
+    const t = raw.trim().lower()
+    const bad = Problem(name: name, problem: `must be a time such as 250ms, 30s, 5m or 2h, not {shown(raw)}`)
+    const (number, ms_each) = if t.ends_with("ms") {
+        (t[:#2], 1)
+    } else if t.ends_with("s") {
+        (t[:#1], 1_000)
+    } else if t.ends_with("m") {
+        (t[:#1], 60_000)
+    } else if t.ends_with("h") {
+        (t[:#1], 3_600_000)
+    } else {
+        fail bad
+    }
+    const n = Int(number) catch _ => fail bad
+    if n < 0 or n > longest_ms / ms_each {
+        fail bad
+    }
+    (n * ms_each).ms
+}

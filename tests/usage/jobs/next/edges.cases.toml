@@ -1,0 +1,25 @@
+schema = 1
+item = "jobs.next"
+category = "edges"
+about = "next with {attempts} tries allowed, on try {attempt}, for {got}, is {want}."
+spec = "contract"
+since = "0.1.0"
+source = "ai"
+uses = "jobs.Policy, jobs.Outcome, jobs.Next"
+template = '''
+use jobs
+use jobs.{Next, Outcome, Policy}
+
+fn main() {
+    print(jobs.next(Policy(attempts: {attempts}), {attempt}, {got}) == {want})
+}
+'''
+expect_output = ["true"]
+columns = ["name", "attempts", "attempt", "got", "want"]
+rows = [
+  ["done-on-the-first-try", "3", "1", "Outcome.Done", "Next.Finish"],
+  ["failed-before-the-last-try", "3", "2", "Outcome.Failed(error: \"busy\")", "Next.Again(error: \"busy\")"],
+  ["failed-on-the-last-try", "3", "3", "Outcome.Failed(error: \"busy\")", "Next.Bury(error: \"busy (after 3 tries)\")"],
+  ["hopeless-on-the-first-try", "3", "1", "Outcome.Hopeless(error: \"no handler\")", "Next.Bury(error: \"no handler\")"],
+  ["failed-with-one-try-allowed", "1", "1", "Outcome.Failed(error: \"busy\")", "Next.Bury(error: \"busy (after 1 tries)\")"],
+]

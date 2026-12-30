@@ -1,0 +1,57 @@
+// Item: rath.Ctx
+// Category: misuse
+// About: A Rails habit: `current_user` from a `before_action :authenticate_user!`; a Rath context has no `current_user`, and the user the app's `auth` found is `ctx.user`.
+// Spec: guide 2, decision 0002, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.User, rath.App.auth, rath.request
+// Fix:
+//     use rath
+//     use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+//
+//     type Mine {
+//         owner: String
+//     }
+//
+//     fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+//         const token = rath.bearer(r) ?? fail AuthError.Missing
+//         if token != "t-anna" {
+//             fail AuthError.Invalid(reason: "unknown token")
+//         }
+//         User(id: "anna")
+//     }
+//
+//     fn my_orders(_: NoInput, ctx: Ctx<NoState>) -> Mine ! ApiError {
+//         Mine(owner: ctx.user.id)
+//     }
+//
+//     fn main() {
+//         const app = rath.new().auth(sign_in).get("/orders", my_orders).ready() catch e => panic(`{e}`)
+//         print(app.handle(rath.request("GET", "/orders", token: "t-anna")).body.text() ?? "")
+//     }
+// expect compile error
+
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+
+type Mine {
+    owner: String
+}
+
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    if token != "t-anna" {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "anna")
+}
+
+fn my_orders(_: NoInput, ctx: Ctx<NoState>) -> Mine ! ApiError {
+    Mine(owner: ctx.current_user.id)            // error: no-field
+}
+
+fn main() {
+    const app = rath.new().auth(sign_in).get("/orders", my_orders).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/orders", token: "t-anna")).body.text() ?? "")
+}

@@ -1,0 +1,21 @@
+// Item: jobs.Handlers.cron
+// Category: inputs
+// About: The cron expression can be kept in a module constant of type Cron and given by name.
+// Spec: guide 10, kavach 10.15
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.cron, jobs.Cron, jobs.Handlers.kinds
+// expect output: ["report"]
+
+use jobs
+use jobs.{Cron, cron}
+
+const weekday_mornings: Cron = cron"0 9 * * MON-FRI"
+
+type ReportError = Down
+
+fn main() {
+    const work = jobs.handlers().cron<ReportError>("report", weekday_mornings, _ => {})
+    print(work.kinds())
+}

@@ -1,0 +1,30 @@
+schema = 1
+item = "cors.check"
+category = "edges"
+about = "{says}"
+spec = "readme cors, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use cors
+use cors.{PolicyError}
+
+fn main() ! PolicyError {
+    const policy = try cors.check(cors.Policy(origins: [{origins}], credentials: {credentials}, max_age: {max_age}))
+    print(policy.origins.len())
+}
+'''
+expect_output = ["{count}"]
+columns = ["case", "origins", "credentials", "max_age", "count", "says"]
+rows = [
+  ["with-port",        '"https://shop.example:8443"',                       "true",  "7200",   "1", "An origin may name its port."],
+  ["plain-http-local", '"http://localhost:3000"',                           "false", "7200",   "1", "An http:// origin is accepted, as for a local front end."],
+  ["subdomain-pattern", '"https://*.shop.example"',                         "true",  "7200",   "1", "A subdomain pattern may go with credentials."],
+  ["star-alone",       '"*"',                                               "false", "7200",   "1", "* is accepted when the policy has no credentials."],
+  ["star-and-sites",   '"https://shop.example", "*"',                       "false", "7200",   "2", "* among exact sites, without credentials."],
+  ["max-age-zero",     '"https://shop.example"',                            "false", "0",      "1", "max_age 0, the limit, is accepted: no preflight is kept."],
+  ["max-age-one",      '"https://shop.example"',                            "false", "1",      "1", "max_age 1, just inside the limit."],
+  ["max-age-day",      '"https://shop.example"',                            "false", "86400",  "1", "A long max_age is accepted."],
+  ["many-sites",       '"https://a.example", "https://b.example", "https://c.example"', "true", "7200", "3", "Several exact sites with credentials."],
+  ["capitals",         '"HTTPS://SHOP.EXAMPLE"',                            "true",  "7200",   "1", "An origin may be written in capitals: matching ignores case."],
+]

@@ -1,0 +1,39 @@
+// Item: jobs.revive
+// Category: recipes
+// About: Jobs buried while the mail provider was down are all revived once it is back, and the count is reported.
+// Spec: guide 10
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.Queue.buried, jobs.Queue.bury, list.filter, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.{JobError, Queue}
+use jobs.memory
+
+fn revive_all(queue: Queue, reason: String) -> Int ! JobError uses Net, Clock {
+    let revived = 0
+    const waiting = try queue.buried(1_000)
+    for b in waiting.filter(b => b.error.starts_with(reason)) {
+        const found = try jobs.revive(queue, b.job.id)
+        if found {
+            revived += 1
+        }
+    }
+    revived
+}
+
+test "the provider is back" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const queue = memory.new()
+    for why in ["mail down (after 5 tries)", "mail down (after 5 tries)", "payload isn't a receipt"] {
+        const id = queue.add("receipt", "{}", 0, "", 0) catch e => panic(`{e}`)
+        queue.bury(id, why) catch e => panic(`{e}`)
+    }
+    assert (revive_all(queue, "mail down") catch e => panic(`{e}`)) == 2
+    assert queue.size() == 2
+    assert (queue.buried(10) catch e => panic(`{e}`)).len() == 1
+}

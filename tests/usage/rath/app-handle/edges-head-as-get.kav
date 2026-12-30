@@ -1,0 +1,29 @@
+// Item: rath.App.handle
+// Category: edges
+// About: A HEAD request takes the GET route and is answered as GET is; the server, not handle, leaves the body out.
+// Spec: readme router, design architecture
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.get, rath.App.ready, rath.request
+// expect output: 200
+// expect output: true
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Health {
+    ok: Bool
+}
+
+fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+fn main() {
+    const app = rath.new().get("/health", health, public: true).ready() catch e => panic(`{e}`)
+    const head = app.handle(rath.request("HEAD", "/health"))
+    const get = app.handle(rath.request("GET", "/health"))
+    print(head.status)
+    print(head.body == get.body)
+}

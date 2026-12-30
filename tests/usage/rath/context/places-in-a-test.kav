@@ -1,0 +1,47 @@
+// Item: rath.context
+// Category: places
+// About: In a test block, rath.context lets a story check that another user's order is not found.
+// Spec: guide 8, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.User, rath.ApiError
+// Stages: check, fmt, test
+// expect test pass
+
+use rath
+use rath.{ApiError, Ctx, User}
+
+type Order {
+    id: Int
+    owner: String
+}
+
+type OrderRef {
+    id: Int
+}
+
+/// The orders, by id.
+type Store {
+    orders: {Int: Order}
+}
+
+/// One of the signed-in user's orders; another user's is "not found".
+fn get(input: OrderRef, ctx: Ctx<Store>) -> Order ! ApiError {
+    const order = ctx.state.orders.get(input.id) ?? fail ApiError.NotFound
+    if order.owner != ctx.user.id {
+        fail ApiError.NotFound
+    }
+    order
+}
+
+test "another user's order is not found" {
+    const store = Store(orders: {7: Order(id: 7, owner: "anna")})
+    const mine = get(OrderRef(id: 7), rath.context(store, User(id: "anna"))) catch e => panic(`{e}`)
+    assert mine.owner == "anna"
+    const seen = get(OrderRef(id: 7), rath.context(store, User(id: "liam"))) catch e => {
+        assert e == ApiError.NotFound
+        mine
+    }
+    assert seen == mine
+}

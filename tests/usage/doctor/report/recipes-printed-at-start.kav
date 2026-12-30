@@ -1,0 +1,20 @@
+// Item: doctor.report
+// Category: recipes
+// About: A service checks its machine's facts at start and reports only the problems, so its log isn't filled with fine settings.
+// Spec: readme doctor
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: doctor.check, doctor.Level
+// Fixture: doctor_machines
+// expect output: 2 lines start with problem
+
+use doctor
+use doctor.{Level}
+use doctor_machines
+
+fn main() {
+    const problems = doctor.check(doctor_machines.untuned()).filter(f => f.level == Level.Problem)
+    const text = doctor.report(problems)
+    print(`{text.lines().filter(l => l.starts_with("problem")).len()} lines start with problem`)
+}

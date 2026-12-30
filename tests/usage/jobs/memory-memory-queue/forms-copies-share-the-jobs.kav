@@ -1,0 +1,21 @@
+// Item: jobs.memory.MemoryQueue
+// Category: forms
+// About: A copy of a MemoryQueue is the same queue: a job added through the copy is counted by the first.
+// Spec: readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.memory.new, jobs.Queue.add, jobs.memory.MemoryQueue.size
+// expect output: 1
+
+use jobs.memory
+
+fn add_one(queue: memory.MemoryQueue) {
+    const _id = queue.add("mail", "{}", 0, "", 0) catch e => panic(`{e}`)
+}
+
+fn main() {
+    const queue = memory.new()
+    add_one(queue)
+    print(queue.size())
+}

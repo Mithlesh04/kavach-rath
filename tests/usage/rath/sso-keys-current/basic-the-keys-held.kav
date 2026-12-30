@@ -1,0 +1,28 @@
+// Item: rath.sso.Keys.current
+// Category: basic
+// About: current gives the keys held now: the one the provider published.
+// Spec: decision 0011
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.sso.connect
+// Needs: net
+// Fixture: rath_provider
+// expect output: 1
+// expect output: k-1
+
+use std.http
+use std.net
+use rath.sso
+use rath_provider
+
+fn main() {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const base = `http://{listener.address()}`
+    const published = Shared([rath_provider.new_key("k-1")])
+    const _server = spawn http.serve(listener, r => rath_provider.answer(r, base, base, published))
+    const idp = sso.connect(base, 1_700_000_000_000) catch e => panic(`{e}`)
+    const held = idp.keys.current()
+    print(held.len())
+    print(held[0].kid)
+}

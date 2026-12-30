@@ -1,0 +1,21 @@
+// Item: client.links.Links
+// Category: forms
+// About: A Links is made by links.new and kept in the app's state, so every call and task shares it.
+// Spec: readme client, guide 7
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.links.new, record
+// expect output: 0
+
+use client.links
+use client.links.{Links}
+
+type Store {
+    service_links: Links
+}
+
+fn main() {
+    const store = Store(service_links: links.new())
+    print(store.service_links.size())
+}

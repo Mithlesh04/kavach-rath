@@ -1,0 +1,19 @@
+// Item: jobs.Queue.add
+// Category: basic
+// About: add gives the new job's id, and the job waits in the queue.
+// Spec: decision 0013, readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.memory.new, jobs.memory.MemoryQueue.size
+// expect output: false
+// expect output: 1
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const id = queue.add("receipt", `\{"order":"o-1"}`, 0, "", 0) catch e => panic(`{e}`)
+    print(id.is_empty())
+    print(queue.size())
+}

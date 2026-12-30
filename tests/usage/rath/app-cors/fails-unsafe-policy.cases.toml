@@ -1,0 +1,38 @@
+schema = 1
+item = "rath.App.cors"
+category = "fails"
+about = "An app with {how} refuses to start: ready fails with StartError.BadCors."
+spec = "guide 5, decision 0003, design architecture, readme cors"
+since = "0.1.0"
+source = "ai"
+uses = "cors.Policy, rath.App.ready, rath.StartError"
+template = '''
+use cors
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Health {
+    ok: Bool
+}
+
+fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+fn main() {
+    const app = rath.new().cors({policy}).get("/health", health, public: true).ready() catch e => {
+        print(e)
+        return
+    }
+    print(app.handle(rath.request("GET", "/health")).status)
+}
+'''
+expect_output = ["{printed}"]
+columns = ["case", "how", "policy", "printed"]
+rows = [
+  ["any-origin-with-cookies", "any origin with credentials",  "cors.Policy(origins: [\"*\"], credentials: true)", "BadCors(error: AnyOriginWithCredentials)"],
+  ["origin-with-path",        "an origin with a path",        "cors.Policy(origins: [\"https://a.com/\"])",       "BadCors(error: BadOrigin(origin: \"https://a.com/\", reason: \"an origin has no path\"))"],
+  ["origin-without-scheme",   "an origin without its scheme", "cors.Policy(origins: [\"a.com\"])",                "BadCors(error: BadOrigin(origin: \"a.com\", reason: \"an origin starts with https:// or http://\"))"],
+  ["null-origin",             "the origin null",              "cors.Policy(origins: [\"null\"])",                 "BadCors(error: BadOrigin(origin: \"null\", reason: \"the origin null is never allowed: sandboxed pages and files send it\"))"],
+  ["negative-max-age",        "a negative max_age",           "cors.Policy(origins: [\"https://a.com\"], max_age: -1)", "BadCors(error: BadMaxAge(seconds: -1))"],
+]

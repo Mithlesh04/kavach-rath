@@ -1,0 +1,21 @@
+// Item: auth.session.clear_cookie
+// Category: nest
+// About: A sign-out answer's header is made inside the record that holds it.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: record
+// expect output: set-cookie: __Host-sid=; Path=/; Max-Age=0; SameSite=Lax; HttpOnly; Secure
+
+use auth.session
+
+type Line {
+    name: String
+    value: String
+}
+
+fn main() {
+    const line = Line(name: "set-cookie", value: session.clear_cookie("__Host-sid"))
+    print(`{line.name}: {line.value}`)
+}

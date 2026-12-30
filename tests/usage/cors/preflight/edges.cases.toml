@@ -1,0 +1,39 @@
+schema = 1
+item = "cors.preflight"
+category = "edges"
+about = "{says}"
+spec = "readme cors, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use cors
+use std.http
+
+fn value(hs: [Header], name: String) -> String {
+    for h in hs {
+        if h.name == name {
+            return h.value
+        }
+    }
+    "-"
+}
+
+fn main() {
+    const policy = cors.Policy(origins: ["https://shop.example"], headers: [{allowed}], max_age: {max_age})
+    const answer = cors.preflight(policy, "https://shop.example", "{method}", [{wanted}], [{methods}]) ?? []
+    print(value(answer, "access-control-allow-methods"))
+    print(value(answer, "access-control-allow-headers"))
+    print(value(answer, "access-control-max-age"))
+}
+'''
+expect_output = ["{out_methods}", "{out_headers}", "{out_age}"]
+columns = ["case", "allowed", "max_age", "method", "wanted", "methods", "out_methods", "out_headers", "out_age", "says"]
+rows = [
+  ["no-headers-asked", '"content-type"',     "7200", "GET",    '',                        '"GET"',                   "GET",          "-",                          "7200", "A preflight asking for no headers gets no allow-headers."],
+  ["header-in-capitals", '"content-type"',   "7200", "POST",   '"Content-Type"',          '"POST"',                  "POST",         "content-type",               "7200", "A header name asked in capitals is allowed and named in lowercase."],
+  ["header-with-space", '"content-type"',    "7200", "POST",   '" content-type "',        '"POST"',                  "POST",         "content-type",               "7200", "Spaces around an asked header name are trimmed."],
+  ["custom-header",    '"x-api-key"',        "7200", "PUT",    '"X-API-Key"',             '"PUT"',                   "PUT",          "x-api-key",                  "7200", "A header the policy lists is allowed."],
+  ["two-headers",      '"content-type", "authorization"', "7200", "DELETE", '"authorization", "content-type"', '"GET", "DELETE"', "GET, DELETE", "authorization, content-type", "7200", "Both default headers asked at once."],
+  ["max-age-zero",     '"content-type"',     "0",    "GET",    '',                        '"GET"',                   "GET",          "-",                          "0",    "max_age 0 tells the browser to keep nothing."],
+  ["max-age-short",    '"content-type"',     "600",  "GET",    '',                        '"GET"',                   "GET",          "-",                          "600",  "max_age is sent as the browser may keep the answer."],
+]

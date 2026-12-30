@@ -1,0 +1,16 @@
+// Item: rath.secure.deadline
+// Category: misuse
+// About: The header's value is text, as the request carries it, not a number.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(secure.deadline("250", 1_000))
+// expect compile error
+
+use rath.secure
+
+fn main() {
+    print(secure.deadline(250, 1_000))        // error: type-mismatch
+}

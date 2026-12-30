@@ -1,0 +1,19 @@
+// Item: jobs.Queue.claim
+// Category: edges
+// About: A worker claims only the kinds it runs: an invoice waits until a worker that knows invoices claims it.
+// Spec: decision 0013, readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: ["mail"]
+// expect output: ["invoice"]
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const _old = queue.add("mail", "1", 0, "", 0) catch e => panic(`{e}`)
+    const _new = queue.add("invoice", "2", 0, "", 0) catch e => panic(`{e}`)
+    print((queue.claim(0, 1_000, 10, ["mail"], {:}) catch e => panic(`{e}`)).map(job => job.kind))
+    print((queue.claim(0, 1_000, 10, ["mail", "invoice"], {:}) catch e => panic(`{e}`)).map(job => job.kind))
+}

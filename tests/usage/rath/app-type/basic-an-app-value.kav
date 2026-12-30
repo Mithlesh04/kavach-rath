@@ -1,0 +1,26 @@
+// Item: rath.App
+// Category: basic
+// About: An App<S> is a value: made by rath.new, given routes, kept in a typed binding, then made ready and asked.
+// Spec: readme rath, design architecture
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.get, rath.App.ready, rath.App.handle, rath.request
+// expect output: 200
+
+use rath
+use rath.{App, ApiError, Ctx, NoInput, NoState}
+
+type Health {
+    ok: Bool
+}
+
+fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+fn main() {
+    const service: App<NoState> = rath.new().get("/health", health, public: true)
+    const ready = service.ready() catch e => panic(`{e}`)
+    print(ready.handle(rath.request("GET", "/health")).status)
+}

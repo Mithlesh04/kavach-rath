@@ -1,0 +1,20 @@
+// Item: client.breaker.Breaker
+// Category: basic
+// About: A Breaker for one service starts closed, lets calls through, and opens after its failures.
+// Spec: readme client, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.breaker.new_breaker
+// expect output: false true
+// expect output: true false
+
+use client.breaker
+
+fn main() {
+    const orders = breaker.new_breaker(failures: 2, open_ms: 10_000)
+    print(`{orders.is_open()} {orders.allow(1_000)}`)
+    orders.record(false, 1_000)
+    orders.record(false, 1_100)
+    print(`{orders.is_open()} {orders.allow(1_200)}`)
+}

@@ -1,0 +1,26 @@
+schema = 1
+item = "client.breaker.new_breaker"
+category = "edges"
+about = "A breaker with {failures} failures and {open_ms} ms open, worked out while running, breaks a require: a panic."
+spec = "contract, kavach 7.4"
+since = "0.1.0"
+source = "ai"
+template = '''
+use client.breaker
+
+fn setting(n: Int) -> Int {
+    n
+}
+
+fn main() {
+    print(breaker.new_breaker(failures: setting({failures}), open_ms: setting({open_ms})).is_open())
+}
+'''
+expect_panic = "{panic}"
+columns = ["case", "failures", "open_ms", "panic"]
+rows = [
+  ["no-failures",         "0",     "10_000",    "contract failed: require failures >= 1 and failures <= 1_000"],
+  ["too-many-failures",   "1_001", "10_000",    "contract failed: require failures >= 1 and failures <= 1_000"],
+  ["never-open",          "5",     "0",         "contract failed: require open_ms >= 1 and open_ms <= 3_600_000"],
+  ["open-past-an-hour",   "5",     "3_600_001", "contract failed: require open_ms >= 1 and open_ms <= 3_600_000"],
+]

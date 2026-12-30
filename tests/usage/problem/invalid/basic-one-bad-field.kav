@@ -1,0 +1,28 @@
+// Item: problem.invalid
+// Category: basic
+// About: invalid turns a decoding error into a 422 that names the field that was wrong.
+// Spec: readme problem, contract, guide 2, kavach 2.12
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.json.decode
+// expect output: 422 Invalid
+// expect output: [FieldError(path: "item", problem: "expected text")]
+
+use problem
+use std.json
+
+type NewOrder {
+    item: String
+    qty: Int
+}
+
+fn main() {
+    const order = json.decode<NewOrder>(`\{"item": 5, "qty": 1}`) catch e => {
+        const p = problem.invalid(e)
+        print(`{p.status} {p.code}`)
+        print(p.errors)
+        return
+    }
+    print(order)
+}

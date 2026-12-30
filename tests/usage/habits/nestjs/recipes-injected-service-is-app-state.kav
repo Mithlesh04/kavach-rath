@@ -1,0 +1,50 @@
+// Item: rath.Ctx
+// Category: recipes
+// About: NestJS injects a service through the controller's constructor; Rath has no container: the service is a field of the app's state, given to `rath.app`, and every handler reaches it as `ctx.state`.
+// Spec: decision 0002, guide 2, guide 6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.app, rath.App.get, rath.ApiError, rath.request
+// expect output: {"item":"pen","total":60}
+// expect output: 404
+
+use rath
+use rath.{ApiError, Ctx}
+
+/// Prices, as a NestJS `PricesService` would give them.
+type Prices {
+    by_item: {String: Int}
+
+    fn price_of(self, item: String) -> Int? {
+        self.by_item.get(item)
+    }
+}
+
+/// The app's shared state: its services.
+type Shop {
+    prices: Prices
+}
+
+/// What to price, from the query string.
+type Quote {
+    item: String
+    qty: Int = 1
+}
+
+type Total {
+    item: String
+    total: Int
+}
+
+fn quote(input: Quote, ctx: Ctx<Shop>) -> Total ! ApiError {
+    const price = ctx.state.prices.price_of(input.item) ?? fail ApiError.NotFound
+    Total(item: input.item, total: price * input.qty)
+}
+
+fn main() {
+    const shop = Shop(prices: Prices(by_item: {"pen": 20, "ink": 45}))
+    const app = rath.app(shop).get("/quotes", quote, public: true).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/quotes?item=pen&qty=3")).body.text() ?? "")
+    print(app.handle(rath.request("GET", "/quotes?item=gold")).status)
+}

@@ -1,0 +1,30 @@
+// Item: cors.preflight
+// Category: basic
+// About: A preflight for a JSON POST from an allowed site is answered with the methods, headers and how long to keep it.
+// Spec: readme cors, contract, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: GET, POST
+// expect output: content-type
+// expect output: 7200
+
+use cors
+use std.http
+
+fn value(hs: [Header], name: String) -> String {
+    for h in hs {
+        if h.name == name {
+            return h.value
+        }
+    }
+    "-"
+}
+
+fn main() {
+    const policy = cors.Policy(origins: ["https://shop.example"])
+    const answer = cors.preflight(policy, "https://shop.example", "POST", ["content-type"], ["GET", "POST"]) ?? []
+    print(value(answer, "access-control-allow-methods"))
+    print(value(answer, "access-control-allow-headers"))
+    print(value(answer, "access-control-max-age"))
+}

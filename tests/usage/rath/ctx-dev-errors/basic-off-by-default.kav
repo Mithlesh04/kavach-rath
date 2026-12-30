@@ -1,0 +1,25 @@
+// Item: rath.Ctx.dev_errors
+// Category: basic
+// About: In an app without dev_errors(), a handler's ctx.dev_errors() is false.
+// Spec: readme rath, guide 3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.get, rath.App.handle, rath.request
+// expect output: {"on":false}
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Shown {
+    on: Bool
+}
+
+fn shown(_: NoInput, ctx: Ctx<NoState>) -> Shown ! ApiError {
+    Shown(on: ctx.dev_errors())
+}
+
+fn main() {
+    const app = rath.new().get("/shown", shown, public: true).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/shown")).body.text() ?? "")
+}

@@ -1,0 +1,25 @@
+// Item: realtime.room.Room.join
+// Category: basic
+// About: join adds a member to the room; the member reads what the room is sent from its own inbox.
+// Spec: readme realtime
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: realtime.room.new_room, realtime.room.Room.send, realtime.room.Room.size
+// expect output: 1
+// expect output: Shipped(id: 1)
+
+use realtime.room
+
+type News = Shipped(id: Int) | Closed
+
+fn main() {
+    const news = room.new_room<News>()
+    const member = news.join()
+    print(news.size())
+    const _reached = news.send(News.Shipped(id: 1))
+    match member.inbox.take() {
+        Taken.Item(value) => print(value),
+        Taken.Closed => print("closed"),
+    }
+}

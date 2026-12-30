@@ -1,0 +1,44 @@
+schema = 1
+item = "jobs.step"
+category = "edges"
+about = "After one round with {attempts} tries allowed, a job that {name} leaves {waiting} waiting and {buried} buried."
+spec = "readme jobs, decision 0013, contract"
+since = "0.1.0"
+source = "ai"
+needs = "clock"
+uses = "test, jobs.Policy, jobs.Queue.add, jobs.Queue.buried, std.time.freeze"
+template = '''
+use std.time
+use jobs
+use jobs.{Policy}
+use jobs.memory
+
+pub type Receipt {
+    pub order: String
+}
+
+type MailError = Down
+
+test "one round" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const queue = memory.new()
+    const work = jobs.handlers().on<Receipt, MailError>("receipt", (r, _) => {
+        if r.order == "fails" {
+            fail MailError.Down
+        }
+    })
+    const _id = queue.add("{kind}", {payload}, 0, "", 0) catch e => panic(`{{e}}`)
+    assert (jobs.step(queue, work, Policy(attempts: {attempts})) catch e => panic(`{{e}}`)) == {ran}
+    assert queue.size() == {waiting}
+    assert (queue.buried(10) catch e => panic(`{{e}}`)).len() == {buried}
+}
+'''
+expect_test = "pass"
+columns = ["name", "kind", "payload", "attempts", "ran", "waiting", "buried"]
+rows = [
+  ["succeeds", "receipt", '`\{"order":"o-1"}`', "3", "1", "0", "0"],
+  ["fails-with-tries-left", "receipt", '`\{"order":"fails"}`', "3", "1", "1", "0"],
+  ["fails-on-its-last-try", "receipt", '`\{"order":"fails"}`', "1", "1", "0", "1"],
+  ["has-a-payload-that-doesnt-fit", "receipt", '`\{"total":5}`', "3", "1", "0", "1"],
+  ["is-of-a-kind-nobody-handles", "invoice", '`\{"order":"o-1"}`', "3", "0", "1", "0"],
+]

@@ -1,0 +1,21 @@
+// Item: paging.read
+// Category: attack
+// About: A cursor made for one list is refused by another as WrongList, so it can't reach that list's rows.
+// Spec: readme paging, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: paging.next_cursor
+// expect output: WrongList
+
+use paging
+
+fn main() {
+    const key = "k".repeat(32).bytes()
+    const mine = paging.next_cursor(key, "my-orders", "o-41", 1_000) catch e => panic(`{e}`)
+    const after = paging.read(mine, key, "all-orders", 1_000) catch e => {
+        print(e)
+        return
+    }
+    print(after)
+}

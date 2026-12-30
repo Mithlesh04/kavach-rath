@@ -1,0 +1,22 @@
+// Item: url.Pair
+// Category: forms
+// About: A Pair is made with its two fields, by its short name or through the package, and equals the one query gives.
+// Spec: readme url, contract, kavach 2.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: url.query
+// expect output: Pair(name: "q", value: "tea")
+// expect output: true
+// expect output: true
+
+use url
+use url.{Pair, UrlError}
+
+fn main() ! UrlError {
+    const short = Pair(name: "q", value: "tea")
+    const long = url.Pair(name: "q", value: "tea")
+    print(short)
+    print(short == long)
+    print((try url.query("q=tea"))[0] == short)
+}

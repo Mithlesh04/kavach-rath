@@ -1,0 +1,44 @@
+// Accounts over HTTP: sign up, sign in (a sealed session cookie), sign out,
+// and who am I.
+
+use rath
+use rath.{ApiError, Ctx, NoInput, User}
+use app.{Shop}
+use users.types.{Profile, SignIn, SignUp, UserError}
+
+/// What sign-out answers.
+pub type Done {
+    pub ok: Bool
+}
+
+fn profile(id: String, email: String, shop: Shop) -> Profile {
+    Profile(id: id, email: email, admin: shop.admins.contains(email))
+}
+
+/// Opens an account.
+pub fn sign_up(input: SignUp, ctx: Ctx<Shop>) -> Profile ! UserError {
+    const account = ctx.state.users.add_account(input.email, input.password) ?? fail UserError.Taken
+    profile(account.id, account.email, ctx.state)
+}
+
+/// Signs in, with a session cookie for a day.
+pub fn sign_in(input: SignIn, ctx: Ctx<Shop>) -> Profile ! UserError {
+    const account = ctx.state.users.check(input.email, input.password) ?? fail UserError.WrongCredentials
+    const me = profile(account.id, account.email, ctx.state)
+    const roles = if me.admin { ["admin"] } else { [] }
+    const cookie = rath.session_cookie(ctx.state.session_key, User(id: account.id, roles: roles), 86_400) catch _ => fail UserError.Unavailable
+    ctx.set_header("set-cookie", cookie)
+    me
+}
+
+/// Signs out: the browser forgets its cookie.
+pub fn sign_out(_: NoInput, ctx: Ctx<Shop>) -> Done ! ApiError {
+    ctx.set_header("set-cookie", rath.end_session_cookie())
+    Done(ok: true)
+}
+
+/// Who is signed in.
+pub fn me(_: NoInput, ctx: Ctx<Shop>) -> Profile ! UserError {
+    const account = ctx.state.users.by_id(ctx.user.id) ?? fail UserError.WrongCredentials
+    profile(account.id, account.email, ctx.state)
+}

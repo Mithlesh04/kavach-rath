@@ -1,0 +1,21 @@
+// Item: client.budget.Budget
+// Category: forms
+// About: A Budget is made only by new_budget, and kept in the app's state, one per service.
+// Spec: readme client
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.budget.new_budget, record
+// expect output: true
+
+use client.budget
+use client.budget.{Budget}
+
+type Store {
+    orders_budget: Budget
+}
+
+fn main() {
+    const store = Store(orders_budget: budget.new_budget())
+    print(store.orders_budget.take_retry())
+}

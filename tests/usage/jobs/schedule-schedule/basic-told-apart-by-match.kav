@@ -1,0 +1,26 @@
+// Item: jobs.schedule.Schedule
+// Category: basic
+// About: A match tells an Every schedule from an At schedule.
+// Spec: contract, kavach 2.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.schedule.every, jobs.cron, match
+// expect output: every
+// expect output: at
+
+use jobs.{cron}
+use jobs.schedule
+use jobs.schedule.{Schedule}
+
+fn kind_of(s: Schedule) -> String {
+    match s {
+        Schedule.Every(_) => "every",
+        Schedule.At(_, _) => "at",
+    }
+}
+
+fn main() {
+    print(kind_of(schedule.every(60_000, 0)))
+    print(kind_of(Schedule.At(when: cron"0 9 * * *", zone: none)))
+}

@@ -1,0 +1,39 @@
+// Item: rath.signon.Sso
+// Category: basic
+// About: Single sign-on's settings: the provider, this app's client, where the browser comes back and goes after, how a user is found.
+// Spec: decision 0011, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.sso.connect
+// Needs: net
+// Fixture: rath_provider
+// expect output: shop
+// expect output: http://localhost/auth/callback
+// expect output: /orders
+// expect output: 3600
+
+use std.http
+use std.net
+use auth.jwt.{Claims}
+use rath.{AuthError, NoState, User}
+use rath.signon
+use rath.sso
+use rath_provider
+
+fn find_user(claims: Claims, _: NoState) -> User ! AuthError {
+    User(id: claims.sub)
+}
+
+fn main() {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const base = `http://{listener.address()}`
+    const published = Shared([rath_provider.new_key("k-1")])
+    const _server = spawn http.serve(listener, r => rath_provider.answer(r, base, base, published))
+    const idp = sso.connect(base, 1_700_000_000_000) catch e => panic(`{e}`)
+    const c = signon.Sso(idp: idp, client_id: "shop", client_secret: "s3cret", redirect: "http://localhost/auth/callback", after: "/orders", on_sign_in: find_user, seconds: 3_600)
+    print(c.client_id)
+    print(c.redirect)
+    print(c.after)
+    print(c.seconds)
+}

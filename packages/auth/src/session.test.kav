@@ -1,0 +1,30 @@
+// Sealed session cookies: the good path, then each way one must fail.
+
+fn opened(secret key: Bytes, purpose: String, text: String, now: Int) -> SessionError? {
+    const _value = open(key, purpose, text, now) catch e => return e
+    none
+}
+
+test "a sealed value opens with the same key and purpose before it expires" {
+    const key = crypto.aes_key()
+    const text = seal(key, "__Host-sid", "user:anna".bytes(), 2_000) catch e => panic(`{e}`)
+    assert cookie_safe(text)
+    assert (open(key, "__Host-sid", text, 1_999) catch e => panic(`{e}`)) == "user:anna".bytes()
+}
+
+test "a changed, re-keyed, replayed or old value is refused" {
+    const key = crypto.aes_key()
+    const text = seal(key, "__Host-sid", "user:anna".bytes(), 2_000) catch e => panic(`{e}`)
+    const flipped = (if text.starts_with("A") { "B" } else { "A" }) + text[1:]
+    assert opened(key, "__Host-sid", flipped, 1_000) == SessionError.Tampered
+    assert opened(crypto.aes_key(), "__Host-sid", text, 1_000) == SessionError.Tampered
+    assert opened(key, "__Host-csrf", text, 1_000) == SessionError.WrongPurpose
+    assert opened(key, "__Host-sid", text, 2_000) == SessionError.Expired
+    assert opened(key, "__Host-sid", "not base64!", 1_000) == SessionError.Malformed
+}
+
+test "cookies are read from a header, and set with safe defaults" {
+    const jar = cookies("__Host-sid=abc; theme=dark")
+    assert jar.get("__Host-sid") == "abc"
+    assert set_cookie("theme", "dark", 60, same_site: SameSite.Strict, http_only: false) == "theme=dark; Path=/; Max-Age=60; SameSite=Strict; Secure"
+}

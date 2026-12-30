@@ -1,0 +1,29 @@
+schema = 1
+item = "rath.App.tls"
+category = "edges"
+about = "With tls, the {case} answer ({status}) carries strict-transport-security too."
+spec = "design architecture, guide 5"
+since = "0.1.0"
+source = "ai"
+uses = "rath.App.raw, rath.request, std.http.text"
+template = '''
+use std.http
+use rath
+
+fn main() {
+    const app = rath.new()
+        .tls("-----BEGIN CERTIFICATE-----", "-----BEGIN PRIVATE KEY-----")
+        .raw("GET", "/health", (_, _, _) => http.text(200, "ok"), public: true)
+        .ready() catch e => panic(`{{e}}`)
+    const answer = app.handle(rath.request("{method}", "{path}"))
+    print(answer.status)
+    print(answer.header("strict-transport-security") ?? "none")
+}
+'''
+expect_output = ["{status}", "max-age=63072000; includeSubDomains"]
+columns = ["case", "method", "path", "status"]
+rows = [
+  ["not-found",        "GET",    "/nowhere",          "404"],
+  ["wrong-method",     "DELETE", "/health",           "405"],
+  ["unsafe-path",      "GET",    "/files/../secret",  "400"],
+]

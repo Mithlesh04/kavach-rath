@@ -1,0 +1,20 @@
+// Item: doctor.report
+// Category: nest
+// About: report's text is split into lines and counted in one expression: a line for each finding, and one each for why and fix.
+// Spec: readme doctor, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: doctor.Finding, string.lines
+// expect output: 4
+
+use doctor
+use doctor.{Finding, Level}
+
+fn main() {
+    const findings = [
+        Finding(name: "clock source", level: Level.Fine, found: "tsc"),
+        Finding(name: "swappiness", level: Level.Advice, found: "60", why: "pages go to disk", fix: "sysctl -w vm.swappiness=1"),
+    ]
+    print(doctor.report(findings).lines().len())
+}

@@ -1,0 +1,19 @@
+// Item: uploads.Upload
+// Category: basic
+// About: An Upload holds what a form held: its plain fields by name and its saved files.
+// Spec: readme uploads, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: uploads.Saved
+// expect output: my cat
+// expect output: 1 photo
+
+use uploads
+
+fn main() {
+    const photo = uploads.Saved(field: "photo", shown_name: "cat.png", kind: uploads.Kind.Png, path: "uploads/k3j9x.png", size: 16)
+    const got = uploads.Upload(fields: {"caption": "my cat"}, files: [photo])
+    print(got.fields.get("caption") ?? "")
+    print(`{got.files.len()} {got.files[0].field}`)
+}

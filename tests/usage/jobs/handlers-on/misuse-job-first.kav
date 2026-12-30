@@ -1,0 +1,30 @@
+// Item: jobs.Handlers.on
+// Category: misuse
+// About: A handler for on takes the payload first and the Job second; one written the other way round is refused.
+// Spec: readme jobs, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     fn send_receipt(r: Receipt, job: Job) ! MailError {
+// expect compile error
+
+use jobs
+use jobs.{Job}
+
+pub type Receipt {
+    pub order: String
+}
+
+type MailError = Down
+
+fn send_receipt(job: Job, r: Receipt) ! MailError {
+    if r.order.is_empty() or job.attempt > 5 {
+        fail MailError.Down
+    }
+}
+
+fn main() {
+    const work = jobs.handlers().on<Receipt, MailError>("receipt", send_receipt)     // error: type-mismatch
+    print(work.kinds())
+}

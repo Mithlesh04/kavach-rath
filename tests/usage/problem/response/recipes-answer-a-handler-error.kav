@@ -1,0 +1,29 @@
+// Item: problem.response
+// Category: recipes
+// About: A small handler answers a bad request body with a 422 problem, and a good one with 201.
+// Spec: readme problem, guide 2, guide 3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: problem.invalid, std.json.decode, std.http.Response
+// expect output: 422 application/problem+json
+// expect output: 201
+
+use problem
+use std.http
+use std.json
+
+type NewNote {
+    body: String
+}
+
+fn create(text: String) -> Response {
+    const note = json.decode<NewNote>(text) catch e => return problem.response(problem.invalid(e))
+    http.text(201, note.body)
+}
+
+fn main() {
+    const bad = create(`\{"body": 7}`)
+    print(`{bad.status} {bad.header("content-type") ?? ""}`)
+    print(create(`\{"body": "buy tea"}`).status)
+}

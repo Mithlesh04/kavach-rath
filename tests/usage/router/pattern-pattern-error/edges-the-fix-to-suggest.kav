@@ -1,0 +1,33 @@
+// Item: router.pattern.PatternError
+// Category: edges
+// About: Every variant's fields are enough to tell the developer what to write instead.
+// Spec: readme router, decision 0004
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: match
+// expect output: start "users" with /
+// expect output: remove the empty piece in "/a//b"
+// expect output: write :Id in lowercase letters, digits and _
+// expect output: move the rest piece of "/*p/x" to the end
+// expect output: give the second :id another name
+
+use router.pattern.{PatternError}
+
+fn advice(e: PatternError) -> String {
+    match e {
+        PatternError.NoLeadingSlash(pattern) => `start "{pattern}" with /`,
+        PatternError.EmptyPiece(pattern) => `remove the empty piece in "{pattern}"`,
+        PatternError.BadName(_, name) => `write :{name} in lowercase letters, digits and _`,
+        PatternError.RestNotLast(pattern) => `move the rest piece of "{pattern}" to the end`,
+        PatternError.SameNameTwice(_, name) => `give the second :{name} another name`,
+    }
+}
+
+fn main() {
+    print(advice(PatternError.NoLeadingSlash(pattern: "users")))
+    print(advice(PatternError.EmptyPiece(pattern: "/a//b")))
+    print(advice(PatternError.BadName(pattern: "/:Id", name: "Id")))
+    print(advice(PatternError.RestNotLast(pattern: "/*p/x")))
+    print(advice(PatternError.SameNameTwice(pattern: "/:id/:id", name: "id")))
+}

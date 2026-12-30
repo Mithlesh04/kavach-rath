@@ -1,0 +1,22 @@
+// Item: config.parse.bool
+// Category: inputs
+// About: Each word of a list is read in a loop; a word that is neither is reported by its problem.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: on -> true
+// expect output: off -> false
+// expect output: later -> must be true or false, not "later"
+
+use config.parse
+
+fn main() {
+    for word in ["on", "off", "later"] {
+        const said = parse.bool("FLAG", word) catch p => {
+            print(`{word} -> {p.problem}`)
+            continue
+        }
+        print(`{word} -> {said}`)
+    }
+}

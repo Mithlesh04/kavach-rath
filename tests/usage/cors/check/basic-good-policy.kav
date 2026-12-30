@@ -1,0 +1,18 @@
+// Item: cors.check
+// Category: basic
+// About: check gives back a safe policy as it is; an app calls it when the program starts.
+// Spec: readme cors, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: ["https://shop.example", "https://*.shop.example"]
+// expect output: true
+
+use cors
+use cors.{PolicyError}
+
+fn main() ! PolicyError {
+    const policy = try cors.check(cors.Policy(origins: ["https://shop.example", "https://*.shop.example"], credentials: true))
+    print(policy.origins)
+    print(policy.credentials)
+}

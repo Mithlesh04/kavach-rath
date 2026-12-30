@@ -1,0 +1,56 @@
+// Item: realtime.room.talk
+// Category: basic
+// About: WebSocket clients that talk in one room each hear what anyone says, their own words included.
+// Spec: readme realtime
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: realtime.socket, realtime.room.new_room, realtime.room.Room.send, std.http.serve, std.http.websocket_connect
+// Needs: net
+// expect output: {"text":"a"}
+// expect output: {"text":"b"}
+// expect output: {"text":"b"}
+
+use std.http
+use std.json
+use std.net
+use realtime
+use realtime.room
+
+type Shout {
+    text: String
+}
+
+type Heard {
+    text: String
+}
+
+fn heard(ws: WebSocket) -> String uses Net {
+    match (ws.receive() catch e => panic(`{e}`)) ?? panic("closed") {
+        WsMessage.Text(text) => text,
+        WsMessage.Binary(_) => panic("binary"),
+    }
+}
+
+fn say(ws: WebSocket, text: String) uses Net {
+    ws.send_text(json.stringify(json.of(Shout(text: text)), 0)) catch e => panic(`{e}`)
+}
+
+fn main() {
+    const hall = room.new_room<Heard>()
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const url = `ws://{listener.address()}/hall`
+    const _server = spawn http.serve(listener, r => realtime.socket<Shout, Heard>(r, ws => try room.talk(hall, ws, m => {
+        const _reached = hall.send(Heard(text: m.text))
+    })))
+    // Hearing its own words shows a member has joined.
+    const a = http.websocket_connect(url) catch e => panic(`{e}`)
+    say(a, "a")
+    print(heard(a))
+    const b = http.websocket_connect(url) catch e => panic(`{e}`)
+    say(b, "b")
+    print(heard(b))
+    print(heard(a))
+    a.close()
+    b.close()
+}

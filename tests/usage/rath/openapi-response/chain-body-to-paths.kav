@@ -1,0 +1,20 @@
+// Item: rath.openapi.response
+// Category: chain
+// About: The answer's body is read as text, parsed, and its paths counted in one chain.
+// Spec: guide 4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.openapi.Operation, std.json.parse
+// expect output: 2
+
+use std.json
+use rath.openapi
+
+fn op(pattern: String) -> openapi.Operation {
+    openapi.Operation(method: "GET", pattern: pattern, public: true, status: 200, input: json.of(0), output: json.of(0), error: json.of(0))
+}
+
+fn main() {
+    print(((json.parse(openapi.response("Shop", "1.0.0", [op("/health"), op("/orders")]).body.text() ?? "") catch _ => json.of(0))["paths"].object() ?? {:}).len())
+}

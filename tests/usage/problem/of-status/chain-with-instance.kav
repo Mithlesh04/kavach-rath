@@ -1,0 +1,15 @@
+// Item: problem.of_status
+// Category: chain
+// About: The request's id is added with with, then the problem written as JSON.
+// Spec: readme problem, contract, guide 3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: problem.to_json
+// expect output: {"type":"about:blank","title":"Not Found","status":404,"code":"NotFound","instance":"req-7f3a"}
+
+use problem
+
+fn main() {
+    print(problem.to_json(problem.of_status(404) with { instance: "req-7f3a" }))
+}

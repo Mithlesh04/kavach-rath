@@ -1,0 +1,39 @@
+schema = 1
+item = "rath.App.cors"
+category = "inputs"
+about = "With the policy {policy}, an answer to the origin {origin} carries access-control-allow-origin {allow} and access-control-allow-credentials {credentials}."
+spec = "guide 5, readme cors"
+since = "0.1.0"
+source = "ai"
+uses = "cors.Policy, rath.App.get, rath.request"
+template = '''
+use cors
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Health {
+    ok: Bool
+}
+
+fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+fn main() {
+    const app = rath.new().cors({policy}).get("/health", health, public: true).ready() catch e => panic(`{{e}}`)
+    const answer = app.handle(rath.request("GET", "/health", headers: [Header(name: "origin", value: "{origin}")]))
+    print(answer.header("access-control-allow-origin") ?? "none")
+    print(answer.header("access-control-allow-credentials") ?? "none")
+}
+'''
+expect_output = ["{allow}", "{credentials}"]
+columns = ["case", "policy", "origin", "allow", "credentials"]
+rows = [
+  ["exact",                 "cors.Policy(origins: [\"https://shop.example\"])",                     "https://shop.example",     "https://shop.example",     "none"],
+  ["exact-with-cookies",    "cors.Policy(origins: [\"https://shop.example\"], credentials: true)",   "https://shop.example",     "https://shop.example",     "true"],
+  ["subdomain-pattern",     "cors.Policy(origins: [\"https://*.example.com\"])",                    "https://a.example.com",    "https://a.example.com",    "none"],
+  ["deep-subdomain",        "cors.Policy(origins: [\"https://*.example.com\"])",                    "https://a.b.example.com",  "https://a.b.example.com",  "none"],
+  ["any-site",              "cors.Policy(origins: [\"*\"])",                                        "https://any.site",         "*",                        "none"],
+  ["second-of-two",         "cors.Policy(origins: [\"https://a.example\", \"https://b.example\"])", "https://b.example",        "https://b.example",        "none"],
+  ["with-port",             "cors.Policy(origins: [\"https://shop.example:8443\"])",                "https://shop.example:8443", "https://shop.example:8443", "none"],
+]

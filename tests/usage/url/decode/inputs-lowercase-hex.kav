@@ -1,0 +1,18 @@
+// Item: url.decode
+// Category: inputs
+// About: Escapes written with lowercase hexadecimal digits decode the same as uppercase ones.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: café
+// expect output: true
+
+use url
+use url.{UrlError}
+
+fn main() ! UrlError {
+    const lower = try url.decode("caf%c3%a9")
+    print(lower)
+    print(lower == try url.decode("caf%C3%A9"))
+}

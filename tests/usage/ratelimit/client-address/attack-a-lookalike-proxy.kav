@@ -1,0 +1,14 @@
+// Item: ratelimit.client_address
+// Category: attack
+// About: A peer whose address only starts like a listed proxy's isn't listed, so its x-forwarded-for is not believed.
+// Spec: readme ratelimit, contract, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 10.0.0.10
+
+use ratelimit
+
+fn main() {
+    print(ratelimit.client_address("10.0.0.10", "1.2.3.4", ["10.0.0.1"]))
+}

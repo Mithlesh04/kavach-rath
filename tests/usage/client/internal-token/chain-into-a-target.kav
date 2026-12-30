@@ -1,0 +1,21 @@
+// Item: client.internal_token
+// Category: chain
+// About: The token is handed to build, which sends it as the bearer token of that one call.
+// Spec: readme client, guide 7
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.build, std.json.of
+// expect output: true
+
+use std.crypto
+use std.json
+use auth.jwt
+use client
+
+fn main() {
+    const billing = jwt.ed25519_key("billing", crypto.ed25519_secret()) catch e => panic(`{e}`)
+    const token = client.internal_token(billing, "orders", "anna", ["buyer"], 1_000) catch e => panic(`{e}`)
+    const built = client.build("GET", "/orders/:id", json.of({"id": "o-1"}), "orders.internal:8443", token, "") catch e => panic(`{e}`)
+    print(built.headers.any(h => h.name == "authorization" and h.value == `Bearer {token}`))
+}

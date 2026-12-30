@@ -1,0 +1,30 @@
+// Item: rath.App.with_route
+// Category: basic
+// About: with_route adds a route built by hand with typed.entry, and the ready app answers it.
+// Spec: readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.typed.entry, rath.new, rath.App.ready, rath.App.handle, rath.request
+// expect output: 201
+// expect output: {"text":"hi"}
+
+use rath
+use rath.typed
+use rath.{ApiError, Ctx, NoState}
+
+type Note {
+    text: String
+}
+
+fn save(input: Note, _: Ctx<NoState>) -> Note ! ApiError {
+    input
+}
+
+fn main() {
+    const saving = typed.entry<Note, Note, ApiError, NoState>("POST", "/notes", save, true, 201)
+    const app = rath.new().with_route(saving).ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("POST", "/notes", body: `\{"text":"hi"}`))
+    print(answer.status)
+    print(answer.body.text() ?? "")
+}

@@ -1,0 +1,140 @@
+// Rate limits for an app: a token bucket per signed-in user, per API key
+// sent in a header, or per client address, taken atomically across cores
+// (`Shared.update_with`). A refused request gets 429 with `retry-after`;
+// every answer says how much is left (`RateLimit-Policy`, `RateLimit`).
+// API keys are hashed before they are used as bucket names, so none is
+// kept in memory.
+
+use std.crypto
+use std.http
+use problem
+use ratelimit
+use ratelimit.{Bucket, Limit, Taken}
+
+/// Whose bucket a request takes from: its signed-in user's, the value of a
+/// header such as `x-api-key`, or its client's address. Behind proxies or a
+/// load balancer, list their addresses in `proxies`: `x-forwarded-for` is
+/// believed only from them (read from the right), so a client can't pick
+/// its own bucket. A request with none of these isn't limited here.
+pub(out) type By = User | Header(name: String) | Address(proxies: [String])
+
+/// What the check says: a refusal, or headers to add to the answer.
+pub type Verdict {
+    pub refused: Response?
+    pub headers: [Header]
+}
+
+/// How many attempts a client address may make by default (decision
+/// 0015): 30 a minute, with bursts of 10.
+pub const attempts_by_default = Limit(requests: 30, window_ms: 60_000, burst: 10)
+
+/// The most buckets kept; past it, full ones are dropped, then those used
+/// once, then all.
+const max_buckets = 100_000
+
+/// An app's limit and its buckets.
+pub type Throttle {
+    limit: Limit
+    by: By
+    buckets: Shared<{String: Bucket}>
+
+    /// The verdict for `r`, from `user` (an id, `""` for nobody), at `now_ms`.
+    pub fn check(self, r: Request, user: String, now_ms: Int) -> Verdict
+        require now_ms >= 0 and now_ms <= ratelimit.latest
+    {
+        const name = who(self.by, r, user) ?? return Verdict(refused: none, headers: [])
+        const t = self.buckets.update_with(all => step(all, name, self.limit, now_ms))
+        const headers = [
+            Header(name: "ratelimit-policy", value: ratelimit.policy_header("default", self.limit)),
+            Header(name: "ratelimit", value: ratelimit.state_header("default", t)),
+        ]
+        if t.allowed {
+            return Verdict(refused: none, headers: headers)
+        }
+        let answer = problem.response(problem.of_status(429, detail: "Too many requests: try again later."))
+        answer.headers.push(Header(name: "retry-after", value: `{(t.retry_after_ms + 999) / 1_000}`))
+        answer.headers += headers
+        Verdict(refused: answer, headers: headers)
+    }
+}
+
+/// The bucket name for a request, or `none` when it isn't limited.
+fn who(by: By, r: Request, user: String) -> String?
+    example who(By.User, Request(method: "POST", path: "/orders", headers: [], body: Bytes([]), peer: "203.0.113.7"), "anna") == "u:anna"
+    example who(By.User, Request(method: "POST", path: "/orders", headers: [], body: Bytes([]), peer: "203.0.113.7"), "") == none
+    example who(By.Header(name: "x-api-key"), Request(method: "POST", path: "/orders", headers: [], body: Bytes([]), peer: "203.0.113.7"), "") == none
+    example who(By.Address(proxies: []), Request(method: "POST", path: "/orders", headers: [Header(name: "x-forwarded-for", value: "1.2.3.4")], body: Bytes([]), peer: "203.0.113.7"), "") == "a:203.0.113.7"
+    example who(By.Address(proxies: ["10.0.0.1"]), Request(method: "POST", path: "/orders", headers: [Header(name: "x-forwarded-for", value: "1.2.3.4")], body: Bytes([]), peer: "10.0.0.1"), "") == "a:1.2.3.4"
+    example who(By.Address(proxies: []), Request(method: "POST", path: "/orders", headers: [], body: Bytes([]), peer: ""), "") == none
+    example who(By.Address(proxies: []), Request(method: "POST", path: "/orders", headers: [], body: Bytes([]), peer: "[2001:db8:1:2::9]:443"), "") == "a:2001:db8:1:2::/64"
+{
+    match by {
+        By.User => if user.is_empty() { none } else { `u:{user}` },
+        By.Header(name) => {
+            const value = r.header(name) ?? return none
+            "h:" + crypto.sha256(value.bytes()).to_list().map(b => `{Int(b)}`).join(".")
+        },
+        By.Address(proxies) => {
+            if r.peer.is_empty() {
+                return none
+            }
+            "a:" + ratelimit.network(ratelimit.client_address(r.peer, forwarded(r), proxies))
+        },
+    }
+}
+
+/// Every `x-forwarded-for` header of `r`, as one list.
+fn forwarded(r: Request) -> String?
+    example forwarded(Request(method: "GET", path: "/", headers: [Header(name: "x-forwarded-for", value: "1.1.1.1"), Header(name: "x-forwarded-for", value: "2.2.2.2")], body: Bytes([]), peer: "")) == "1.1.1.1,2.2.2.2"
+    example forwarded(Request(method: "GET", path: "/", headers: [], body: Bytes([]), peer: "")) == none
+{
+    const all = r.headers_named("x-forwarded-for")
+    if all.is_empty() { none } else { all.join(",") }
+}
+
+/// Takes a token from `name`'s bucket. With too many buckets, it drops the
+/// full ones; then, if a flood of new names is the cause, those that have
+/// lost at most one token; and if that isn't enough, every bucket, so
+/// memory stays capped and the scan happens once per many new names.
+fn step(all: {String: Bucket}, name: String, limit: Limit, now_ms: Int) -> ({String: Bucket}, Taken)
+    require now_ms >= 0 and now_ms <= ratelimit.latest
+    require all.values().all(b => b.milli >= 0 and b.milli <= limit.burst * 1_000)
+    example step({:}, "a", Limit(requests: 1, window_ms: 1_000, burst: 1), 0).1.allowed
+    example not step(step({:}, "a", Limit(requests: 1, window_ms: 1_000, burst: 1), 0).0, "a", Limit(requests: 1, window_ms: 1_000, burst: 1), 0).1.allowed
+    example step(step({:}, "a", Limit(requests: 1, window_ms: 1_000, burst: 1), 0).0, "b", Limit(requests: 1, window_ms: 1_000, burst: 1), 0).1.allowed
+{
+    let buckets = all
+    if buckets.len() >= max_buckets and not buckets.contains_key(name) {
+        buckets = kept(buckets, limit, now_ms, limit.burst * 1_000)
+        if buckets.len() >= max_buckets * 9 / 10 {
+            buckets = kept(buckets, limit, now_ms, limit.burst * 1_000 - 1_000)
+        }
+        if buckets.len() >= max_buckets * 9 / 10 {
+            buckets = {:}
+        }
+    }
+    const bucket = buckets.get(name) ?? ratelimit.full(limit, now_ms)
+    const t = ratelimit.take(limit, bucket, now_ms.max(bucket.at_ms))
+    buckets[name] = t.bucket
+    (buckets, t)
+}
+
+/// The buckets that, filled up to `now_ms`, hold less than `below` milli-tokens.
+fn kept(all: {String: Bucket}, limit: Limit, now_ms: Int, below: Int) -> {String: Bucket}
+    require now_ms >= 0 and now_ms <= ratelimit.latest
+    require all.values().all(b => b.milli >= 0 and b.milli <= limit.burst * 1_000)
+    example kept({"a": Bucket(milli: 0, at_ms: 0), "b": Bucket(milli: 2_000, at_ms: 0)}, Limit(requests: 1, window_ms: 1_000, burst: 2), 0, 1_000).keys() == ["a"]
+{
+    let out: {String: Bucket} = {:}
+    for (k, b) in all {
+        if ratelimit.refill(limit, b, now_ms.max(b.at_ms)).milli < below {
+            out[k] = b
+        }
+    }
+    out
+}
+
+/// A throttle with no buckets yet.
+pub fn new_throttle(limit: Limit, by: By) -> Throttle {
+    Throttle(limit: limit, by: by, buckets: Shared({:}))
+}

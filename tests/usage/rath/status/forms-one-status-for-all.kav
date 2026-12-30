@@ -1,0 +1,42 @@
+// Item: rath.Status
+// Category: forms
+// About: A server error type may give one status for every variant; its answer is a 500 that names the variant and sends none of its fields.
+// Spec: guide 3, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.get, rath.App.handle, rath.request, std.json.parse
+// expect output: 500
+// expect output: Down
+// expect output: true
+
+use std.json
+use rath
+use rath.{Ctx, NoInput, NoState, Status}
+
+type Report {
+    rows: Int
+}
+
+/// Why the database can't be reached.
+type Broke = Down(host: String)
+
+extend Broke: Status {
+    fn status(self) -> Int {
+        500
+    }
+}
+
+fn report(_: NoInput, _: Ctx<NoState>) -> Report ! Broke {
+    fail Broke.Down(host: "db.internal")
+}
+
+fn main() {
+    const app = rath.new().get("/report", report, public: true).ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("GET", "/report"))
+    const text = answer.body.text() ?? ""
+    const problem = json.parse(text) catch _ => json.of(0)
+    print(answer.status)
+    print(problem["code"].text() ?? "")
+    print(not text.contains("db.internal"))
+}

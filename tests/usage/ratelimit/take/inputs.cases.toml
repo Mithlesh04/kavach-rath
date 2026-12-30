@@ -1,0 +1,25 @@
+schema = 1
+item = "ratelimit.take"
+category = "inputs"
+about = "take takes the limit as {name}."
+spec = "readme ratelimit, contract"
+since = "0.1.0"
+source = "ai"
+uses = "ratelimit.full"
+template = '''
+use ratelimit
+
+fn main() {
+    {setup}
+    const taken = ratelimit.take({limit}, ratelimit.Bucket(milli: 5_000, at_ms: 0), 0)
+    print(`{{taken.allowed}} {{taken.remaining}}`)
+}
+'''
+expect_output = ["true 4"]
+columns = ["name", "setup", "limit"]
+rows = [
+  ["a literal",             "// the limit is written out",                                  "ratelimit.Limit(requests: 10, window_ms: 1_000, burst: 5)"],
+  ["a variable",            "const limit = ratelimit.Limit(requests: 10, window_ms: 1_000, burst: 5)", "limit"],
+  ["a function's result",   "const api_limit = () => ratelimit.Limit(requests: 10, window_ms: 1_000, burst: 5)", "api_limit()"],
+  ["another limit changed with `with`", "const slow = ratelimit.Limit(requests: 1, window_ms: 1_000, burst: 5)", "slow with { requests: 10 }"],
+]

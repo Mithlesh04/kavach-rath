@@ -1,0 +1,25 @@
+// Item: jobs.Handlers.on
+// Category: inputs
+// About: The kind and the at_once limit come from module constants, so the code that adds jobs names the same kind.
+// Spec: readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.handlers, jobs.Handlers.kinds
+// expect output: ["receipt"]
+
+use jobs
+
+const receipt_kind = "receipt"
+const mail_calls_at_once = 2
+
+pub type Receipt {
+    pub order: String
+}
+
+type MailError = Down
+
+fn main() {
+    const work = jobs.handlers().on<Receipt, MailError>(receipt_kind, (_, _) => {}, at_once: mail_calls_at_once)
+    print(work.kinds())
+}

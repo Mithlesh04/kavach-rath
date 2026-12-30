@@ -1,0 +1,16 @@
+// Item: auth.session.cookie_safe
+// Category: misuse
+// About: cookie_safe checks text, not bytes.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(session.cookie_safe("u-7"))
+// expect compile error
+
+use auth.session
+
+fn main() {
+    print(session.cookie_safe("u-7".bytes()))     // error: type-mismatch
+}

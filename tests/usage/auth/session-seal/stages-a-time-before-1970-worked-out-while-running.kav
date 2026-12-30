@@ -1,0 +1,21 @@
+// Item: auth.session.seal
+// Category: stages
+// About: The same expiry worked out while running breaks the require when the call is made: a panic.
+// Spec: contract, kavach 7.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect panic: contract failed: require expires >= 0
+
+use std.crypto
+use auth.session
+
+fn expiry(now: Int, seconds: Int) -> Int {
+    now + seconds
+}
+
+fn main() {
+    const key = crypto.aes_key()
+    const text = session.seal(key, "__Host-sid", "u-7".bytes(), expiry(100, -101)) catch e => panic(`{e}`)
+    print(text.len() > 0)
+}

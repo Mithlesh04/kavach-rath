@@ -1,0 +1,27 @@
+// Item: auth.oidc.OidcError
+// Category: edges
+// About: The JwtError inside Token is matched in the same pattern, to tell an expired sign-in from a forged one.
+// Spec: contract, kavach 2.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.jwt.JwtError, match
+// expect output: sign in again
+// expect output: refused
+// expect output: refused
+
+use auth.jwt.{JwtError}
+use auth.oidc.{OidcError}
+
+fn answer(e: OidcError) -> String {
+    match e {
+        OidcError.Token(JwtError.Expired) => "sign in again",
+        _ => "refused",
+    }
+}
+
+fn main() {
+    print(answer(OidcError.Token(error: JwtError.Expired)))
+    print(answer(OidcError.Token(error: JwtError.BadSignature)))
+    print(answer(OidcError.WrongNonce))
+}

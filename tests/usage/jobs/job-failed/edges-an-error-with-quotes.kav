@@ -1,0 +1,27 @@
+// Item: jobs.JobFailed
+// Category: edges
+// About: An error holding quotes and a line break is escaped in the log line, so the event stays on one line.
+// Spec: readme jobs, kavach 1.11, kavach 14.12
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.log.warn
+// File: kavach.toml
+//     [package]
+//     name = "usage_case"
+//     version = "0.1.0"
+//     edition = "2026"
+//
+//     [dependencies]
+//     jobs = { path = "{repo}/packages/jobs", can = ["Net", "Clock", "Random"] }
+//
+//     [log]
+//     console = true
+// expect output: WARN JobFailed(kind: "mail", id: "j-7", attempt: 3, error: "server said \"no\"\nINFO forged")
+
+use std.log
+use jobs.{JobFailed}
+
+fn main() {
+    log.warn(JobFailed(kind: "mail", id: "j-7", attempt: 3, error: `server said "no"\nINFO forged`))
+}

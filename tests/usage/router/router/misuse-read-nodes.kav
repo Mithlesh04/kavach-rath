@@ -1,0 +1,17 @@
+// Item: router.Router
+// Category: misuse
+// About: The tree inside a Router can't be read from another package; ask it with find.
+// Spec: readme router, kavach 10.1, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(routes.find("GET", "/"))
+// expect compile error
+
+use router
+
+fn main() {
+    const routes = router.new()
+    print(routes.nodes.len())      // error: private
+}

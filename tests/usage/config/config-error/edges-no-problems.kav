@@ -1,0 +1,18 @@
+// Item: config.ConfigError
+// Category: edges
+// About: An Invalid with no problems can be made by hand; done never fails with one, as it fails only when something is noted.
+// Spec: readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: match
+// expect output: 0
+
+use config.{ConfigError}
+
+fn main() {
+    const e = ConfigError.Invalid(problems: [])
+    print(match e {
+        ConfigError.Invalid(problems) => problems.len(),
+    })
+}

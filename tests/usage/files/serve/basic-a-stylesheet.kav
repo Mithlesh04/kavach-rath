@@ -1,0 +1,32 @@
+// Item: files.serve
+// Category: basic
+// About: serve answers a stylesheet below the folder with its type, length, tag, cache rule and safety headers.
+// Spec: readme files, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: files
+// File: public/css/site.css
+//     body { color: teal }
+// expect output: 200
+// expect output: 21
+// expect output: true
+// expect output: public, max-age=300
+// expect output: true
+// expect output: default-src 'none'; frame-ancestors 'none'
+// expect output: nosniff
+
+use std.http
+use files
+
+fn main() {
+    const r = Request(method: "GET", path: "/assets/css/site.css", headers: [], body: Bytes([]))
+    const answer = files.serve(r, "public", "css/site.css")
+    print(answer.status)
+    print(answer.header("content-length") ?? "")
+    print((answer.header("content-type") ?? "").starts_with("text/css"))
+    print(answer.header("cache-control") ?? "")
+    print((answer.header("etag") ?? "").starts_with(`W/"21-`))
+    print(answer.header("content-security-policy") ?? "")
+    print(answer.header("x-content-type-options") ?? "")
+}

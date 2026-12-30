@@ -1,0 +1,22 @@
+schema = 1
+item = "auth.session.cookie_safe"
+category = "attack"
+about = "A value that tries to {case} is not cookie-safe."
+spec = "contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use auth.session
+
+fn main() {
+    print(session.cookie_safe({text}))
+}
+'''
+expect_output = ["false"]
+columns = ["case", "text"]
+rows = [
+  ["add-a-domain-attribute",   '"abc; Domain=evil.example"'],
+  ["start-a-second-header",    '"abc\nSet-Cookie: admin=1"'],
+  ["join-another-cookie",      '"abc, other=1"'],
+  ["split-with-a-return",      '"abc\u{D}\nSet-Cookie: a=b"'],
+]

@@ -1,0 +1,15 @@
+// Item: config.Reader.text
+// Category: chain
+// About: The text of a setting is taken apart by the caller: an address split into host and port.
+// Spec: readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map, string.split
+// expect output: ["db.internal", "5432"]
+
+use config
+
+fn main() {
+    print(config.from_map({"DB_ADDRESS": "db.internal:5432"}).text("DB_ADDRESS").split(":"))
+}

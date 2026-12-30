@@ -1,0 +1,27 @@
+// Item: paging.CursorError
+// Category: misuse
+// About: A match on CursorError must handle Expired too.
+// Spec: readme paging, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     match e {
+//         CursorError.Bad => 400,
+//         CursorError.WrongList => 400,
+//         CursorError.Expired => 400,
+//     }
+// expect compile error
+
+use paging.{CursorError}
+
+fn status(e: CursorError) -> Int {
+    match e {      // error: not-covered
+        CursorError.Bad => 400,
+        CursorError.WrongList => 400,
+    }
+}
+
+fn main() {
+    print(status(CursorError.Expired))
+}

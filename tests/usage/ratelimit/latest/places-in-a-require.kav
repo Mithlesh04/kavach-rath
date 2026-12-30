@@ -1,0 +1,21 @@
+// Item: ratelimit.latest
+// Category: places
+// About: An app's own function that stores buckets bounds its clock with latest in a require, as Rath's throttle does.
+// Spec: contract, kavach 7.1
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: ratelimit.take, ratelimit.full, require
+// expect output: true
+
+use ratelimit
+
+fn first_request(limit: ratelimit.Limit, now_ms: Int) -> Bool
+    require now_ms >= 0 and now_ms <= ratelimit.latest
+{
+    ratelimit.take(limit, ratelimit.full(limit, now_ms), now_ms).allowed
+}
+
+fn main() {
+    print(first_request(ratelimit.Limit(requests: 1, window_ms: 1_000, burst: 1), 1_700_000_000_000))
+}

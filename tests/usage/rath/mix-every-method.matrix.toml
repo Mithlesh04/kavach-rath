@@ -1,0 +1,65 @@
+schema = 1
+item = "{method.item}"
+category = "mix"
+about = "A {method.verb} route on {shape.pattern}, {access.name}, answers {access.status}."
+spec = "guide 2, guide 5, decision 0003, readme rath"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.App.auth, rath.App.ready, rath.App.handle, rath.request, rath.bearer"
+strength = "pairwise"
+template = '''
+use rath
+use rath.{ApiError, AuthError, Ctx, NoState, User}
+{shape.use_line}
+
+{shape.decl}
+
+type Done {
+    done: Bool
+}
+
+fn act(_: {shape.input}, _: Ctx<NoState>) -> Done ! ApiError {
+    Done(done: true)
+}
+
+/// A fake sign-in: one known token.
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    if token != "t-anna" {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "anna", roles: ["buyer"])
+}
+
+fn main() {
+    const app = rath.new()
+        .auth(sign_in)
+        .{method.call}("{shape.pattern}", act{access.args})
+        .ready() catch e => panic(`{{e}}`)
+    const answer = app.handle(rath.request("{method.verb}", "{shape.path}", token: "{access.token}"))
+    print(answer.status)
+}
+'''
+expect_output = ["{access.status}"]
+
+[axes]
+method = [
+  { name = "get",    item = "rath.App.get",    call = "get",    verb = "GET" },
+  { name = "post",   item = "rath.App.post",   call = "post",   verb = "POST" },
+  { name = "put",    item = "rath.App.put",    call = "put",    verb = "PUT" },
+  { name = "patch",  item = "rath.App.patch",  call = "patch",  verb = "PATCH" },
+  { name = "delete", item = "rath.App.delete", call = "delete", verb = "DELETE" },
+]
+shape = [
+  { name = "no-input",   pattern = "/things",     path = "/things",   input = "NoInput",  use_line = "use rath.{NoInput}", decl = "" },
+  { name = "path-piece", pattern = "/things/:id", path = "/things/7", input = "ThingRef", use_line = "",                   decl = "type ThingRef {\n    id: Int\n}" },
+]
+access = [
+  { name = "public, with no token",                    args = ", public: true",        token = "",         status = "200" },
+  { name = "public, with a good token",                args = ", public: true",        token = "t-anna",   status = "200" },
+  { name = "signed-in, with a good token",             args = "",                      token = "t-anna",   status = "200" },
+  { name = "signed-in, with no token",                 args = "",                      token = "",         status = "401" },
+  { name = "signed-in, with an unknown token",         args = "",                      token = "t-nobody", status = "401" },
+  { name = "with roles the user lacks",                args = ", roles: [\"admin\"]",  token = "t-anna",   status = "403" },
+  { name = "with a role the user holds",               args = ", roles: [\"buyer\"]",  token = "t-anna",   status = "200" },
+]

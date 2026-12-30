@@ -1,0 +1,24 @@
+// Item: jobs.Handlers.every
+// Category: chain
+// About: every gives Handlers, so it chains with on, and its kind is listed by kinds().
+// Spec: guide 10, readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.handlers, jobs.Handlers.on, jobs.Handlers.kinds
+// expect output: ["receipt", "sync"]
+
+use jobs
+
+pub type Receipt {
+    pub order: String
+}
+
+type WorkError = Failed
+
+fn main() {
+    const work = jobs.handlers()
+        .on<Receipt, WorkError>("receipt", (_, _) => {})
+        .every<WorkError>("sync", 300_000, _ => {})
+    print(work.kinds().sort())
+}

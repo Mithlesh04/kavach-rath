@@ -1,0 +1,18 @@
+// Item: cors.allows
+// Category: inputs
+// About: The origin is read from the request's Origin header, in any case of its name.
+// Spec: readme cors, kavach 14.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.http.Request
+// expect output: true
+
+use cors
+use std.http
+
+fn main() {
+    const policy = cors.Policy(origins: ["https://shop.example"])
+    const r = Request(method: "GET", path: "/cart", headers: [Header(name: "origin", value: "https://shop.example")], body: Bytes([]))
+    print(cors.allows(policy, r.header("Origin") ?? ""))
+}

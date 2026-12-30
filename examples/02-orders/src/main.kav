@@ -1,0 +1,48 @@
+// An orders API: sign-in with a token, typed input checked by invariants,
+// errors with their own statuses, owners who see only their own orders,
+// CORS for one web shop, and the API docs.
+// Run: PORT=8080 kavach run --native src/main.kav, then open /docs and
+// "Authorize" with the token `demo-anna` or `demo-liam`.
+
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, StartError, User}
+use cors
+use orders
+use store
+use store.{Store}
+
+/// What `/health` says.
+type Health {
+    ok: Bool
+}
+
+/// Whether the service is up; for load balancers, so it needs no sign-in.
+fn health(_: NoInput, ctx: Ctx<Store>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+/// Who a request is from. A demo: real services check a signed token
+/// (JWT) or a session; see docs/guide/05-security.md.
+fn sign_in(r: Request, _: Store) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    match token {
+        "demo-anna" => User(id: "anna", roles: ["buyer"]),
+        "demo-liam" => User(id: "liam", roles: ["buyer"]),
+        _ => fail AuthError.Invalid(reason: "unknown token"),
+    }
+}
+
+fn main() ! Error uses Net, Env {
+    const port = try Int(reveal(env("PORT") catch "8080"))
+    const shop = cors.Policy(origins: ["https://shop.example.com"], credentials: true)
+    try rath.app(store.new())
+        .auth(sign_in)
+        .cors(shop)
+        .get("/health", health, public: true)
+        .get("/orders", orders.list)
+        .post("/orders", orders.create, status: 201)
+        .get("/orders/:id", orders.get)
+        .delete("/orders/:id", orders.cancel)
+        .docs("/docs", public: true, title: "Orders", version: "1.0.0")
+        .run(`127.0.0.1:{port}`)
+}

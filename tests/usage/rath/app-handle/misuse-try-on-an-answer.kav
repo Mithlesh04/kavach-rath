@@ -1,0 +1,28 @@
+// Item: rath.App.handle
+// Category: misuse
+// About: handle never fails: every error is already an answer with its status, so try on it is refused.
+// Spec: readme rath, guide 3, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.get, rath.App.ready, rath.request
+// Fix:
+//     const answer = app.handle(rath.request("GET", "/health"))
+// expect compile error
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Health {
+    ok: Bool
+}
+
+fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+fn main() ! Error {
+    const app = rath.new().get("/health", health, public: true).ready() catch e => panic(`{e}`)
+    const answer = try app.handle(rath.request("GET", "/health"))      // error: can-fail
+    print(answer.status)
+}

@@ -1,0 +1,38 @@
+// Item: rath.secure.bearer
+// Category: mix
+// About: An app signing in with bearer tokens answers a POST from another site: a browser never adds a bearer token by itself.
+// Spec: decision 0007
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.auth, rath.App.post, rath.App.handle, rath.request
+// expect output: 200
+
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+use rath.secure
+
+type Done {
+    ok: Bool
+}
+
+fn touch(_: NoInput, _: Ctx<NoState>) -> Done ! ApiError {
+    Done(ok: true)
+}
+
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    const token = secure.bearer(r) ?? fail AuthError.Missing
+    if token != "t-anna" {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "anna")
+}
+
+fn main() {
+    const app = rath.new().auth(sign_in).post("/notes", touch).ready() catch e => panic(`{e}`)
+    const r = rath.request("POST", "/notes", token: "t-anna", headers: [
+        Header(name: "origin", value: "https://evil.example"),
+        Header(name: "host", value: "shop.example"),
+    ])
+    print(app.handle(r).status)
+}

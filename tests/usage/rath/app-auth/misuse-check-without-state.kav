@@ -1,0 +1,31 @@
+// Item: rath.App.auth
+// Category: misuse
+// About: The check takes the request and the app's state; a check that takes only the request is refused.
+// Spec: guide 5, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.bearer
+// Fix:
+//     fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+// expect compile error
+
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+
+type Me {
+    id: String
+}
+
+fn me(_: NoInput, ctx: Ctx<NoState>) -> Me ! ApiError {
+    Me(id: ctx.user.id)
+}
+
+fn sign_in(r: Request) -> User ! AuthError {
+    User(id: reveal(rath.bearer(r) ?? fail AuthError.Missing))
+}
+
+fn main() {
+    const app = rath.new().auth(sign_in).get("/me", me).ready() catch e => panic(`{e}`)      // error: type-mismatch
+    print(app.handle(rath.request("GET", "/me")).status)
+}

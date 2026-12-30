@@ -1,0 +1,182 @@
+// Setting an app up: sign-in, cross-origin policy, API docs, TLS, rate
+// limits, idempotency keys and limits on clients.
+
+use std.time
+use auth.discovery
+use auth.jwt.{Claims, Key}
+use cors
+use cors.{Policy}
+use openapi
+use swagger
+use signin
+use idempotency
+use throttle
+use ratelimit.{Limit}
+use rath.{App, Auth, AuthError, User, cookie_ok}
+use signon
+use sso.{Connected}
+
+extend<S> Auth<S> {
+    /// A check of who is asking.
+    fn of(check: fn(Request, S) -> User ! AuthError) -> Auth<S> {
+        Auth(check: check)
+    }
+
+    /// The user `r` is from, or why not.
+    fn user(self, r: Request, state: S) -> User ! AuthError {
+        try self.check(r, state)
+    }
+}
+
+extend<S> App<S> {
+    /// The app with `check` deciding who each request is from.
+    pub fn auth(self, check: fn(Request, S) -> User ! AuthError) -> App<S> {
+        self with { auth_with: Auth.of(check) }
+    }
+
+    /// The app signing requests in with bearer tokens (JWT) signed by one
+    /// of `keys`, from `issuer`, for `audience`: the token's `sub` is the
+    /// user's id, its `roles` the user's roles.
+    pub fn auth_jwt(self, keys: [Key], issuer: String, audience: String) -> App<S>
+        require not keys.is_empty() and not issuer.is_empty() and not audience.is_empty()
+    {
+        self.auth((r, _) => try signin.jwt_user(r, keys, issuer, audience))
+    }
+
+    /// The app signing requests in with a sealed session cookie, made by
+    /// `rath.session_cookie` with the same `key` (from `crypto.aes_key()`).
+    /// Unsafe requests (`POST`, `PUT`, `PATCH`, `DELETE`) from other sites
+    /// are refused, so a page elsewhere can't act with the user's cookie.
+    /// With `still_valid`, every request with a cookie also asks it, with
+    /// the user, when the session was made (seconds since 1970) and the
+    /// app's state; `false` is a 401: a user signed out everywhere, or
+    /// whose roles changed, since then (decision 0015).
+    pub fn auth_session(self, secret key: Bytes, cookie: String = "__Host-sid", still_valid: (fn(User, Int, S) -> Bool)? = none) -> App<S>
+        require key.len() == 32 and cookie_ok(cookie)
+    {
+        (self with { sessions: true, session_key: key, session_name: cookie }).auth((r, s) => {
+            const (user, made) = try signin.session_made(r, key, cookie)
+            if let check = still_valid {
+                if not check(user, made, s) {
+                    fail AuthError.Invalid(reason: "the session has ended")
+                }
+            }
+            user
+        })
+    }
+
+    /// The app answering browsers from the origins `policy` allows.
+    pub fn cors(self, policy: Policy) -> App<S> {
+        self with { policy: policy }
+    }
+
+    /// The app serving its docs page at `path` and its OpenAPI document at
+    /// `path/openapi.json`. Like every route, they need sign-in unless
+    /// `public` is true.
+    pub fn docs(self, path: String, public: Bool = false, title: String = "API", version: String = "0.1.0") -> App<S> {
+        const at = if path.ends_with("/") { path[:#1] } else { path }
+        const app = self with { title: title, version: version }
+        app.raw("GET", at, (r, p, c) => swagger.page(title, `{at}/setup.js`), public: public)
+            .raw("GET", `{at}/setup.js`, (r, p, c) => swagger.setup(`{at}/openapi.json`), public: public)
+            .raw("GET", `{at}/openapi.json`, (r, p, c) => openapi.response(title, version, app.entries.filter(e => e.documented).map(e => e.op)), public: public)
+    }
+
+    /// The app served over TLS (HTTPS) with the certificate chain `cert` and
+    /// its private key `key`, both PEM text. With `clients` (PEM
+    /// certificates of a certificate authority), every client must present
+    /// a certificate it signed: mutual TLS, for services calling services.
+    /// Browsers are told to use only HTTPS from then on (HSTS, two years).
+    pub fn tls(self, cert: String, secret key: String, clients: String = "") -> App<S>
+        require not cert.is_empty() and not key.is_empty()
+    {
+        const age = if self.hsts_age > 0 { self.hsts_age } else { 63_072_000 }
+        self with { tls_cert: cert, tls_key: key, tls_clients: clients, hsts_age: age }
+    }
+
+    /// The app telling browsers to use only HTTPS for `seconds`, for apps
+    /// whose TLS ends before them, at a load balancer.
+    pub fn hsts(self, seconds: Int = 63_072_000) -> App<S>
+        require seconds > 0
+    {
+        self with { hsts_age: seconds }
+    }
+
+    /// The app showing the server errors (5xx) its handlers fail with, for
+    /// development: the error's printed form becomes the problem's
+    /// `detail`, and a browser gets it as a page. Secret fields still print
+    /// as `<secret>`, but the rest may hold what callers must not see (a
+    /// host, a query), so `audit` reports it. Turn it on from a setting,
+    /// never in code that ships.
+    pub fn dev_errors(self, on: Bool = true) -> App<S> {
+        self with { dev_errors: on }
+    }
+
+    /// The app limiting how fast each signed-in user (or each API key, with
+    /// `by: throttle.By.Header(name: "x-api-key")`) may call it: 429 past it.
+    pub fn rate_limit(self, limit: Limit, by: throttle.By = throttle.By.User) -> App<S> {
+        self with { throttle: throttle.new_throttle(limit, by) }
+    }
+
+    /// The app counting attempts per client address (decision 0015):
+    /// requests to public routes that change something (not `GET`, `HEAD`
+    /// or `OPTIONS`), and requests whose sign-in fails. Past `limit`, 429
+    /// with `retry-after`, and a public route's handler doesn't run. On by
+    /// default, 30 a minute with bursts of 10. Behind proxies or a load
+    /// balancer, list their addresses in `proxies`, or every client shares
+    /// theirs.
+    pub fn attempt_limit(self, limit: Limit, proxies: [String] = []) -> App<S> {
+        self with { attempts: throttle.new_throttle(limit, throttle.By.Address(proxies: proxies)) }
+    }
+
+    /// The app answering a repeated `POST` or `PATCH` with the same
+    /// `idempotency-key` with the first answer, kept `seconds` (a day).
+    pub fn idempotency(self, seconds: Int = 86_400) -> App<S>
+        require seconds > 0 and seconds <= 604_800
+    {
+        self with { keys: idempotency.new_keys(seconds) }
+    }
+
+    /// The app compressing text answers (JSON, HTML, CSS, JavaScript, SVG)
+    /// of at least `min_bytes`, in the format the client wants most of
+    /// brotli, zstd and gzip. Streamed answers, such as files, go out as
+    /// they are, and so does one whose handler set `cache-control:
+    /// no-transform`.
+    pub fn compress(self, min_bytes: Int = 1_024) -> App<S>
+        require min_bytes >= 1 and min_bytes <= 1_048_576
+    {
+        self with { compress_min: min_bytes }
+    }
+
+    /// The app holding each client to `limits` (sizes, time-outs, counts).
+    pub fn limits(self, limits: ServeLimits) -> App<S> {
+        self with { limits: limits }
+    }
+
+    /// Whether a request continues its caller's trace (W3C `traceparent`),
+    /// as services behind your gateway should, or starts a new one: for an
+    /// app the internet reaches directly, so a client can't choose its
+    /// trace id or turn on tracing for every request it sends.
+    pub fn trace(self, follow: Bool) -> App<S> {
+        self with { follow_trace: follow }
+    }
+
+    /// Single sign-on through an OpenID Connect provider (decision 0011):
+    /// adds `GET sign_in_path`, which sends the browser to the provider, and
+    /// `GET` the path of `redirect`, where the provider sends it back. There
+    /// the ID token is checked, `on_sign_in` finds the app's user from its
+    /// claims, the session cookie of `auth_session` (which must come first)
+    /// is set, and the browser goes to `after`, a path of this site. `idp`
+    /// comes from `sso.connect(issuer, time.now_ms())` at start.
+    pub fn auth_oidc(self, idp: Connected, client_id: String, secret client_secret: String, redirect: String, on_sign_in: fn(Claims, S) -> User ! AuthError, after: String = "/", sign_in_path: String = "/auth/sign-in", seconds: Int = 43_200) -> App<S> uses Net
+        require not self.session_key.is_empty()
+        require discovery.secure_url(redirect)
+        require signon.local_path(after) and signon.local_path(sign_in_path)
+        require seconds > 0 and seconds <= signin.max_session
+    {
+        const c = signon.Sso(idp: idp, client_id: client_id, client_secret: client_secret, redirect: redirect, after: after, on_sign_in: on_sign_in, seconds: seconds)
+        const key = self.session_key
+        const cookie = self.session_name
+        self.raw("GET", sign_in_path, (_, _, _) => signon.start(c, key, time.now_ms()), public: true)
+            .raw("GET", signon.path_of(redirect), (r, _, ctx) => signon.finish(c, key, cookie, r, ctx.state, time.now_ms()), public: true)
+    }
+}

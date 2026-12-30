@@ -1,0 +1,18 @@
+// Item: client.budget.Budget.success
+// Category: misuse
+// About: success gives no value, so there is nothing to keep from it.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     b.success()
+// expect compile error
+
+use client.budget
+
+fn main() {
+    const b = budget.new_budget()
+    const counted = b.success()     // error: no-value
+    print(counted)
+}

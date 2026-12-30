@@ -1,0 +1,15 @@
+// Item: config.Reader.duration
+// Category: basic
+// About: duration reads 30s as thirty seconds.
+// Spec: readme config, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map
+// expect output: true
+
+use config
+
+fn main() {
+    print(config.from_map({"TIMEOUT": "30s"}).duration("TIMEOUT", default: 10.seconds) == 30.seconds)
+}

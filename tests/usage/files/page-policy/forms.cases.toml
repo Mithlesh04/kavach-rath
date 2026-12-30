@@ -1,0 +1,20 @@
+schema = 1
+item = "files.page_policy"
+category = "forms"
+about = "page_policy is read {name}."
+spec = "readme files, kavach 10.1"
+since = "0.1.0"
+source = "ai"
+template = '''
+{imports}
+
+fn main() {
+    print({read}.contains("frame-ancestors 'none'"))
+}
+'''
+expect_output = ["true"]
+columns = ["name", "imports", "read"]
+rows = [
+  ["with the package's name",    "use files",                  "files.page_policy"],
+  ["by its own name, imported",  "use files.{page_policy}",    "page_policy"],
+]

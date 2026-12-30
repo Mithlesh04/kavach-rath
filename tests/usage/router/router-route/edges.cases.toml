@@ -1,0 +1,28 @@
+schema = 1
+item = "router.Router.route"
+category = "edges"
+about = "{says}"
+spec = "readme router, decision 0004"
+since = "0.1.0"
+source = "ai"
+template = '''
+use router
+use router.{RouteError}
+
+fn main() ! RouteError {
+    const routes = try router.new().route("{method}", "{pattern}", 1)
+    print(routes.find("{method}", "{path}"))
+}
+'''
+expect_output = ["{out}"]
+columns = ["case", "method", "pattern", "path", "out", "says"]
+rows = [
+  ["root",            "GET",   "/",                 "/",                   'Matched(route: 1, params: {:})',                  "The root pattern / takes the path /."],
+  ["deep",            "GET",   "/a/b/c/d/e",        "/a/b/c/d/e",          'Matched(route: 1, params: {:})',                  "A pattern of five fixed pieces."],
+  ["rest-at-root",    "GET",   "/*path",            "/docs/intro.md",      'Matched(route: 1, params: {"path": "docs/intro.md"})', "A rest piece may be the whole path."],
+  ["underscore-name", "GET",   "/:order_id",        "/o-1",                'Matched(route: 1, params: {"order_id": "o-1"})',  "A name may hold _, to match a record field."],
+  ["digit-in-name",   "GET",   "/v2/:id2",          "/v2/x",               'Matched(route: 1, params: {"id2": "x"})',         "A name may hold digits after its first letter."],
+  ["custom-method",   "PURGE", "/cache",            "/cache",              'Matched(route: 1, params: {:})',                  "Any word of capital letters is a method."],
+  ["unicode-static",  "GET",   "/café",             "/caf%C3%A9",          'Matched(route: 1, params: {:})',                  "Fixed text in Unicode matches the decoded path."],
+  ["colon-inside",    "GET",   "/time/10:30",       "/time/10:30",         'Matched(route: 1, params: {:})',                  "A : that doesn't start a piece is fixed text."],
+]

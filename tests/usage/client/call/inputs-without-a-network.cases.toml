@@ -1,0 +1,34 @@
+schema = 1
+item = "client.call"
+category = "inputs"
+about = "A call {case} fails with {shown} before anything is sent."
+spec = "readme client, guide 7, design services, readme contract"
+since = "0.1.0"
+source = "ai"
+uses = "client.breaker.new_breaker, client.breaker.Breaker.record"
+fixtures = ["client_routes"]
+template = '''
+use client
+use client.{Target}
+use client.breaker
+use client_routes
+use client_routes.{Ask}
+
+fn main() {
+    const orders = Target(address: "orders.internal:8443")
+    const guard = breaker.new_breaker(failures: 1)
+    {trip}
+    const _seen = client.call(orders, client_routes.seen_at("{pattern}"), Ask(n: 1), breaker: guard, deadline_ms: {deadline}) catch e => {
+        print(e)
+        return
+    }
+    print("answered")
+}
+'''
+expect_output = ["{shown}"]
+columns = ["case", "pattern", "trip", "deadline", "shown"]
+rows = [
+  ["with-no-time-left",               "/seen",     "// the breaker stays closed",                                   "0",    "TimedOut"],
+  ["through-an-open-breaker",         "/seen",     "guard.record(false, 253_402_300_799_999)     // failed at the end of time: open whatever the clock says", "none", "Open"],
+  ["with-an-input-missing-its-piece", "/seen/:id", "// the breaker stays closed",                                   "none", 'BadInput(error: MissingPiece(name: "id"))'],
+]

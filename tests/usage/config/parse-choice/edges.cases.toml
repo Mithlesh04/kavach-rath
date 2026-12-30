@@ -1,0 +1,21 @@
+schema = 1
+item = "config.parse.choice"
+category = "edges"
+about = "parse.choice reads \"{raw}\" from {choices} ({name}) as {want}."
+spec = "contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use config.parse
+
+fn main() {
+    print(parse.choice("LEVEL", "{raw}", {choices}) catch p => panic(p.problem))
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "raw", "choices", "want"]
+rows = [
+  ["capitals-given", "WARN", '["debug", "warn"]', "warn"],
+  ["spaces-around", " debug  ", '["debug", "warn"]', "debug"],
+  ["the-lists-own-spelling", "us-east", '["EU-West", "US-East"]', "US-East"],
+]

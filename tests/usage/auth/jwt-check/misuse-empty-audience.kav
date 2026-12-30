@@ -1,0 +1,23 @@
+// Item: auth.jwt.Check
+// Category: misuse
+// About: An empty audience would skip the audience check, so a Check with one breaks its invariant.
+// Spec: readme auth, contract, kavach 7.3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     fn service_name() -> String {
+//         "orders"
+//     }
+// expect panic: contract failed: invariant not issuer.is_empty() and not audience.is_empty()
+
+use auth.jwt
+
+fn service_name() -> String {
+    ""
+}
+
+fn main() {
+    const check = jwt.Check(issuer: "https://id.example.com", audience: service_name(), now: 1_500)
+    print(check.audience)
+}

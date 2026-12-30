@@ -1,0 +1,19 @@
+// Item: paging.read
+// Category: attack
+// About: A client sending a plain id as the cursor, to jump into the list, is refused as Bad.
+// Spec: readme paging, guide 2, design security-model
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: Bad
+
+use paging
+
+fn main() {
+    const key = "k".repeat(32).bytes()
+    const after = paging.read("o-41", key, "orders", 1_000) catch e => {
+        print(e)
+        return
+    }
+    print(after)
+}

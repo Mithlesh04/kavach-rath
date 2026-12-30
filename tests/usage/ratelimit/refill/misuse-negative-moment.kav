@@ -1,0 +1,22 @@
+// Item: ratelimit.refill
+// Category: misuse
+// About: A negative moment written out always breaks refill's require, so the call is refused while compiling.
+// Spec: contract, kavach 7.7, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use ratelimit
+//
+//     fn main() {
+//         const limit = ratelimit.Limit(requests: 10, window_ms: 1_000, burst: 5)
+//         print(ratelimit.refill(limit, ratelimit.Bucket(milli: 0, at_ms: 0), 200).milli)
+//     }
+// expect compile error
+
+use ratelimit
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 10, window_ms: 1_000, burst: 5)
+    print(ratelimit.refill(limit, ratelimit.Bucket(milli: 0, at_ms: 0), -200).milli)     // error: always-fails
+}

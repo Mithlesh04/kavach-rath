@@ -1,0 +1,25 @@
+// Item: jobs.Handlers.on
+// Category: chain
+// About: Each on gives Handlers, so calls chain, and kinds() lists every kind added.
+// Spec: readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.handlers, jobs.Handlers.kinds
+// expect output: 2
+
+use jobs
+
+pub type Receipt {
+    pub order: String
+}
+
+pub type Resize {
+    pub photo: String
+}
+
+type WorkError = Failed
+
+fn main() {
+    print(jobs.handlers().on<Receipt, WorkError>("receipt", (_, _) => {}).on<Resize, WorkError>("resize", (_, _) => {}, at_once: 4).kinds().len())
+}

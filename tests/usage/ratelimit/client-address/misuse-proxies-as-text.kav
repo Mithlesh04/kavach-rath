@@ -1,0 +1,20 @@
+// Item: ratelimit.client_address
+// Category: misuse
+// About: The trusted proxies are a list of addresses, even when there is only one.
+// Spec: readme ratelimit, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use ratelimit
+//
+//     fn main() {
+//         print(ratelimit.client_address("10.0.0.1", "198.51.100.9", ["10.0.0.1"]))
+//     }
+// expect compile error
+
+use ratelimit
+
+fn main() {
+    print(ratelimit.client_address("10.0.0.1", "198.51.100.9", "10.0.0.1"))     // error: type-mismatch
+}

@@ -1,0 +1,53 @@
+schema = 1
+item = "rath.App.auth_oidc"
+category = "fails"
+about = "auth_oidc {what} breaks a require and panics, so the wrong setup stops the program at start."
+spec = "decision 0011, contract, kavach 7.4"
+since = "0.1.0"
+source = "ai"
+uses = "rath.sso.connect, rath.App.auth_session, auth.jwt.Claims"
+needs = "net"
+fixtures = ["rath_provider"]
+template = '''
+use std.http
+use std.net
+use auth.jwt.{Claims}
+use rath
+use rath.sso
+use rath.{AuthError, NoState, User}
+use rath_provider
+
+fn find_user(claims: Claims, _: NoState) -> User ! AuthError {
+    User(id: claims.sub)
+}
+
+fn given(text: String) -> String {
+    text
+}
+
+fn main() uses Net {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{{e}}`)
+    const base = `http://{{listener.address()}}`
+    const published = Shared([rath_provider.new_key("k-1")])
+    const server = spawn http.serve(listener, r => rath_provider.answer(r, base, base, published))
+    const provider = sso.connect(base, 1_700_000_000_000) catch e => panic(`{{e}}`)
+    const app = rath.new(){session}
+        .auth_oidc(provider, "shop", "s3cret", given("{redirect}"), find_user{args})
+        .ready() catch e => panic(`{{e}}`)
+    print(app.handle(rath.request("GET", "/auth/sign-in")).status)
+    server.cancel()
+}
+'''
+expect_panic = "{want}"
+columns = ["case", "what", "session", "redirect", "args", "want"]
+rows = [
+  ["no-session-first",  "without auth_session before it",                 "",                                             "http://localhost/auth/callback",    "", "contract failed: require not self.session_key.is_empty()"],
+  ["session-after",     "with auth_session after it, not before",         "",                                             "http://localhost/auth/callback",    ").auth_session(\"k\".repeat(32).bytes()", "contract failed: require not self.session_key.is_empty()"],
+  ["plain-http-redirect", "with a plain http redirect to another host",   ".auth_session(\"k\".repeat(32).bytes())",    "http://shop.example.com/auth/callback", "", "contract failed: require discovery.secure_url(redirect)"],
+  ["localhost-look-alike", "with a redirect to localhost.evil.example",   ".auth_session(\"k\".repeat(32).bytes())",    "http://localhost.evil.example/auth/callback", "", "contract failed: require discovery.secure_url(redirect)"],
+  ["after-other-site",  "with after //evil.example",                      ".auth_session(\"k\".repeat(32).bytes())",    "http://localhost/auth/callback",    ", after: given(\"//evil.example\")", "contract failed: require signon.local_path(after) and signon.local_path(sign_in_path)"],
+  ["after-full-url",    "with after https://evil.example",                ".auth_session(\"k\".repeat(32).bytes())",    "http://localhost/auth/callback",    ", after: given(\"https://evil.example\")", "contract failed: require signon.local_path(after) and signon.local_path(sign_in_path)"],
+  ["after-backslash",   "with after /\\evil.example",                     ".auth_session(\"k\".repeat(32).bytes())",    "http://localhost/auth/callback",    ", after: given(\"/\\evil.example\")", "contract failed: require signon.local_path(after) and signon.local_path(sign_in_path)"],
+  ["sign-in-path-relative", "with sign_in_path login, not a path",        ".auth_session(\"k\".repeat(32).bytes())",    "http://localhost/auth/callback",    ", sign_in_path: given(\"login\")", "contract failed: require signon.local_path(after) and signon.local_path(sign_in_path)"],
+  ["session-past-limit-worked-out", "with seconds worked out while running, past 400 days", ".auth_session(\"k\".repeat(32).bytes())", "http://localhost/auth/callback", ", seconds: base.len() * 10_000_000", "contract failed: require seconds > 0 and seconds <= signin.max_session"],
+]

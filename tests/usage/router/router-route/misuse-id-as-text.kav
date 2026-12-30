@@ -1,0 +1,18 @@
+// Item: router.Router.route
+// Category: misuse
+// About: The route's id is a number, not the handler's name.
+// Spec: readme router, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const routes = try router.new().route("GET", "/", 0)
+// expect compile error
+
+use router
+use router.{RouteError}
+
+fn main() ! RouteError {
+    const routes = try router.new().route("GET", "/", "home")      // error: type-mismatch
+    print(routes.find("GET", "/"))
+}

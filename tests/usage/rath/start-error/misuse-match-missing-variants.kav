@@ -1,0 +1,26 @@
+// Item: rath.StartError
+// Category: misuse
+// About: A match on StartError must cover every variant, Listen and Serve too, or name the rest with a catch-all arm.
+// Spec: readme rath, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     match e {
+//         StartError.NoAuth(pattern) => `{pattern} needs sign-in`,
+//         other => `{other}`,
+//     }
+// expect compile error
+
+use rath.{StartError}
+
+fn explain(e: StartError) -> String {
+    match e {      // error: not-covered
+        StartError.NoAuth(pattern) => `{pattern} needs sign-in`,
+        StartError.NoSuchField(pattern, name) => `{pattern} names {name}`,
+    }
+}
+
+fn main() {
+    print(explain(StartError.NoAuth(pattern: "/orders/:id")))
+}

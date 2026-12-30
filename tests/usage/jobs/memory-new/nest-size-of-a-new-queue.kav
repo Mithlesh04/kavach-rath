@@ -1,0 +1,15 @@
+// Item: jobs.memory.new
+// Category: nest
+// About: A new queue's size is read inside an interpolation, in the same expression that makes it.
+// Spec: readme jobs, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.memory.MemoryQueue.size
+// expect output: waiting: 0
+
+use jobs.memory
+
+fn main() {
+    print(`waiting: {memory.new().size()}`)
+}

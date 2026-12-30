@@ -1,0 +1,16 @@
+// Item: jobs.Handlers
+// Category: misuse
+// About: Handlers' fields are private to the jobs package; the kinds are read with kinds().
+// Spec: readme jobs, kavach 10.1, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(jobs.handlers().kinds())
+// expect compile error
+
+use jobs
+
+fn main() {
+    print(jobs.handlers().runs.keys())     // error: private
+}

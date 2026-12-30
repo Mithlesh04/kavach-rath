@@ -1,0 +1,14 @@
+// Item: problem.title_of
+// Category: basic
+// About: title_of gives the standard name of an error status.
+// Spec: readme problem, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: Conflict
+
+use problem
+
+fn main() {
+    print(problem.title_of(409))
+}

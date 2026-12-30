@@ -1,0 +1,62 @@
+// Item: rath.App.auth_session
+// Category: recipes
+// About: Rails needs `protect_from_forgery` and an authenticity token in every form; an app that signs in with `auth_session` refuses a change sent from another site with 403, from headers browsers send, with no token to carry.
+// Spec: decision 0007, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.session_cookie, rath.Ctx.set_header, rath.User, rath.App.post, rath.request, Header
+// expect output: 201
+// expect output: 403
+
+use rath
+use rath.{ApiError, Ctx, NoState, User}
+
+type SignIn {
+    name: String
+}
+
+type Done {
+    ok: Bool
+}
+
+type NewOrder {
+    item: String
+    qty: Int
+}
+
+type Order {
+    item: String
+    owner: String
+}
+
+/// The key that seals session cookies: 32 bytes, from `crypto.aes_key()` in a real app.
+fn session_key() -> Bytes {
+    "k".repeat(32).bytes()
+}
+
+/// Signs `name` in. A demo: a real sign-in checks a password first.
+fn sign_in(input: SignIn, ctx: Ctx<NoState>) -> Done ! ApiError {
+    const cookie = rath.session_cookie(session_key(), User(id: input.name), 3_600) catch _ => fail ApiError.Unavailable
+    ctx.set_header("set-cookie", cookie)
+    Done(ok: true)
+}
+
+fn place(input: NewOrder, ctx: Ctx<NoState>) -> Order ! ApiError {
+    Order(item: input.item, owner: ctx.user.id)
+}
+
+fn main() {
+    const app = rath.new()
+        .auth_session(session_key())
+        .post("/sign-in", sign_in, public: true)
+        .post("/orders", place, status: 201)
+        .ready() catch e => panic(`{e}`)
+    const set = app.handle(rath.request("POST", "/sign-in", body: `\{"name":"anna"}`)).header("set-cookie") ?? ""
+    const cookie = Header(name: "cookie", value: set[:set.index_of(";") ?? set.len()])
+    const body = `\{"item":"pen","qty":1}`
+    const own_site = [cookie, Header(name: "origin", value: "https://shop.example.com"), Header(name: "host", value: "shop.example.com")]
+    const other_site = [cookie, Header(name: "origin", value: "https://evil.example")]
+    print(app.handle(rath.request("POST", "/orders", body: body, headers: own_site)).status)
+    print(app.handle(rath.request("POST", "/orders", body: body, headers: other_site)).status)
+}

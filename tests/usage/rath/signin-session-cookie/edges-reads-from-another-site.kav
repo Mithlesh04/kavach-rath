@@ -1,0 +1,37 @@
+// Item: rath.signin.session_cookie
+// Category: edges
+// About: A GET with the session cookie from another site is answered: reads are never refused, so a GET route must never change data.
+// Spec: decision 0007, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.auth_session, rath.App.get, rath.App.handle, rath.request, rath.User
+// expect output: 200
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState, User}
+use rath.signin
+
+type Me {
+    id: String
+}
+
+fn me(_: NoInput, ctx: Ctx<NoState>) -> Me ! ApiError {
+    Me(id: ctx.user.id)
+}
+
+fn session_key() -> Bytes {
+    "k".repeat(32).bytes()
+}
+
+fn main() {
+    const app = rath.new().auth_session(session_key()).get("/me", me).ready() catch e => panic(`{e}`)
+    const cookie = (signin.session_cookie(session_key(), User(id: "anna"), 3_600, "__Host-sid") catch e => panic(`{e}`)).split(";")[0]
+    const r = rath.request("GET", "/me", headers: [
+        Header(name: "cookie", value: cookie),
+        Header(name: "host", value: "shop.example"),
+        Header(name: "origin", value: "https://evil.example"),
+        Header(name: "sec-fetch-site", value: "cross-site"),
+    ])
+    print(app.handle(r).status)
+}

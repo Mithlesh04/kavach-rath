@@ -1,0 +1,31 @@
+schema = 1
+item = "problem.of_status"
+category = "misuse"
+about = "of_status({status}) always breaks its require: a problem's status is 400 to 599."
+spec = "readme problem, contract, kavach 7.7, kavach 13.6"
+since = "0.1.0"
+source = "ai"
+template = '''
+use problem
+
+fn main() {
+    print(problem.of_status({status}).code)      // error: always-fails
+}
+'''
+fix = '''
+use problem
+
+fn main() {
+    print(problem.of_status({good}).code)
+}
+'''
+expect_compile_error = true
+columns = ["status", "good"]
+rows = [
+  ["200", "400"],
+  ["302", "400"],
+  ["399", "400"],
+  ["600", "599"],
+  ["0",   "500"],
+  ["-404", "404"],
+]

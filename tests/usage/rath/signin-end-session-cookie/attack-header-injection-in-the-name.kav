@@ -1,0 +1,17 @@
+// Item: rath.signin.end_session_cookie
+// Category: attack
+// About: A name taken from a request that tries to add a cookie attribute is refused by the contract, never written into a header.
+// Spec: contract, kavach 7.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.request
+// expect panic: contract failed: require
+
+use rath
+use rath.signin
+
+fn main() {
+    const r = rath.request("POST", "/sign-out", headers: [Header(name: "x-cookie-name", value: "__Host-sid; Domain=evil.example")])
+    print(signin.end_session_cookie(r.header("x-cookie-name") ?? "__Host-sid"))
+}

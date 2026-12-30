@@ -1,0 +1,19 @@
+// Item: client.budget.retry
+// Category: basic
+// About: budget.retry says whether a retry may go out with the tokens left (in thousandths), and how many are left after.
+// Spec: readme client, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: tuple
+// expect output: 9000 true
+// expect output: 5000 false
+
+use client.budget
+
+fn main() {
+    const (left, allowed) = budget.retry(10_000)
+    print(`{left} {allowed}`)
+    const (kept, refused) = budget.retry(5_000)
+    print(`{kept} {refused}`)
+}

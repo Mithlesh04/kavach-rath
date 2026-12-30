@@ -1,0 +1,31 @@
+// Item: rath.Ctx
+// Category: misuse
+// About: An app made with rath.new has no state, so ctx.state has no fields; state comes from rath.app(state).
+// Spec: guide 2, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.NoState
+// Fix:
+//     fn shop_name(_: NoInput, ctx: Ctx<Shop>) -> Named ! ApiError {
+//         Named(name: ctx.state.name)
+//     }
+// expect compile error
+
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Shop {
+    name: String
+}
+
+type Named {
+    name: String
+}
+
+fn shop_name(_: NoInput, ctx: Ctx<NoState>) -> Named ! ApiError {
+    Named(name: ctx.state.name)        // error: no-field
+}
+
+fn main() {
+    print(Shop(name: "corner").name)
+}

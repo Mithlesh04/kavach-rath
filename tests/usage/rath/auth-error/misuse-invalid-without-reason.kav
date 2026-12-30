@@ -1,0 +1,28 @@
+// Item: rath.AuthError
+// Category: misuse
+// About: AuthError.Invalid needs its reason; written without one it is refused.
+// Spec: readme rath, guide 5, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Known-bug: Kavach 1.1.0 accepts a variant named without its fields; fixed for Kavach 1.2 (reported 2026-12-30)
+// Uses: rath.bearer
+// Fix:
+//         fail AuthError.Invalid(reason: "unknown token")
+// expect compile error
+
+use rath
+use rath.{AuthError, User}
+
+fn sign_in(r: Request, _: Int) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    if token != "t-anna" {
+        fail AuthError.Invalid      // error: check
+    }
+    User(id: "anna")
+}
+
+fn main() {
+    const who = sign_in(rath.request("GET", "/", token: "t-anna"), 0) catch e => User(id: `{e}`)
+    print(who.id)
+}

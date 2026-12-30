@@ -1,0 +1,30 @@
+schema = 1
+item = "uploads.shown"
+category = "attack"
+about = "A file name of {name} is shown as {want}: no folders, no control characters, no marks that turn text around."
+spec = "readme uploads, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use uploads
+
+fn main() {
+    const name = uploads.shown({given})
+    print(`[{{name}}]`)
+}
+'''
+expect_output = ["[{want}]"]
+columns = ["name", "given", "want"]
+rows = [
+  ["a climb to the app's code",              '"../../app.kav"',                       "app.kav"],
+  ["a Windows path",                         '"C:\Users\anna\photo.png"',             "photo.png"],
+  ["a Windows climb",                        '"..\..\x.png"',                         "x.png"],
+  ["an absolute path",                       '"/var/www/../../x.png"',                "x.png"],
+  ["a NUL and a line break",                 '`a\u{0}b\nc.png`',                      "abc.png"],
+  ["a header after a line break",            '`cat\r\nSet-Cookie: a=b.png`',          "catSet-Cookie: a=b.png"],
+  ["a DEL character",                        '`photo\u{7F}.png`',                     "photo.png"],
+  ["a right-to-left override",               '`invoice\u{202E}gnp.exe`',              "invoicegnp.exe"],
+  ["a left-to-right isolate",                '`a\u{2066}b.png`',                      "ab.png"],
+  ["a right-to-left mark",                   '`a\u{200F}b.png`',                      "ab.png"],
+  ["an Arabic letter mark",                  '`a\u{61C}b.png`',                       "ab.png"],
+]

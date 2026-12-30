@@ -1,0 +1,22 @@
+// Item: doctor.check
+// Category: chain
+// About: check's findings for the untuned server go straight into report, which writes the problem with the security fixes and its fix.
+// Spec: readme doctor
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: doctor.report, string.contains
+// Fixture: doctor_machines
+// expect output: true
+// expect output: true
+// expect output: true
+
+use doctor
+use doctor_machines
+
+fn main() {
+    const text = doctor.report(doctor.check(doctor_machines.untuned(), latency: true))
+    print(text.contains("problem  CPU security fixes: off (mitigations=off meltdown spectre_v2)"))
+    print(text.contains("fix: remove mitigations=off from the kernel command line"))
+    print(text.contains("fix: sysctl -w net.core.somaxconn=4096"))
+}

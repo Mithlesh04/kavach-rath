@@ -1,0 +1,39 @@
+schema = 1
+item = "jobs.cron"
+category = "forms"
+about = "A cron literal with its {field.name} written as {form.name} ({form.value}) compiles, and the schedule takes it."
+spec = "guide 10, decision 0013, kavach 10.15"
+since = "0.1.0"
+source = "ai"
+uses = "jobs.Handlers.cron, jobs.Handlers.kinds"
+strength = "full"
+template = '''
+use jobs
+use jobs.{cron}
+
+type TickError = Down
+
+fn main() {
+    const work = jobs.handlers().cron<TickError>("tick", cron"{field.before}{form.value}{field.after}", _ => {{}})
+    print(work.kinds())
+}
+'''
+expect_output = ['["tick"]']
+
+[axes]
+field = [
+  { name = "minute", before = "", after = " 9 * * *", number = "30", range = "0-29", list = "0,15,45", start = "5" },
+  { name = "hour", before = "0 ", after = " * * *", number = "23", range = "9-17", list = "6,12,18", start = "8" },
+  { name = "day", before = "0 9 ", after = " * *", number = "15", range = "1-7", list = "1,15", start = "10" },
+  { name = "month", before = "0 9 1 ", after = " *", number = "12", range = "JAN-MAR", list = "1,4,7,10", start = "3" },
+  { name = "weekday", before = "0 9 * * ", after = "", number = "7", range = "MON-FRI", list = "SAT,SUN", start = "1" },
+]
+form = [
+  { name = "a-star", value = "*" },
+  { name = "a-number", value = "{field.number}" },
+  { name = "a-range", value = "{field.range}" },
+  { name = "a-step", value = "*/2" },
+  { name = "a-range-with-a-step", value = "{field.range}/2" },
+  { name = "a-start-with-a-step", value = "{field.start}/3" },
+  { name = "a-list", value = "{field.list}" },
+]

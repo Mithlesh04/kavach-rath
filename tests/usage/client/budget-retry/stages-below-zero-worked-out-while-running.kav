@@ -1,0 +1,19 @@
+// Item: client.budget.retry
+// Category: stages
+// About: A budget below zero worked out while running breaks retry's require when the call is made: a panic.
+// Spec: contract, kavach 7.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect panic: contract failed: require milli >= 0
+
+use client.budget
+
+fn spent(start: Int, retries: Int) -> Int {
+    start - retries * 1_000
+}
+
+fn main() {
+    const (left, allowed) = budget.retry(spent(5_000, 6))
+    print(`{left} {allowed}`)
+}

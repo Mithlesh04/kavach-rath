@@ -1,0 +1,25 @@
+schema = 1
+item = "doctor.report"
+category = "edges"
+about = "report of {name} is the text expected."
+spec = "contract, readme doctor"
+since = "0.1.0"
+source = "ai"
+uses = "doctor.Finding, doctor.Level"
+template = '''
+use doctor
+use doctor.{Finding, Level}
+
+fn main() {
+    const findings: [Finding] = [{findings}]
+    print(doctor.report(findings) == `{want}`)
+}
+'''
+expect_output = ["true"]
+columns = ["name", "findings", "want"]
+rows = [
+  ["no-findings", "", ""],
+  ["a-why-and-no-fix", 'Finding(name: "s", level: Level.Unknown, found: "x", why: "w")', 'unknown  s: x\n         w\n'],
+  ["a-fix-and-no-why", 'Finding(name: "s", level: Level.Problem, found: "x", fix: "f")', 'problem  s: x\n         fix: f\n'],
+  ["two-findings-in-order", 'Finding(name: "b", level: Level.Fine, found: "1"), Finding(name: "a", level: Level.Advice, found: "2", why: "w", fix: "f")', 'fine     b: 1\nadvice   a: 2\n         w\n         fix: f\n'],
+]

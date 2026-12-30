@@ -1,0 +1,28 @@
+schema = 1
+item = "doctor.check"
+category = "edges"
+about = "A reading that isn't what Linux writes ({name}) is Unknown, not a problem."
+spec = "readme doctor, contract"
+since = "0.1.0"
+source = "ai"
+uses = "doctor.Facts, doctor.Level"
+template = '''
+use doctor
+use doctor.{Facts, Level}
+
+fn main() {
+    const findings = doctor.check(Facts(os: "linux", {fact}), latency: true)
+    print(findings.filter(f => f.level != Level.Unknown).len())
+    print(doctor.has_problems(findings))
+}
+'''
+expect_output = ["0", "false"]
+columns = ["name", "fact"]
+rows = [
+  ["a-word-for-a-number", 'somaxconn: "lots"'],
+  ["one-port-not-two", 'port_range: "60999"'],
+  ["limits-without-open-files", 'limits: "Max processes             63428                63428                processes"'],
+  ["empty-swappiness", 'swappiness: ""'],
+  ["polling-half-read", 'busy_read: "50"'],
+  ["no-governors", "governors: []"],
+]

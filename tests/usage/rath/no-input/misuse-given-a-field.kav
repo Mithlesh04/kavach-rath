@@ -1,0 +1,19 @@
+// Item: rath.NoInput
+// Category: misuse
+// About: NoInput has no fields; a handler that needs input declares its own record.
+// Spec: guide 2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     type Ping {
+//         note: String
+//     }
+// expect compile error
+
+use rath.{NoInput}
+
+fn main() {
+    const input = NoInput(note: "hi")        // error: arguments
+    print(input)
+}

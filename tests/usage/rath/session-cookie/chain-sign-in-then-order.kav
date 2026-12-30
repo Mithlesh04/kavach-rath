@@ -1,0 +1,63 @@
+// Item: rath.session_cookie
+// Category: chain
+// About: A sign-in handler sets the cookie rath.session_cookie made; sent back, it signs the next request in as the same user.
+// Spec: guide 5, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.app, rath.App.auth_session, rath.App.post, rath.Ctx.set_header, rath.App.handle, rath.request
+// expect output: 200
+// expect output: 201
+// expect output: {"item":"pen","owner":"anna"}
+
+use rath
+use rath.{ApiError, Ctx, User}
+
+type Shop {
+    secret key: Bytes
+}
+
+type SignIn {
+    name: String
+}
+
+type Done {
+    ok: Bool
+}
+
+type NewOrder {
+    item: String
+}
+
+type Order {
+    item: String
+    owner: String
+}
+
+/// Signs `name` in with a sealed session cookie.
+fn sign_in(input: SignIn, ctx: Ctx<Shop>) -> Done ! ApiError {
+    const cookie = rath.session_cookie(ctx.state.key, User(id: input.name), 3_600) catch _ => fail ApiError.Unavailable
+    ctx.set_header("set-cookie", cookie)
+    Done(ok: true)
+}
+
+fn create(input: NewOrder, ctx: Ctx<Shop>) -> Order ! ApiError {
+    Order(item: input.item, owner: ctx.user.id)
+}
+
+fn main() {
+    const key = "k".repeat(32).bytes()
+    const app = rath.app(Shop(key: key))
+        .auth_session(key)
+        .post("/sign-in", sign_in, public: true)
+        .post("/orders", create, status: 201)
+        .ready() catch e => panic(`{e}`)
+    const signed = app.handle(rath.request("POST", "/sign-in", body: `\{"name":"anna"}`))
+    print(signed.status)
+    const set = signed.header("set-cookie") ?? ""
+    const cookie = set[:set.index_of(";") ?? set.len()]
+    const order = rath.request("POST", "/orders", body: `\{"item":"pen"}`, headers: [Header(name: "cookie", value: cookie)])
+    const made = app.handle(order)
+    print(made.status)
+    print(made.body.text() ?? "")
+}

@@ -1,0 +1,23 @@
+// Item: problem.of_error
+// Category: chain
+// About: The problem from of_error gets the request's id with with, keeping its code and data.
+// Spec: readme problem, contract, guide 3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.json.of
+// expect output: OutOfStock
+// expect output: {"item":"ink"}
+// expect output: req-91
+
+use problem
+use std.json
+
+type OrderError = OutOfStock(item: String)
+
+fn main() {
+    const p = problem.of_error(409, json.of(OrderError.OutOfStock(item: "ink"))) with { instance: "req-91" }
+    print(p.code)
+    print(p.data)
+    print(p.instance)
+}

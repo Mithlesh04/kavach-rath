@@ -1,0 +1,17 @@
+// Item: rath.logs.HandlerFailed
+// Category: misuse
+// About: The event must say what the error was.
+// Spec: design security-model, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const event = logs.HandlerFailed(route: "/pay", request_id: "req-00000001", trace_id: "", error: "timed out")
+// expect compile error
+
+use rath.logs
+
+fn main() {
+    const event = logs.HandlerFailed(route: "/pay", request_id: "req-00000001", trace_id: "")        // error: arguments
+    print(event.route)
+}

@@ -1,0 +1,32 @@
+// Item: rath.App.dev_errors
+// Category: mix
+// About: app.audit() reports dev_errors while it is on, so an audit test fails until it is off.
+// Spec: guide 3, guide 8, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.audit, rath.App.get
+// expect output: true
+// expect output: false
+
+use rath
+use rath.{ApiError, App, Ctx, NoInput, NoState}
+
+type Health {
+    ok: Bool
+}
+
+fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+/// Whether the audit of `app` names dev_errors.
+fn reported(app: App<NoState>) -> Bool {
+    const ready = app.get("/health", health, public: true).ready() catch e => panic(`{e}`)
+    ready.audit().any(f => f.problem.contains("dev_errors"))
+}
+
+fn main() {
+    print(reported(rath.new().dev_errors()))
+    print(reported(rath.new()))
+}

@@ -1,0 +1,18 @@
+// Item: router.new
+// Category: edges
+// About: Even with no routes, an unsafe path is refused as BadPath rather than not found: the path is checked first.
+// Spec: readme router, design security-model, decision 0003
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: router.Router.find
+// expect output: BadPath(error: DotSegment)
+// expect output: NotFound
+
+use router
+
+fn main() {
+    const empty = router.new()
+    print(empty.find("GET", "/a/../b"))
+    print(empty.find("GET", "/a/b"))
+}

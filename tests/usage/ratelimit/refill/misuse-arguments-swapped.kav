@@ -1,0 +1,24 @@
+// Item: ratelimit.refill
+// Category: misuse
+// About: refill takes the limit first and the bucket second; swapped, they are refused.
+// Spec: readme ratelimit, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use ratelimit
+//
+//     fn main() {
+//         const limit = ratelimit.Limit(requests: 10, window_ms: 1_000, burst: 5)
+//         const bucket = ratelimit.Bucket(milli: 0, at_ms: 0)
+//         print(ratelimit.refill(limit, bucket, 200).milli)
+//     }
+// expect compile error
+
+use ratelimit
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 10, window_ms: 1_000, burst: 5)
+    const bucket = ratelimit.Bucket(milli: 0, at_ms: 0)
+    print(ratelimit.refill(bucket, limit, 200).milli)     // error: type-mismatch
+}

@@ -1,0 +1,27 @@
+// Item: jobs.Handlers.every
+// Category: basic
+// About: A schedule every minute has one job, due at the next whole minute after the worker starts.
+// Spec: guide 10, decision 0013, readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.handlers, jobs.plan, jobs.Queue.claim, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.memory
+
+type TickError = Down
+
+test "one job, due at the next minute" uses Net, Clock, Random {
+    const midnight = 1_767_225_600_000
+    time.freeze(midnight + 30_000)
+    const work = jobs.handlers().every<TickError>("tick", 60_000, _ => {})
+    const queue = memory.new()
+    jobs.plan(queue, work) catch e => panic(`{e}`)
+    assert queue.size() == 1
+    assert (queue.claim(midnight + 59_999, 1_000, 10, ["tick"], {:}) catch e => panic(`{e}`)).is_empty()
+    assert (queue.claim(midnight + 60_000, 1_000, 10, ["tick"], {:}) catch e => panic(`{e}`)).len() == 1
+}

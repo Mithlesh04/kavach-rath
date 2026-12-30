@@ -1,0 +1,31 @@
+schema = 1
+item = "jobs.Policy"
+category = "edges"
+about = "A Policy with {field} {name} ({value}) breaks its invariant, and the program panics."
+spec = "contract, guide 10, kavach 7.3"
+since = "0.1.0"
+source = "ai"
+template = '''
+use jobs.{Policy}
+
+fn main() {
+    const value = [{value}][0]
+    const p = Policy({field}: value)
+    print(p.{field})
+}
+'''
+expect_panic = "contract failed"
+columns = ["name", "field", "value"]
+rows = [
+  ["attempts-zero", "attempts", "0"],
+  ["attempts-past-100", "attempts", "101"],
+  ["base-zero", "base_ms", "0"],
+  ["base-past-most", "base_ms", "3_600_001"],
+  ["most-below-base", "most_ms", "999"],
+  ["most-past-seven-days", "most_ms", "604_800_001"],
+  ["within-zero", "within_ms", "0"],
+  ["lease-past-one-day", "lease_ms", "86_400_001"],
+  ["batch-zero", "batch", "0"],
+  ["batch-past-1000", "batch", "1_001"],
+  ["idle-past-a-minute", "idle_ms", "60_001"],
+]

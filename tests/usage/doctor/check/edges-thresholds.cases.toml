@@ -1,0 +1,43 @@
+schema = 1
+item = "doctor.check"
+category = "edges"
+about = "{name}: the finding is {level}, found {found}."
+spec = "readme doctor, contract"
+since = "0.1.0"
+source = "ai"
+uses = "doctor.Facts, doctor.Level, doctor.Finding"
+template = '''
+use doctor
+use doctor.{Facts, Level}
+
+fn main() {
+    const known = doctor.check(Facts(os: "linux", {fact}), latency: true).filter(f => f.level != Level.Unknown)
+    for f in known {
+        print(`{{f.level}} {{f.found}}`)
+    }
+}
+'''
+expect_output = ["{level} {found}"]
+columns = ["name", "fact", "level", "found"]
+rows = [
+  ["open-files-at-65536", 'limits: "Max open files            65536                65536                files"', "Fine", "65536"],
+  ["open-files-one-under-65536", 'limits: "Max open files            65535                65536                files"', "Advice", "65535, want at least 65536"],
+  ["open-files-at-4096", 'limits: "Max open files            4096                 65536                files"', "Advice", "4096, want at least 65536"],
+  ["open-files-one-under-4096", 'limits: "Max open files            4095                 65536                files"', "Problem", "4095, want at least 65536"],
+  ["open-files-unlimited", 'limits: "Max open files            unlimited            unlimited            files"', "Fine", "9223372036854775807"],
+  ["backlog-at-4096", 'somaxconn: "4096"', "Fine", "4096"],
+  ["backlog-one-under", 'somaxconn: "4095"', "Advice", "4095, want at least 4096"],
+  ["half-open-one-under", 'syn_backlog: "4095"', "Advice", "4095, want at least 4096"],
+  ["ports-at-28000", 'port_range: "32768 60767"', "Fine", "28000 ports"],
+  ["ports-one-under-28000", 'port_range: "32768 60766"', "Advice", "27999 ports, want at least 28000"],
+  ["clock-kvm", 'clocksource: "kvm-clock"', "Fine", "kvm-clock"],
+  ["clock-arm", 'clocksource: "arch_sys_counter"', "Fine", "arch_sys_counter"],
+  ["clock-acpi", 'clocksource: "acpi_pm"', "Advice", "acpi_pm"],
+  ["security-two-switches-off", 'cmdline: "BOOT_IMAGE=/vmlinuz pti=off spectre_v2=off"', "Problem", "off (pti=off spectre_v2=off)"],
+  ["security-mitigated-is-on", 'cmdline: "quiet", vulnerabilities: ["mds: Mitigation: Clear CPU buffers; SMT vulnerable"]', "Fine", "on"],
+  ["governors-some-slow", 'governors: ["performance", "powersave", "powersave"]', "Advice", "2 of 3 cores on powersave"],
+  ["no-isolated-cores", 'isolated: ""', "Advice", "none"],
+  ["polling-one-of-two", 'busy_read: "50", busy_poll: "0"', "Advice", "50 µs, 0 µs"],
+  ["swappiness-at-10", 'swappiness: "10"', "Fine", "10"],
+  ["swappiness-at-11", 'swappiness: "11"', "Advice", "11, want 10 or less"],
+]

@@ -1,0 +1,18 @@
+// Item: problem.of_error
+// Category: nest
+// About: of_error is called inside response, and the answer's status read.
+// Spec: readme problem, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: problem.response, std.json.of
+// expect output: 404
+
+use problem
+use std.json
+
+type NoteError = NotFound
+
+fn main() {
+    print(problem.response(problem.of_error(404, json.of(NoteError.NotFound))).status)
+}

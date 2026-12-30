@@ -1,0 +1,19 @@
+// Item: client.breaker.Breaker.record
+// Category: edges
+// About: A success recorded for the trial call closes an open breaker at once.
+// Spec: readme client, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.breaker.Breaker.allow
+// expect output: true false true
+
+use client.breaker
+
+fn main() {
+    const b = breaker.new_breaker(failures: 1, open_ms: 10_000)
+    b.record(false, 0)
+    const trial = b.allow(10_000)
+    b.record(true, 10_100)
+    print(`{trial} {b.is_open()} {b.allow(10_200)}`)
+}

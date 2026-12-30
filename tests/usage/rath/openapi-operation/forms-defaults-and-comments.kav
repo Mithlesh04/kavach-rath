@@ -1,0 +1,20 @@
+// Item: rath.openapi.Operation
+// Category: forms
+// About: Without summary and description they are empty; given, they are kept.
+// Spec: decision 0005, guide 4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.json.of
+// expect output: 0 0
+// expect output: Places an order.
+
+use std.json
+use rath.openapi
+
+fn main() {
+    const plain = openapi.Operation(method: "POST", pattern: "/orders", public: false, status: 201, input: json.of(0), output: json.of(0), error: json.of(0))
+    const told = plain with { summary: "Places an order.", description: "Places an order. Gold is always out of stock." }
+    print(`{plain.summary.len()} {plain.description.len()}`)
+    print(told.summary)
+}

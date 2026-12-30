@@ -1,0 +1,20 @@
+// Item: uploads.sniff
+// Category: inputs
+// About: The first bytes read from a file on disk tell its kind, whatever its name says.
+// Spec: readme uploads, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.fs.read_bytes
+// Needs: files
+// File: incoming/photo.png
+//     %PDF-1.7 not a photo
+// expect output: Pdf
+
+use std.fs
+use uploads
+
+fn main() {
+    const bytes = fs.read_bytes("incoming/photo.png") catch e => panic(`{e}`)
+    print(uploads.sniff(bytes) ?? panic("not told"))
+}

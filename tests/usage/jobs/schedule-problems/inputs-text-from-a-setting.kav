@@ -1,0 +1,17 @@
+// Item: jobs.schedule.problems
+// Category: inputs
+// About: The text checked comes from a setting read with config.
+// Spec: contract, readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map, config.Reader.text
+// expect output: 0
+
+use config
+use jobs.schedule
+
+fn main() {
+    const settings = config.from_map({"REPORT_AT": "30 6 * * 1-5"})
+    print(schedule.problems(settings.text("REPORT_AT", default: "@daily")).len())
+}

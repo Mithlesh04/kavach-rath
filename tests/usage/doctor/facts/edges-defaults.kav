@@ -1,0 +1,17 @@
+// Item: doctor.Facts
+// Category: edges
+// About: The readings left out are none, and the lists empty.
+// Spec: readme doctor
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: none none []
+// expect output: true
+
+use doctor.{Facts}
+
+fn main() {
+    const f = Facts(os: "linux")
+    print(`{f.limits} {f.cmdline} {f.governors}`)
+    print(f.vulnerabilities.is_empty())
+}

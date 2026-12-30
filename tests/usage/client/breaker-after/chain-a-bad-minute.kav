@@ -1,0 +1,18 @@
+// Item: client.breaker.after
+// Category: chain
+// About: Three failures folded through after, one after another, open a breaker with a threshold of three at the third.
+// Spec: readme client, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.breaker.State
+// expect output: 3 3000
+
+use client.breaker
+use client.breaker.{State}
+
+fn main() {
+    const closed = State(failures: 0, opened_at: -1, trial: false)
+    const s = breaker.after(breaker.after(breaker.after(closed, false, 1_000, 3), false, 2_000, 3), false, 3_000, 3)
+    print(`{s.failures} {s.opened_at}`)
+}

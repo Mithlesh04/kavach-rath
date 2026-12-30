@@ -1,0 +1,33 @@
+schema = 1
+item = "auth.session.seal"
+category = "edges"
+about = "A value of {case}, sealed until {expires} and opened at {now}, comes back {shown}."
+spec = "readme auth, contract"
+since = "0.1.0"
+source = "ai"
+uses = "auth.session.open, string.repeat"
+template = '''
+use std.crypto
+use auth.session
+
+fn main() {
+    const key = crypto.aes_key()
+    const value = {value}
+    const text = session.seal(key, "__Host-sid", value, {expires}) catch e => panic(`{{e}}`)
+    const back = session.open(key, "__Host-sid", text, {now}) catch e => {
+        print(e)
+        return
+    }
+    print(back == value)
+}
+'''
+expect_output = ["{shown}"]
+columns = ["case", "value", "expires", "now", "shown"]
+rows = [
+  ["no-bytes",            "Bytes([])",                  "2_000", "1_000", "true"],
+  ["one-byte",            "Bytes([7])",                 "2_000", "1_000", "true"],
+  ["four-kilobytes",      '"a".repeat(4_096).bytes()',  "2_000", "1_000", "true"],
+  ["a-time-of-zero",      '"u-7".bytes()',              "0",     "0",     "Expired"],
+  ["the-last-second",     '"u-7".bytes()',              "2_000", "1_999", "true"],
+  ["the-second-it-ends",  '"u-7".bytes()',              "2_000", "2_000", "Expired"],
+]

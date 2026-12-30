@@ -1,0 +1,20 @@
+// Item: auth.session.open
+// Category: inputs
+// About: The text to open is read from the request's cookie header with cookies, as the README shows.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.session.seal, auth.session.cookies
+// expect output: u-7
+
+use std.crypto
+use auth.session
+
+fn main() {
+    const key = crypto.aes_key()
+    const sealed = session.seal(key, "__Host-sid", "u-7".bytes(), 2_000) catch e => panic(`{e}`)
+    const cookie_header = `theme=dark; __Host-sid={sealed}`
+    const user_id = session.open(key, "__Host-sid", session.cookies(cookie_header).get("__Host-sid") ?? "", 1_500) catch e => panic(`{e}`)
+    print(user_id.text() ?? "")
+}

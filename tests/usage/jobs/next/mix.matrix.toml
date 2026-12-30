@@ -1,0 +1,43 @@
+schema = 1
+item = "jobs.next"
+category = "mix"
+about = "With {allowed.name} tries allowed, on the {at.name} try, an outcome that is {outcome.name} means {outcome.want}."
+spec = "contract, guide 10, decision 0013"
+since = "0.1.0"
+source = "ai"
+uses = "jobs.Policy, jobs.Outcome, jobs.Next, match"
+strength = "3-wise"
+template = '''
+use jobs
+use jobs.{Next, Outcome, Policy}
+
+fn main() {
+    const policy = Policy(attempts: {allowed.n})
+    const attempt = {at.code}
+    const said = match jobs.next(policy, attempt, {outcome.code}) {
+        Next.Finish => "finish",
+        Next.Again(_) => "again",
+        Next.Bury(_) => "bury",
+    }
+    print(said)
+}
+'''
+expect_output = ["{outcome.want}"]
+
+[axes]
+allowed = [
+  { name = "2", n = "2" },
+  { name = "5", n = "5" },
+  { name = "100", n = "100" },
+]
+at = [
+  { name = "first", code = "1", failed = "again" },
+  { name = "one-before-the-last", code = "policy.attempts - 1", failed = "again" },
+  { name = "last", code = "policy.attempts", failed = "bury" },
+  { name = "past-the-last", code = "policy.attempts + 1", failed = "bury" },
+]
+outcome = [
+  { name = "done", code = "Outcome.Done", want = "finish" },
+  { name = "failed", code = "Outcome.Failed(error: \"busy\")", want = "{at.failed}" },
+  { name = "hopeless", code = "Outcome.Hopeless(error: \"no handler\")", want = "bury" },
+]

@@ -1,0 +1,20 @@
+// Item: uploads.sniff
+// Category: misuse
+// About: sniff reads bytes, not text; text is turned into bytes first.
+// Spec: readme uploads, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use uploads
+//
+//     fn main() {
+//         print(uploads.sniff("GIF89a".bytes()) == uploads.Kind.Gif)
+//     }
+// expect compile error
+
+use uploads
+
+fn main() {
+    print(uploads.sniff("GIF89a") == uploads.Kind.Gif)     // error: type-mismatch
+}

@@ -1,0 +1,23 @@
+schema = 1
+item = "ratelimit.Taken"
+category = "edges"
+about = "A Taken with {name} is made."
+spec = "contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use ratelimit
+
+fn main() {
+    const taken = ratelimit.Taken(bucket: ratelimit.Bucket(milli: 0, at_ms: 0), allowed: {allowed}, remaining: {remaining}, retry_after_ms: {retry})
+    print(`{{taken.remaining}} {{taken.retry_after_ms}}`)
+}
+'''
+expect_output = ["{remaining} {retry}"]
+columns = ["name", "allowed", "remaining", "retry"]
+rows = [
+  ["no wait",                               "true",  "0",       "0"],
+  ["the longest wait",                      "false", "0",       "86400000000"],
+  ["one under the longest wait",            "false", "0",       "86399999999"],
+  ["a million tokens left",                 "true",  "1000000", "0"],
+]

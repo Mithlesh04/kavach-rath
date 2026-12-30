@@ -1,0 +1,38 @@
+// Item: rath.throttle.By
+// Category: attack
+// About: A client sending its own x-forwarded-for can't pick a fresh bucket: from an address that isn't a listed proxy, the header is ignored.
+// Spec: readme rath, guide 5, readme ratelimit
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.rate_limit, rath.App.get, rath.App.handle, ratelimit.Limit
+// expect output: 200
+// expect output: 429
+// expect output: 429
+
+use ratelimit
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.throttle
+
+type Hello {
+    text: String
+}
+
+fn hello(_: NoInput, _: Ctx<NoState>) -> Hello ! ApiError {
+    Hello(text: "hello")
+}
+
+fn from(peer: String, forwarded: String) -> Request {
+    Request(method: "GET", path: "/hello", headers: [Header(name: "x-forwarded-for", value: forwarded)], body: Bytes([]), peer: peer)
+}
+
+fn main() {
+    const app = rath.new()
+        .get("/hello", hello, public: true)
+        .rate_limit(ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 1), by: throttle.By.Address(proxies: ["10.0.0.1"]))
+        .ready() catch e => panic(`{e}`)
+    print(app.handle(from("203.0.113.7:5000", "198.51.100.1")).status)
+    print(app.handle(from("203.0.113.7:5001", "198.51.100.2")).status)
+    print(app.handle(from("203.0.113.7:5002", "10.0.0.1")).status)
+}

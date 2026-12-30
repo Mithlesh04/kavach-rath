@@ -1,0 +1,34 @@
+// Item: url.query
+// Category: recipes
+// About: Read a search page's filters from its query string, ignoring names it doesn't know.
+// Spec: readme url, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: for, if
+// expect output: Filters(word: "green tea", page: 3)
+
+use url
+use url.{UrlError}
+
+type Filters {
+    word: String
+    page: Int
+}
+
+fn filters(qs: String) -> Filters ! UrlError {
+    let word = ""
+    let page = 1
+    for pair in try url.query(qs) {
+        if pair.name == "q" {
+            word = pair.value
+        } else if pair.name == "page" {
+            page = Int(pair.value) catch _ => 1
+        }
+    }
+    Filters(word: word, page: page)
+}
+
+fn main() ! UrlError {
+    print(try filters("q=green+tea&page=3&utm=mail"))
+}

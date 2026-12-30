@@ -1,0 +1,16 @@
+// Item: router.pattern.Piece
+// Category: edges
+// About: Pieces of different kinds with the same text are not equal.
+// Spec: readme router, kavach 2.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: false
+// expect output: true
+
+use router.pattern.{Piece}
+
+fn main() {
+    print(Piece.Param(name: "id") == Piece.Rest(name: "id"))
+    print(Piece.Static(text: "") == Piece.Static(text: ""))
+}

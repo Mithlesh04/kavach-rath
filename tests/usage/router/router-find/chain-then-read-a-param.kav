@@ -1,0 +1,21 @@
+// Item: router.Router.find
+// Category: chain
+// About: A named piece is read from the params find gives, and used as a number.
+// Spec: readme router
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: router.new, router.Router.route, match, dict.get
+// expect output: 43
+
+use router
+use router.{Found, RouteError}
+
+fn main() ! RouteError {
+    const routes = try router.new().route("GET", "/pages/:n", 1)
+    const n = match routes.find("GET", "/pages/42") {
+        Found.Matched(_, params) => Int(params.get("n") ?? "0") catch _ => 0,
+        _ => 0,
+    }
+    print(n + 1)
+}

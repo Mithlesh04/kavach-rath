@@ -1,0 +1,38 @@
+// Item: rath.Ctx
+// Category: basic
+// About: A handler reads the app's state and the signed-in user from its context.
+// Spec: guide 2, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.app, rath.App.auth, rath.App.get, rath.bearer, rath.request
+// expect output: {"text":"anna shops at corner"}
+
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, User}
+
+/// The app's shared state.
+type Shop {
+    name: String
+}
+
+type Line {
+    text: String
+}
+
+fn whoami(_: NoInput, ctx: Ctx<Shop>) -> Line ! ApiError {
+    Line(text: `{ctx.user.id} shops at {ctx.state.name}`)
+}
+
+fn sign_in(r: Request, _: Shop) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    if token != "t-anna" {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "anna")
+}
+
+fn main() {
+    const app = rath.app(Shop(name: "corner")).auth(sign_in).get("/me", whoami).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/me", token: "t-anna")).body.text() ?? "")
+}

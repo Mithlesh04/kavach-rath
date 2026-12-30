@@ -1,0 +1,31 @@
+// Item: jobs.Handlers.on
+// Category: mix
+// About: With at_once 1, a worker's round runs one of three due resizes, though its batch has room for eight.
+// Spec: readme jobs, guide 10, decision 0013
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.add, jobs.step, jobs.Policy, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.memory
+
+pub type Resize {
+    pub photo: String
+}
+
+type ResizeError = TooBig
+
+test "one resize at a time" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const queue = memory.new()
+    const work = jobs.handlers().on<Resize, ResizeError>("resize", (_, _) => {}, at_once: 1)
+    for n in 0..3 {
+        const _id = jobs.add(queue, "resize", Resize(photo: `p-{n}.jpg`)) catch e => panic(`{e}`)
+    }
+    assert (jobs.step(queue, work) catch e => panic(`{e}`)) == 1
+    assert queue.size() == 2
+}

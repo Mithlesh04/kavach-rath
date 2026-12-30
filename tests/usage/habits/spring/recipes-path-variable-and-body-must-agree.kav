@@ -1,0 +1,46 @@
+// Item: rath.App.put
+// Category: recipes
+// About: Spring binds `@PathVariable Long id` and `@RequestBody Book book` separately, so the body's `id` can say another book; Rath fills one record from both, the path wins, and a body that gives the path's field another value is refused with 422.
+// Spec: guide 2, decision 0002, decision 0003
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.auth, rath.User, rath.AuthError, rath.bearer, rath.request, std.json.parse
+// expect output: 200 {"id":4,"title":"Kavach in Practice"}
+// expect output: 422 true
+
+use std.json
+use rath
+use rath.{ApiError, AuthError, Ctx, NoState, User}
+
+/// A book's new title: `id` from the path, `title` from the body.
+type BookChange {
+    id: Int
+    title: String
+}
+
+type Book {
+    id: Int
+    title: String
+}
+
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    if token != "t-mei" {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "mei")
+}
+
+fn replace_book(input: BookChange, _: Ctx<NoState>) -> Book ! ApiError {
+    Book(id: input.id, title: input.title)
+}
+
+fn main() {
+    const app = rath.new().auth(sign_in).put("/books/:id", replace_book).ready() catch e => panic(`{e}`)
+    const same = app.handle(rath.request("PUT", "/books/4", body: `\{"id":4,"title":"Kavach in Practice"}`, token: "t-mei"))
+    print(same.status, same.body.text() ?? "")
+    const other = app.handle(rath.request("PUT", "/books/4", body: `\{"id":9,"title":"Kavach in Practice"}`, token: "t-mei"))
+    const problem = json.parse(other.body.text() ?? "") catch _ => json.of(0)
+    print(other.status, (problem["detail"].text() ?? "").contains("given by the path"))
+}

@@ -1,0 +1,16 @@
+// Item: problem.of_status
+// Category: inputs
+// About: The detail, a sentence for people, is passed by name from a variable.
+// Spec: readme problem, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: BadRequest: the date is in the past
+
+use problem
+
+fn main() {
+    const why = "the date is in the past"
+    const p = problem.of_status(400, detail: why)
+    print(`{p.code}: {p.detail}`)
+}

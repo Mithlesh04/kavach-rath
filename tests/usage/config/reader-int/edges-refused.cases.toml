@@ -1,0 +1,27 @@
+schema = 1
+item = "config.Reader.int"
+category = "edges"
+about = "int refuses \"{raw}\" ({name}): it gives the default, and done reports the problem."
+spec = "readme config, contract"
+since = "0.1.0"
+source = "ai"
+uses = "config.from_map, config.Reader.done, config.describe"
+template = '''
+use config
+
+fn main() {
+    const c = config.from_map({{"PORT": "{raw}"}})
+    print(c.int("PORT", default: 8080, min: 1, max: 65_535))
+    c.done() catch e => print(config.describe(e))
+}
+'''
+expect_output = ["8080", "settings are not right:", "  PORT {problem}"]
+columns = ["name", "raw", "problem"]
+rows = [
+  ["one-below-the-range", "0", "must be from 1 to 65535, not 0"],
+  ["one-past-the-range", "65536", "must be from 1 to 65535, not 65536"],
+  ["a-fraction", "80.5", 'must be a whole number, not "80.5"'],
+  ["empty", "", 'must be a whole number, not ""'],
+  ["letters-after-digits", "80a", 'must be a whole number, not "80a"'],
+  ["a-word", "eighty", 'must be a whole number, not "eighty"'],
+]

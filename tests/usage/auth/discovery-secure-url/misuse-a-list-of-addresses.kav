@@ -1,0 +1,17 @@
+// Item: auth.discovery.secure_url
+// Category: misuse
+// About: secure_url checks one address at a time.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(endpoints.all(u => discovery.secure_url(u)))
+// expect compile error
+
+use auth.discovery
+
+fn main() {
+    const endpoints = ["https://id.example.com/token", "https://id.example.com/keys"]
+    print(discovery.secure_url(endpoints))     // error: type-mismatch
+}

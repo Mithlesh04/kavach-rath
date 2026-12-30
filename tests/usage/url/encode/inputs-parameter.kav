@@ -1,0 +1,20 @@
+// Item: url.encode
+// Category: inputs
+// About: encode takes the words to search for from a parameter, whatever they hold.
+// Spec: readme url, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: /search?q=soda%20float
+// expect output: /search?q=50%25%2Boff
+
+use url
+
+fn search_link(words: String) -> String {
+    "/search?q=" + url.encode(words)
+}
+
+fn main() {
+    print(search_link("soda float"))
+    print(search_link("50%+off"))
+}

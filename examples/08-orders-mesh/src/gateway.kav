@@ -1,0 +1,51 @@
+// The gateway: the one door clients use. It signs users in, then calls
+// orders for them over mutual TLS, with a token for orders alone. It keeps
+// nothing, so it can stop at any moment: a client that got no answer sends
+// the same order again, with the same key, and orders places it once.
+
+use client
+use client.{Retry}
+use rath
+use rath.{App, AuthError, Ctx, User}
+use mesh
+use mesh.{MeshError, NewOrder, Order, OrderRef}
+use peer
+use peer.{Peer}
+
+/// The gateway's state: its way to orders, and where orders is.
+pub type Gateway {
+    peer: Peer
+    orders: String
+}
+
+/// Who a request is from. A demo: real services check a signed token
+/// (JWT) or a session; see docs/guide/05-security.md.
+fn sign_in(r: Request, _: Gateway) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    match token {
+        "demo-anna" => User(id: "anna", roles: ["buyer"]),
+        "demo-liam" => User(id: "liam", roles: ["buyer"]),
+        _ => fail AuthError.Invalid(reason: "unknown token"),
+    }
+}
+
+/// Places an order: orders does the work. Calls that got no answer are
+/// tried again with the client's key, so orders places the order once.
+pub fn place(input: NewOrder, ctx: Ctx<Gateway>) -> Order ! MeshError uses Net, Clock, Random {
+    const orders = try ctx.state.peer.to("orders", ctx.state.orders, ctx.user.id, ctx.user.roles)
+    client.call(orders, mesh.place_order(), input, request_id: ctx.request_id, retry: Retry(attempts: 3), idempotency_key: input.key, deadline_ms: ctx.time_left_ms(), links: ctx.state.peer.links()) catch e => fail peer.failed(e, "orders")
+}
+
+/// One of the user's orders.
+pub fn get(input: OrderRef, ctx: Ctx<Gateway>) -> Order ! MeshError uses Net, Clock, Random {
+    const orders = try ctx.state.peer.to("orders", ctx.state.orders, ctx.user.id, ctx.user.roles)
+    client.call(orders, mesh.get_order(), input, request_id: ctx.request_id, retry: Retry(attempts: 3), deadline_ms: ctx.time_left_ms(), links: ctx.state.peer.links()) catch e => fail peer.failed(e, "orders")
+}
+
+/// The gateway's routes: the contract's, for clients.
+pub fn app(peer: Peer, orders: String) -> App<Gateway> uses Net, Clock, Random {
+    rath.app(Gateway(peer: peer, orders: orders))
+        .auth(sign_in)
+        .serve(mesh.place_order(), place, status: 201)
+        .serve(mesh.get_order(), get)
+}

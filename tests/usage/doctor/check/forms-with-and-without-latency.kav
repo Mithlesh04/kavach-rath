@@ -1,0 +1,17 @@
+// Item: doctor.check
+// Category: forms
+// About: check gives six findings for any service, eleven with latency: true, and one for a system other than Linux.
+// Spec: contract, readme doctor
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: doctor.Facts
+// expect output: 6 11 1
+
+use doctor
+use doctor.{Facts}
+
+fn main() {
+    const linux = Facts(os: "linux")
+    print(`{doctor.check(linux).len()} {doctor.check(linux, latency: true).len()} {doctor.check(Facts(os: "windows")).len()}`)
+}

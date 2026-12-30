@@ -1,0 +1,31 @@
+// Item: rath.sso.verified
+// Category: places
+// About: A test that uses Net checks a token against a fake provider's keys.
+// Spec: decision 0011, kavach 11.8
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.sso.connect, auth.jwt.sign
+// Needs: net
+// Fixture: rath_provider
+// Stages: check, fmt, test
+// expect test pass
+
+use std.http
+use std.net
+use auth.jwt
+use rath.sso
+use rath_provider
+
+test "a token from the fake provider is verified" uses Net {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const base = `http://{listener.address()}`
+    const published = Shared([rath_provider.new_key("k-1")])
+    const _server = spawn http.serve(listener, r => rath_provider.answer(r, base, base, published))
+    const idp = sso.connect(base, 1_700_000_000_000) catch e => panic(`{e}`)
+    const now_s = 1_700_000_000_000 / 1_000
+    const good = jwt.Claims(sub: "anna", iss: base, aud: ["shop"], exp: now_s + 300, iat: now_s, nonce: "n-1")
+    const token = jwt.sign(good, published.get()[0]) catch e => panic(`{e}`)
+    const claims = sso.verified(token, idp.keys, idp.provider, "shop", "n-1", 1_700_000_000_000) catch e => panic(`{e}`)
+    assert claims.sub == "anna"
+}

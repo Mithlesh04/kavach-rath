@@ -1,0 +1,27 @@
+// Item: contract.ContractError
+// Category: misuse
+// About: A match on ContractError must handle NotARecord too.
+// Spec: readme contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     match e {
+//         ContractError.MissingPiece(_) => "piece",
+//         ContractError.NotInQuery(_) => "query",
+//         ContractError.NotARecord => "record",
+//     }
+// expect compile error
+
+use contract.{ContractError}
+
+fn kind(e: ContractError) -> String {
+    match e {      // error: not-covered
+        ContractError.MissingPiece(_) => "piece",
+        ContractError.NotInQuery(_) => "query",
+    }
+}
+
+fn main() {
+    print(kind(ContractError.NotARecord))
+}

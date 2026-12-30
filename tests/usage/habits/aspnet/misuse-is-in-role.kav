@@ -1,0 +1,63 @@
+// Item: rath.User.has
+// Category: misuse
+// About: An ASP.NET Core habit: `User.IsInRole("Admin")` in the action; a Rath `User` asks `ctx.user.has("admin")`, or the route lists `roles: ["admin"]`.
+// Spec: guide 5, contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.Ctx, rath.ApiError, rath.App.auth, rath.request
+// Fix:
+//     use rath
+//     use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+//
+//     type Report {
+//         orders: Int
+//     }
+//
+//     fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+//         const token = rath.bearer(r) ?? fail AuthError.Missing
+//         if token != "t-mei" {
+//             fail AuthError.Invalid(reason: "unknown token")
+//         }
+//         User(id: "mei", roles: ["admin"])
+//     }
+//
+//     fn report(_: NoInput, ctx: Ctx<NoState>) -> Report ! ApiError {
+//         if not ctx.user.has("admin") {
+//             fail ApiError.Forbidden
+//         }
+//         Report(orders: 3)
+//     }
+//
+//     fn main() {
+//         const app = rath.new().auth(sign_in).get("/report", report).ready() catch e => panic(`{e}`)
+//         print(app.handle(rath.request("GET", "/report", token: "t-mei")).status)
+//     }
+// expect compile error
+
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+
+type Report {
+    orders: Int
+}
+
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    if token != "t-mei" {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "mei", roles: ["admin"])
+}
+
+fn report(_: NoInput, ctx: Ctx<NoState>) -> Report ! ApiError {
+    if not ctx.user.is_in_role("admin") {       // error: no-method
+        fail ApiError.Forbidden
+    }
+    Report(orders: 3)
+}
+
+fn main() {
+    const app = rath.new().auth(sign_in).get("/report", report).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/report", token: "t-mei")).status)
+}

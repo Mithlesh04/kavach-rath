@@ -1,0 +1,31 @@
+// Item: jobs.plan
+// Category: basic
+// About: plan adds one job for each schedule, due at its next slot.
+// Spec: readme jobs, guide 10, decision 0013
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.handlers, jobs.Handlers.every, jobs.Queue.claim, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.memory
+
+type TickError = Down
+
+test "each schedule gets its job" uses Net, Clock, Random {
+    const midnight = 1_767_225_600_000
+    time.freeze(midnight)
+    const work = jobs.handlers()
+        .every<TickError>("minute", 60_000, _ => {})
+        .every<TickError>("hour", 3_600_000, _ => {})
+    const queue = memory.new()
+    jobs.plan(queue, work) catch e => panic(`{e}`)
+    assert queue.size() == 2
+    const at_minute = queue.claim(midnight + 60_000, 1_000, 10, ["minute", "hour"], {:}) catch e => panic(`{e}`)
+    assert at_minute.map(job => job.kind) == ["minute"]
+    const at_hour = queue.claim(midnight + 3_600_000, 1_000, 10, ["minute", "hour"], {:}) catch e => panic(`{e}`)
+    assert at_hour.map(job => job.kind) == ["hour"]
+}

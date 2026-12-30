@@ -1,0 +1,26 @@
+// Item: auth.jwt.verify
+// Category: attack
+// About: A token marked HS256 and signed with the EdDSA key's public half as an HMAC secret is refused: the algorithm comes from the key.
+// Spec: readme auth, guide 5, design security-model
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fixture: auth_forge
+// Uses: std.crypto.hmac_sha256
+// expect output: WrongAlgorithm
+
+use std.crypto
+use auth.jwt
+use auth_forge
+
+fn main() {
+    const key = jwt.ed25519_key("k1", crypto.ed25519_secret()) catch e => panic(`{e}`)
+    // The attacker knows only the public key, and signs with it as an HMAC secret.
+    const token = auth_forge.hs256_token(key.checking, `\{"alg":"HS256","kid":"k1"}`, `\{"sub":"mallory","iss":"https://id.example.com","aud":"orders","exp":2000}`)
+    const check = jwt.Check(issuer: "https://id.example.com", audience: "orders", now: 1_500)
+    const _claims = jwt.verify(token, [key], check) catch e => {
+        print(e)
+        return
+    }
+    print("accepted")
+}

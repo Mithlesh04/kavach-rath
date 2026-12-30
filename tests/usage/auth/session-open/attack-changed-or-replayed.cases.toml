@@ -1,0 +1,31 @@
+schema = 1
+item = "auth.session.open"
+category = "attack"
+about = "A sealed value {case} is refused with {shown}."
+spec = "readme auth, contract, guide 5"
+since = "0.1.0"
+source = "ai"
+uses = "auth.session.seal"
+template = '''
+use std.crypto
+use auth.session
+
+fn main() {
+    const key = crypto.aes_key()
+    const text = session.seal(key, "__Host-sid", "user:anna".bytes(), 2_000) catch e => panic(`{{e}}`)
+    const given = {given}
+    const _value = session.open({open_key}, "{purpose}", given, {now}) catch e => {
+        print(e)
+        return
+    }
+    print("opened")
+}
+'''
+expect_output = ["{shown}"]
+columns = ["case", "given", "open_key", "purpose", "now", "shown"]
+rows = [
+  ["with-its-first-character-changed", '(if text.starts_with("A") { "B" } else { "A" }) + text[1:]', "key",               "__Host-sid",  "1_000", "Tampered"],
+  ["opened-with-another-key",          "text",                                                     "crypto.aes_key()",  "__Host-sid",  "1_000", "Tampered"],
+  ["replayed-in-another-cookie",       "text",                                                     "key",               "__Host-csrf", "1_000", "WrongPurpose"],
+  ["replayed-after-it-expired",        "text",                                                     "key",               "__Host-sid",  "2_000", "Expired"],
+]

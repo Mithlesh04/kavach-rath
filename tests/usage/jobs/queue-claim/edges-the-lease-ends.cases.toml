@@ -1,0 +1,28 @@
+schema = 1
+item = "jobs.Queue.claim"
+category = "edges"
+about = "A job claimed at 100 with a lease of 1000 ms, claimed again at {now} ({name}), comes back {count} times, on try {tries}."
+spec = "decision 0013, readme jobs"
+since = "0.1.0"
+source = "ai"
+uses = "jobs.memory.new, jobs.Queue.add"
+template = '''
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const _id = queue.add("mail", "1", 0, "", 0) catch e => panic(`{{e}}`)
+    const _first = queue.claim(100, 1_000, 5, ["mail"], {{:}}) catch e => panic(`{{e}}`)
+    const again = queue.claim({now}, 1_000, 5, ["mail"], {{:}}) catch e => panic(`{{e}}`)
+    print(again.len())
+    print(again.map(job => job.attempt))
+}
+'''
+expect_output = ["{count}", "{tries}"]
+columns = ["name", "now", "count", "tries"]
+rows = [
+  ["at-the-same-moment", "100", "0", "[]"],
+  ["one-millisecond-before-the-end", "1_099", "0", "[]"],
+  ["at-the-end", "1_100", "1", "[2]"],
+  ["long-after", "90_000", "1", "[2]"],
+]

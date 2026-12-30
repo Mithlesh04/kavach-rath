@@ -1,0 +1,17 @@
+// Item: auth.apikey.check
+// Category: attack
+// About: Someone holding a leaked hash can't use it as the key: check hashes what it is given.
+// Spec: readme auth, design security-model
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.apikey.new_key
+// expect output: false
+
+use auth.apikey
+
+fn main() {
+    const made = apikey.new_key("shop_live")
+    const leaked = made.hash
+    print(apikey.check(leaked, made.hash))
+}

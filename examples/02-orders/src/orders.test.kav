@@ -1,0 +1,53 @@
+// Handler stories: each handler is called like any function, with a
+// context made by `rath.context`. No server runs, nothing is mocked.
+
+use rath
+use rath.{User}
+use store
+
+fn as_user(s: Store, id: String) -> Ctx<Store> {
+    rath.context(s, User(id: id))
+}
+
+test "a user places an order and reads it back" {
+    const s = store.new()
+    const made = create(NewOrder(item: "pen", qty: 2), as_user(s, "anna")) catch e => panic(`{e}`)
+    assert made.owner == "anna"
+    assert made.status == OrderStatus.Placed
+    const read = get(OrderRef(id: made.id), as_user(s, "anna")) catch e => panic(`{e}`)
+    assert read == made
+}
+
+test "another user's order is not found, so ids can't be probed" {
+    const s = store.new()
+    const made = create(NewOrder(item: "pen", qty: 2), as_user(s, "anna")) catch e => panic(`{e}`)
+    const seen = get(OrderRef(id: made.id), as_user(s, "liam")) catch e => {
+        assert e == OrderError.NotFound
+        made
+    }
+    assert seen == made
+    const theirs = list(Listing(), as_user(s, "liam")) catch _ => []
+    assert theirs.is_empty()
+}
+
+test "an order is cancelled once" {
+    const s = store.new()
+    const made = create(NewOrder(item: "ink", qty: 1), as_user(s, "anna")) catch e => panic(`{e}`)
+    const cancelled = cancel(OrderRef(id: made.id), as_user(s, "anna")) catch e => panic(`{e}`)
+    assert cancelled.status == OrderStatus.Cancelled
+    const again = cancel(OrderRef(id: made.id), as_user(s, "anna")) catch e => {
+        assert e == OrderError.AlreadyCancelled
+        cancelled
+    }
+    assert again == cancelled
+}
+
+test "listing filters by status" {
+    const s = store.new()
+    const a = create(NewOrder(item: "pen", qty: 1), as_user(s, "anna")) catch e => panic(`{e}`)
+    const _b = create(NewOrder(item: "ink", qty: 1), as_user(s, "anna")) catch e => panic(`{e}`)
+    const _cancelled = cancel(OrderRef(id: a.id), as_user(s, "anna")) catch e => panic(`{e}`)
+    const placed = list(Listing(status: "Placed"), as_user(s, "anna")) catch _ => []
+    assert placed.len() == 1
+    assert placed[0].item == "ink"
+}

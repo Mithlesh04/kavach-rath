@@ -1,0 +1,18 @@
+// Item: rath.User.signed_in
+// Category: misuse
+// About: signed_in takes no argument; to check a role, use has.
+// Spec: readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.User.has
+// Fix:
+//     print(user.signed_in() and user.has("admin"))
+// expect compile error
+
+use rath.{User}
+
+fn main() {
+    const user = User(id: "anna", roles: ["admin"])
+    print(user.signed_in("admin"))        // error: arguments
+}

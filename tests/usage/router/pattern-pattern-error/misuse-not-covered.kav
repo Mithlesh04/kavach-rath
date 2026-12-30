@@ -1,0 +1,30 @@
+// Item: router.pattern.PatternError
+// Category: misuse
+// About: A match on PatternError must handle every variant.
+// Spec: readme router, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     match e {
+//         PatternError.NoLeadingSlash(_) => "slash",
+//         PatternError.EmptyPiece(_) => "empty",
+//         PatternError.BadName(_, _) => "name",
+//         PatternError.RestNotLast(_) => "rest",
+//         PatternError.SameNameTwice(_, _) => "twice",
+//     }
+// expect compile error
+
+use router.pattern.{PatternError}
+
+fn kind(e: PatternError) -> String {
+    match e {      // error: not-covered
+        PatternError.NoLeadingSlash(_) => "slash",
+        PatternError.EmptyPiece(_) => "empty",
+        PatternError.BadName(_, _) => "name",
+    }
+}
+
+fn main() {
+    print(kind(PatternError.EmptyPiece(pattern: "/a/")))
+}

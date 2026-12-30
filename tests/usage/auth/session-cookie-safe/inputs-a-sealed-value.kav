@@ -1,0 +1,17 @@
+// Item: auth.session.cookie_safe
+// Category: inputs
+// About: A sealed session value is always cookie-safe text.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.session.seal
+// expect output: true
+
+use std.crypto
+use auth.session
+
+fn main() {
+    const text = session.seal(crypto.aes_key(), "__Host-sid", "u-7".bytes(), 2_000) catch e => panic(`{e}`)
+    print(session.cookie_safe(text))
+}

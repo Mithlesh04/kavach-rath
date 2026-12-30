@@ -1,0 +1,105 @@
+// The notes feature: its types, its errors and its handlers. Each user
+// sees only their own notes: another user's note is "not found", not
+// "forbidden", so ids can't be probed. Lists come in pages whose cursor
+// is sealed, so a client can neither read nor forge one.
+
+use std.time
+use paging
+use paging.{Page}
+use rath.{Ctx, Status}
+use store.{Store}
+
+/// A note a user wrote.
+pub type Note {
+    pub id: Int
+    pub body: String
+    pub done: Bool
+}
+
+/// What a client sends to write a note. The invariant is the validation:
+/// a broken one is a 422 naming the field, before the handler.
+pub type NewNote {
+    /// The text, 1 to 2,000 characters.
+    pub body: String
+
+    invariant body.len() > 0 and body.len() <= 2_000
+}
+
+/// A change to one note, by the `:id` piece of the path: the fields sent
+/// are changed, the others kept.
+pub type NoteChange {
+    pub id: Int
+    /// The new text, 1 to 2,000 characters.
+    pub body: String? = none
+    pub done: Bool? = none
+
+    invariant body == none or ((body ?? "").len() > 0 and (body ?? "").len() <= 2_000)
+}
+
+/// One note, by the `:id` piece of the path.
+pub type NoteRef {
+    pub id: Int
+}
+
+/// A page of notes, from the query string: `?limit=20&cursor=…`. Without
+/// a cursor, the first page; without a limit, 20; never more than 100.
+pub type Listing {
+    pub cursor: String? = none
+    pub limit: Int = 0
+}
+
+/// What can go wrong with notes. `status` says what each means in HTTP.
+pub type NoteError = NotFound | BadCursor | Unavailable(reason: String)
+
+extend NoteError: Status {
+    fn status(self) -> Int {
+        match self {
+            NoteError.NotFound => 404,
+            NoteError.BadCursor => 400,
+            NoteError.Unavailable(_) => 503,
+        }
+    }
+}
+
+/// Writes a note for the signed-in user.
+pub fn create(input: NewNote, ctx: Ctx<Store>) -> Note ! NoteError uses Fs {
+    try ctx.state.write(ctx.user.id, input.body)
+}
+
+/// One of the signed-in user's notes.
+pub fn get(input: NoteRef, ctx: Ctx<Store>) -> Note ! NoteError uses Fs {
+    const found = try ctx.state.find(input.id, ctx.user.id)
+    found ?? fail NoteError.NotFound
+}
+
+/// The signed-in user's notes, newest first, a page at a time. The next
+/// page's cursor is in `next`; it is `null` on the last page.
+pub fn list(input: Listing, ctx: Ctx<Store>) -> Page<Note> ! NoteError uses Fs, Clock {
+    const now = time.now_ms() / 1_000
+    const key = ctx.state.cursor_key()
+    const resume = paging.read(input.cursor, key, "notes", now) catch _ => fail NoteError.BadCursor
+    const after = if resume.is_empty() { 0 } else { Int(resume) catch _ => fail NoteError.BadCursor }
+    const n = paging.size(input.limit)
+    // One more than asked: is there a next page?
+    const rows = try ctx.state.page(ctx.user.id, after, n + 1)
+    const items = rows[:n]
+    // A cursor that can't be sealed fails the request: `next` as `null`
+    // would tell the client this was the last page.
+    let next: String? = none
+    if rows.len() > n {
+        next = paging.next_cursor(key, "notes", `{items[n - 1].id}`, now) catch _ => fail NoteError.Unavailable(reason: "a cursor couldn't be sealed")
+    }
+    Page(items: items, next: next)
+}
+
+/// Changes one of the signed-in user's notes, in one statement.
+pub fn change(input: NoteChange, ctx: Ctx<Store>) -> Note ! NoteError uses Fs {
+    const changed = try ctx.state.change(input.id, ctx.user.id, input.body, input.done)
+    changed ?? fail NoteError.NotFound
+}
+
+/// Removes one of the signed-in user's notes, and gives it back.
+pub fn remove(input: NoteRef, ctx: Ctx<Store>) -> Note ! NoteError uses Fs {
+    const removed = try ctx.state.remove(input.id, ctx.user.id)
+    removed ?? fail NoteError.NotFound
+}

@@ -1,0 +1,26 @@
+schema = 1
+item = "cors.headers"
+category = "edges"
+about = "{says}"
+spec = "readme cors, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use cors
+
+fn main() {
+    for h in cors.headers({policy}, "{origin}") {
+        print(`{{h.name}}: {{h.value}}`)
+    }
+}
+'''
+expect_output = ["{out}"]
+columns = ["case", "policy", "origin", "out", "says"]
+rows = [
+  ["star-without-credentials", 'cors.Policy(origins: ["*"])',                                  "https://a.example",   "vary: origin\naccess-control-allow-origin: *",                                                        "* is sent as * when the policy has no credentials."],
+  ["credentials",              'cors.Policy(origins: ["https://a.example"], credentials: true)', "https://a.example", "vary: origin\naccess-control-allow-origin: https://a.example\naccess-control-allow-credentials: true", "With credentials the origin is named and cookies are allowed."],
+  ["expose",                   'cors.Policy(origins: ["https://a.example"], expose: ["x-request-id", "ratelimit"])', "https://a.example", "vary: origin\naccess-control-allow-origin: https://a.example\naccess-control-expose-headers: x-request-id, ratelimit", "Headers the page may read are listed."],
+  ["pattern-names-origin",     'cors.Policy(origins: ["https://*.a.example"])',                 "https://m.a.example", "vary: origin\naccess-control-allow-origin: https://m.a.example",                                       "A pattern's match is named as the origin itself, never as the pattern."],
+  ["refused-origin",           'cors.Policy(origins: ["https://a.example"])',                   "https://b.example",   "vary: origin",                                                                                          "An origin that isn't allowed gets vary alone."],
+  ["star-with-credentials",    'cors.Policy(origins: ["*"], credentials: true)',                "https://b.example",   "vary: origin",                                                                                          "A policy with * and credentials that skipped check allows no site."],
+]

@@ -1,0 +1,50 @@
+// Orders: what clients send and get back, and what can go wrong.
+
+use rath.{Status}
+
+/// What a client sends to place an order.
+pub type NewOrder {
+    /// What to buy, 1 to 80 characters.
+    pub item: String
+    /// How many, 1 to 100.
+    pub qty: Int
+
+    invariant item_ok(item)
+    invariant qty >= 1 and qty <= 100
+}
+
+/// One order, by the `:id` piece of the path.
+pub type OrderRef {
+    pub id: String
+}
+
+/// An order.
+pub type Order {
+    pub id: String
+    pub owner: String
+    pub item: String
+    pub qty: Int
+    pub cancelled: Bool
+}
+
+/// What can go wrong with orders. Another user's order is `NotFound`, so
+/// ids can't be probed.
+pub type OrderError = NotFound | AlreadyCancelled
+
+extend OrderError: Status {
+    fn status(self) -> Int {
+        match self {
+            OrderError.NotFound => 404,
+            OrderError.AlreadyCancelled => 409,
+        }
+    }
+}
+
+/// Whether an item's name is 1 to 80 characters. (A function until
+/// Kavach's native compiler takes method calls written in an invariant.)
+pub fn item_ok(item: String) -> Bool
+    example item_ok("pen")
+    example not item_ok("")
+{
+    item.len() >= 1 and item.len() <= 80
+}

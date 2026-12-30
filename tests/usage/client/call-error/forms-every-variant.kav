@@ -1,0 +1,35 @@
+// Item: client.CallError
+// Category: forms
+// About: Every CallError variant, made for a route whose error is OrderError, and printed.
+// Spec: readme client, kavach 2.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: contract.ContractError
+// expect output: Failed(error: NotFound)
+// expect output: Refused(status: 401, code: "Unauthorized")
+// expect output: Network(reason: "connection refused")
+// expect output: BadAnswer(reason: "the answer isn't text")
+// expect output: BadInput(error: NotARecord)
+// expect output: Open
+// expect output: TimedOut
+
+use client.{CallError}
+use contract.{ContractError}
+
+type OrderError = NotFound
+
+fn main() {
+    const all: [CallError<OrderError>] = [
+        CallError.Failed(error: OrderError.NotFound),
+        CallError.Refused(status: 401, code: "Unauthorized"),
+        CallError.Network(reason: "connection refused"),
+        CallError.BadAnswer(reason: "the answer isn't text"),
+        CallError.BadInput(error: ContractError.NotARecord),
+        CallError.Open,
+        CallError.TimedOut,
+    ]
+    for e in all {
+        print(e)
+    }
+}

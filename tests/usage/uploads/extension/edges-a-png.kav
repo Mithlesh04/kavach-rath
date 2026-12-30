@@ -1,0 +1,14 @@
+// Item: uploads.extension
+// Category: edges
+// About: A saved PNG's path ends in .png, as the package's test of a saved photo shows.
+// Spec: contract, readme uploads
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: png
+
+use uploads
+
+fn main() {
+    print(uploads.extension(uploads.Kind.Png))
+}

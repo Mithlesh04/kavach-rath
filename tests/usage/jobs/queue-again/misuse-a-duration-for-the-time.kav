@@ -1,0 +1,18 @@
+// Item: jobs.Queue.again
+// Category: misuse
+// About: again takes the moment the job is due, in Unix milliseconds, not a Duration from now.
+// Spec: decision 0013, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     queue.again(id, 60_000) catch e => panic(`{e}`)
+// expect compile error
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const id = queue.add("report", "{}", 0, "", 0) catch e => panic(`{e}`)
+    queue.again(id, 60.seconds) catch e => panic(`{e}`)     // error: type-mismatch
+}

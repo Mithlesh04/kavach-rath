@@ -1,0 +1,17 @@
+// Item: client.links.new
+// Category: misuse
+// About: links.new takes no size: one connection is kept per service, made when first needed.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const kept = links.new()
+// expect compile error
+
+use client.links
+
+fn main() {
+    const kept = links.new(10)     // error: arguments
+    print(kept.size())
+}

@@ -1,0 +1,17 @@
+// Item: client.backoff_cap
+// Category: misuse
+// About: backoff_cap takes the Retry first, then the attempt.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(client.backoff_cap(Retry(attempts: 3), 2))
+// expect compile error
+
+use client
+use client.{Retry}
+
+fn main() {
+    print(client.backoff_cap(2, Retry(attempts: 3)))     // error: type-mismatch
+}

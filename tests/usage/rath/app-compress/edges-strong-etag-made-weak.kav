@@ -1,0 +1,33 @@
+// Item: rath.App.compress
+// Category: edges
+// About: A compressed answer's strong etag becomes weak, since its bytes differ from the plain ones; the plain answer keeps it strong, and a weak one stays as it is.
+// Spec: readme rath, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.raw, rath.request, std.http.json_response, std.json.of
+// expect output: W/"v1"
+// expect output: "v1"
+// expect output: W/"v2"
+
+use std.http
+use std.json
+use rath
+
+/// A long JSON answer with the etag `tag`.
+fn tagged(tag: String) -> Response {
+    const answer = http.json_response(200, json.of("a".repeat(2_000)))
+    answer with { headers: answer.headers + [Header(name: "etag", value: tag)] }
+}
+
+fn main() {
+    const app = rath.new()
+        .raw("GET", "/strong", (_, _, _) => tagged(`"v1"`), public: true)
+        .raw("GET", "/weak", (_, _, _) => tagged(`W/"v2"`), public: true)
+        .compress()
+        .ready() catch e => panic(`{e}`)
+    const br = [Header(name: "accept-encoding", value: "br")]
+    print(app.handle(rath.request("GET", "/strong", headers: br)).header("etag") ?? "none")
+    print(app.handle(rath.request("GET", "/strong")).header("etag") ?? "none")
+    print(app.handle(rath.request("GET", "/weak", headers: br)).header("etag") ?? "none")
+}

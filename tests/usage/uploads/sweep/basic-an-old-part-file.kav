@@ -1,0 +1,22 @@
+// Item: uploads.sweep
+// Category: basic
+// About: sweep removes a .part- file a crash left, when it last changed before the moment given, and says how many it removed.
+// Spec: readme uploads, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.fs.info, std.fs.list
+// Needs: files
+// File: uploads/.part-left.png
+//     half a photo
+// expect output: 1
+// expect output: 0
+
+use std.fs
+use uploads
+
+fn main() {
+    const changed = (fs.info("uploads/.part-left.png") catch e => panic(`{e}`)).modified_ms
+    print(uploads.sweep("uploads", changed + 1) catch e => panic(`{e}`))
+    print((fs.list("uploads") catch e => panic(`{e}`)).len())
+}

@@ -1,0 +1,25 @@
+// The store of idempotency keys stays capped: a flood of new keys can't
+// fill memory. At the cap, expired keys make room; live ones refuse more.
+
+/// `count` keys, each kept until `expires`.
+fn many(count: Int, expires: Int) -> {String: Stored}
+    require count >= 0 and count <= most_keys
+{
+    let all: {String: Stored} = {:}
+    for i in 0..count {
+        all[`k{i}`] = Stored(done: true, fingerprint: Bytes([]), expires: expires, status: 201, headers: [], body: Bytes([]))
+    }
+    all
+}
+
+test "a full store of live keys refuses a new one" {
+    const (kept, claim) = decide(many(most_keys, 1_000), "new", Bytes([1]), 10, 60)
+    assert claim is Claim.Full
+    assert kept.len() == most_keys
+}
+
+test "a full store of expired keys drops them and takes the new one" {
+    const (kept, claim) = decide(many(most_keys, 5), "new", Bytes([1]), 10, 60)
+    assert claim is Claim.Run
+    assert kept.len() == 1
+}

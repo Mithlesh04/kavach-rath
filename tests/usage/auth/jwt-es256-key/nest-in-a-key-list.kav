@@ -1,0 +1,20 @@
+// Item: auth.jwt.es256_key
+// Category: nest
+// About: Keys made inside a list literal, with an error handled in place, form a key set for rotation.
+// Spec: readme auth
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: list.map
+// expect output: e1,e2
+
+use std.crypto
+use auth.jwt
+
+fn main() {
+    const keys = [
+        jwt.es256_key("e1", crypto.p256_secret()) catch e => panic(`{e}`),
+        jwt.es256_key("e2", crypto.p256_secret()) catch e => panic(`{e}`),
+    ]
+    print(keys.map(k => k.kid).join(","))
+}

@@ -1,0 +1,24 @@
+schema = 1
+item = "config.parse.choice"
+category = "fails"
+about = "parse.choice refuses \"{raw}\" from {choices} ({name}), and the problem lists the choices."
+spec = "contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use config.parse
+
+fn main() {
+    const c = parse.choice("LEVEL", "{raw}", {choices}) catch p => {
+        print(p.problem)
+        return
+    }
+    print(c)
+}
+'''
+expect_output = ["{problem}"]
+columns = ["name", "raw", "choices", "problem"]
+rows = [
+  ["not-listed", "loud", '["debug", "info"]', 'must be one of debug, info, not "loud"'],
+  ["empty", "", '["debug", "info"]', 'must be one of debug, info, not ""'],
+]

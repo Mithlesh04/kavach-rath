@@ -1,0 +1,30 @@
+schema = 1
+item = "realtime.room.new_room"
+category = "inputs"
+about = "new_room takes its most members as {name}; three joins leave {want} members."
+spec = "readme realtime, contract"
+since = "0.1.0"
+source = "ai"
+uses = "realtime.room.Room.join, realtime.room.Room.size"
+template = '''
+use realtime.room
+
+type News = Shipped(id: Int) | Closed
+
+fn main() {
+    {setup}
+    const news = room.new_room<News>({most})
+    for _ in 0..3 {
+        const _member = news.join()
+    }
+    print(news.size())
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "setup", "most", "want"]
+rows = [
+  ["the default, 10,000",        "// most is left out",              "",                  "3"],
+  ["a literal",                  "// most is written out",           "most: 2",           "2"],
+  ["a variable",                 "const seats = 5",                  "most: seats",       "3"],
+  ["an expression",              "// most is worked out",            "most: 1 + 1",       "2"],
+]

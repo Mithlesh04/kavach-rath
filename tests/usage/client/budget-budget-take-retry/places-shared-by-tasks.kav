@@ -1,0 +1,29 @@
+// Item: client.budget.Budget.take_retry
+// Category: places
+// About: Ten tasks ask one budget for a retry at once; exactly five get one, whatever the order.
+// Spec: readme client, contract, kavach 9.1
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: spawn, task.wait, client.budget.new_budget
+// expect output: 5
+
+use client.budget
+use client.budget.{Budget}
+
+fn try_once(b: Budget) -> Int {
+    if b.take_retry() { 1 } else { 0 }
+}
+
+fn main() {
+    const b = budget.new_budget()
+    let tasks: [Task<Int>] = []
+    for _ in 0..10 {
+        tasks.push(spawn try_once(b))
+    }
+    let allowed = 0
+    for t in tasks {
+        allowed += t.wait() catch 0
+    }
+    print(allowed)
+}

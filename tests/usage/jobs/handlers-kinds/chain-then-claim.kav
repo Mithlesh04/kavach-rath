@@ -1,0 +1,29 @@
+// Item: jobs.Handlers.kinds
+// Category: chain
+// About: The kinds a worker has handlers for are what it claims: a job of another kind stays in the queue.
+// Spec: readme jobs, decision 0013
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.handlers, jobs.Handlers.on, jobs.Queue.claim
+// expect output: ["receipt"]
+// expect output: 1
+
+use jobs
+use jobs.memory
+
+pub type Receipt {
+    pub order: String
+}
+
+type WorkError = Failed
+
+fn main() {
+    const queue = memory.new()
+    const _a = queue.add("receipt", `\{"order":"o-1"}`, 0, "", 0) catch e => panic(`{e}`)
+    const _b = queue.add("invoice", "{}", 0, "", 0) catch e => panic(`{e}`)
+    const work = jobs.handlers().on<Receipt, WorkError>("receipt", (_, _) => {})
+    const got = queue.claim(0, 1_000, 10, work.kinds(), {:}) catch e => panic(`{e}`)
+    print(got.map(job => job.kind))
+    print(queue.size() - got.len())
+}

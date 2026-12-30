@@ -1,0 +1,39 @@
+// Item: rath.App.handle
+// Category: chain
+// About: The answer's body feeds json.parse, so a test reads one field of a problem: its code.
+// Spec: guide 3, guide 8
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.get, rath.App.ready, rath.request, std.json.parse
+// expect output: OutOfStock
+// expect output: pen
+
+use std.json
+use rath
+use rath.{Ctx, NoState, Status}
+
+type ItemRef {
+    item: String
+}
+
+type StockError = OutOfStock(item: String)
+
+extend StockError: Status {
+    fn status(self) -> Int {
+        match self {
+            StockError.OutOfStock(_) => 409,
+        }
+    }
+}
+
+fn check(input: ItemRef, _: Ctx<NoState>) -> ItemRef ! StockError {
+    fail StockError.OutOfStock(item: input.item)
+}
+
+fn main() {
+    const app = rath.new().get("/stock/:item", check, public: true).ready() catch e => panic(`{e}`)
+    const problem = json.parse(app.handle(rath.request("GET", "/stock/pen")).body.text() ?? "") catch _ => json.of(0)
+    print(problem["code"].text() ?? "")
+    print(problem["data"]["item"].text() ?? "")
+}

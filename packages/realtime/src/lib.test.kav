@@ -1,0 +1,34 @@
+// Typed messages in and out, without a network.
+
+type ChatIn = Say(text: String) | Leave
+
+type Shipped {
+    id: Int
+}
+
+type OrderEvent = Placed(id: Int) | Cancelled
+
+test "a text message becomes the socket's message type; others are refused" {
+    const said = decode<ChatIn>(WsMessage.Text(text: `\{"Say":\{"text":"hi"}}`)) catch e => panic(`{e}`)
+    assert said == ChatIn.Say(text: "hi")
+    const left = decode<ChatIn>(WsMessage.Text(text: `"Leave"`)) catch e => panic(`{e}`)
+    assert left == ChatIn.Leave
+    let refused = ""
+    const _x = decode<ChatIn>(WsMessage.Text(text: `\{"Shout":1}`)) catch _ => {
+        refused = "bad"
+        ChatIn.Leave
+    }
+    assert refused == "bad"
+    let binary = ""
+    const _y = decode<ChatIn>(WsMessage.Binary(data: Bytes([1]))) catch e => {
+        binary = `{e}`
+        ChatIn.Leave
+    }
+    assert binary == "NotText"
+}
+
+test "a union's variant names its event; a record is a message event" {
+    assert event_of(json.of(OrderEvent.Placed(id: 7))).name == "Placed"
+    assert event_of(json.of(OrderEvent.Cancelled)).name == "Cancelled"
+    assert event_of(json.of(Shipped(id: 7))) == Event(name: "message", data: json.of({"id": 7}))
+}

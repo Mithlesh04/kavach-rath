@@ -1,0 +1,10 @@
+[package]
+name = "service"
+version = "0.1.0"
+edition = "2026"
+
+[dependencies]
+rath = { path = "../../packages/rath", can = ["Net"] }
+config = { path = "../../packages/config", can = ["Env"] }
+cors = { path = "../../packages/cors" }
+auth = { path = "../../packages/auth" }

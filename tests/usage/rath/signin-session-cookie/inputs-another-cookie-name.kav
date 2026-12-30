@@ -1,0 +1,17 @@
+// Item: rath.signin.session_cookie
+// Category: inputs
+// About: Another cookie name, starting with __Host- as the guide asks, names the set-cookie value.
+// Spec: guide 5, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.User
+// expect output: true
+
+use rath.{User}
+use rath.signin
+
+fn main() {
+    const set = signin.session_cookie("k".repeat(32).bytes(), User(id: "anna"), 600, "__Host-shop") catch e => panic(`{e}`)
+    print(set.starts_with("__Host-shop="))
+}

@@ -1,0 +1,26 @@
+schema = 1
+item = "uploads.sweep"
+category = "inputs"
+about = "sweep takes the folder as {name}."
+spec = "readme uploads, contract"
+since = "0.1.0"
+source = "ai"
+needs = "files"
+files = { "uploads/.part-left.png" = '''
+half a photo
+''' }
+template = '''
+use uploads
+
+fn main() {
+    {setup}
+    print(uploads.sweep({dir}, 0) catch e => panic(`{{e}}`))
+}
+'''
+expect_output = ["0"]
+columns = ["name", "setup", "dir"]
+rows = [
+  ["a literal",             "// the folder is written out",                '"uploads"'],
+  ["a variable",            'const upload_dir = "uploads"',                "upload_dir"],
+  ["a function's result",   'const dir_of = () => "uploads"',              "dir_of()"],
+]

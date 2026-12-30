@@ -1,0 +1,18 @@
+// Item: cors.preflight
+// Category: misuse
+// About: The methods are a list, as the router gives them, not one text.
+// Spec: readme cors, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const answer = cors.preflight(policy, "https://shop.example", "POST", [], ["GET", "POST"])
+// expect compile error
+
+use cors
+
+fn main() {
+    const policy = cors.Policy(origins: ["https://shop.example"])
+    const answer = cors.preflight(policy, "https://shop.example", "POST", [], "GET, POST")      // error: type-mismatch
+    print(answer == none)
+}

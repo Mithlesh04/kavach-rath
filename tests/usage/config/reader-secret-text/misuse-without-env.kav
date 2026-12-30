@@ -1,0 +1,21 @@
+// Item: config.Reader.secret_text
+// Category: misuse
+// About: secret_text uses Env, so a `pub fn` that calls it must say uses Env, even with a reader from a map.
+// Spec: readme config, kavach 8.1, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     pub fn key_of(c: Reader) -> secret String uses Env {
+// expect compile error
+
+use config
+use config.{Reader}
+
+pub fn key_of(c: Reader) -> secret String {     // error: capability
+    c.secret_text("API_KEY")
+}
+
+fn main() {
+    const _key = key_of(config.from_map({"API_KEY": "k"}))
+}

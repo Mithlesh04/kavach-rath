@@ -1,0 +1,21 @@
+// Item: realtime.decode
+// Category: fails
+// About: A binary message is refused with NotText, whatever its bytes are.
+// Spec: readme realtime, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: NotText
+
+use std.http
+use realtime
+
+type ChatIn = Say(text: String) | Leave
+
+fn main() {
+    const message = realtime.decode<ChatIn>(WsMessage.Binary(data: `\{"Say":\{"text":"hi"}}`.bytes())) catch e => {
+        print(e)
+        return
+    }
+    print(message)
+}

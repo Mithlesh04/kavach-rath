@@ -1,0 +1,34 @@
+// Item: rath.Ctx
+// Category: edges
+// About: State that changes lives in a Shared value: every request's ctx.state reaches the same counter.
+// Spec: design architecture, guide 2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.app, rath.App.post, rath.App.handle, rath.request, shared.update
+// expect output: {"number":1}
+// expect output: {"number":2}
+// expect output: {"number":3}
+
+use rath
+use rath.{ApiError, Ctx, NoInput}
+
+/// The app's state: a counter every request shares.
+type Till {
+    sales: Shared<Int>
+}
+
+type Sale {
+    number: Int
+}
+
+fn sell(_: NoInput, ctx: Ctx<Till>) -> Sale ! ApiError {
+    Sale(number: ctx.state.sales.update(n => n + 1))
+}
+
+fn main() {
+    const app = rath.app(Till(sales: Shared(0))).post("/sales", sell, public: true).ready() catch e => panic(`{e}`)
+    for _ in 0..3 {
+        print(app.handle(rath.request("POST", "/sales")).body.text() ?? "")
+    }
+}

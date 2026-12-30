@@ -1,0 +1,25 @@
+// Item: jobs.schedule.Slot
+// Category: forms
+// About: Slots come from schedule.every; two made with the same period and offset are equal, and a different offset is not.
+// Spec: contract, kavach 1.8
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.schedule.every, jobs.schedule.Schedule, match
+// expect output: true
+// expect output: false
+
+use jobs.schedule
+use jobs.schedule.{Schedule, Slot}
+
+fn slot_of(s: Schedule) -> Slot? {
+    match s {
+        Schedule.Every(slot) => slot,
+        Schedule.At(_, _) => none,
+    }
+}
+
+fn main() {
+    print(slot_of(schedule.every(60_000, 0)) == slot_of(schedule.every(60_000, 0)))
+    print(slot_of(schedule.every(60_000, 0)) == slot_of(schedule.every(60_000, 1)))
+}

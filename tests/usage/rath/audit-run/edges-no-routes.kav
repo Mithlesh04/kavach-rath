@@ -1,0 +1,18 @@
+// Item: rath.audit.run
+// Category: edges
+// About: With no routes, the audit still tries path tricks and an unknown path; a Rath app refuses both.
+// Spec: guide 8, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.handle
+// expect output: 0
+
+use rath
+use rath.audit
+
+fn main() {
+    const app = rath.new().ready() catch e => panic(`{e}`)
+    const none_given: [audit.Target] = []
+    print(audit.run(none_given, r => app.handle(r)).len())
+}

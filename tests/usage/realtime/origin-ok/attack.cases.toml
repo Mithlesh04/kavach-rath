@@ -1,0 +1,17 @@
+schema = 1
+item = "realtime.origin_ok"
+category = "attack"
+about = "A browser page at the {name} origin may not open a socket to shop.example, so a cross-site page can't use the user's cookies there."
+spec = "readme realtime, contract, guide 5"
+since = "0.1.0"
+source = "ai"
+template = '''
+use realtime
+
+fn main() {
+    print(realtime.origin_ok("{origin}", "shop.example", []))
+}
+'''
+expect_output = ["false"]
+rows_from = "values"
+where = { family = "origin", name = ["other-site", "null", "suffix-trick", "prefix-trick", "plain-http"] }

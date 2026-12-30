@@ -1,0 +1,40 @@
+// Item: rath.App.post
+// Category: recipes
+// About: Axum takes `Path(cart)`, `Query(opts)` and `Json(body)` as separate extractors; a Rath handler takes one input record, filled by field name from the path, the query and the JSON body together.
+// Spec: guide 2, decision 0002
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.handle, rath.request, rath.new
+// expect output: 201 {"cart":"c-42","item":"pen","qty":2,"notify":true}
+
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+/// An item added to a cart.
+type AddItem {
+    /// From the path: `/carts/:cart/items`.
+    cart: String
+    /// From the query: `?notify=true`.
+    notify: Bool = false
+    /// From the JSON body.
+    item: String
+    qty: Int
+}
+
+type Added {
+    cart: String
+    item: String
+    qty: Int
+    notify: Bool
+}
+
+fn add_item(input: AddItem, _: Ctx<NoState>) -> Added ! ApiError {
+    Added(cart: input.cart, item: input.item, qty: input.qty, notify: input.notify)
+}
+
+fn main() {
+    const app = rath.new().post("/carts/:cart/items", add_item, public: true, status: 201).ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("POST", "/carts/c-42/items?notify=true", body: `\{"item":"pen","qty":2}`))
+    print(answer.status, answer.body.text() ?? "")
+}

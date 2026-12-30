@@ -1,0 +1,23 @@
+// Item: auth.jwt.ed25519_key
+// Category: inputs
+// About: A service's signing key is made from a seed kept as base64 text, as the orders mesh does.
+// Spec: readme auth, guide 7
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.base64.encode, std.base64.decode
+// expect output: billing EdDSA
+
+use std.base64
+use std.crypto
+use auth.jwt
+
+fn signing_key(name: String, seed: String) -> jwt.Key ! Error {
+    try jwt.ed25519_key(name, try base64.decode(seed))
+}
+
+fn main() {
+    const seed = base64.encode(reveal(crypto.ed25519_secret()))
+    const key = signing_key("billing", seed) catch e => panic(`{e}`)
+    print(`{key.kid} {key.alg}`)
+}

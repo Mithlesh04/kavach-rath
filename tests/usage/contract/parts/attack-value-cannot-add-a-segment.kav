@@ -1,0 +1,19 @@
+// Item: contract.parts
+// Category: attack
+// About: A value holding /, ? or # stays inside its own path piece: it can't add a segment, a query or a fragment.
+// Spec: readme contract, contract, readme url, decision 0003
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: /orders/..%2Fadmin
+// expect output: /orders/7%3Fadmin%3D1
+// expect output: /orders/7%23top
+
+use contract
+use contract.{ContractError}
+
+fn main() ! ContractError {
+    for id in ["../admin", "7?admin=1", "7#top"] {
+        print((try contract.parts("GET", "/orders/:id", {"id": id})).path)
+    }
+}

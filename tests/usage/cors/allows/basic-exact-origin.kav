@@ -1,0 +1,17 @@
+// Item: cors.allows
+// Category: basic
+// About: allows says whether a browser origin may call the API: an exact match may.
+// Spec: readme cors, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: true
+// expect output: false
+
+use cors
+
+fn main() {
+    const policy = cors.Policy(origins: ["https://shop.example"])
+    print(cors.allows(policy, "https://shop.example"))
+    print(cors.allows(policy, "https://blog.example"))
+}

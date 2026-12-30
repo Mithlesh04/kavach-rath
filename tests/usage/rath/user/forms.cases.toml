@@ -1,0 +1,26 @@
+schema = 1
+item = "rath.User"
+category = "forms"
+about = "A User written as {case} prints with every field, defaults filled in."
+spec = "readme rath, kavach 1.11, kavach 2.4"
+since = "0.1.0"
+source = "ai"
+template = '''
+use rath.{User}
+
+fn main() {
+    const user = {code}
+    print(user)
+}
+'''
+expect_output = ["{out}"]
+columns = ["case", "code", "out"]
+rows = [
+  ["only-the-id",              'User(id: "anna")',                                         'User(id: "anna", roles: [], via: "")'],
+  ["id-and-roles",             'User(id: "anna", roles: ["admin", "buyer"])',              'User(id: "anna", roles: ["admin", "buyer"], via: "")'],
+  ["every-field",              'User(id: "anna", roles: ["buyer"], via: "billing")',       'User(id: "anna", roles: ["buyer"], via: "billing")'],
+  ["fields-in-another-order",  'User(roles: ["buyer"], id: "anna")',                       'User(id: "anna", roles: ["buyer"], via: "")'],
+  ["copied-with-new-roles",    'User(id: "anna") with { roles: ["admin"] }',               'User(id: "anna", roles: ["admin"], via: "")'],
+  ["nobody-signed-in",         'User(id: "")',                                             'User(id: "", roles: [], via: "")'],
+  ["id-from-an-expression",    'User(id: "as" + "ha", roles: ["buyer"])',                  'User(id: "anna", roles: ["buyer"], via: "")'],
+]

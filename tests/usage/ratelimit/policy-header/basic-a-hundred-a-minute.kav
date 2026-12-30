@@ -1,0 +1,14 @@
+// Item: ratelimit.policy_header
+// Category: basic
+// About: policy_header gives the RateLimit-Policy value of a limit named api: its quota and its window in seconds.
+// Spec: readme ratelimit, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: "api";q=100;w=60
+
+use ratelimit
+
+fn main() {
+    print(ratelimit.policy_header("api", ratelimit.Limit(requests: 100, window_ms: 60_000, burst: 100)))
+}

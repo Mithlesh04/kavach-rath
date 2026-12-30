@@ -1,0 +1,17 @@
+// Item: cors.allows
+// Category: nest
+// About: allows runs inside filter's lambda to keep the origins a policy lets in.
+// Spec: readme cors, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: list.filter
+// expect output: ["https://a.shop.example", "https://b.c.shop.example"]
+
+use cors
+
+fn main() {
+    const policy = cors.Policy(origins: ["https://*.shop.example"])
+    const seen = ["https://a.shop.example", "https://shop.example", "https://b.c.shop.example", "https://evilshop.example"]
+    print(seen.filter(o => cors.allows(policy, o)))
+}

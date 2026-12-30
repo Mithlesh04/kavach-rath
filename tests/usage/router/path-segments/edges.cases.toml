@@ -1,0 +1,27 @@
+schema = 1
+item = "router.path.segments"
+category = "edges"
+about = "{says}"
+spec = "readme router, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use router.path.{PathError, segments}
+
+fn main() ! PathError {
+    print(try segments("{path}"))
+}
+'''
+expect_output = ["{out}"]
+columns = ["case", "path", "out", "says"]
+rows = [
+  ["query-only",       "/?a=1",          '[]',                  "The root with a query string has no pieces."],
+  ["fragment",         "/a#b",           '["a"]',               "A fragment is cut off."],
+  ["dots-in-query",    "/a?b/../c",      '["a"]',               "The query is cut off before splitting, so .. inside it is no segment."],
+  ["query-then-hash",  "/a?x=1#top",     '["a"]',               "A query and a fragment are both cut off."],
+  ["one-escape",       "/%41",           '["A"]',               "A piece that is one escape."],
+  ["plus-stays",       "/a+b",           '["a+b"]',             "In a path a + is a plus, not a space."],
+  ["raw-unicode",      "/café",          '["café"]',            "A piece already in Unicode."],
+  ["dot-inside-name",  "/files/.env",    '["files", ".env"]',   "A piece starting with a dot is not a dot segment."],
+  ["escaped-space",    "/a%20b/c",       '["a b", "c"]',        "An escaped space is decoded inside its piece."],
+]

@@ -1,0 +1,17 @@
+// Item: rath.logs.request
+// Category: misuse
+// About: logging gives no value, so there is nothing to keep.
+// Spec: design security-model, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     logs.request("GET", "/health", 200, 1, "req-00000001", "", "")
+// expect compile error
+
+use rath.logs
+
+fn main() {
+    const line = logs.request("GET", "/health", 200, 1, "req-00000001", "", "")        // error: no-value
+    print(line)
+}

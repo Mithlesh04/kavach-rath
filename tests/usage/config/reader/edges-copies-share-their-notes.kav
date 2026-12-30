@@ -1,0 +1,23 @@
+// Item: config.Reader
+// Category: edges
+// About: A copy of a Reader shares its notes: a problem noted through the copy is reported by done on the first.
+// Spec: readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map, config.Reader.int, config.Reader.done
+// expect output: settings are not right:
+// expect output:   PORT is not set
+
+use config
+use config.{Reader}
+
+fn read_port(c: Reader) -> Int {
+    c.int("PORT")
+}
+
+fn main() {
+    const c = config.from_map({:})
+    const _port = read_port(c)
+    c.done() catch e => print(config.describe(e))
+}

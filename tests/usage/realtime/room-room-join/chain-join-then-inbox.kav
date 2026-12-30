@@ -1,0 +1,23 @@
+// Item: realtime.room.Room.join
+// Category: chain
+// About: Only the inbox of a new member is kept, read straight off join's result.
+// Spec: readme realtime
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: realtime.room.new_room, realtime.room.Room.send
+// expect output: Shipped(id: 3)
+
+use realtime.room
+
+type News = Shipped(id: Int) | Closed
+
+fn main() {
+    const news = room.new_room<News>()
+    const inbox = news.join(capacity: 4).inbox
+    const _reached = news.send(News.Shipped(id: 3))
+    match inbox.take() {
+        Taken.Item(value) => print(value),
+        Taken.Closed => print("closed"),
+    }
+}

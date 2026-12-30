@@ -1,0 +1,15 @@
+// Item: jobs.handlers
+// Category: basic
+// About: handlers() starts with no kind handled.
+// Spec: contract, readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Handlers.kinds
+// expect output: []
+
+use jobs
+
+fn main() {
+    print(jobs.handlers().kinds())
+}

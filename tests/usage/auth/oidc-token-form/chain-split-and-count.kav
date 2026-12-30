@@ -1,0 +1,15 @@
+// Item: auth.oidc.token_form
+// Category: chain
+// About: The form splits into five fields in one chain.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: string.split, list.len
+// expect output: 5
+
+use auth.oidc
+
+fn main() {
+    print(oidc.token_form("c1", "https://a.example/back", "shop", "v").split("&").len())
+}

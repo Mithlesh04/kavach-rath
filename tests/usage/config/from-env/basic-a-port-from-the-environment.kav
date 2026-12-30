@@ -1,0 +1,16 @@
+// Item: config.from_env
+// Category: basic
+// About: A reader of the environment reads SHOP_PORT as a number.
+// Spec: readme config, guide 9
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.Reader.int
+// Env: SHOP_PORT=9000
+// expect output: 9000
+
+use config
+
+fn main() {
+    print(config.from_env().int("SHOP_PORT", default: 8080, min: 1, max: 65_535))
+}

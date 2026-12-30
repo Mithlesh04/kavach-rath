@@ -1,0 +1,60 @@
+// Account stories: handlers called directly, with a context.
+
+use rath
+use users.store
+use orders.store as order_store
+
+fn shop() -> Shop {
+    Shop(users: store.new_users(), orders: order_store.new_orders(), session_key: Bytes([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32]), admins: ["boss@example.com"])
+}
+
+fn anyone(s: Shop) -> Ctx<Shop> {
+    rath.context(s, User(id: ""))
+}
+
+test "sign up, then sign in with a sealed session cookie" {
+    const s = shop()
+    const made = sign_up(SignUp(email: "Anna@Example.com", password: "correct horse battery"), anyone(s)) catch e => panic(`{e}`)
+    assert made.email == "anna@example.com"
+    const ctx = anyone(s)
+    const me = sign_in(SignIn(email: "anna@example.com", password: "correct horse battery"), ctx) catch e => panic(`{e}`)
+    assert me.id == made.id
+    const cookie = ctx.added_headers()[0]
+    assert cookie.name == "set-cookie"
+    assert cookie.value.starts_with("__Host-sid=")
+}
+
+test "an email can't have two accounts" {
+    const s = shop()
+    const _first = sign_up(SignUp(email: "liam@example.com", password: "correct horse battery"), anyone(s)) catch e => panic(`{e}`)
+    let refused = false
+    const _second = sign_up(SignUp(email: "LIAM@example.com", password: "another long password"), anyone(s)) catch e => {
+        assert e == UserError.Taken
+        refused = true
+        Profile(id: "", email: "", admin: false)
+    }
+    assert refused
+}
+
+test "a wrong password and an unknown email give the same answer" {
+    const s = shop()
+    const _made = sign_up(SignUp(email: "anna@example.com", password: "correct horse battery"), anyone(s)) catch e => panic(`{e}`)
+    let wrong_password = ""
+    let unknown_email = ""
+    const _a = sign_in(SignIn(email: "anna@example.com", password: "nope nope nope"), anyone(s)) catch e => {
+        wrong_password = `{e}`
+        Profile(id: "", email: "", admin: false)
+    }
+    const _b = sign_in(SignIn(email: "nobody@example.com", password: "nope nope nope"), anyone(s)) catch e => {
+        unknown_email = `{e}`
+        Profile(id: "", email: "", admin: false)
+    }
+    assert wrong_password == "WrongCredentials"
+    assert wrong_password == unknown_email
+}
+
+test "an admin's profile says so" {
+    const s = shop()
+    const boss = sign_up(SignUp(email: "boss@example.com", password: "correct horse battery"), anyone(s)) catch e => panic(`{e}`)
+    assert boss.admin
+}

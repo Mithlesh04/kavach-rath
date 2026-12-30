@@ -1,0 +1,42 @@
+// Item: client.call
+// Category: basic
+// About: client.call sends a route's input to a service and gives back the route's result type.
+// Spec: readme client, guide 7
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: net
+// Uses: contract.route, std.http.serve, std.net.listen
+// expect output: placed o-1 pen
+
+use std.http
+use std.json
+use std.net
+use client
+use client.{Target}
+use contract
+use contract.{Route}
+
+type NewOrder {
+    pub item: String
+}
+
+type Order {
+    pub id: String
+    pub item: String
+}
+
+type OrderError = OutOfStock(item: String)
+
+fn create_order() -> Route<NewOrder, Order, OrderError> {
+    contract.route("POST", "/orders")
+}
+
+fn main() {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{e}`)
+    const orders = Target(address: listener.address(), tls: false)
+    const server = spawn http.serve(listener, _ => http.json_response(201, json.of(Order(id: "o-1", item: "pen"))))
+    const order = client.call(orders, create_order(), NewOrder(item: "pen")) catch e => panic(`{e}`)
+    print(`placed {order.id} {order.item}`)
+    server.cancel()
+}

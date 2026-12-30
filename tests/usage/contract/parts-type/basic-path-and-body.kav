@@ -1,0 +1,19 @@
+// Item: contract.Parts
+// Category: basic
+// About: Parts holds a request's path, with its query string, and its JSON body if it has one.
+// Spec: readme contract, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: contract.parts
+// expect output: /carts/c-1
+// expect output: {"sku":"pen","qty":2}
+
+use contract
+use contract.{ContractError}
+
+fn main() ! ContractError {
+    const p = try contract.parts("POST", "/carts/:cart", {"cart": "c-1", "sku": "pen", "qty": 2})
+    print(p.path)
+    print(p.body)
+}

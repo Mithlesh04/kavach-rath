@@ -1,0 +1,27 @@
+// Item: url.UrlError
+// Category: misuse
+// About: A match on UrlError must cover NulByte too.
+// Spec: readme url, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     match e {
+//         UrlError.BadEscape(_) => "bad escape",
+//         UrlError.NotText => "not text",
+//         UrlError.NulByte => "byte 0",
+//     }
+// expect compile error
+
+use url.{UrlError}
+
+fn why(e: UrlError) -> String {
+    match e {      // error: not-covered
+        UrlError.BadEscape(_) => "bad escape",
+        UrlError.NotText => "not text",
+    }
+}
+
+fn main() {
+    print(why(UrlError.NotText))
+}

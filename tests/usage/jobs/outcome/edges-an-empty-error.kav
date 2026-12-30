@@ -1,0 +1,16 @@
+// Item: jobs.Outcome
+// Category: edges
+// About: Failed with an empty error is still a failure: on the last try the job is buried with the try count as its reason.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.next, jobs.Policy
+// expect output: Bury(error: " (after 1 tries)")
+
+use jobs
+use jobs.{Outcome, Policy}
+
+fn main() {
+    print(jobs.next(Policy(attempts: 1), 1, Outcome.Failed(error: "")))
+}

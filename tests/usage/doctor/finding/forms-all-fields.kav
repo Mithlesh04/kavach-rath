@@ -1,0 +1,17 @@
+// Item: doctor.Finding
+// Category: forms
+// About: A Finding made with every field, as an app adds a check of its own, is reported with its why and fix under it.
+// Spec: readme doctor, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: doctor.report
+// expect output: true
+
+use doctor
+use doctor.{Finding, Level}
+
+fn main() {
+    const disk = Finding(name: "disk space", level: Level.Advice, found: "12% free, want at least 20%", why: "logs and uploads fill the disk", fix: "remove old logs")
+    print(doctor.report([disk]) == `advice   disk space: 12% free, want at least 20%\n         logs and uploads fill the disk\n         fix: remove old logs\n`)
+}

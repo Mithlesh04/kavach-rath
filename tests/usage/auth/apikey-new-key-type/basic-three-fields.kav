@@ -1,0 +1,16 @@
+// Item: auth.apikey.NewKey
+// Category: basic
+// About: A NewKey holds the key to show once, its public id and its hash.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.apikey.new_key
+// expect output: true true
+
+use auth.apikey
+
+fn main() {
+    const made = apikey.new_key("shop_live")
+    print(`{made.shown.starts_with(made.id)} {apikey.check(made.shown, made.hash)}`)
+}

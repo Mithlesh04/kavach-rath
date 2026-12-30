@@ -1,0 +1,15 @@
+// Item: rath.secure.bearer
+// Category: basic
+// About: The token of an authorization: Bearer header.
+// Spec: contract, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: abc
+
+use rath.secure
+
+fn main() {
+    const r = Request(method: "GET", path: "/", headers: [Header(name: "authorization", value: "Bearer abc")], body: Bytes([]))
+    print(secure.bearer(r) ?? "none")
+}

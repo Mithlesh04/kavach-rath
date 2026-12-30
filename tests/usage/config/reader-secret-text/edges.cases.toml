@@ -1,0 +1,28 @@
+schema = 1
+item = "config.Reader.secret_text"
+category = "edges"
+about = "A secret that is {name} gives {says}."
+spec = "readme config, guide 9"
+since = "0.1.0"
+source = "ai"
+uses = "config.from_map, config.Reader.done, config.describe"
+template = '''
+use config
+
+fn main() {
+    const c = config.from_map({values})
+    const _token = c.secret_text("TOKEN")
+    c.done() catch e => {
+        print(config.describe(e))
+        return
+    }
+    print("ok")
+}
+'''
+expect_output = ["{out}"]
+columns = ["name", "values", "says", "out"]
+rows = [
+  ["set", '{"TOKEN": "t-123"}', "no problem", "ok"],
+  ["set-but-empty", '{"TOKEN": ""}', "is set but empty", "settings are not right:\n  TOKEN is set but empty"],
+  ["not-set", "{:}", "is not set", "settings are not right:\n  TOKEN is not set"],
+]

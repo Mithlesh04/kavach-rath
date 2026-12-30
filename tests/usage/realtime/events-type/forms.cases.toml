@@ -1,0 +1,28 @@
+schema = 1
+item = "realtime.Events"
+category = "forms"
+about = "Events reaches a feed {name}."
+spec = "readme realtime, kavach 3.3, kavach 10.2"
+since = "0.1.0"
+source = "ai"
+uses = "realtime.events, realtime.Events.send"
+template = '''
+use std.http
+{imports}
+
+type Order = Placed(id: Int) | Cancelled
+
+{feed}
+
+fn main() {
+    const r = Request(method: "GET", path: "/feed", headers: [], body: Bytes([]))
+    print(realtime.events<Order>(r, {pass}).status)
+}
+'''
+expect_output = ["200"]
+columns = ["name", "imports", "feed", "pass"]
+rows = [
+  ["as a parameter type imported by name",        "use realtime\nuse realtime.{Events}", "fn feed(out: Events<Order>) ! NetError uses Net {\n    try out.send(Order.Cancelled)\n}",           "out => try feed(out)"],
+  ["as a parameter type with the package's name", "use realtime",                        "fn feed(out: realtime.Events<Order>) ! NetError uses Net {\n    try out.send(Order.Cancelled)\n}",  "out => try feed(out)"],
+  ["in a lambda, its type worked out",            "use realtime",                        "// the feed is written in place",                                                                   "out => try out.send(Order.Cancelled)"],
+]

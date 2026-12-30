@@ -1,0 +1,17 @@
+// Item: client.budget.retry
+// Category: misuse
+// About: The budget is counted in thousandths of a token, as a whole number, not as a fraction.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const (left, allowed) = budget.retry(5_500)
+// expect compile error
+
+use client.budget
+
+fn main() {
+    const (left, allowed) = budget.retry(5.5)     // error: type-mismatch
+    print(`{left} {allowed}`)
+}

@@ -1,0 +1,45 @@
+// Item: rath.App.idempotency
+// Category: attack
+// About: The same idempotency key sent with another body is refused with 422, and nothing more is charged.
+// Spec: readme rath, design architecture
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.post, rath.App.handle, rath.request
+// expect output: 201
+// expect output: 422
+// expect output: application/problem+json
+// expect output: 1
+
+use rath
+use rath.{ApiError, App, Ctx}
+
+type Till {
+    charges: Shared<Int>
+}
+
+type Charge {
+    amount: Int
+}
+
+type Charged {
+    number: Int
+}
+
+fn charge(_: Charge, ctx: Ctx<Till>) -> Charged ! ApiError {
+    Charged(number: ctx.state.charges.update(n => n + 1))
+}
+
+fn pay(app: App<Till>, key: String, amount: Int) -> Response {
+    app.handle(rath.request("POST", "/charges", body: `\{"amount":{amount}}`, headers: [Header(name: "idempotency-key", value: key)]))
+}
+
+fn main() {
+    const till = Till(charges: Shared(0))
+    const app = rath.app(till).idempotency().post("/charges", charge, public: true, status: 201).ready() catch e => panic(`{e}`)
+    print(pay(app, "pay-7f3a", 500).status)
+    const reused = pay(app, "pay-7f3a", 900)
+    print(reused.status)
+    print(reused.header("content-type") ?? "none")
+    print(till.charges.get())
+}

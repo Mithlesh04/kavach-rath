@@ -1,0 +1,16 @@
+// Item: router.Router.route
+// Category: chain
+// About: The router route gives is asked straight away with find.
+// Spec: readme router, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: router.new, router.Router.find
+// expect output: Matched(route: 3, params: {"slug": "spring-sale"})
+
+use router
+use router.{RouteError}
+
+fn main() ! RouteError {
+    print((try router.new().route("GET", "/blog/:slug", 3)).find("GET", "/blog/spring-sale"))
+}

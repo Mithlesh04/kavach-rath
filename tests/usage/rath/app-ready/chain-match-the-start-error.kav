@@ -1,0 +1,31 @@
+// Item: rath.App.ready
+// Category: chain
+// About: The StartError ready fails with feeds a match, so a program can say which rule its app broke.
+// Spec: design architecture, decision 0003
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.get, rath.StartError
+// expect output: /orders/:id needs sign-in, and the app has no auth
+
+use rath
+use rath.{ApiError, Ctx, NoState, StartError}
+
+type OrderRef {
+    id: Int
+}
+
+fn order(input: OrderRef, _: Ctx<NoState>) -> OrderRef ! ApiError {
+    input
+}
+
+fn main() {
+    const _app = rath.new().get("/orders/:id", order).ready() catch e => {
+        match e {
+            StartError.NoAuth(pattern) => print(`{pattern} needs sign-in, and the app has no auth`),
+            other => print(`another problem: {other}`),
+        }
+        return
+    }
+    print("ready")
+}

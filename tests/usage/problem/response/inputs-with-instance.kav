@@ -1,0 +1,17 @@
+// Item: problem.response
+// Category: inputs
+// About: A problem with the request's id added gives a body that names it.
+// Spec: readme problem, contract, guide 3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: problem.of_status
+// expect output: {"type":"about:blank","title":"Unauthorized","status":401,"code":"Unauthorized","instance":"req-9"}
+
+use problem
+
+fn main() {
+    const request_id = "req-9"
+    const answer = problem.response(problem.of_status(401) with { instance: request_id })
+    print(answer.body.text() ?? "")
+}

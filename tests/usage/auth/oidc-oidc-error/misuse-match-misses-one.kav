@@ -1,0 +1,27 @@
+// Item: auth.oidc.OidcError
+// Category: misuse
+// About: A match over OidcError covers both variants.
+// Spec: kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     fn reason(e: OidcError) -> String {
+//         match e {
+//             OidcError.Token(_) => "bad token",
+//             OidcError.WrongNonce => "another sign-in",
+//         }
+//     }
+// expect compile error
+
+use auth.oidc.{OidcError}
+
+fn reason(e: OidcError) -> String {
+    match e {     // error: not-covered
+        OidcError.Token(_) => "bad token",
+    }
+}
+
+fn main() {
+    print(reason(OidcError.WrongNonce))
+}

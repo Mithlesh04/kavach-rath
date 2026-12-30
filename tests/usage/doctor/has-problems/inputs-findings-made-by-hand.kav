@@ -1,0 +1,18 @@
+// Item: doctor.has_problems
+// Category: inputs
+// About: Findings made by hand: advice alone is no problem, a Problem is.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: doctor.Finding
+// expect output: false
+// expect output: true
+
+use doctor
+use doctor.{Finding, Level}
+
+fn main() {
+    print(doctor.has_problems([Finding(name: "x", level: Level.Advice, found: "1")]))
+    print(doctor.has_problems([Finding(name: "x", level: Level.Problem, found: "1")]))
+}

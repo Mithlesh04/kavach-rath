@@ -1,0 +1,33 @@
+// The service's settings, read once at start; every problem at once.
+
+use config
+use config.{ConfigError}
+
+/// What the service needs to run.
+pub type Settings {
+    pub port: Int
+    pub origins: [String]
+    /// Who issues the sign-in tokens, and the name tokens must be for.
+    pub issuer: String
+    pub audience: String
+    /// The issuer's Ed25519 public key, base64 (not a secret).
+    pub public_key: String
+    /// Whether the API docs (`/docs`) open without sign-in: for
+    /// development; off unless `DOCS_PUBLIC` says so.
+    pub docs_public: Bool
+}
+
+/// The settings, from the environment (and `.env` in development).
+pub fn load() -> Settings ! ConfigError uses Env {
+    const c = config.from_env()
+    const s = Settings(
+        port: c.int("PORT", default: 8080, min: 1, max: 65_535),
+        origins: c.list("CORS_ORIGINS", default: []),
+        issuer: c.text("AUTH_ISSUER"),
+        audience: c.text("AUTH_AUDIENCE", default: "service"),
+        public_key: c.text("AUTH_PUBLIC_KEY"),
+        docs_public: c.bool("DOCS_PUBLIC", default: false),
+    )
+    try c.done()
+    s
+}

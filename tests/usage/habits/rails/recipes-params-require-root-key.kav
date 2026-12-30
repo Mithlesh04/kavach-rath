@@ -1,0 +1,48 @@
+// Item: rath.App.post
+// Category: recipes
+// About: Rails clients wrap the body in a root key for `params.require(:order).permit(:item, :qty)`; a Rath input record's fields are the body's own, so `{"order": {…}}` is refused with 422 naming `order`, and the flat body is placed.
+// Spec: guide 2, decision 0003, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.auth, rath.User, rath.AuthError, rath.bearer, rath.request, std.json.parse
+// expect output: 422
+// expect output: `order` is not a field of this request.
+// expect output: 201
+
+use std.json
+use rath
+use rath.{ApiError, AuthError, Ctx, NoState, User}
+
+/// What a client sends to place an order: exactly these fields.
+type NewOrder {
+    item: String
+    qty: Int
+}
+
+type Order {
+    item: String
+    qty: Int
+    owner: String
+}
+
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    if token != "t-anna" {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "anna")
+}
+
+fn place(input: NewOrder, ctx: Ctx<NoState>) -> Order ! ApiError {
+    Order(item: input.item, qty: input.qty, owner: ctx.user.id)
+}
+
+fn main() {
+    const app = rath.new().auth(sign_in).post("/orders", place, status: 201).ready() catch e => panic(`{e}`)
+    const wrapped = app.handle(rath.request("POST", "/orders", body: `\{"order":\{"item":"pen","qty":2}}`, token: "t-anna"))
+    const problem = json.parse(wrapped.body.text() ?? "") catch _ => json.of(0)
+    print(wrapped.status)
+    print(problem["detail"].text() ?? "")
+    print(app.handle(rath.request("POST", "/orders", body: `\{"item":"pen","qty":2}`, token: "t-anna")).status)
+}

@@ -1,0 +1,36 @@
+// Item: rath.App.handle
+// Category: attack
+// About: A CORS preflight from an origin the policy doesn't name is answered 403, with no access-control-allow-origin.
+// Spec: guide 3, guide 5, design architecture, decision 0003
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.cors, rath.App.post, rath.App.ready, rath.request, cors.Policy
+// expect output: 403
+// expect output: none
+
+use rath
+use rath.{ApiError, Ctx, NoState}
+use cors
+
+type Note {
+    text: String
+}
+
+fn keep(input: Note, _: Ctx<NoState>) -> Note ! ApiError {
+    input
+}
+
+fn main() {
+    const app = rath.new()
+        .cors(cors.Policy(origins: ["https://shop.example"]))
+        .post("/notes", keep, public: true)
+        .ready() catch e => panic(`{e}`)
+    const asking = rath.request("OPTIONS", "/notes", headers: [
+        Header(name: "origin", value: "https://evil.example"),
+        Header(name: "access-control-request-method", value: "POST"),
+    ])
+    const answer = app.handle(asking)
+    print(answer.status)
+    print(answer.header("access-control-allow-origin") ?? "none")
+}

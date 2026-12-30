@@ -1,0 +1,36 @@
+schema = 1
+item = "realtime.decode"
+category = "fails"
+about = "decode refuses {name} with BadMessage."
+spec = "readme realtime, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use std.http
+use realtime
+use realtime.{SocketError}
+
+type ChatIn = Say(text: String) | Leave
+
+fn main() {
+    const message = realtime.decode<ChatIn>(WsMessage.Text(text: `{text}`)) catch e => {
+        match e {
+            SocketError.BadMessage(_) => print("BadMessage"),
+            _ => print("another error"),
+        }
+        return
+    }
+    print(message)
+}
+'''
+expect_output = ["BadMessage"]
+columns = ["name", "text"]
+rows = [
+  ["a variant the type doesn't have",        '\{"Shout":1}'],
+  ["text that isn't JSON",                   "hello"],
+  ["empty text",                             ""],
+  ["a field of the wrong type",              '\{"Say":\{"text":5}}'],
+  ["a variant missing its field",            '\{"Say":\{}}'],
+  ["a JSON array",                           "[[[[[[[[]]]]]]]]"],
+  ["the variant name in the wrong case",     '"leave"'],
+]

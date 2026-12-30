@@ -1,0 +1,18 @@
+// Item: client.build
+// Category: attack
+// About: An id from a user that holds ../ can't climb out of the route's path: its slash is encoded.
+// Spec: readme contract, readme url
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: contract.parts, url.encode
+// expect output: /orders/..%2Fadmin
+
+use std.json
+use client
+
+fn main() {
+    const from_user = "../admin"
+    const built = client.build("GET", "/orders/:id", json.of({"id": from_user}), "orders.internal:8443", "", "") catch e => panic(`{e}`)
+    print(built.headers.filter(h => h.name == ":path").map(h => h.value).join(""))
+}

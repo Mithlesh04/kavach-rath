@@ -1,0 +1,19 @@
+// Item: cors.Policy
+// Category: forms
+// About: The origins come from a setting's text, split at commas, as an app reads them at start.
+// Spec: readme cors, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: string.split, cors.allows
+// expect output: 2
+// expect output: true
+
+use cors
+
+fn main() {
+    const setting = "https://shop.example,https://admin.shop.example"
+    const policy = cors.Policy(origins: setting.split(","), credentials: true)
+    print(policy.origins.len())
+    print(cors.allows(policy, "https://admin.shop.example"))
+}

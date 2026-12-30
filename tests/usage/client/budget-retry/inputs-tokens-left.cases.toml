@@ -1,0 +1,24 @@
+schema = 1
+item = "client.budget.retry"
+category = "inputs"
+about = "With {milli} thousandths of a token left, a retry {verdict}: retries go out only while more than half the 10 tokens are left."
+spec = "readme client, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use client.budget
+
+fn main() {
+    const (left, allowed) = budget.retry({milli})
+    print(`{{left}} {{allowed}}`)
+}
+'''
+expect_output = ["{left} {allowed}"]
+columns = ["case", "milli", "left", "allowed", "verdict"]
+rows = [
+  ["full",              "10_000", "9000", "true",  "goes out and costs one token"],
+  ["just-over-half",    "5_001",  "4001", "true",  "goes out and costs one token"],
+  ["five-and-a-half",   "5_500",  "4500", "true",  "goes out and costs one token"],
+  ["exactly-half",      "5_000",  "5000", "false", "is refused and costs nothing"],
+  ["empty",             "0",      "0",    "false", "is refused and costs nothing"],
+]

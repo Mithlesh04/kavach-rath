@@ -1,0 +1,14 @@
+// Item: uploads.shown
+// Category: basic
+// About: shown keeps only the last piece of a user's file name, so a name that climbs folders shows as a plain name.
+// Spec: readme uploads, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: passwd
+
+use uploads
+
+fn main() {
+    print(uploads.shown("../../etc/passwd"))
+}

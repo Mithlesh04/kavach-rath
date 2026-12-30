@@ -1,0 +1,43 @@
+// Item: jobs.step
+// Category: mix
+// About: The jobs of one round run at the same time: each waits until all four have started, which only works if they run at once.
+// Spec: readme jobs, decision 0013
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.Policy, Shared
+// expect test pass
+
+use std.time
+use jobs
+use jobs.{Policy}
+use jobs.memory
+
+pub type Receipt {
+    pub order: String
+}
+
+type MailError = Down
+
+test "four at once" uses Net, Clock, Random {
+    const queue = memory.new()
+    const arrived = Shared(0)
+    const saw_all = Shared(0)
+    const together = jobs.handlers().on<Receipt, MailError>("receipt", (_, _) => {
+        const _now = arrived.update(n => n + 1)
+        let waited = 0
+        while arrived.get() < 4 and waited < 300 {
+            time.sleep_ms(10)
+            waited += 1
+        }
+        if arrived.get() >= 4 {
+            const _seen = saw_all.update(n => n + 1)
+        }
+    })
+    for n in 1..5 {
+        const _id = jobs.add(queue, "receipt", Receipt(order: `o-{n}`)) catch e => panic(`{e}`)
+    }
+    assert (jobs.step(queue, together, Policy(batch: 4)) catch e => panic(`{e}`)) == 4
+    assert saw_all.get() == 4
+}

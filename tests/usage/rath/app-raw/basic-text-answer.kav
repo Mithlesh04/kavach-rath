@@ -1,0 +1,20 @@
+// Item: rath.App.raw
+// Category: basic
+// About: A public raw route answers with the Response its function builds from the raw request.
+// Spec: guide 2, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.http.text, rath.new, rath.App.ready, rath.App.handle, rath.request
+// expect output: 200
+// expect output: ok
+
+use std.http
+use rath
+
+fn main() {
+    const app = rath.new().raw("GET", "/health", (_, _, _) => http.text(200, "ok"), public: true).ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("GET", "/health"))
+    print(answer.status)
+    print(answer.body.text() ?? "")
+}

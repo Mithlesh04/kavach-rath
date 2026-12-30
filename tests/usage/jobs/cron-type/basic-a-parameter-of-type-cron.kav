@@ -1,0 +1,22 @@
+// Item: jobs.Cron
+// Category: basic
+// About: A function takes a Cron and adds a schedule with it; the caller gives a cron literal.
+// Spec: guide 10, kavach 10.15
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.cron, jobs.Handlers.cron, jobs.Handlers.kinds
+// expect output: ["backup"]
+
+use jobs
+use jobs.{Cron, Handlers, cron}
+
+type BackupError = Down
+
+fn with_backup(h: Handlers, when: Cron) -> Handlers {
+    h.cron<BackupError>("backup", when, _ => {})
+}
+
+fn main() {
+    print(with_backup(jobs.handlers(), cron"0 2 * * SUN").kinds())
+}

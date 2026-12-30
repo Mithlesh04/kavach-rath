@@ -1,0 +1,27 @@
+// Item: auth.jwk.JwkError
+// Category: misuse
+// About: A match over JwkError covers both variants.
+// Spec: kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     fn reason(e: JwkError) -> String {
+//         match e {
+//             JwkError.NotJson => "not JSON",
+//             JwkError.NoUsableKeys(_) => "no usable key",
+//         }
+//     }
+// expect compile error
+
+use auth.jwk.{JwkError}
+
+fn reason(e: JwkError) -> String {
+    match e {     // error: not-covered
+        JwkError.NotJson => "not JSON",
+    }
+}
+
+fn main() {
+    print(reason(JwkError.NotJson))
+}

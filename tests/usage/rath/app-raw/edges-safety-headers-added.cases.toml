@@ -1,0 +1,27 @@
+schema = 1
+item = "rath.App.raw"
+category = "edges"
+about = "A raw route's answer, built without any safety header, still goes out with {header}: {value}."
+spec = "design security-model, decision 0003"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.App.ready, rath.App.handle, rath.request"
+template = '''
+use rath
+use rath.{Ctx, NoState}
+
+fn main() {
+    const bare = (_: Request, _: {String: String}, _: Ctx<NoState>) => Response(status: 200, headers: [], body: "hi".bytes())
+    const app = rath.new().raw("GET", "/bare", bare, public: true).ready() catch e => panic(`{{e}}`)
+    print(app.handle(rath.request("GET", "/bare")).header("{header}") ?? "missing")
+}
+'''
+expect_output = ["{value}"]
+columns = ["header", "value"]
+rows = [
+  ["x-content-type-options",        "nosniff"],
+  ["x-frame-options",               "DENY"],
+  ["referrer-policy",               "no-referrer"],
+  ["content-security-policy",       "default-src 'none'; frame-ancestors 'none'"],
+  ["cross-origin-resource-policy",  "same-origin"],
+]

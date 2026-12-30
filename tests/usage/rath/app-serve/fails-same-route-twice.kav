@@ -1,0 +1,37 @@
+// Item: rath.App.serve
+// Category: fails
+// About: Serving one contract route twice clashes: ready refuses the app with StartError.BadRoute, the method and pattern already taken.
+// Spec: design architecture, readme router
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: contract.route, rath.new, rath.App.ready, rath.StartError
+// expect output: BadRoute(error: Taken(method: "GET", pattern: "/orders/:id"))
+
+use contract
+use contract.{Route}
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type OrderRef {
+    id: Int
+}
+
+fn get_order() -> Route<OrderRef, OrderRef, ApiError> {
+    contract.route("GET", "/orders/:id")
+}
+
+fn show(input: OrderRef, _: Ctx<NoState>) -> OrderRef ! ApiError {
+    input
+}
+
+fn main() {
+    const app = rath.new()
+        .serve(get_order(), show, public: true)
+        .serve(get_order(), show, public: true)
+        .ready() catch e => {
+            print(e)
+            return
+        }
+    print(app.handle(rath.request("GET", "/orders/7")).status)
+}

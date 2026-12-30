@@ -1,0 +1,30 @@
+schema = 1
+item = "auth.jwt.sign"
+category = "fails"
+about = "A key that only checks ({case}) can't sign: jwt.sign fails with CantSign."
+spec = "readme auth, contract"
+since = "0.1.0"
+source = "ai"
+uses = "auth.jwt.public_key, auth.jwt.rsa_key"
+template = '''
+use std.crypto
+use auth.jwt
+
+fn main() {
+    const key = {make}
+    const claims = jwt.Claims(sub: "anna", iss: "https://id.example.com", aud: ["orders"], exp: 2_000)
+    const _token = jwt.sign(claims, key) catch e => {
+        print(e)
+        return
+    }
+    print("signed")
+}
+'''
+expect_output = ['CantSign(reason: "this key only checks")']
+columns = ["case", "make"]
+rows = [
+  ["public-eddsa", 'jwt.public_key("p1", jwt.Algorithm.EdDSA, crypto.ed25519_public(crypto.ed25519_secret()) catch e => panic(`{e}`))'],
+  ["public-es256", 'jwt.public_key("p2", jwt.Algorithm.ES256, crypto.p256_public(crypto.p256_secret()) catch e => panic(`{e}`))'],
+  ["rsa-rs256",    'jwt.rsa_key("r1", jwt.Algorithm.RS256, crypto.random_bytes(256), Bytes([1, 0, 1]))'],
+  ["rsa-ps256",    'jwt.rsa_key("r2", jwt.Algorithm.PS256, crypto.random_bytes(256), Bytes([1, 0, 1]))'],
+]

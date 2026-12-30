@@ -1,0 +1,16 @@
+// Item: jobs.Handlers.kinds
+// Category: misuse
+// About: kinds() takes no arguments; to ask about one kind, use contains on its result.
+// Spec: readme jobs, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(jobs.handlers().kinds().contains("receipt"))
+// expect compile error
+
+use jobs
+
+fn main() {
+    print(jobs.handlers().kinds("receipt"))     // error: arguments
+}

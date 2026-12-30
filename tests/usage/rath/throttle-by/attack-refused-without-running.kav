@@ -1,0 +1,48 @@
+// Item: rath.throttle.By
+// Category: attack
+// About: A request past the limit gets a problem-details 429 with retry-after, the handler doesn't run, and every answer states the policy.
+// Spec: readme rath, guide 5, design architecture
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.rate_limit, rath.App.get, rath.App.handle, rath.request, ratelimit.Limit
+// expect output: "default";q=1;w=60
+// expect output: 429
+// expect output: application/problem+json
+// expect output: true
+// expect output: "default";q=1;w=60
+// expect output: 1
+
+use ratelimit
+use rath
+use rath.{ApiError, Ctx, NoInput}
+use rath.throttle
+
+type Counter {
+    calls: Shared<Int>
+}
+
+type Count {
+    n: Int
+}
+
+fn count(_: NoInput, ctx: Ctx<Counter>) -> Count ! ApiError {
+    Count(n: ctx.state.calls.update(n => n + 1))
+}
+
+fn main() {
+    const counter = Counter(calls: Shared(0))
+    const app = rath.app(counter)
+        .get("/count", count, public: true)
+        .rate_limit(ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 1), by: throttle.By.Header(name: "x-api-key"))
+        .ready() catch e => panic(`{e}`)
+    const keyed = [Header(name: "x-api-key", value: "key-anna")]
+    const first = app.handle(rath.request("GET", "/count", headers: keyed))
+    const second = app.handle(rath.request("GET", "/count", headers: keyed))
+    print(first.header("ratelimit-policy") ?? "none")
+    print(second.status)
+    print(second.header("content-type") ?? "none")
+    print(second.header("retry-after") != none)
+    print(second.header("ratelimit-policy") ?? "none")
+    print(counter.calls.get())
+}

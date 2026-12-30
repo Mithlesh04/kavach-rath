@@ -1,0 +1,41 @@
+schema = 1
+item = "rath.App.auth"
+category = "attack"
+about = "A signed-in route asked with the {name} token (authorization `{header}`) answers 401 with www-authenticate Bearer, and the handler never runs."
+spec = "guide 5, guide 3, decision 0003"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.bearer, rath.User, rath.AuthError, rath.App.get, rath.App.ready, rath.App.handle, rath.request"
+rows_from = "values"
+where = { family = "token", name = ["none", "unknown", "wrong-scheme", "empty-bearer"] }
+template = '''
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+
+type Me {
+    id: String
+}
+
+fn me(_: NoInput, ctx: Ctx<NoState>) -> Me ! ApiError {
+    print("the handler ran")
+    Me(id: ctx.user.id)
+}
+
+/// A fake sign-in: one known token.
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    if token != "t-anna" {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "anna")
+}
+
+fn main() {
+    const app = rath.new().auth(sign_in).get("/me", me).ready() catch e => panic(`{{e}}`)
+    const answer = app.handle(rath.request("GET", "/me", headers: [Header(name: "authorization", value: "{header}")]))
+    print(answer.status)
+    print(answer.header("www-authenticate") ?? "")
+    print(answer.header("content-type") ?? "")
+}
+'''
+expect_output = ["401", "Bearer", "application/problem+json"]

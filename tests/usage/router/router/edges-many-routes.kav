@@ -1,0 +1,20 @@
+// Item: router.Router
+// Category: edges
+// About: A Router with five hundred routes still finds the last one added.
+// Spec: readme router
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: router.new, router.Router.route, router.Router.find, for
+// expect output: Matched(route: 499, params: {:})
+
+use router
+use router.{RouteError}
+
+fn main() ! RouteError {
+    let routes = router.new()
+    for i in 0..500 {
+        routes = try routes.route("GET", `/pages/p{i}`, i)
+    }
+    print(routes.find("GET", "/pages/p499"))
+}

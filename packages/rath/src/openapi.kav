@@ -1,0 +1,206 @@
+// The OpenAPI 3.1 description of an app, made from its routes' types when
+// the app starts: it can't drift from the code, because it is the code.
+// Swagger UI, Postman and client generators read it.
+
+use std.http
+use std.json
+
+/// One route, as the description needs it: its input, output and error
+/// schemas come from `json.schema` of the handler's types.
+pub(out) type Operation {
+    pub method: String
+    pub pattern: String
+    pub public: Bool
+    pub status: Int
+    pub input: Json
+    pub output: Json
+    pub error: Json
+    pub summary: String = ""
+    pub description: String = ""
+}
+
+/// The parts of a handler's `///` comment: its first sentence is the
+/// summary, and the whole comment the description when it says more.
+pub fn summary_of(doc: String) -> String
+    example summary_of("Makes an order. Charges the card.") == "Makes an order."
+    example summary_of("Lists the orders") == "Lists the orders"
+    example summary_of("") == ""
+{
+    if let end = doc.index_of(". ") {
+        return doc[:end + 1]
+    }
+    doc
+}
+
+/// The OpenAPI form of a route pattern: `/orders/:id` is `/orders/{id}`.
+pub fn path_of(pattern: String) -> String
+    example path_of("/orders/:id/items") == `/orders/\{id}/items`
+    example path_of("/files/*path") == `/files/\{path}`
+    example path_of("/") == "/"
+{
+    if pattern == "/" {
+        return "/"
+    }
+    let out: [String] = []
+    for piece in pattern[1:].split("/") {
+        if piece.starts_with(":") or piece.starts_with("*") {
+            out.push("{" + piece[1:] + "}")
+        } else {
+            out.push(piece)
+        }
+    }
+    "/" + out.join("/")
+}
+
+/// The names of a pattern's named pieces.
+pub fn names_in(pattern: String) -> [String]
+    example names_in("/orders/:id/items/*rest") == ["id", "rest"]
+    example names_in("/") == []
+{
+    pattern.split("/").filter(p => p.starts_with(":") or p.starts_with("*")).map(p => p[1:])
+}
+
+/// The names of an error schema's variants: the codes its problems carry.
+pub fn codes(error: Json) -> [String]
+    example codes(json.parse(`\{"anyOf": [\{"enum": ["NotFound"]}, \{"properties": \{"OutOfStock": \{}}}]}`) catch _ => json.of(0)) == ["NotFound", "OutOfStock"]
+    example codes(json.of(0)) == []
+{
+    let out: [String] = []
+    for option in error["anyOf"].list() ?? [] {
+        for name in option["enum"].list() ?? [] {
+            out.push(name.text() ?? continue)
+        }
+        for name in (option["properties"].object() ?? {:}).keys() {
+            out.push(name)
+        }
+    }
+    out
+}
+
+/// A name for the operation, unique per method and path, for generated
+/// clients: `get_orders_id`.
+pub fn operation_id(method: String, pattern: String) -> String
+    example operation_id("GET", "/orders/:id") == "get_orders_id"
+    example operation_id("POST", "/") == "post_root"
+{
+    const parts = pattern.split("/").filter(p => not p.is_empty()).map(p => p.replace(":", "").replace("*", "").replace("-", "_").replace(".", "_"))
+    const tail = if parts.is_empty() { "root" } else { parts.join("_") }
+    `{method.lower()}_{tail}`
+}
+
+/// The feature a route belongs to, for grouping in Swagger UI: the first
+/// fixed piece of its path after `api` and version pieces (`v1`, `v2`, …).
+pub fn tag_of(pattern: String) -> String
+    example tag_of("/orders/:id") == "orders"
+    example tag_of("/api/v2/users/:id/orders") == "users"
+    example tag_of("/:id") == "root"
+    example tag_of("/") == "root"
+{
+    for piece in pattern.split("/") {
+        if piece.is_empty() or piece.starts_with(":") or piece.starts_with("*") or piece == "api" {
+            continue
+        }
+        const rest = piece[1:]
+        if piece.starts_with("v") and not rest.is_empty() and rest.chars().all(c => "0123456789".contains(`{c}`)) {
+            continue
+        }
+        return piece
+    }
+    "root"
+}
+
+/// The operation object for one route.
+fn operation(op: Operation) -> Json {
+    const props = op.input["properties"].object() ?? {:}
+    const required = (op.input["required"].list() ?? []).map(r => r.text() ?? "")
+    const in_path = names_in(op.pattern)
+    const has_body = op.method == "POST" or op.method == "PUT" or op.method == "PATCH"
+    let params: [Json] = []
+    let body_props: {String: Json} = {:}
+    let body_required: [Json] = []
+    for (name, schema) in props {
+        if in_path.contains(name) {
+            params.push(json.of({"name": json.of(name), "in": json.of("path"), "required": json.of(true), "schema": schema}))
+        } else if has_body {
+            body_props[name] = schema
+            if required.contains(name) {
+                body_required.push(json.of(name))
+            }
+        } else {
+            params.push(json.of({"name": json.of(name), "in": json.of("query"), "required": json.of(required.contains(name)), "schema": schema}))
+        }
+    }
+    const error_codes = codes(op.error)
+    const problem_text = if error_codes.is_empty() { "An error, as problem details (RFC 9457)." } else { `An error, as problem details (RFC 9457). Its \`code\` is one of: {error_codes.join(", ")}.` }
+    let doc: {String: Json} = {
+        "operationId": json.of(operation_id(op.method, op.pattern)),
+        "tags": json.of([tag_of(op.pattern)]),
+        "parameters": json.of(params),
+        "responses": json.of({
+            `{op.status}`: json.of({"description": json.of("Success."), "content": json.of({"application/json": json.of({"schema": op.output})})}),
+            "default": json.of({"description": json.of(problem_text), "content": json.of({"application/problem+json": json.of({"schema": json.of({"$ref": "#/components/schemas/Problem"})})})}),
+        }),
+    }
+    if not op.summary.is_empty() {
+        doc["summary"] = json.of(op.summary)
+    }
+    if op.description != op.summary and not op.description.is_empty() {
+        doc["description"] = json.of(op.description)
+    }
+    if has_body and not body_props.is_empty() {
+        const body_schema = json.of({"type": json.of("object"), "properties": json.of(body_props), "required": json.of(body_required), "additionalProperties": json.of(false)})
+        doc["requestBody"] = json.of({"required": json.of(true), "content": json.of({"application/json": json.of({"schema": body_schema})})})
+    }
+    const no_scopes: [Json] = []
+    doc["security"] = if op.public { json.of(no_scopes) } else { json.of([json.of({"bearer": json.of(no_scopes)})]) }
+    json.of(doc)
+}
+
+/// The problem-details schema every error answer follows.
+fn problem_schema() -> Json {
+    json.of({
+        "type": json.of("object"),
+        "required": json.of(["type", "title", "status", "code"]),
+        "properties": json.of({
+            "type": json.of({"type": "string"}),
+            "title": json.of({"type": "string"}),
+            "status": json.of({"type": "integer"}),
+            "code": json.of({"type": "string"}),
+            "detail": json.of({"type": "string"}),
+            "instance": json.of({"type": "string"}),
+            "errors": json.of({"type": json.of("array"), "items": json.of({"type": json.of("object"), "properties": json.of({"path": json.of({"type": "string"}), "problem": json.of({"type": "string"})})})}),
+            "data": json.of({"description": "The error's own fields."}),
+        }),
+    })
+}
+
+/// The OpenAPI 3.1 document of an API named `title` at `version`.
+pub fn document(title: String, version: String, ops: [Operation]) -> Json
+    example document("Shop", "1.0", [])["openapi"] == json.of("3.1.0")
+{
+    let paths: {String: {String: Json}} = {:}
+    for op in ops {
+        const p = path_of(op.pattern)
+        let methods = paths.get(p) ?? {:}
+        methods[op.method.lower()] = operation(op)
+        paths[p] = methods
+    }
+    let path_docs: {String: Json} = {:}
+    for (p, methods) in paths {
+        path_docs[p] = json.of(methods)
+    }
+    json.of({
+        "openapi": json.of("3.1.0"),
+        "info": json.of({"title": title, "version": version}),
+        "paths": json.of(path_docs),
+        "components": json.of({
+            "schemas": json.of({"Problem": problem_schema()}),
+            "securitySchemes": json.of({"bearer": json.of({"type": "http", "scheme": "bearer"})}),
+        }),
+    })
+}
+
+/// The OpenAPI document of `ops`, as a response.
+pub(out) fn response(title: String, version: String, ops: [Operation]) -> Response {
+    http.json_response(200, document(title, version, ops))
+}

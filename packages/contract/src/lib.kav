@@ -1,0 +1,97 @@
+// Service contracts: a route as a value, with its input, result and error
+// types, shared by the service that answers it and the services that call
+// it. A change to a type is then a compile error in every caller, not an
+// incident. Also where each input field travels: path, query or body.
+// Pure, and small, so a contract package depends on nothing heavy.
+
+use std.json
+use url
+
+/// A route of a service: `P` its input, `R` its result, `E` its error.
+pub(out) type Route<P, R, E> {
+    pub method: String
+    pub pattern: String
+}
+
+/// A route value, for a contract package:
+/// `pub fn create_order() -> Route<NewOrder, Order, OrderError> { contract.route("POST", "/orders") }`.
+pub(out) fn route<P, R, E>(method: String, pattern: String) -> Route<P, R, E>
+    require ["GET", "POST", "PUT", "PATCH", "DELETE"].contains(method)
+    require pattern.starts_with("/")
+{
+    Route(method: method, pattern: pattern)
+}
+
+/// Why an input can't be sent: a named piece of the path it has no value
+/// for, a value that can't go in a query string, or an input that isn't a
+/// record.
+pub(out) type ContractError = MissingPiece(name: String) | NotInQuery(name: String) | NotARecord
+
+/// A request's path (with its query string) and JSON body, if any.
+pub(out) type Parts {
+    pub path: String
+    pub body: Json?
+}
+
+/// The text of a simple JSON value, for a path or a query; `none` for
+/// lists and objects.
+fn plain(v: Json) -> String?
+    example plain(json.of(7)) == "7"
+    example plain(json.of("a b")) == "a b"
+    example plain(json.of(true)) == "true"
+    example plain(json.of([1])) == none
+{
+    if let t = v.text() {
+        return t
+    }
+    if let b = v.bool() {
+        return if b { "true" } else { "false" }
+    }
+    if v.list() != none or v.object() != none or v.is_null() {
+        return none
+    }
+    json.stringify(v, 0)
+}
+
+/// Where `input`'s fields go for `method` and `pattern`: named pieces into
+/// the path, percent-encoded; for `GET` and `DELETE`, the rest into the
+/// query string; for the others, the rest as the JSON body.
+pub(out) fn parts(method: String, pattern: String, input: Json) -> Parts ! ContractError
+    example parts("GET", "/orders/:id", json.of({"id": "a/b"})).path == "/orders/a%2Fb"
+    example parts("GET", "/orders", json.of({"status": json.of("Placed"), "page": json.of(2)})).path == "/orders?status=Placed&page=2"
+    example parts("POST", "/orders", json.of({"item": "pen"})).body == json.of({"item": "pen"})
+    example parts("GET", "/orders/:id", json.of({"other": 1})) fails ContractError.MissingPiece(name: "id")
+{
+    let fields = input.object() ?? fail ContractError.NotARecord
+    let pieces: [String] = []
+    for piece in pattern.split("/").filter(p => not p.is_empty()) {
+        if piece.starts_with(":") or piece.starts_with("*") {
+            const name = piece[1:]
+            const text = plain(fields.get(name) ?? fail ContractError.MissingPiece(name: name)) ?? fail ContractError.MissingPiece(name: name)
+            if text.is_empty() {
+                fail ContractError.MissingPiece(name: name)
+            }
+            const encoded = if piece.starts_with("*") { text.split("/").map(s => url.encode(s)).join("/") } else { url.encode(text) }
+            pieces.push(encoded)
+            fields.remove(name)
+        } else {
+            pieces.push(piece)
+        }
+    }
+    const path = "/" + pieces.join("/")
+    if method != "GET" and method != "DELETE" {
+        return Parts(path: path, body: json.of(fields))
+    }
+    let query: [String] = []
+    for (name, value) in fields {
+        if value.is_null() {
+            continue
+        }
+        const items = value.list() ?? [value]
+        for item in items {
+            const text = plain(item) ?? fail ContractError.NotInQuery(name: name)
+            query.push(`{url.encode(name)}={url.encode(text)}`)
+        }
+    }
+    Parts(path: if query.is_empty() { path } else { `{path}?{query.join("&")}` }, body: none)
+}

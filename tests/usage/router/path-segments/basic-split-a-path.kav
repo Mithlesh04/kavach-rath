@@ -1,0 +1,14 @@
+// Item: router.path.segments
+// Category: basic
+// About: segments cuts a request's path into its pieces.
+// Spec: readme router, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: ["users", "42", "posts"]
+
+use router.path.{PathError, segments}
+
+fn main() ! PathError {
+    print(try segments("/users/42/posts"))
+}

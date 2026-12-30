@@ -1,0 +1,25 @@
+// Item: paging.read
+// Category: inputs
+// About: The cursor comes back in the next request's query string, and read gives the place to resume.
+// Spec: readme paging, guide 2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: paging.next_cursor, url.query
+// expect output: n-20
+
+use paging
+use url
+
+fn main() {
+    const key = "k".repeat(32).bytes()
+    const next = paging.next_cursor(key, "notes", "n-20", 1_000) catch e => panic(`{e}`)
+    const pairs = url.query(`limit=20&cursor={next}`) catch e => panic(`{e}`)
+    let cursor: String? = none
+    for pair in pairs {
+        if pair.name == "cursor" {
+            cursor = pair.value
+        }
+    }
+    print(paging.read(cursor, key, "notes", 1_060) catch e => panic(`{e}`))
+}

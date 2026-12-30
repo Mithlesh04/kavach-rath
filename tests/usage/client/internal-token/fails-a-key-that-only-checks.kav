@@ -1,0 +1,22 @@
+// Item: client.internal_token
+// Category: fails
+// About: A service can't sign with another service's public key: internal_token fails with CantSign.
+// Spec: readme client, readme auth
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.jwt.public_key
+// expect output: CantSign(reason: "this key only checks")
+
+use std.crypto
+use auth.jwt
+use client
+
+fn main() {
+    const checker = jwt.public_key("billing", jwt.Algorithm.EdDSA, crypto.random_bytes(32))
+    const _token = client.internal_token(checker, "orders", "anna", [], 1_000) catch e => {
+        print(e)
+        return
+    }
+    print("signed")
+}

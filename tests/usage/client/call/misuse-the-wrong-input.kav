@@ -1,0 +1,40 @@
+// Item: client.call
+// Category: misuse
+// About: The input must be the route's own input type: a contract change is a compile error in every caller.
+// Spec: readme client, guide 7, design services
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: contract.route
+// Fix:
+//     const order = client.call(orders, create_order(), NewOrder(item: "pen")) catch e => panic(`{e}`)
+// expect compile error
+
+use client
+use client.{Target}
+use contract
+use contract.{Route}
+
+type NewOrder {
+    pub item: String
+}
+
+type OrderRef {
+    pub id: String
+}
+
+type Order {
+    pub id: String
+}
+
+type OrderError = NotFound
+
+fn create_order() -> Route<NewOrder, Order, OrderError> {
+    contract.route("POST", "/orders")
+}
+
+fn main() {
+    const orders = Target(address: "orders.internal:8443")
+    const order = client.call(orders, create_order(), OrderRef(id: "o-1")) catch e => panic(`{e}`)     // error: type-mismatch
+    print(order.id)
+}

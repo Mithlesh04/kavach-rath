@@ -1,0 +1,196 @@
+// Workers through a job's life, on a memory queue: run and finished, tried
+// again after a failure, buried after its last try or at once when trying
+// again can't help, revived once its cause is fixed, on a schedule (every
+// so often, or by a cron expression in a zone), added once by key, stopped
+// when it takes too long, and run at once with others.
+
+use jobs.memory
+
+type Receipt {
+    order: String
+}
+
+type MailError = Down
+
+/// Handlers that note each receipt they send.
+fn noting(sent: Shared<[String]>) -> Handlers {
+    handlers().on<Receipt, MailError>("receipt", (r, _) => {
+        const _ = sent.update(all => {
+            let more = all
+            more.push(r.order)
+            more
+        })
+    })
+}
+
+test "a job is run once and finished" uses Net, Clock, Random {
+    const q = memory.new()
+    const sent = Shared([])
+    const id = add(q, "receipt", Receipt(order: "o-1")) catch e => panic(`{e}`)
+    assert id != ""
+    assert (step(q, noting(sent)) catch e => panic(`{e}`)) == 1
+    assert sent.get() == ["o-1"]
+    assert q.size() == 0
+    assert (step(q, noting(sent)) catch e => panic(`{e}`)) == 0
+}
+
+test "a failed job is tried again, then buried after its last try" uses Net, Clock, Random {
+    const q = memory.new()
+    const tries = Shared(0)
+    const failing = handlers().on<Receipt, MailError>("receipt", (_, job) => {
+        const _ = tries.update(n => n + 1)
+        assert job.attempt == tries.get()
+        fail MailError.Down
+    })
+    const policy = Policy(attempts: 3, base_ms: 1, most_ms: 2)
+    const _id = add(q, "receipt", Receipt(order: "o-2")) catch e => panic(`{e}`)
+    let rounds = 0
+    while q.size() > 0 and rounds < 100 {
+        const _ran = step(q, failing, policy) catch e => panic(`{e}`)
+        time.sleep_ms(3)
+        rounds += 1
+    }
+    assert tries.get() == 3
+    const buried = q.buried(100) catch e => panic(`{e}`)
+    assert buried.len() == 1
+    assert buried[0].error == "Down (after 3 tries)"
+}
+
+test "a job whose payload doesn't fit is buried at once; one no handler knows waits for a worker that has one" uses Net, Clock, Random {
+    const q = memory.new()
+    const sent = Shared([])
+    const _a = add(q, "invoice", Receipt(order: "o-3")) catch e => panic(`{e}`)
+    const _b = q.add("receipt", `\{"total":5}`, 0, "", 0) catch e => panic(`{e}`)
+    assert (step(q, noting(sent)) catch e => panic(`{e}`)) == 1
+    assert sent.get().is_empty()
+    const why = (q.buried(100) catch e => panic(`{e}`)).map(b => b.error)
+    assert why.len() == 1 and why[0].starts_with("payload isn't a receipt")
+    // The invoice waits: a newer worker, with its handler, runs it.
+    assert q.size() == 1
+    const newer = noting(sent).on<Receipt, MailError>("invoice", (r, _) => {
+        const _ = sent.update(all => all + [r.order])
+    })
+    assert (step(q, newer) catch e => panic(`{e}`)) == 1
+    assert sent.get() == ["o-3"]
+}
+
+test "a scheduled run that fails its last try is logged, and the schedule goes on" uses Net, Clock, Random {
+    const q = memory.new()
+    const tries = Shared(0)
+    const failing = handlers().every<MailError>("tick", 1_000, _ => {
+        const _ = tries.update(n => n + 1)
+        fail MailError.Down
+    })
+    plan(q, failing) catch e => panic(`{e}`)
+    let waited = 0
+    while tries.get() == 0 and waited < 40 {
+        const _ran = step(q, failing, Policy(attempts: 1)) catch e => panic(`{e}`)
+        time.sleep_ms(50)
+        waited += 1
+    }
+    assert tries.get() == 1
+    assert (q.buried(10) catch e => panic(`{e}`)).is_empty()
+    assert q.size() == 1
+}
+
+test "a buried job, revived once its cause is fixed, runs again" uses Net, Clock, Random {
+    const q = memory.new()
+    const sent = Shared([])
+    const id = add(q, "receipt", Receipt(order: "o-5")) catch e => panic(`{e}`)
+    const broken = handlers().on<Receipt, MailError>("receipt", (_, _) => {
+        fail MailError.Down
+    })
+    assert (step(q, broken, Policy(attempts: 1)) catch e => panic(`{e}`)) == 1
+    assert q.size() == 0
+    assert revive(q, id) catch e => panic(`{e}`)
+    assert (step(q, noting(sent)) catch e => panic(`{e}`)) == 1
+    assert sent.get() == ["o-5"]
+    assert not (revive(q, id) catch e => panic(`{e}`))
+}
+
+test "a scheduled kind has one job, which comes back at its next slot after each run" uses Net, Clock, Random {
+    const q = memory.new()
+    const runs = Shared(0)
+    const ticking = handlers().every<MailError>("tick", 1_000, _ => {
+        const _ = runs.update(n => n + 1)
+    })
+    plan(q, ticking) catch e => panic(`{e}`)
+    plan(q, ticking) catch e => panic(`{e}`)
+    assert q.size() == 1
+    let waited = 0
+    while runs.get() == 0 and waited < 40 {
+        const _ran = step(q, ticking) catch e => panic(`{e}`)
+        time.sleep_ms(50)
+        waited += 1
+    }
+    assert runs.get() == 1
+    assert q.size() == 1
+    assert (step(q, ticking) catch e => panic(`{e}`)) == 0
+}
+
+test "a cron schedule's one job is due when its expression next matches, and again after each run" uses Net, Clock, Random {
+    const q = memory.new()
+    const fives = handlers().cron<MailError>("five", cron"*/5 * * * *", _ => {})
+    const now = time.now_ms()
+    plan(q, fives) catch e => panic(`{e}`)
+    plan(q, fives) catch e => panic(`{e}`)
+    assert q.size() == 1
+    // Every five minutes is what `every` does with 300_000.
+    const due = next_slot(now, 300_000)
+    assert (q.claim(due - 1, 1_000, 10, ["five"], {:}) catch e => panic(`{e}`)).is_empty()
+    const got = q.claim(due, 1_000, 10, ["five"], {:}) catch e => panic(`{e}`)
+    assert got.len() == 1 and got[0].kind == "five"
+    done(q, fives, got[0]) catch e => panic(`{e}`)
+    assert q.size() == 1
+    assert (q.claim(due, 1_000, 10, ["five"], {:}) catch e => panic(`{e}`)).len() == 1
+}
+
+test "a cron schedule follows a zone's clocks, through daylight saving" {
+    const india = time.zone("Asia/Kolkata") catch e => panic(`{e}`)
+    assert schedule.next("0 9 * * *", 0, zone: india) == 12_600_000
+    const new_york = time.zone("America/New_York") catch e => panic(`{e}`)
+    // 02:30 on 2026-03-08 never happens there: it runs at 03:30, the gap later.
+    assert schedule.next("30 2 * * *", 1_772_928_000_000, zone: new_york) == 1_772_955_000_000
+    // 01:30 on 2026-11-01 happens twice: it runs the first time only.
+    assert schedule.next("30 1 * * *", 1_793_511_000_000, zone: new_york) == 1_793_601_000_000
+}
+
+test "a job with a key is added once while it is kept" uses Net, Clock, Random {
+    const q = memory.new()
+    const first = add(q, "receipt", Receipt(order: "o-6"), key: "receipt:o-6") catch e => panic(`{e}`)
+    assert (add(q, "receipt", Receipt(order: "o-6"), key: "receipt:o-6") catch e => panic(`{e}`)) == first
+    assert q.size() == 1
+}
+
+test "a try that takes too long is stopped and tried again" uses Net, Clock, Random {
+    const q = memory.new()
+    const slow = handlers().on<Receipt, MailError>("receipt", (_, _) => time.sleep_ms(5_000))
+    const _id = add(q, "receipt", Receipt(order: "o-4")) catch e => panic(`{e}`)
+    assert (step(q, slow, Policy(within_ms: 20)) catch e => panic(`{e}`)) == 1
+    assert q.size() == 1
+    assert (q.buried(100) catch e => panic(`{e}`)).is_empty()
+}
+
+test "jobs claimed together run at once" uses Net, Clock, Random {
+    const q = memory.new()
+    const arrived = Shared(0)
+    const all_four = Shared(0)
+    // Each waits until all four have started (or 3 s): one at a time, none would see four.
+    const together = handlers().on<Receipt, MailError>("receipt", (_, _) => {
+        const _now = arrived.update(n => n + 1)
+        let waited = 0
+        while arrived.get() < 4 and waited < 300 {
+            time.sleep_ms(10)
+            waited += 1
+        }
+        if arrived.get() >= 4 {
+            const _ = all_four.update(n => n + 1)
+        }
+    })
+    for n in 1..5 {
+        const _id = add(q, "receipt", Receipt(order: `o-{n}`)) catch e => panic(`{e}`)
+    }
+    assert (step(q, together, Policy(batch: 4)) catch e => panic(`{e}`)) == 4
+    assert all_four.get() == 4
+    assert q.size() == 0
+}

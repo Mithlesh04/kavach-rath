@@ -1,0 +1,68 @@
+// Item: rath.App.post
+// Category: recipes
+// About: A signed-in user places an order with 201; an item out of stock is a 409 problem whose code and data come from the error variant.
+// Spec: guide 2, guide 3, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.auth, rath.Status, rath.bearer, rath.App.ready, rath.App.handle, rath.request, std.json.parse
+// expect output: 201
+// expect output: {"item":"pen","qty":2,"owner":"anna"}
+// expect output: 409
+// expect output: OutOfStock
+// expect output: {"item":"gold"}
+
+use std.json
+use rath
+use rath.{AuthError, Ctx, NoState, Status, User}
+
+type NewOrder {
+    item: String
+    qty: Int
+
+    invariant qty >= 1 and qty <= 100
+}
+
+type Order {
+    item: String
+    qty: Int
+    owner: String
+}
+
+type OrderError = OutOfStock(item: String)
+
+extend OrderError: Status {
+    fn status(self) -> Int {
+        match self {
+            OrderError.OutOfStock(_) => 409,
+        }
+    }
+}
+
+/// Places an order for the signed-in user. Gold is never in stock.
+fn place(input: NewOrder, ctx: Ctx<NoState>) -> Order ! OrderError {
+    if input.item == "gold" {
+        fail OrderError.OutOfStock(item: input.item)
+    }
+    Order(item: input.item, qty: input.qty, owner: ctx.user.id)
+}
+
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    if token != "t-anna" {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "anna")
+}
+
+fn main() {
+    const app = rath.new().auth(sign_in).post("/orders", place, status: 201).ready() catch e => panic(`{e}`)
+    const placed = app.handle(rath.request("POST", "/orders", body: `\{"item":"pen","qty":2}`, token: "t-anna"))
+    print(placed.status)
+    print(placed.body.text() ?? "")
+    const gold = app.handle(rath.request("POST", "/orders", body: `\{"item":"gold","qty":1}`, token: "t-anna"))
+    print(gold.status)
+    const problem = json.parse(gold.body.text() ?? "") catch _ => json.of(0)
+    print(problem["code"].text() ?? "")
+    print(json.stringify(problem["data"], 0))
+}

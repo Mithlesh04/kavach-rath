@@ -1,0 +1,83 @@
+// The settings of every role, read once at start; every problem reported at
+// once. A role uses only its own: the gateway has no database, stock and
+// payments sign nothing.
+
+use config
+use config.{ConfigError}
+
+/// What a process needs to run.
+pub type Settings {
+    /// `gateway`, `orders`, `stock` or `payments`; or a tool: `keys`,
+    /// `setup`, `load`, `verify`.
+    pub role: String
+    pub port: Int
+    /// The database server, as `host:port`. Each service has a database of
+    /// its own on it: `mesh_orders`, `mesh_stock`, `mesh_payments`.
+    pub db_address: String
+    pub db_user: String
+    /// The database `setup` connects to, to make the services' databases.
+    pub db_admin: String
+    pub db_tls: Bool
+    /// The company's certificate authority, and this service's certificate
+    /// and key, as PEM files. The certificate names the service.
+    pub ca_file: String
+    pub cert_file: String
+    pub key_file: String
+    /// The public key, in base64, of the one service that calls this one.
+    pub caller_key: String
+    pub gateway_address: String
+    pub orders_address: String
+    pub stock_address: String
+    pub payments_address: String
+    /// For `load`: how many tasks place orders at once, for how long at
+    /// most, the file whose arrival ends it sooner, and the prefix of their
+    /// keys.
+    pub load_tasks: Int
+    pub load_ms: Int
+    pub stop_file: String
+    pub run: String
+}
+
+/// The settings, from the environment.
+pub fn load() -> Settings ! ConfigError uses Env {
+    const c = config.from_env()
+    const s = Settings(
+        role: c.text("ROLE", default: ""),
+        port: c.int("PORT", default: 8108, min: 1, max: 65_535),
+        db_address: c.text("DATABASE_ADDRESS", default: "127.0.0.1:5432"),
+        db_user: c.text("DATABASE_USER", default: "shop"),
+        db_admin: c.text("DATABASE_ADMIN", default: "shop"),
+        db_tls: c.bool("DATABASE_TLS", default: true),
+        ca_file: c.text("CA_FILE", default: ""),
+        cert_file: c.text("CERT_FILE", default: ""),
+        key_file: c.text("KEY_FILE", default: ""),
+        caller_key: c.text("CALLER_KEY", default: ""),
+        gateway_address: c.text("GATEWAY_ADDRESS", default: "127.0.0.1:8108"),
+        orders_address: c.text("ORDERS_ADDRESS", default: "127.0.0.1:8118"),
+        stock_address: c.text("STOCK_ADDRESS", default: "127.0.0.1:8128"),
+        payments_address: c.text("PAYMENTS_ADDRESS", default: "127.0.0.1:8138"),
+        load_tasks: c.int("LOAD_TASKS", default: 8, min: 1, max: 100),
+        load_ms: c.int("LOAD_MS", default: 8_000, min: 100, max: 600_000),
+        stop_file: c.text("STOP_FILE", default: ""),
+        run: c.text("RUN", default: "run"),
+    )
+    try c.done()
+    s
+}
+
+/// The database password: only the roles with a database read it.
+pub fn db_password() -> secret String ! ConfigError uses Env {
+    const c = config.from_env()
+    const password = c.secret_text("DATABASE_PASSWORD")
+    try c.done()
+    password
+}
+
+/// This service's Ed25519 key, in base64, for the tokens it signs: only the
+/// gateway and orders read it.
+pub fn signing_seed() -> secret String ! ConfigError uses Env {
+    const c = config.from_env()
+    const seed = c.secret_text("SIGNING_SEED")
+    try c.done()
+    seed
+}

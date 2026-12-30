@@ -1,0 +1,21 @@
+// Item: config.Reader.secret_text
+// Category: places
+// About: A test of secret_text says uses Env, as secret_text may read the environment; from a map it never does.
+// Spec: readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: test, config.from_map, config.Reader.done, config.describe
+// expect test pass
+
+use config
+
+test "an empty secret is refused" uses Env {
+    const c = config.from_map({"TOKEN": ""})
+    const _token = c.secret_text("TOKEN")
+    let said = ""
+    c.done() catch e => {
+        said = config.describe(e)
+    }
+    assert said == `settings are not right:\n  TOKEN is set but empty`
+}

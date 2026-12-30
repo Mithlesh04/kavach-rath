@@ -1,0 +1,40 @@
+// The shop's settings, read once at start; every problem reported at once.
+
+use std.crypto
+use std.base64
+use config
+use config.{ConfigError}
+
+/// What the shop needs to run.
+pub type Settings {
+    pub port: Int
+    pub origins: [String]
+    /// The key that seals session cookies: 32 bytes, base64.
+    pub secret session_key: String
+    /// Who may see every order.
+    pub admins: [String]
+    /// The folder of the storefront's pages, styles and images.
+    pub public_dir: String
+    /// Where users' photos are saved.
+    pub upload_dir: String
+}
+
+/// The settings, from the environment (and `.env` in development).
+pub fn load() -> Settings ! ConfigError uses Env {
+    const c = config.from_env()
+    const s = Settings(
+        port: c.int("PORT", default: 8096, min: 1, max: 65_535),
+        origins: c.list("CORS_ORIGINS", default: []),
+        session_key: c.secret_text("SESSION_KEY"),
+        admins: c.list("ADMINS", default: []),
+        public_dir: c.text("PUBLIC_DIR", default: "public"),
+        upload_dir: c.text("UPLOAD_DIR", default: "uploads"),
+    )
+    try c.done()
+    s
+}
+
+/// A new session key, for `.env`: `SESSION_KEY=<this>`.
+pub fn new_session_key() -> String {
+    base64.encode(reveal(crypto.aes_key()))
+}

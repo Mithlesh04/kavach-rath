@@ -1,0 +1,98 @@
+// Stock and payments: two small services, each with a database of its own,
+// that record one thing per order. The order's id is the row's key, so a
+// call made again (a retry, or orders resuming after a crash) records
+// nothing new and answers with what was recorded the first time.
+
+use std.json
+use pg
+use pg.{PgError, Query, script, sql}
+use pg.migrations.{Migration}
+use auth.jwt.{Key}
+use client
+use rath
+use rath.{App, Ctx}
+use mesh
+use mesh.{Charge, MeshError, Reservation}
+
+/// Stock's schema.
+pub fn stock_migrations() -> [Migration] {
+    [
+        Migration(version: 1, name: "reservations", sql: script`
+            create table reservations (
+                order_id bigint primary key,
+                owner text not null,
+                item text not null,
+                qty int not null check (qty between 1 and 100),
+                made_at timestamptz not null default now()
+            )`),
+    ]
+}
+
+/// Payments' schema.
+pub fn payments_migrations() -> [Migration] {
+    [
+        Migration(version: 1, name: "charges", sql: script`
+            create table charges (
+                order_id bigint primary key,
+                owner text not null,
+                amount bigint not null check (amount > 0),
+                made_at timestamptz not null default now()
+            )`),
+    ]
+}
+
+/// A reservation, made once: a second one for the order gives the first.
+fn reserving() -> Query {
+    sql`
+        insert into reservations (order_id, owner, item, qty) values ($1, $2, $3, $4)
+        on conflict (order_id) do update set order_id = excluded.order_id
+        returning order_id, item, qty`
+}
+
+/// A charge, made once: a second one for the order gives the first.
+fn charging() -> Query {
+    sql`
+        insert into charges (order_id, owner, amount) values ($1, $2, $3)
+        on conflict (order_id) do update set order_id = excluded.order_id
+        returning order_id, amount`
+}
+
+/// A service's state: its database.
+pub type Ledger {
+    pool: pg.Pool
+}
+
+fn down(e: PgError, q: Query) -> MeshError {
+    MeshError.Unavailable(reason: pg.explain(e, q))
+}
+
+/// Keeps stock for an order, for the user orders calls for.
+pub fn reserve(input: Reservation, ctx: Ctx<Ledger>) -> Reservation ! MeshError uses Net {
+    const params = [json.of(input.order_id), json.of(ctx.user.id), json.of(input.item), json.of(input.qty)]
+    const rows = ctx.state.pool.using(db => try db.query<Reservation>(reserving(), params), within: 2.seconds) catch e => fail down(e, reserving())
+    rows[0]
+}
+
+/// Takes an order's payment.
+pub fn charge(input: Charge, ctx: Ctx<Ledger>) -> Charge ! MeshError uses Net {
+    const params = [json.of(input.order_id), json.of(ctx.user.id), json.of(input.amount)]
+    const rows = ctx.state.pool.using(db => try db.query<Charge>(charging(), params), within: 2.seconds) catch e => fail down(e, charging())
+    rows[0]
+}
+
+/// The stock service. Only orders may call it, with a token its key signed
+/// and, over mutual TLS, a certificate that names it.
+pub fn stock(pool: pg.Pool, orders_key: Key) -> App<Ledger> uses Net {
+    rath.app(Ledger(pool: pool))
+        .auth_jwt([orders_key], client.internal_issuer, "stock")
+        .trace(follow: true) // behind the gateway: continue its trace
+        .serve(mesh.reserve(), reserve, callers: ["orders"])
+}
+
+/// The payments service; only orders may call it.
+pub fn payments(pool: pg.Pool, orders_key: Key) -> App<Ledger> uses Net {
+    rath.app(Ledger(pool: pool))
+        .auth_jwt([orders_key], client.internal_issuer, "payments")
+        .trace(follow: true)
+        .serve(mesh.charge(), charge, callers: ["orders"])
+}

@@ -1,0 +1,23 @@
+// Item: router.Router.route
+// Category: misuse
+// About: A method and pattern already taken can't be added again.
+// Spec: readme router, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: router.new
+// Fix:
+//     const twice = try once.route("PUT", "/users/:id", 2)
+// expect output: Taken(method: "GET", pattern: "/users/:id")
+
+use router
+use router.{RouteError}
+
+fn main() ! RouteError {
+    const once = try router.new().route("GET", "/users/:id", 1)
+    const twice = once.route("GET", "/users/:id", 2) catch e => {
+        print(e)
+        return
+    }
+    print(twice.find("GET", "/users/1"))
+}

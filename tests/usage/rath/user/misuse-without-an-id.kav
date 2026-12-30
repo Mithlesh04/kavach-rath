@@ -1,0 +1,17 @@
+// Item: rath.User
+// Category: misuse
+// About: A User needs an id; one made with only roles is refused.
+// Spec: readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const admin = User(id: "anna", roles: ["admin"])
+// expect compile error
+
+use rath.{User}
+
+fn main() {
+    const admin = User(roles: ["admin"])        // error: arguments
+    print(admin.roles)
+}

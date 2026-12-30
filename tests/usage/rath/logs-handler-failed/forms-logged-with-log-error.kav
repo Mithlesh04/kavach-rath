@@ -1,0 +1,27 @@
+// Item: rath.logs.HandlerFailed
+// Category: forms
+// About: A program may log a HandlerFailed itself with log.error, as a background job's runner would.
+// Spec: design security-model, kavach 14.12
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.log.error
+// File: kavach.toml
+//     [package]
+//     name = "usage_case"
+//     version = "0.1.0"
+//     edition = "2026"
+//
+//     [dependencies]
+//     rath = { path = "{repo}/packages/rath", can = ["Net"] }
+//
+//     [log]
+//     console = true
+// expect output: ERROR HandlerFailed(route: "job:send-mail", request_id: "job-00000042", trace_id: "", error: "the mail server refused")
+
+use std.log
+use rath.logs
+
+fn main() {
+    log.error(logs.HandlerFailed(route: "job:send-mail", request_id: "job-00000042", trace_id: "", error: "the mail server refused"))
+}

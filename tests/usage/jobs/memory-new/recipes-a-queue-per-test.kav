@@ -1,0 +1,22 @@
+// Item: jobs.memory.new
+// Category: recipes
+// About: Each test makes its own memory queue, so jobs one test adds never reach another.
+// Spec: readme jobs, guide 10
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: test, jobs.Queue.add, jobs.memory.MemoryQueue.size
+// expect test pass
+
+use jobs.memory
+
+test "one job waits after one add" {
+    const queue = memory.new()
+    const _id = queue.add("mail", "{}", 0, "", 0) catch e => panic(`{e}`)
+    assert queue.size() == 1
+}
+
+test "a second test starts empty" {
+    const queue = memory.new()
+    assert queue.size() == 0
+}

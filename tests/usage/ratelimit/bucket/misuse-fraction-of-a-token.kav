@@ -1,0 +1,22 @@
+// Item: ratelimit.Bucket
+// Category: misuse
+// About: Tokens are whole thousandths, so a fraction is written as thousandths, never as a Float.
+// Spec: readme ratelimit, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use ratelimit
+//
+//     fn main() {
+//         const bucket = ratelimit.Bucket(milli: 1_500, at_ms: 0)
+//         print(bucket.milli)
+//     }
+// expect compile error
+
+use ratelimit
+
+fn main() {
+    const bucket = ratelimit.Bucket(milli: 1.5, at_ms: 0)     // error: type-mismatch
+    print(bucket.milli)
+}

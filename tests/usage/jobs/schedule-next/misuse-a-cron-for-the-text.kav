@@ -1,0 +1,17 @@
+// Item: jobs.schedule.next
+// Category: misuse
+// About: schedule.next reads the expression's text; a Cron from the literal is refused, as its text is private.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(schedule.next("0 9 * * *", 0))
+// expect compile error
+
+use jobs.{cron}
+use jobs.schedule
+
+fn main() {
+    print(schedule.next(cron"0 9 * * *", 0))     // error: type-mismatch
+}

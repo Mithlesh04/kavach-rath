@@ -1,0 +1,14 @@
+// Item: jobs.schedule.problems
+// Category: nest
+// About: The first problem's message is read in an interpolation.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: refused: a cron expression has five fields: minute hour day month weekday
+
+use jobs.schedule
+
+fn main() {
+    print(`refused: {schedule.problems("0 3 * *")[0].message}`)
+}

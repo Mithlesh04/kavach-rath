@@ -1,0 +1,18 @@
+// Item: jobs.next_slot
+// Category: recipes
+// About: A status page says when the quarter-hourly price sync runs next, for a few moments of the day.
+// Spec: contract, readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: list.map
+// expect output: [900000, 900000, 1800000]
+
+use jobs
+
+const quarter_hour = 900_000
+
+fn main() {
+    const moments = [0, 899_999, 900_000]
+    print(moments.map(now => jobs.next_slot(now, quarter_hour)))
+}

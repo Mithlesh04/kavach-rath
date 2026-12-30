@@ -1,0 +1,17 @@
+// Item: cors.preflight
+// Category: chain
+// About: The allowed methods are picked out of the answer with filter and map.
+// Spec: readme cors, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: list.filter, list.map
+// expect output: ["PUT, PATCH"]
+
+use cors
+
+fn main() {
+    const policy = cors.Policy(origins: ["https://shop.example"])
+    const answer = cors.preflight(policy, "https://shop.example", "PATCH", [], ["PUT", "PATCH"]) ?? []
+    print(answer.filter(h => h.name == "access-control-allow-methods").map(h => h.value))
+}

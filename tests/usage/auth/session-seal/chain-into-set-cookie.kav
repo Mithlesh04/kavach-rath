@@ -1,0 +1,18 @@
+// Item: auth.session.seal
+// Category: chain
+// About: A sealed value goes straight into the set-cookie text, as the README shows.
+// Spec: readme auth
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.session.set_cookie
+// expect output: true true
+
+use std.crypto
+use auth.session
+
+fn main() {
+    const key = crypto.aes_key()
+    const header = session.set_cookie("__Host-sid", session.seal(key, "__Host-sid", "u-7".bytes(), 86_400) catch _ => "", 86_400)
+    print(`{header.starts_with("__Host-sid=")} {header.ends_with("; Path=/; Max-Age=86400; SameSite=Lax; HttpOnly; Secure")}`)
+}

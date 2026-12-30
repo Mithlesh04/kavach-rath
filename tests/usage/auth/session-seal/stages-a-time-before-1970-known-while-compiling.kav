@@ -1,0 +1,19 @@
+// Item: auth.session.seal
+// Category: stages
+// About: An expiry written as -1 always breaks seal's require expires >= 0, so it is refused while compiling.
+// Spec: contract, kavach 7.7
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const text = session.seal(key, "__Host-sid", "u-7".bytes(), 0) catch e => panic(`{e}`)
+// expect compile error
+
+use std.crypto
+use auth.session
+
+fn main() {
+    const key = crypto.aes_key()
+    const text = session.seal(key, "__Host-sid", "u-7".bytes(), -1) catch e => panic(`{e}`)     // error: always-fails
+    print(text.len() > 0)
+}

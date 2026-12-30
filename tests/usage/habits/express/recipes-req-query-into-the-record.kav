@@ -1,0 +1,36 @@
+// Item: rath.App.get
+// Category: recipes
+// About: Express hands over `req.query` as text, with every parameter anyone sends; in Rath the query fills the input record's fields by name, as numbers where the field says so, with the record's defaults, and other parameters are ignored.
+// Spec: guide 2, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.handle, rath.request, rath.new
+// expect output: {"category":"pens","page":2}
+// expect output: {"category":"all","page":1}
+// expect output: 422
+
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+/// Filters for the product list, from the query string.
+type Listing {
+    category: String = "all"
+    page: Int = 1
+}
+
+type Shown {
+    category: String
+    page: Int
+}
+
+fn list_products(input: Listing, _: Ctx<NoState>) -> Shown ! ApiError {
+    Shown(category: input.category, page: input.page)
+}
+
+fn main() {
+    const app = rath.new().get("/products", list_products, public: true).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/products?category=pens&page=2&utm_source=mail")).body.text() ?? "")
+    print(app.handle(rath.request("GET", "/products")).body.text() ?? "")
+    print(app.handle(rath.request("GET", "/products?page=two")).status)
+}

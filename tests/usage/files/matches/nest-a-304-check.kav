@@ -1,0 +1,28 @@
+// Item: files.matches
+// Category: nest
+// About: A handler checks matches inside its if and answers 304 when the client has the file already.
+// Spec: readme files, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: files.etag, std.http.text
+// expect output: 304
+// expect output: 200
+
+use std.http
+use files
+
+fn answer(r: Request) -> Response {
+    const tag = files.etag(4, 9)
+    if files.matches(r.header("if-none-match"), tag) {
+        return Response(status: 304, headers: [Header(name: "etag", value: tag)], body: Bytes([]))
+    }
+    http.text(200, "go()")
+}
+
+fn main() {
+    const has_it = Request(method: "GET", path: "/app.js", headers: [Header(name: "if-none-match", value: `W/"4-9"`)], body: Bytes([]))
+    const new_client = Request(method: "GET", path: "/app.js", headers: [], body: Bytes([]))
+    print(answer(has_it).status)
+    print(answer(new_client).status)
+}

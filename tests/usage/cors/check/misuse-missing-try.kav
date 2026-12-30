@@ -1,0 +1,18 @@
+// Item: cors.check
+// Category: misuse
+// About: check can refuse a policy, so its result needs try or catch.
+// Spec: readme cors, kavach 5.2, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const policy = try cors.check(cors.Policy(origins: ["https://shop.example"]))
+// expect compile error
+
+use cors
+use cors.{PolicyError}
+
+fn main() ! PolicyError {
+    const policy = cors.check(cors.Policy(origins: ["https://shop.example"]))      // error: can-fail
+    print(policy.origins)
+}

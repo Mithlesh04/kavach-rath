@@ -1,0 +1,30 @@
+// Item: contract.Route
+// Category: forms
+// About: A Route may be written as a literal with its types named, as well as made by contract.route.
+// Spec: readme contract, kavach 2.9
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: contract.route
+// expect output: Route(method: "GET", pattern: "/orders/:id")
+// expect output: true
+
+use contract
+use contract.{Route}
+
+type OrderRef {
+    id: String
+}
+
+type Order {
+    id: String
+}
+
+type OrderError = NotFound
+
+fn main() {
+    const by_hand = Route<OrderRef, Order, OrderError>(method: "GET", pattern: "/orders/:id")
+    const made: Route<OrderRef, Order, OrderError> = contract.route("GET", "/orders/:id")
+    print(by_hand)
+    print(by_hand == made)
+}

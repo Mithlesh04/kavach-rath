@@ -1,0 +1,14 @@
+// Item: rath.swagger.page
+// Category: chain
+// About: The page's body is read as text, split into lines and its first line taken.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: <!doctype html>
+
+use rath.swagger
+
+fn main() {
+    print((swagger.page("Shop", "/docs/setup.js").body.text() ?? "").split("\n")[0])
+}

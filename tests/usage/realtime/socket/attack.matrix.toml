@@ -1,0 +1,52 @@
+schema = 1
+item = "realtime.socket"
+category = "attack"
+about = "{kind.name} from {origin.name}, with {trusted.name}, is answered {kind.status} when the origin is allowed and 403 when it isn't."
+spec = "readme realtime, contract, guide 5, kavach 14.11"
+since = "0.1.0"
+source = "ai"
+uses = "realtime.Socket.send"
+strength = "pairwise"
+template = '''
+use std.http
+use realtime
+use realtime.{Socket}
+
+type ChatIn = Say(text: String) | Leave
+
+type Heard {
+    text: String
+}
+
+fn greet(ws: Socket<ChatIn, Heard>) ! NetError uses Net {
+    try ws.send(Heard(text: "welcome"))
+}
+
+fn main() {
+    let headers = [Header(name: "host", value: "shop.example")]
+    {origin.add}
+    {kind.add}
+    const r = Request(method: "GET", path: "/chat", headers: headers, body: Bytes([]))
+    print(realtime.socket<ChatIn, Heard>(r, ws => try greet(ws), trusted: {trusted.list}).status)
+}
+'''
+expect_output = ["{kind.status}"]
+
+[axes]
+kind = [
+  { name = "a WebSocket upgrade",  add = 'headers += [Header(name: "upgrade", value: "websocket"), Header(name: "connection", value: "Upgrade"), Header(name: "sec-websocket-key", value: "dGhlIHNhbXBsZSBub25jZQ=="), Header(name: "sec-websocket-version", value: "13")]',      status = "101" },
+  { name = "a plain GET",          add = "// not an upgrade",                 status = "400" },
+]
+trusted = [
+  { name = "nothing listed",          list = "[]" },
+  { name = "a partner site listed",   list = '["https://partner.example"]' },
+  { name = "a pattern listed",        list = '["https://*.partner.example"]' },
+]
+origin = [
+  { name = "the same site",                     add = 'headers.push(Header(name: "origin", value: "https://shop.example"))' },
+  { name = "a client with no origin",           add = "// no origin: not a browser" },
+  { name = "another site",                      add = 'headers.push(Header(name: "origin", value: "https://evil.example"))',                       expect_output = ["403"] },
+  { name = "the null origin",                   add = 'headers.push(Header(name: "origin", value: "null"))',                                       expect_output = ["403"] },
+  { name = "a name ending in another site",     add = 'headers.push(Header(name: "origin", value: "https://shop.example.evil.example"))',          expect_output = ["403"] },
+  { name = "a name with the site as a suffix",  add = 'headers.push(Header(name: "origin", value: "https://evilshop.example"))',                    expect_output = ["403"] },
+]

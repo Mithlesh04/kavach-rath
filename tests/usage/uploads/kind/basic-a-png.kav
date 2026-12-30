@@ -1,0 +1,15 @@
+// Item: uploads.Kind
+// Category: basic
+// About: A Kind names a file type told by its first bytes; a PNG's first bytes make Kind.Png.
+// Spec: readme uploads, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: uploads.sniff
+// expect output: true
+
+use uploads
+
+fn main() {
+    print(uploads.sniff(Bytes([137, 80, 78, 71, 13, 10, 26, 10])) == uploads.Kind.Png)
+}

@@ -1,0 +1,20 @@
+// Item: jobs.schedule.Schedule
+// Category: forms
+// About: An At schedule is made by name with a cron literal, with a zone or with none for UTC.
+// Spec: contract, kavach 14.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.cron, std.time.zone
+// expect output: true true
+
+use std.time
+use jobs.{cron}
+use jobs.schedule.{Schedule}
+
+fn main() {
+    const india = time.zone("Asia/Kolkata") catch e => panic(`{e}`)
+    const utc = Schedule.At(when: cron"0 9 * * *", zone: none)
+    const there = Schedule.At(when: cron"0 9 * * *", zone: india)
+    print(`{utc is Schedule.At} {there is Schedule.At}`)
+}

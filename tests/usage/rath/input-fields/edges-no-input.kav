@@ -1,0 +1,17 @@
+// Item: rath.input.fields
+// Category: edges
+// About: NoInput, the input of handlers that take none, has no fields, so any piece of a route's path would be refused at start.
+// Spec: contract, guide 2, kavach 2.12
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.NoInput, std.json.schema
+// expect output: 0
+
+use std.json
+use rath.input
+use rath.{NoInput}
+
+fn main() {
+    print(input.fields(json.schema<NoInput>()).len())
+}

@@ -1,0 +1,53 @@
+// The orders service: the contract's routes, answered.
+
+use rath
+use rath.{App, Ctx, Status}
+use auth.jwt.{Key}
+use client
+use shop
+use shop.{NewOrder, Order, OrderError, OrderRef}
+
+extend OrderError: Status {
+    fn status(self) -> Int {
+        match self {
+            OrderError.NotFound => 404,
+            OrderError.OutOfStock(_) => 409,
+        }
+    }
+}
+
+/// The service's state: its orders.
+pub type Store {
+    orders: Shared<{String: Order}>
+}
+
+/// Places an order.
+pub fn create(input: NewOrder, ctx: Ctx<Store>) -> Order ! OrderError {
+    if input.item == "unicorn" {
+        fail OrderError.OutOfStock(item: input.item)
+    }
+    const order = Order(id: `o-{ctx.state.orders.get().len() + 1}`, item: input.item, qty: input.qty)
+    ctx.state.orders.update(all => {
+        let more = all
+        more[order.id] = order
+        more
+    })
+    order
+}
+
+/// One order.
+pub fn get(input: OrderRef, ctx: Ctx<Store>) -> Order ! OrderError {
+    ctx.state.orders.get().get(input.id) ?? fail OrderError.NotFound
+}
+
+/// The orders service, with its routes from the contract. Callers sign in
+/// with internal tokens, signed by their own keys (`caller_keys`, each
+/// key's id a service's name); only billing may place orders.
+pub fn service(caller_keys: [Key]) -> App<Store>
+    require not caller_keys.is_empty()
+{
+    rath.app(Store(orders: Shared({:})))
+        .auth_jwt(caller_keys, client.internal_issuer, "orders")
+        .serve(shop.create_order(), create, status: 201, callers: ["billing"])
+        .serve(shop.get_order(), get)
+}

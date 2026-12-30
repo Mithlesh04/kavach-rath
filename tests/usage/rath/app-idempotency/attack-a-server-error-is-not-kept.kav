@@ -1,0 +1,47 @@
+// Item: rath.App.idempotency
+// Category: attack
+// About: A first try that failed with a server error isn't kept: the retry with the same key runs again.
+// Spec: readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.post, rath.App.handle, rath.request
+// expect output: 503
+// expect output: 201
+// expect output: none
+// expect output: 2
+
+use rath
+use rath.{ApiError, Ctx}
+
+type Till {
+    tries: Shared<Int>
+}
+
+type Charge {
+    amount: Int
+}
+
+type Charged {
+    number: Int
+}
+
+/// Fails with 503 the first time, as a bank that is briefly down would.
+fn charge(_: Charge, ctx: Ctx<Till>) -> Charged ! ApiError {
+    const n = ctx.state.tries.update(t => t + 1)
+    if n == 1 {
+        fail ApiError.Unavailable
+    }
+    Charged(number: n)
+}
+
+fn main() {
+    const till = Till(tries: Shared(0))
+    const app = rath.app(till).idempotency().post("/charges", charge, public: true, status: 201).ready() catch e => panic(`{e}`)
+    const r = rath.request("POST", "/charges", body: `\{"amount":500}`, headers: [Header(name: "idempotency-key", value: "pay-7f3a")])
+    print(app.handle(r).status)
+    const retry = app.handle(r)
+    print(retry.status)
+    print(retry.header("idempotent-replayed") ?? "none")
+    print(till.tries.get())
+}

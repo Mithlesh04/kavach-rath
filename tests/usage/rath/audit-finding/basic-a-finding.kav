@@ -1,0 +1,17 @@
+// Item: rath.audit.Finding
+// Category: basic
+// About: A finding names the route and what is wrong with it.
+// Spec: guide 8, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: GET /orders/:id
+// expect output: the answer has no `x-frame-options` header
+
+use rath.audit
+
+fn main() {
+    const found = audit.Finding(route: "GET /orders/:id", problem: "the answer has no `x-frame-options` header")
+    print(found.route)
+    print(found.problem)
+}

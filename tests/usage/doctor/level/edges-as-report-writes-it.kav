@@ -1,0 +1,22 @@
+// Item: doctor.Level
+// Category: edges
+// About: report writes each level as a lowercase word padded to nine characters, so the names line up.
+// Spec: readme doctor, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: doctor.report, doctor.Finding
+// expect output: true
+
+use doctor
+use doctor.{Finding, Level}
+
+fn main() {
+    const text = doctor.report([
+        Finding(name: "a", level: Level.Fine, found: "1"),
+        Finding(name: "b", level: Level.Advice, found: "2"),
+        Finding(name: "c", level: Level.Problem, found: "3"),
+        Finding(name: "d", level: Level.Unknown, found: "4"),
+    ])
+    print(text == `fine     a: 1\nadvice   b: 2\nproblem  c: 3\nunknown  d: 4\n`)
+}

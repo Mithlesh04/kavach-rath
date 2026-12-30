@@ -1,0 +1,23 @@
+// Item: router.Router.route
+// Category: misuse
+// About: A named piece called differently from one at the same place is refused.
+// Spec: readme router, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: router.new
+// Fix:
+//     const both = try first.route("GET", "/users/:id/posts", 2)
+// expect output: NameClash(pattern: "/users/:user_id/posts", name: "user_id", other: "id")
+
+use router
+use router.{RouteError}
+
+fn main() ! RouteError {
+    const first = try router.new().route("GET", "/users/:id", 1)
+    const both = first.route("GET", "/users/:user_id/posts", 2) catch e => {
+        print(e)
+        return
+    }
+    print(both.find("GET", "/users/1/posts"))
+}

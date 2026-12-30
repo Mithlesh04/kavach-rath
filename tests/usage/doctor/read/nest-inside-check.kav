@@ -1,0 +1,18 @@
+// Item: doctor.read
+// Category: nest
+// About: read is called as check's argument, inside a deploy step's condition; check accepts it, and the case never runs it.
+// Spec: readme doctor
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: doctor.check, doctor.has_problems, std.cli.exit
+// Stages: check
+
+use std.cli
+use doctor
+
+fn main() {
+    if doctor.has_problems(doctor.check(doctor.read())) {
+        cli.exit(1)
+    }
+}

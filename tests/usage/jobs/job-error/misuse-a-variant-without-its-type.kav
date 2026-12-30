@@ -1,0 +1,20 @@
+// Item: jobs.JobError
+// Category: misuse
+// About: A variant is written with its type's name: Unavailable alone is refused.
+// Spec: readme jobs, kavach 2.6, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//         fail JobError.Unavailable(reason: "down")
+// expect compile error
+
+use jobs.{JobError}
+
+fn add_to_database() -> String ! JobError {
+    fail Unavailable(reason: "down")     // error: variant
+}
+
+fn main() {
+    print(add_to_database() catch "refused")
+}

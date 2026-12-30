@@ -1,0 +1,126 @@
+// Single sign-on's two routes (decision 0011). Sign-in makes a new state,
+// nonce and PKCE verifier, keeps them in a sealed cookie of their own (ten
+// minutes, `SameSite=Lax`: the provider sends the browser back with a
+// cross-site navigation) and sends the browser to the provider. The
+// callback opens that cookie, compares the state, exchanges the code,
+// checks the ID token, asks the app who the user is, sets the session
+// cookie, and sends the browser to a fixed path of this site. Every
+// failure is the same plain 401 for the browser; the reason goes to the log.
+
+use std.http
+use std.json
+use auth.jwt.{Claims}
+use auth.oidc
+use auth.session
+use auth.session.{SameSite}
+use logs
+use rath.{AuthError, User}
+use signin
+use sso
+use sso.{Connected}
+use url
+
+/// What sign-ins need: the provider and its keys, this app's client at the
+/// provider, where the provider sends the browser back, where the browser
+/// goes after, and how a user is found from their claims.
+pub(out) type Sso<S> {
+    pub idp: Connected
+    pub client_id: String
+    pub secret client_secret: String
+    pub redirect: String
+    pub after: String
+    pub on_sign_in: fn(Claims, S) -> User ! AuthError
+    pub seconds: Int
+}
+
+/// The cookie that holds a sign-in under way.
+pub const flow_cookie = "__Host-oidc"
+
+/// The path of an absolute URL, without its query: what a callback route
+/// is matched on.
+pub fn path_of(address: String) -> String
+    example path_of("https://shop.example.com/auth/callback") == "/auth/callback"
+    example path_of("http://localhost:8080/back?x=1") == "/back"
+    example path_of("https://shop.example.com") == "/"
+{
+    const at = address.index_of("://") ?? return "/"
+    const rest = address[at + 3:]
+    const slash = rest.index_of("/") ?? return "/"
+    const path = rest[slash:]
+    (path.split("?")[0])
+}
+
+/// Whether `path` is a path of this site, so sending the browser there
+/// can't send it elsewhere (no `//evil.example`, no `\`, no scheme).
+pub fn local_path(path: String) -> Bool
+    example local_path("/")
+    example local_path("/orders?new=1")
+    example not local_path("//evil.example")
+    example not local_path("/\evil.example")
+    example not local_path("https://evil.example")
+{
+    path.starts_with("/") and not path.starts_with("//") and not path.contains("\")
+}
+
+/// The answer to `GET` sign-in: to the provider, with the flow sealed in a
+/// cookie for ten minutes.
+pub(out) fn start<S>(c: Sso<S>, secret key: Bytes, now_ms: Int) -> Response {
+    const s = oidc.start(c.idp.provider.authorization_endpoint, c.client_id, c.redirect)
+    const flow = json.stringify(json.of({"state": s.state, "nonce": s.nonce, "verifier": s.verifier}), 0)
+    const sealed = session.seal(key, "oidc-flow", flow.bytes(), now_ms / 1_000 + 600) catch _ => return refused("the flow can't be sealed")
+    const headers = [
+        Header(name: "location", value: s.url),
+        Header(name: "set-cookie", value: session.set_cookie(flow_cookie, sealed, 600, same_site: SameSite.Lax)),
+        Header(name: "cache-control", value: "no-store"),
+    ]
+    Response(status: 302, headers: headers, body: Bytes([]))
+}
+
+/// The answer to the provider's callback `r`: signed in and sent to
+/// `c.after`, or a plain 401.
+pub(out) fn finish<S>(c: Sso<S>, secret key: Bytes, cookie: String, r: Request, state: S, now_ms: Int) -> Response uses Net {
+    const q = query_of(r.query)
+    if q.contains_key("error") {
+        return refused(`the provider said: {q["error"]}`)
+    }
+    const sealed = session.cookies(r.header("cookie") ?? "").get(flow_cookie) ?? return refused("no sign-in under way")
+    const opened = session.open(key, "oidc-flow", sealed, now_ms / 1_000) catch e => return refused(`the flow cookie: {e}`)
+    const flow = json.parse(opened.text() ?? "") catch _ => return refused("the flow cookie isn't JSON")
+    const expected = flow["state"].text() ?? ""
+    if expected.is_empty() or not oidc.same_state(expected, q.get("state") ?? "") {
+        return refused("the state differs")
+    }
+    const code = q.get("code") ?? return refused("no code")
+    const p = c.idp.provider
+    const token = sso.exchange(p, c.client_id, c.client_secret, code, c.redirect, flow["verifier"].text() ?? "") catch e => return refused(`{e}`)
+    const claims = sso.verified(token, c.idp.keys, p, c.client_id, flow["nonce"].text() ?? "", now_ms) catch e => return refused(`the ID token: {e}`)
+    const user = c.on_sign_in(claims, state) catch e => return refused(`the app refused {claims.sub}: {e}`)
+    const session_cookie = signin.session_cookie(key, user, c.seconds, cookie) catch _ => return refused("the session can't be sealed")
+    const headers = [
+        Header(name: "location", value: c.after),
+        Header(name: "set-cookie", value: session_cookie),
+        Header(name: "set-cookie", value: session.clear_cookie(flow_cookie)),
+        Header(name: "cache-control", value: "no-store"),
+    ]
+    Response(status: 302, headers: headers, body: Bytes([]))
+}
+
+/// The fields of `query`, decoded; a name given twice keeps its first value.
+fn query_of(query: String) -> {String: String}
+    example query_of("code=a%20b&state=s&code=c") == {"code": "a b", "state": "s"}
+    example query_of("") == {:}
+{
+    let out: {String: String} = {:}
+    for pair in url.query(query) catch _ => [] {
+        if not out.contains_key(pair.name) {
+            out[pair.name] = pair.value
+        }
+    }
+    out
+}
+
+/// The plain 401 a failed sign-in gets, with the reason logged.
+fn refused(reason: String) -> Response {
+    logs.sign_in_failed(reason)
+    http.text(401, "Signing in failed. Please try again.")
+}

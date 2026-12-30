@@ -1,0 +1,14 @@
+// Item: ratelimit.client_address
+// Category: basic
+// About: Behind a listed proxy, the client is the first address from the right of x-forwarded-for that isn't a listed proxy.
+// Spec: readme ratelimit, contract, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 198.51.100.9
+
+use ratelimit
+
+fn main() {
+    print(ratelimit.client_address("10.0.0.1", "1.2.3.4, 198.51.100.9", ["10.0.0.1"]))
+}

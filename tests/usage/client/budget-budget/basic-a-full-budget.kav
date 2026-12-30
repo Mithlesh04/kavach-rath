@@ -1,0 +1,22 @@
+// Item: client.budget.Budget
+// Category: basic
+// About: A Budget for one service lets retries go out while it lasts: a full one allows five in a row.
+// Spec: readme client, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.budget.new_budget, client.budget.Budget.take_retry
+// expect output: 5
+
+use client.budget
+
+fn main() {
+    const orders = budget.new_budget()
+    let allowed = 0
+    for _ in 0..10 {
+        if orders.take_retry() {
+            allowed += 1
+        }
+    }
+    print(allowed)
+}

@@ -1,0 +1,44 @@
+// Item: jobs.handlers
+// Category: chain
+// About: on, cron and every are chained from handlers(), one per line, as the guide writes them.
+// Spec: guide 10, readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Handlers.on, jobs.Handlers.cron, jobs.Handlers.every, jobs.Handlers.kinds, jobs.cron
+// expect output: ["receipt", "report", "sync"]
+
+use jobs
+use jobs.{Job, cron}
+
+pub type Receipt {
+    pub order: String
+}
+
+type MailError = Down
+
+fn send_receipt(r: Receipt, _: Job) ! MailError {
+    if r.order.is_empty() {
+        fail MailError.Down
+    }
+}
+
+fn send_report(job: Job) ! MailError {
+    if job.attempt > 3 {
+        fail MailError.Down
+    }
+}
+
+fn sync_prices(job: Job) ! MailError {
+    if job.attempt > 3 {
+        fail MailError.Down
+    }
+}
+
+fn main() {
+    const work = jobs.handlers()
+        .on<Receipt, MailError>("receipt", send_receipt)
+        .cron<MailError>("report", cron"0 9 * * MON-FRI", send_report)
+        .every<MailError>("sync", 300_000, sync_prices)
+    print(work.kinds().sort())
+}

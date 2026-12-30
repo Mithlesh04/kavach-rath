@@ -1,0 +1,26 @@
+// Item: realtime.room.Room.join
+// Category: misuse
+// About: An inbox with room for 0 messages, written out, always breaks join's require, so it is refused while compiling.
+// Spec: readme realtime, contract, kavach 7.7, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use realtime.room
+//
+//     type News = Shipped(id: Int) | Closed
+//
+//     fn main() {
+//         const news = room.new_room<News>()
+//         print(news.join(capacity: 1).id >= 0)
+//     }
+// expect compile error
+
+use realtime.room
+
+type News = Shipped(id: Int) | Closed
+
+fn main() {
+    const news = room.new_room<News>()
+    print(news.join(capacity: 0).id >= 0)     // error: always-fails
+}

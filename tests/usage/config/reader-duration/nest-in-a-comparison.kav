@@ -1,0 +1,16 @@
+// Item: config.Reader.duration
+// Category: nest
+// About: duration is called inside a comparison with another Duration.
+// Spec: readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map
+// expect output: longer than a minute
+
+use config
+
+fn main() {
+    const c = config.from_map({"REPORT_TIMEOUT": "5m"})
+    print(if c.duration("REPORT_TIMEOUT", default: 30.seconds) > 60.seconds { "longer than a minute" } else { "a minute or less" })
+}

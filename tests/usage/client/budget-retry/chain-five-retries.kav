@@ -1,0 +1,25 @@
+// Item: client.budget.retry
+// Category: chain
+// About: Retries taken one after another from a full budget, each from what the last left: five go out, the sixth is refused.
+// Spec: readme client, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: while
+// expect output: 5 5000
+
+use client.budget
+
+fn main() {
+    let milli = 10_000
+    let taken = 0
+    while true {
+        const (left, allowed) = budget.retry(milli)
+        if not allowed {
+            break
+        }
+        milli = left
+        taken += 1
+    }
+    print(`{taken} {milli}`)
+}

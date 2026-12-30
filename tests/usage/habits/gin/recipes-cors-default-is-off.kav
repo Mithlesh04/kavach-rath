@@ -1,0 +1,36 @@
+// Item: rath.App.cors
+// Category: recipes
+// About: Gin's `cors.Default()` lets every origin call the API; in Rath CORS is off until `.cors(policy)` names the sites, so a page elsewhere gets no `access-control-allow-origin` and its preflight is refused with 403.
+// Spec: guide 5, guide 3, decision 0003, readme cors
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: cors.Policy, rath.App.handle, rath.request, Header
+// expect output: 200 none
+// expect output: 403
+// expect output: https://shop.example.com
+
+use cors
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Products {
+    names: [String]
+}
+
+fn list_products(_: NoInput, _: Ctx<NoState>) -> Products ! ApiError {
+    Products(names: ["pen", "ink"])
+}
+
+fn main() {
+    const page = Header(name: "origin", value: "https://shop.example.com")
+    const browser = rath.request("GET", "/products", headers: [page])
+    const preflight = rath.request("OPTIONS", "/products", headers: [page, Header(name: "access-control-request-method", value: "GET")])
+    const closed = rath.new().get("/products", list_products, public: true).ready() catch e => panic(`{e}`)
+    const got = closed.handle(browser)
+    print(got.status, got.header("access-control-allow-origin") ?? "none")
+    print(closed.handle(preflight).status)
+    const shop = cors.Policy(origins: ["https://shop.example.com"])
+    const open = rath.new().get("/products", list_products, public: true).cors(shop).ready() catch e => panic(`{e}`)
+    print(open.handle(browser).header("access-control-allow-origin") ?? "none")
+}

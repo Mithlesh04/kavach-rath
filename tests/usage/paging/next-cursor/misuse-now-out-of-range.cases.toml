@@ -1,0 +1,32 @@
+schema = 1
+item = "paging.next_cursor"
+category = "misuse"
+about = "now = {now} always breaks next_cursor's require: {says}."
+spec = "readme paging, contract, kavach 7.7, kavach 13.6"
+since = "0.1.0"
+source = "ai"
+template = '''
+use paging
+
+fn main() {
+    const key = "k".repeat(32).bytes()
+    const cursor = paging.next_cursor(key, "orders", "o-1", {now}) catch _ => ""      // error: always-fails
+    print(cursor.is_empty())
+}
+'''
+fix = '''
+use paging
+
+fn main() {
+    const key = "k".repeat(32).bytes()
+    const cursor = paging.next_cursor(key, "orders", "o-1", {good}) catch _ => ""
+    print(cursor.is_empty())
+}
+'''
+expect_compile_error = true
+columns = ["now", "good", "says"]
+rows = [
+  ["-1",               "0",                "one below the smallest time"],
+  ["253_402_300_800",  "253_402_300_799",  "one past the largest time"],
+  ["-86_400",          "0",                "a time before 1970"],
+]

@@ -1,0 +1,16 @@
+// Item: config.parse.list
+// Category: inputs
+// About: Text joined with commas in code reads back as the same items.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: list.join
+// expect output: true
+
+use config.parse
+
+fn main() {
+    const hosts = ["db-1", "db-2", "db-3"]
+    print(parse.list(hosts.join(",")) == hosts)
+}

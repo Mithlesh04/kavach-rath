@@ -1,0 +1,67 @@
+# rath
+
+The framework: apps, typed handlers, sign-in, API docs and the request pipeline. Needs `Net` to serve; users grant it with `can = ["Net"]`.
+
+How to use it is in the [guide](../../docs/guide/README.md); how it works is in [design/architecture.md](../../docs/design/architecture.md).
+
+## Public API
+
+| Name | What |
+|---|---|
+| `rath.app(state)`, `rath.new()` | A new app, with shared state or none (`NoState`) |
+| `App.get / post / put / patch / delete(pattern, handler, public: false, roles: [])` | A typed route; `post` also takes `status:`; with `roles`, the user needs one of them; with `callers`, only those services may call it |
+| `App.serve(route, handler, public: false, status: 200, roles: [], callers: [])` | A contract route (package `contract`), answered by `handler` |
+| `App.with_route(entry)` | A route built by hand with `rath.typed.entry<P, R, E, S>(…)` |
+| `App.raw(method, pattern, handler, public: false, roles: [], callers: [])` | A route over the raw request: files, uploads, WebSockets |
+| `App.auth(check)` | Who a request is from: `fn(Request, S) -> User ! AuthError` |
+| `App.auth_jwt(keys, issuer, audience)` | Sign-in with bearer JWTs (package `auth`): `sub` is the user, `roles` the roles |
+| `App.auth_session(key, cookie: "__Host-sid", still_valid: none)` | Sign-in with a sealed session cookie; unsafe requests from other sites refused ([decision 0007](../../docs/decisions/0007-csrf-by-fetch-metadata.md)). `still_valid(user, made, state)` can end a session early: `false` is a 401 |
+| `App.attempt_limit(limit, proxies: [])` | Attempts per client address: requests to public routes that change something, and failed sign-ins; 429 past `limit`. On by default, 30 a minute with bursts of 10 ([decision 0015](../../docs/decisions/0015-production-defaults.md)) |
+| `App.auth_oidc(idp, client_id, client_secret, redirect, on_sign_in, after: "/", sign_in_path: "/auth/sign-in", seconds: 43_200)` | Single sign-on through an OpenID Connect provider ([decision 0011](../../docs/decisions/0011-single-sign-on-in-the-framework.md)): two routes, a sealed flow cookie, the ID token checked, `on_sign_in(claims, state) -> User ! AuthError` finds the app's user by `claims.iss` and `claims.sub` (`claims.email` is set only when the provider verified it), then the session cookie of `auth_session` (which comes first). The session lasts `seconds` (12 hours). `idp` is `sso.connect(issuer, time.now_ms())` at start, with `use rath.sso` |
+| `App.trace(follow: Bool)` | Whether a request continues its caller's W3C trace, as services behind your gateway should, or starts a new one (the default, so a client can't choose its trace; decision 0015) |
+| `App.cors(policy)` | Cross-origin calls from browsers (package `cors`) |
+| `App.docs(path, public: false, title:, version:)` | Swagger UI at `path`, OpenAPI at `path/openapi.json` |
+| `App.limits(limits)` | Kavach `ServeLimits` for every client |
+| `App.rate_limit(limit, by: throttle.By.User)` | A token bucket per signed-in user, per API key header (`By.Header(name:)`), or per client address (`By.Address(proxies: [...])`, believing `x-forwarded-for` only from the proxies listed): 429 with `retry-after`, `RateLimit` headers on every answer. IPv6 clients count by their /64. At most 100,000 buckets are kept, so a flood of new names can't fill memory |
+| `App.idempotency(seconds: 86_400)` | A repeated `POST`/`PATCH` with the same `idempotency-key` gets the first answer (`idempotent-replayed: true`); the key with another body is 422, while the first still runs 409. At most 100,000 keys are kept: past that, expired ones make room, and with none expired a new key gets 503 with `retry-after` |
+| `App.tls(cert, key, clients: "")` | Serve over TLS (PEM; `key` is a `secret` parameter), HTTP/2 or HTTP/1.1 as the client chooses; with `clients`, mutual TLS; turns on HSTS |
+| `App.hsts(seconds)` | HSTS for apps behind a TLS-ending load balancer |
+| `App.dev_errors(on: true)` | For development: a handler's server error (5xx) answered with its printed form as `detail`, and as a page to a browser; `ctx.dev_errors()` says whether it is on, and `audit` reports it |
+| `App.compress(min_bytes: 1_024)` | Text answers of at least `min_bytes` sent in brotli, zstd or gzip, whichever the client wants most; streamed answers, and those whose handler set `cache-control: no-transform`, as they are |
+| `App.ready() -> App<S> ! StartError` | Checks every rule and builds the routes; `run` calls it |
+| `App.handle(request) -> Response` | The answer to one request (tests call it) |
+| `App.audit() -> [Finding]` | Rath's security audit: the attacks a tester would try, through `handle`; assert it is empty in a test |
+| `App.run(address) ! StartError uses Net` | Serves until stopped; finishes requests under way on a stop signal |
+| `Ctx<S>` | `state`, `user`, `request_id`, `request` (its trace is Kavach's: `log.trace_id()`); `set_header(name, value)` adds a header to the answer; `time_left_ms()` is what is left of the caller's deadline (`x-timeout-ms`), to pass on; a request whose deadline has passed gets 504 |
+| `User` | `id`, `roles`, `via` (the calling service, with internal tokens), `signed_in()`, `has(role)` |
+| `Status` | The interface error types implement: `fn status(self) -> Int` |
+| `ApiError` | Ready-made errors: `BadRequest`, `Unauthorized`, `Forbidden`, `NotFound`, `Conflict`, `Unavailable` |
+| `NoInput`, `NoState` | For handlers with no input, apps with no state |
+| `rath.context(state, user, request_id: "test-request")` | A context for calling a handler directly, in tests and jobs |
+| `rath.request(method, path, body: "", token: "", headers: [])` | A request for testing a ready app with `app.handle`: `body` sent as JSON, `token` as a bearer token; what follows a `?` in `path` becomes its `query` |
+| `rath.bearer(request) -> secret String?` | The token of `authorization: Bearer …`, as a secret |
+| `rath.session_cookie(key, user, seconds)`, `rath.end_session_cookie()` | The `set-cookie` values that sign a user in and out |
+| `rath.typed.entry<P, R, E, S>(…)` | A typed route built by hand; what `get` and the others call |
+
+| File | What |
+|---|---|
+| [src/lib.kav](src/lib.kav) | The public types: `App`, `Ctx`, `User`, errors; helpers |
+| [src/routes.kav](src/routes.kav) | `App`'s route methods: `get`, `post`, …, `serve`, `raw` |
+| [src/setup.kav](src/setup.kav) | `App`'s setup: sign-in (`auth_oidc` too), CORS, docs, TLS, limits, tracing, compression |
+| [src/pipeline.kav](src/pipeline.kav), [src/pipeline.test.kav](src/pipeline.test.kav) | `ready`, `handle`, `run` and `audit`: the request pipeline; deadlines, trace context, HEAD and compression tested |
+| [src/signon.kav](src/signon.kav) | Single sign-on's two routes |
+| [src/throttle.kav](src/throttle.kav), [src/throttle.test.kav](src/throttle.test.kav) | Rate limits, taken atomically across cores; per address behind trusted proxies |
+| [src/idempotency.kav](src/idempotency.kav) | Idempotency keys, claimed atomically across cores |
+| [src/typed.kav](src/typed.kav) | Typed handlers: input gathered and checked, result and error answered |
+| [src/devpage.kav](src/devpage.kav) | The page `dev_errors` shows a browser |
+| [src/signin.kav](src/signin.kav) | Bearer tokens, session cookies, the cross-site check |
+| [src/logs.kav](src/logs.kav) | The log events: `RequestDone`, `HandlerFailed`, `SignInFailed` |
+| [src/answers.kav](src/answers.kav) | Answers without a handler: preflights, 401, 405 |
+| [src/audit.kav](src/audit.kav) | The security audit |
+| [src/input.kav](src/input.kav) | Gathering input from path, query and body; refusing unknown fields |
+| [src/compression.kav](src/compression.kav) | Compressed answers: the format a client wants, which answers to compress |
+| [src/secure.kav](src/secure.kav) | Security headers, request ids, bearer tokens |
+| [src/openapi.kav](src/openapi.kav) | The OpenAPI 3.1 document |
+| [src/swagger.kav](src/swagger.kav) | The Swagger UI page, pinned with integrity hashes |
+| [src/sso.kav](src/sso.kav), [src/sso.test.kav](src/sso.test.kav) | Single sign-on's calls to the provider: discovery, keys (cached), the code exchange; a whole sign-in tested against a fake provider |
+| [src/lib.test.kav](src/lib.test.kav) | Stories of requests through an app |

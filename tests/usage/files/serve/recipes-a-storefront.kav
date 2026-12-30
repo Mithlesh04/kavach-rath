@@ -1,0 +1,33 @@
+// Item: files.serve
+// Category: recipes
+// About: A storefront serves its home page at / and its assets under /assets, as the shop example does; hidden files stay hidden.
+// Spec: readme files, guide 8
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.raw, rath.App.handle, rath.request, Response.header
+// Needs: files
+// File: public/index.html
+//     <h1>shop</h1>
+// File: public/site.css
+//     body { color: teal }
+// File: public/.env
+//     SECRET=1
+// expect output: 200 true
+// expect output: 200 true
+// expect output: 404
+
+use rath
+use files
+
+fn main() {
+    const app = rath.new()
+        .raw("GET", "/assets/*path", (r, p, _) => files.serve(r, "public", p["path"] ?? ""), public: true)
+        .raw("GET", "/", (r, _, _) => files.serve(r, "public", ""), public: true)
+        .ready() catch e => panic(`{e}`)
+    const home = app.handle(rath.request("GET", "/"))
+    print(`{home.status} {(home.header("content-type") ?? "").starts_with("text/html")}`)
+    const style = app.handle(rath.request("GET", "/assets/site.css"))
+    print(`{style.status} {(style.header("content-type") ?? "").starts_with("text/css")}`)
+    print(app.handle(rath.request("GET", "/assets/.env")).status)
+}

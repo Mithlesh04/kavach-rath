@@ -1,0 +1,22 @@
+// Item: ratelimit.Bucket
+// Category: misuse
+// About: A Bucket needs the moment it was filled; leaving at_ms out is refused.
+// Spec: contract, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use ratelimit
+//
+//     fn main() {
+//         const bucket = ratelimit.Bucket(milli: 5_000, at_ms: 0)
+//         print(bucket.milli)
+//     }
+// expect compile error
+
+use ratelimit
+
+fn main() {
+    const bucket = ratelimit.Bucket(milli: 5_000)     // error: arguments
+    print(bucket.milli)
+}

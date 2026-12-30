@@ -1,0 +1,27 @@
+// Item: auth.jwt.JwtError
+// Category: basic
+// About: A refused token's JwtError is matched to answer an expired token apart from every other refusal.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.jwt.verify, match
+// expect output: sign in again
+
+use std.crypto
+use auth.jwt
+use auth.jwt.{JwtError}
+
+fn main() {
+    const key = jwt.ed25519_key("k1", crypto.ed25519_secret()) catch e => panic(`{e}`)
+    const token = jwt.sign(jwt.Claims(sub: "anna", iss: "https://id.example.com", aud: ["orders"], exp: 2_000), key) catch e => panic(`{e}`)
+    const check = jwt.Check(issuer: "https://id.example.com", audience: "orders", now: 9_000)
+    const _claims = jwt.verify(token, [key], check) catch e => {
+        print(match e {
+            JwtError.Expired => "sign in again",
+            _ => "not allowed",
+        })
+        return
+    }
+    print("welcome")
+}

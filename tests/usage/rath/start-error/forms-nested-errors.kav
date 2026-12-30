@@ -1,0 +1,19 @@
+// Item: rath.StartError
+// Category: forms
+// About: BadRoute and BadCors hold the router's and the CORS package's own errors, written with their types.
+// Spec: readme rath, readme router, readme cors, kavach 1.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: router.RouteError, cors.PolicyError
+// expect output: BadRoute(error: Taken(method: "GET", pattern: "/orders"))
+// expect output: BadCors(error: AnyOriginWithCredentials)
+
+use rath.{StartError}
+use router.{RouteError}
+use cors.{PolicyError}
+
+fn main() {
+    print(StartError.BadRoute(error: RouteError.Taken(method: "GET", pattern: "/orders")))
+    print(StartError.BadCors(error: PolicyError.AnyOriginWithCredentials))
+}

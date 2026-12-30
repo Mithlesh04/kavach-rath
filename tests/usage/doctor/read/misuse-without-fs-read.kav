@@ -1,0 +1,21 @@
+// Item: doctor.read
+// Category: misuse
+// About: read uses Fs.read, so a `pub fn` that calls it must say so; without it, the call is refused.
+// Spec: readme doctor, kavach 8.1, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     pub fn facts() -> Facts uses Fs.read {
+// expect compile error
+
+use doctor
+use doctor.{Facts}
+
+pub fn facts() -> Facts {     // error: capability
+    doctor.read()
+}
+
+fn main() {
+    print(facts().os)
+}

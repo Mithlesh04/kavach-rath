@@ -1,0 +1,34 @@
+schema = 1
+item = "rath.App.ready"
+category = "edges"
+about = "The routes ready builds send {method} {path} to the {want} route: {why}."
+spec = "readme router, design architecture"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.App.raw, rath.App.handle, rath.request"
+template = '''
+use std.http
+use rath
+
+fn main() {
+    const app = rath.new()
+        .raw("GET", "/orders/latest", (_, _, _) => http.text(200, "latest"), public: true)
+        .raw("GET", "/orders/:id", (_, _, _) => http.text(200, "one"), public: true)
+        .raw("GET", "/orders/:id/items", (_, _, _) => http.text(200, "items"), public: true)
+        .raw("GET", "/files/*path", (_, _, _) => http.text(200, "file"), public: true)
+        .ready() catch e => panic(`{{e}}`)
+    const answer = app.handle(rath.request("{method}", "{path}"))
+    print(answer.status)
+    print(answer.body.text() ?? "")
+}
+'''
+expect_output = ["200", "{want}"]
+columns = ["case", "method", "path", "want", "why"]
+rows = [
+  ["fixed-text-wins",         "GET",  "/orders/latest",        "latest", "fixed text wins over a named piece"],
+  ["named-piece",             "GET",  "/orders/7",             "one",    "other text takes the named piece"],
+  ["fallback-past-fixed",     "GET",  "/orders/latest/items",  "items",  "when the fixed branch fails deeper down the named piece is tried"],
+  ["rest-one-segment",        "GET",  "/files/a",              "file",   "a rest piece takes one segment"],
+  ["rest-many-segments",      "GET",  "/files/a/b/c",          "file",   "a rest piece takes the rest of the path"],
+  ["head-takes-get",          "HEAD", "/orders/7",             "one",    "HEAD takes the GET route when there is no HEAD one"],
+]

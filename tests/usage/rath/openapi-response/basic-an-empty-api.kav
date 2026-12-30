@@ -1,0 +1,22 @@
+// Item: rath.openapi.response
+// Category: basic
+// About: The OpenAPI 3.1 document of an API with no routes, as a 200 JSON answer.
+// Spec: contract, decision 0005, guide 4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.json.parse
+// expect output: 200
+// expect output: 3.1.0
+// expect output: Shop 1.0.0
+
+use std.json
+use rath.openapi
+
+fn main() {
+    const answer = openapi.response("Shop", "1.0.0", [])
+    const doc = json.parse(answer.body.text() ?? "") catch _ => json.of(0)
+    print(answer.status)
+    print(doc["openapi"].text() ?? "")
+    print(`{doc["info"]["title"].text() ?? ""} {doc["info"]["version"].text() ?? ""}`)
+}

@@ -1,0 +1,40 @@
+schema = 1
+item = "rath.ApiError"
+category = "basic"
+about = "A handler failing with ApiError.{variant} is answered {status} with the code {variant}."
+spec = "guide 3, readme rath"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.App.get, rath.App.handle, rath.request, std.json.parse"
+template = '''
+use std.json
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Done {
+    ok: Bool
+}
+
+fn act(_: NoInput, _: Ctx<NoState>) -> Done ! ApiError {
+    fail {code}
+}
+
+fn main() {
+    const app = rath.new().get("/act", act, public: true).ready() catch e => panic(`{{e}}`)
+    const answer = app.handle(rath.request("GET", "/act"))
+    const problem = json.parse(answer.body.text() ?? "") catch _ => json.of(0)
+    print(answer.status)
+    print(problem["code"].text() ?? "")
+    print(answer.header("content-type") ?? "none")
+}
+'''
+expect_output = ["{status}", "{variant}", "application/problem+json"]
+columns = ["variant", "code", "status"]
+rows = [
+  ["BadRequest",    'ApiError.BadRequest(reason: "the name is too long")',  "400"],
+  ["Unauthorized",  "ApiError.Unauthorized",                                 "401"],
+  ["Forbidden",     "ApiError.Forbidden",                                    "403"],
+  ["NotFound",      "ApiError.NotFound",                                     "404"],
+  ["Conflict",      'ApiError.Conflict(reason: "the email is taken")',       "409"],
+  ["Unavailable",   "ApiError.Unavailable",                                  "503"],
+]

@@ -1,0 +1,21 @@
+// Item: config.from_map
+// Category: chain
+// About: A reader is made, read and checked: with every setting good, done has nothing to say.
+// Spec: readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.Reader.int, config.Reader.list, config.Reader.done
+// expect output: 9000 ["https://a.com", "https://b.com"]
+// expect output: ok
+
+use config
+
+fn main() {
+    const c = config.from_map({"PORT": "9000", "CORS_ORIGINS": "https://a.com, https://b.com"})
+    const port = c.int("PORT", default: 8080, min: 1, max: 65_535)
+    const origins = c.list("CORS_ORIGINS", default: [])
+    print(`{port} {origins}`)
+    c.done() catch e => print(config.describe(e))
+    print("ok")
+}

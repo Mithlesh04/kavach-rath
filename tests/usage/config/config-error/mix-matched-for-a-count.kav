@@ -1,0 +1,27 @@
+// Item: config.ConfigError
+// Category: mix
+// About: A match takes the problems out of a ConfigError, here to count them, as the package's tests do.
+// Spec: readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map, config.Reader.int, config.Reader.bool, config.Reader.choice, config.Reader.duration, config.Reader.secret_text, config.Reader.done, match
+// expect output: 5 problems
+
+use config
+use config.{ConfigError}
+
+fn main() {
+    const c = config.from_map({"PORT": "80a", "DEBUG": "maybe", "LOG_LEVEL": "loud", "TIMEOUT": "soon"})
+    const _port = c.int("PORT", default: 8080)
+    const _debug = c.bool("DEBUG", default: false)
+    const _level = c.choice("LOG_LEVEL", ["debug", "info", "warn"], default: "info")
+    const _timeout = c.duration("TIMEOUT", default: 30.seconds)
+    const _url = c.secret_text("DATABASE_URL")
+    c.done() catch e => {
+        const count = match e {
+            ConfigError.Invalid(problems) => problems.len(),
+        }
+        print(`{count} problems`)
+    }
+}

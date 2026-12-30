@@ -1,0 +1,19 @@
+// Item: rath.signin.session_cookie
+// Category: inputs
+// About: The key comes from crypto.aes_key, as the guide advises, and the user carries roles.
+// Spec: guide 5, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.crypto.aes_key, rath.User
+// expect output: true
+
+use std.crypto
+use rath.{User}
+use rath.signin
+
+fn main() {
+    const key = crypto.aes_key()
+    const set = signin.session_cookie(key, User(id: "anna", roles: ["admin", "buyer"]), 86_400, "__Host-sid") catch e => panic(`{e}`)
+    print(set.starts_with("__Host-sid="))
+}

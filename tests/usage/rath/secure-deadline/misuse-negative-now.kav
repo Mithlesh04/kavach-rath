@@ -1,0 +1,16 @@
+// Item: rath.secure.deadline
+// Category: misuse
+// About: A moment of the clock before 0 always breaks the contract, so the call is refused when compiling.
+// Spec: contract, kavach 7.7
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(secure.deadline("250", 0))
+// expect compile error
+
+use rath.secure
+
+fn main() {
+    print(secure.deadline("250", -1))        // error: always-fails
+}

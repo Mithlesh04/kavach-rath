@@ -1,0 +1,66 @@
+// Item: rath.App.delete
+// Category: chain
+// About: POST, DELETE and GET routes chained on one app: a note is made, deleted, and then not found.
+// Spec: guide 2, guide 3
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.app, rath.App.post, rath.App.get, rath.App.ready, rath.App.handle, rath.request
+// expect output: 201
+// expect output: 200
+// expect output: 404
+
+use rath
+use rath.{ApiError, Ctx}
+
+type Board {
+    notes: Shared<{String: String}>
+}
+
+type NewNote {
+    name: String
+    text: String
+}
+
+type NoteRef {
+    name: String
+}
+
+type Note {
+    name: String
+    text: String
+}
+
+fn add(input: NewNote, ctx: Ctx<Board>) -> Note ! ApiError {
+    ctx.state.notes.update(all => {
+        let more = all
+        more[input.name] = input.text
+        more
+    })
+    Note(name: input.name, text: input.text)
+}
+
+fn remove(input: NoteRef, ctx: Ctx<Board>) -> NoteRef ! ApiError {
+    ctx.state.notes.update(all => {
+        let fewer = all
+        fewer.remove(input.name)
+        fewer
+    })
+    input
+}
+
+fn show(input: NoteRef, ctx: Ctx<Board>) -> Note ! ApiError {
+    const text = ctx.state.notes.get().get(input.name) ?? fail ApiError.NotFound
+    Note(name: input.name, text: text)
+}
+
+fn main() {
+    const app = rath.app(Board(notes: Shared({:})))
+        .post("/notes", add, public: true, status: 201)
+        .delete("/notes/:name", remove, public: true)
+        .get("/notes/:name", show, public: true)
+        .ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("POST", "/notes", body: `\{"name":"milk","text":"buy milk"}`)).status)
+    print(app.handle(rath.request("DELETE", "/notes/milk")).status)
+    print(app.handle(rath.request("GET", "/notes/milk")).status)
+}

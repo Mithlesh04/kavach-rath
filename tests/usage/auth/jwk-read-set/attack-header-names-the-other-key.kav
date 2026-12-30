@@ -1,0 +1,28 @@
+// Item: auth.jwk.read_set
+// Category: attack
+// About: An RS256 token whose header is changed to name the set's PS256 key is refused: each key read keeps its own algorithm.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fixture: auth_rsa_provider
+// Uses: auth.jwt.verify, std.base64.encode
+// expect output: WrongAlgorithm
+
+use std.base64
+use auth.jwt
+use auth.jwk
+use auth_rsa_provider
+
+fn main() {
+    const provider = auth_rsa_provider.rsa_provider()
+    const set = jwk.read_set(provider.jwks) catch e => panic(`{e}`)
+    const parts = provider.rs256_token.split(".")
+    const header = base64.encode(`\{"alg":"RS256","typ":"JWT","kid":"p1"}`.bytes(), url: true, pad: false)
+    const check = jwt.Check(issuer: "https://id.example.com", audience: "orders", now: 1_500)
+    const _claims = jwt.verify(`{header}.{parts[1]}.{parts[2]}`, set.keys, check) catch e => {
+        print(e)
+        return
+    }
+    print("accepted")
+}

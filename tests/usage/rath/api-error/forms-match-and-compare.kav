@@ -1,0 +1,41 @@
+// Item: rath.ApiError
+// Category: forms
+// About: A test catches a handler's ApiError, compares it with ==, and matches on it like any union.
+// Spec: guide 3, guide 8
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.context, rath.User
+// expect output: true
+// expect output: that name is too long
+
+use rath
+use rath.{ApiError, Ctx, NoState, User}
+
+type Greet {
+    name: String
+}
+
+type Hello {
+    message: String
+}
+
+fn greet(input: Greet, _: Ctx<NoState>) -> Hello ! ApiError {
+    if input.name.len() > 40 {
+        fail ApiError.BadRequest(reason: "that name is too long")
+    }
+    Hello(message: `hello, {input.name}`)
+}
+
+fn main() {
+    const ctx = rath.context(NoState(), User(id: ""))
+    const said = greet(Greet(name: "a".repeat(41)), ctx) catch e => {
+        print(e == ApiError.BadRequest(reason: "that name is too long"))
+        match e {
+            ApiError.BadRequest(reason) => print(reason),
+            _ => print("another error"),
+        }
+        return
+    }
+    print(said.message)
+}

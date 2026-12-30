@@ -1,0 +1,19 @@
+// Item: rath.devpage.answer
+// Category: misuse
+// About: devpage.answer takes a problem.Problem, not the detail text alone.
+// Spec: contract, readme problem
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const page = devpage.answer(browser, problem.of_status(500, detail: "disk full"))
+// expect compile error
+
+use problem
+use rath.devpage
+
+fn main() {
+    const browser = Request(method: "GET", path: "/", headers: [Header(name: "accept", value: "text/html")], body: Bytes([]))
+    const page = devpage.answer(browser, "disk full")      // error: type-mismatch
+    print(page.status)
+}

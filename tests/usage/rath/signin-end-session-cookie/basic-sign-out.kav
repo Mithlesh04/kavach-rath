@@ -1,0 +1,14 @@
+// Item: rath.signin.end_session_cookie
+// Category: basic
+// About: The set-cookie value that removes the session cookie: empty, and Max-Age=0.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: __Host-sid=; Path=/; Max-Age=0; SameSite=Lax; HttpOnly; Secure
+
+use rath.signin
+
+fn main() {
+    print(signin.end_session_cookie("__Host-sid"))
+}

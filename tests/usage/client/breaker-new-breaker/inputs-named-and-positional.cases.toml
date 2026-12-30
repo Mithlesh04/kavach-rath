@@ -1,0 +1,28 @@
+schema = 1
+item = "client.breaker.new_breaker"
+category = "inputs"
+about = "new_breaker({args}) opens after {n} failure(s) and stays open {ms} ms."
+spec = "readme client, contract"
+since = "0.1.0"
+source = "ai"
+uses = "client.breaker.Breaker.record, client.breaker.Breaker.allow"
+template = '''
+use client.breaker
+
+fn main() {
+    const b = breaker.new_breaker({args})
+    for t in 0..{n} {
+        b.record(false, t)
+    }
+    const last = {n} - 1
+    print(`{{b.is_open()}} {{b.allow(last + {ms} - 1)}} {{b.allow(last + {ms})}}`)
+}
+'''
+expect_output = ["true false true"]
+columns = ["case", "args", "n", "ms"]
+rows = [
+  ["named",            "failures: 2, open_ms: 500",  "2", "500"],
+  ["positional",       "3, 1_000",                   "3", "1_000"],
+  ["only-failures",    "failures: 1",                "1", "10_000"],
+  ["only-open-time",   "open_ms: 2_000",             "5", "2_000"],
+]

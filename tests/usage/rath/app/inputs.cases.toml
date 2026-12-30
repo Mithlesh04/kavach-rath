@@ -1,0 +1,47 @@
+schema = 1
+item = "rath.app"
+category = "inputs"
+about = "rath.app given {how} as its state passes it to every handler."
+spec = "readme rath, guide 2"
+since = "0.1.0"
+source = "ai"
+uses = "rath.App.get, rath.App.ready, rath.App.handle, rath.request"
+template = '''
+use rath
+use rath.{ApiError, Ctx, NoInput}
+
+/// The shop's shared state.
+type Shop {
+    name: String
+    city: String = "Lisbon"
+}
+
+type Health {
+    status: String
+}
+
+fn health(_: NoInput, ctx: Ctx<Shop>) -> Health ! ApiError {
+    Health(status: `{{ctx.state.name}} in {{ctx.state.city}}`)
+}
+
+fn open_shop() -> Shop {
+    Shop(name: "corner")
+}
+
+fn main() {
+    const corner = open_shop()
+    const app = rath.app({state}).get("/health", health, public: true).ready() catch e => panic(`{{e}}`)
+    print(`opened {{corner.name}}`)
+    print(app.handle(rath.request("GET", "/health")).body.text() ?? "")
+}
+'''
+expect_output = ["opened corner", '{"status":"{out}"}']
+columns = ["how", "state", "out"]
+rows = [
+  ["a-record-literal",            'Shop(name: "corner")',                    "corner in Lisbon"],
+  ["a-literal-with-every-field",  'Shop(name: "corner", city: "Agra")',      "corner in Agra"],
+  ["a-variable",                  'corner',                                  "corner in Lisbon"],
+  ["a-call-result",               'open_shop()',                             "corner in Lisbon"],
+  ["a-record-changed-with-with",  'corner with { city: "Kochi" }',           "corner in Kochi"],
+  ["named",                       'state: Shop(name: "corner")',             "corner in Lisbon"],
+]

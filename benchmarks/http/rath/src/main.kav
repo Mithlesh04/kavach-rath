@@ -1,0 +1,30 @@
+// Rath: decision 0008's routes, with Rath's defaults on (security headers,
+// request id, request log), as people will run it.
+// Build: kavach build src/main.kav   Run with ADDR=127.0.0.1:18080
+
+use std.http
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState, StartError}
+
+/// The JSON route's answer.
+type Message {
+    message: String
+}
+
+/// `GET /json`
+fn json_route(_: NoInput, ctx: Ctx<NoState>) -> Message ! ApiError {
+    Message(message: "Hello, World!")
+}
+
+/// `GET /plaintext`
+fn plaintext(r: Request, params: {String: String}, ctx: Ctx<NoState>) -> Response {
+    http.text(200, "Hello, World!")
+}
+
+fn main() ! Error uses Net, Env {
+    const address = reveal(env("ADDR") catch "127.0.0.1:18080")
+    try rath.new()
+        .get("/json", json_route, public: true)
+        .raw("GET", "/plaintext", plaintext, public: true)
+        .run(address)
+}

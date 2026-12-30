@@ -1,0 +1,19 @@
+// Item: jobs.next_slot
+// Category: forms
+// About: The offset is named, or left out for 0; next_slot may be brought in by name with use.
+// Spec: contract, readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 86400000
+// expect output: 93600000
+// expect output: 93600000
+
+use jobs
+use jobs.{next_slot}
+
+fn main() {
+    print(jobs.next_slot(90_000_000, 86_400_000))
+    print(jobs.next_slot(90_000_000, 86_400_000, offset_ms: 7_200_000))
+    print(next_slot(90_000_000, 86_400_000, offset_ms: 7_200_000))
+}

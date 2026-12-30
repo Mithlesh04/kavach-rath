@@ -1,0 +1,14 @@
+// Item: rath.secure.deadline
+// Category: edges
+// About: At the latest moment the contract allows, no time left gives that moment itself.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 253402300799999
+
+use rath.secure
+
+fn main() {
+    print(secure.deadline("0", 253_402_300_799_999))
+}

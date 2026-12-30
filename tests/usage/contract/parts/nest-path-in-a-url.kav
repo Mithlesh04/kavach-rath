@@ -1,0 +1,15 @@
+// Item: contract.parts
+// Category: nest
+// About: The path from parts is joined to a service's address to make the URL to call.
+// Spec: readme contract, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: https://orders.internal/orders/o-7/items
+
+use contract
+use contract.{ContractError}
+
+fn main() ! ContractError {
+    print("https://orders.internal" + (try contract.parts("GET", "/orders/:id/items", {"id": "o-7"})).path)
+}

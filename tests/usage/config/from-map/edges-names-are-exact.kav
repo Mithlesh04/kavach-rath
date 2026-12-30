@@ -1,0 +1,15 @@
+// Item: config.from_map
+// Category: edges
+// About: Names are written out and matched exactly: a value under port is not the setting PORT.
+// Spec: readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.Reader.int
+// expect output: 8080
+
+use config
+
+fn main() {
+    print(config.from_map({"port": "9000"}).int("PORT", default: 8080))
+}

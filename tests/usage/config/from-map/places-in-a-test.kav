@@ -1,0 +1,29 @@
+// Item: config.from_map
+// Category: places
+// About: A test gives the app's settings loader a reader of fixed values, so it never reads the real environment.
+// Spec: readme config, guide 8
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: test, config.Reader, config.ConfigError, config.Reader.done
+// expect test pass
+
+use config
+use config.{ConfigError, Reader}
+
+type Settings {
+    port: Int
+    level: String
+}
+
+fn read(c: Reader) -> Settings ! ConfigError {
+    const s = Settings(port: c.int("PORT", default: 8080, min: 1, max: 65_535), level: c.choice("LOG_LEVEL", ["debug", "info", "warn"], default: "info"))
+    try c.done()
+    s
+}
+
+test "defaults for what is left out" {
+    const s = read(config.from_map({"PORT": "9000"})) catch e => panic(config.describe(e))
+    assert s.port == 9000
+    assert s.level == "info"
+}

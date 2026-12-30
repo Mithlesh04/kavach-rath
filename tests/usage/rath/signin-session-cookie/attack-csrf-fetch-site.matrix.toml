@@ -1,0 +1,52 @@
+schema = 1
+item = "rath.signin.session_cookie"
+category = "attack"
+about = "A {method} with a good session cookie, no origin and sec-fetch-site: {site.value} is answered {site.status}."
+spec = "decision 0007, guide 5"
+since = "0.1.0"
+source = "ai"
+uses = "rath.App.auth_session, rath.App.post, rath.App.put, rath.App.patch, rath.App.delete, rath.App.handle, rath.request, rath.User"
+strength = "full"
+template = '''
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState, User}
+use rath.signin
+
+type Done {
+    ok: Bool
+}
+
+fn touch(_: NoInput, _: Ctx<NoState>) -> Done ! ApiError {
+    Done(ok: true)
+}
+
+fn session_key() -> Bytes {
+    "k".repeat(32).bytes()
+}
+
+fn main() {
+    const app = rath.new()
+        .auth_session(session_key())
+        .post("/notes", touch)
+        .put("/notes", touch)
+        .patch("/notes", touch)
+        .delete("/notes", touch)
+        .ready() catch e => panic(`{{e}}`)
+    const set = signin.session_cookie(session_key(), User(id: "anna"), 3_600, "__Host-sid") catch e => panic(`{{e}}`)
+    const r = rath.request("{method}", "/notes", headers: [
+        Header(name: "cookie", value: set.split(";")[0]),
+        Header(name: "sec-fetch-site", value: "{site.value}"),
+    ])
+    print(app.handle(r).status)
+}
+'''
+expect_output = ["{site.status}"]
+
+[axes]
+method = ["POST", "PUT", "PATCH", "DELETE"]
+site = [
+  { name = "same-origin", value = "same-origin", status = "200" },
+  { name = "none",        value = "none",        status = "200" },
+  { name = "same-site",   value = "same-site",   status = "403" },
+  { name = "cross-site",  value = "cross-site",  status = "403" },
+]

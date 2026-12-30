@@ -1,0 +1,26 @@
+// Item: auth.jwk.JwkError
+// Category: basic
+// About: A JwkError says whether the document wasn't JSON or had no key that can check tokens.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.jwk.read_set, match
+// expect output: not JSON
+// expect output: no usable key; skipped: k1: not for signatures
+
+use auth.jwk
+use auth.jwk.{JwkError}
+
+fn why(text: String) -> String {
+    const _set = jwk.read_set(text) catch e => return match e {
+        JwkError.NotJson => "not JSON",
+        JwkError.NoUsableKeys(skipped) => `no usable key; skipped: {skipped.join(", ")}`,
+    }
+    "usable"
+}
+
+fn main() {
+    print(why("<html>"))
+    print(why(`\{"keys":[\{"kid":"k1","use":"enc"}]}`))
+}

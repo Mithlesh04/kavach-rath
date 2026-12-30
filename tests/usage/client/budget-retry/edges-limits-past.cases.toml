@@ -1,0 +1,25 @@
+schema = 1
+item = "client.budget.retry"
+category = "edges"
+about = "{milli} thousandths, one past the {case}, worked out while running, breaks retry's require: a panic."
+spec = "contract, kavach 7.4"
+since = "0.1.0"
+source = "ai"
+template = '''
+use client.budget
+
+fn tokens(n: Int) -> Int {
+    n
+}
+
+fn main() {
+    const (left, allowed) = budget.retry(tokens({milli}))
+    print(`{{left}} {{allowed}}`)
+}
+'''
+expect_panic = "contract failed: require milli >= 0 and milli <= max_milli"
+columns = ["case", "milli"]
+rows = [
+  ["top",    "10_001"],
+  ["bottom", "-1"],
+]

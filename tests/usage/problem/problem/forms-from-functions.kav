@@ -1,0 +1,26 @@
+// Item: problem.Problem
+// Category: forms
+// About: of_status, of_error and invalid all give a Problem, so one list holds them.
+// Spec: readme problem
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: problem.of_status, problem.of_error, problem.invalid
+// expect output: 404 NotFound
+// expect output: 409 Busy
+// expect output: 422 Invalid
+
+use problem
+use problem.{Problem}
+use std.json
+
+fn main() {
+    const all: [Problem] = [
+        problem.of_status(404),
+        problem.of_error(409, "Busy"),
+        problem.invalid(JsonError.Invalid(problems: [])),
+    ]
+    for p in all {
+        print(`{p.status} {p.code}`)
+    }
+}

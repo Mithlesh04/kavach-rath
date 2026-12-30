@@ -1,0 +1,28 @@
+// Item: rath.Ctx.set_header
+// Category: edges
+// About: A handler that sets cache-control: no-store, no-transform has its answer sent uncompressed, even in an app that compresses.
+// Spec: guide 2, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.get, rath.App.compress, rath.App.handle, rath.request
+// expect output: none
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+/// An API key, shown once.
+type Shown {
+    key: String
+}
+
+fn show_key(_: NoInput, ctx: Ctx<NoState>) -> Shown ! ApiError {
+    ctx.set_header("cache-control", "no-store, no-transform")
+    Shown(key: "k".repeat(2_000))
+}
+
+fn main() {
+    const app = rath.new().get("/key", show_key, public: true).compress().ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("GET", "/key", headers: [Header(name: "accept-encoding", value: "gzip")]))
+    print(answer.header("content-encoding") ?? "none")
+}

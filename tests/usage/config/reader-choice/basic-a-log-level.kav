@@ -1,0 +1,15 @@
+// Item: config.Reader.choice
+// Category: basic
+// About: choice accepts a value in any case and gives it as the list writes it.
+// Spec: readme config, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map
+// expect output: info
+
+use config
+
+fn main() {
+    print(config.from_map({"LOG_LEVEL": "Info"}).choice("LOG_LEVEL", ["debug", "info", "warn"], default: "info"))
+}

@@ -1,0 +1,46 @@
+schema = 1
+item = "files.serve"
+category = "attack"
+about = "A handler that passes the route's piece straight to serve answers {name} with 404 and nosniff, though a file is there to find."
+spec = "readme files, contract, design security-model"
+since = "0.1.0"
+source = "ai"
+needs = "files"
+files = { "secrets.txt" = '''
+top secret
+''', "public/index.html" = '''
+<h1>home</h1>
+''', "public/.env" = '''
+SECRET=1
+''', "public/.git/config" = '''
+[core]
+''' }
+template = '''
+use std.http
+use files
+
+fn main() {
+    const r = Request(method: "GET", path: "/assets", headers: [], body: Bytes([]))
+    const answer = files.serve(r, "public", "{path}")
+    print(`{{answer.status}} {{answer.header("x-content-type-options") ?? ""}}`)
+}
+'''
+expect_output = ["404 nosniff"]
+columns = ["name", "path"]
+rows = [
+  ["the folder above",                    "../secrets.txt"],
+  ["the folder above, past a folder",     "css/../../secrets.txt"],
+  ["an absolute path",                    "/secrets.txt"],
+  ["a backslash climbing up",             '..\secrets.txt'],
+  ["a hidden file",                       ".env"],
+  ["a hidden folder",                     ".git/config"],
+  ["a dot piece",                         "./index.html"],
+  ["an empty piece",                      "a//index.html"],
+  ["an alternate data stream",            "index.html::$DATA"],
+  ["a trailing dot",                      "index.html."],
+  ["a trailing space",                    "index.html "],
+  ["a device name",                       "nul"],
+  ["a device name with an extension",     "com1.html"],
+  ["a short name",                        "GIT~1/config"],
+  ["a drive",                             "C:/Windows/win.ini"],
+]

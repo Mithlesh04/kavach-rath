@@ -1,0 +1,67 @@
+// Item: rath.App.docs
+// Category: edges
+// About: The document shows /orders/:id as /orders/{id} with a path parameter, takes a handler's first sentence as its summary, and marks a public route as needing no token.
+// Spec: guide 4, decision 0004
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.auth, rath.App.get, rath.App.post, rath.request, std.json.parse
+// expect output: path
+// expect output: Places an order.
+// expect output: Places an order. Gold is always out of stock.
+// expect output: true
+// expect output: true
+
+use std.json
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+
+type OrderRef {
+    id: Int
+}
+
+type NewOrder {
+    item: String
+}
+
+type Order {
+    id: Int
+    item: String
+}
+
+type Health {
+    ok: Bool
+}
+
+fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
+    Health(ok: true)
+}
+
+fn show(input: OrderRef, _: Ctx<NoState>) -> Order ! ApiError {
+    Order(id: input.id, item: "pen")
+}
+
+/// Places an order. Gold is always out of stock.
+fn place(input: NewOrder, _: Ctx<NoState>) -> Order ! ApiError {
+    Order(id: 8, item: input.item)
+}
+
+fn sign_in(_: Request, _: NoState) -> User ! AuthError {
+    fail AuthError.Missing
+}
+
+fn main() {
+    const app = rath.new()
+        .auth(sign_in)
+        .get("/health", health, public: true)
+        .get("/orders/:id", show)
+        .post("/orders", place, status: 201)
+        .docs("/docs", public: true)
+        .ready() catch e => panic(`{e}`)
+    const doc = json.parse(app.handle(rath.request("GET", "/docs/openapi.json")).body.text() ?? "") catch _ => json.of(0)
+    print(doc["paths"][`/orders/\{id}`]["get"]["parameters"][0]["in"].text() ?? "")
+    print(doc["paths"]["/orders"]["post"]["summary"].text() ?? "")
+    print(doc["paths"]["/orders"]["post"]["description"].text() ?? "")
+    print(doc["paths"]["/orders"]["post"]["requestBody"]["required"] == json.of(true))
+    print(doc["paths"]["/health"]["get"]["security"] == json.of([]))
+}

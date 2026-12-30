@@ -1,0 +1,28 @@
+schema = 1
+item = "client.Retry"
+category = "edges"
+about = "A Retry of {attempts} attempts, base {base} ms and cap {max} ms is made: at the edge of its invariants."
+spec = "contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use client.{Retry}
+
+fn retry_of(attempts: Int, base_ms: Int, max_ms: Int) -> Retry {
+    Retry(attempts: attempts, base_ms: base_ms, max_ms: max_ms)
+}
+
+fn main() {
+    const r = retry_of({attempts}, {base}, {max})
+    print(`{{r.attempts}} {{r.base_ms}} {{r.max_ms}}`)
+}
+'''
+expect_output = ["{attempts} {base} {max}"]
+columns = ["case", "attempts", "base", "max"]
+rows = [
+  ["fewest-attempts",      "1",  "50",     "2000"],
+  ["most-attempts",        "10", "50",     "2000"],
+  ["smallest-base",        "3",  "1",      "2000"],
+  ["base-equal-to-cap",    "3",  "500",    "500"],
+  ["largest-cap",          "3",  "50",     "60000"],
+]

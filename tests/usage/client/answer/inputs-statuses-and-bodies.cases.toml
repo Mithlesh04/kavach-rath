@@ -1,0 +1,44 @@
+schema = 1
+item = "client.answer"
+category = "inputs"
+about = "An answer with status {status} and the body {body} gives {shown}."
+spec = "readme client, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use client
+use client.{CallError}
+
+type Order {
+    pub id: String
+    pub item: String
+    pub qty: Int
+}
+
+type OrderError = NotFound | OutOfStock(item: String)
+
+fn main() {
+    const order = client.answer<Order, OrderError>({status}, `{body}`.bytes()) catch e => {
+        print(match e {
+            CallError.Failed(err) => `Failed {{err}}`,
+            CallError.Refused(status, code) => `Refused {{status}} {{code}}`,
+            CallError.BadAnswer(_) => "BadAnswer",
+            other => `{{other}}`,
+        })
+        return
+    }
+    print(`ok {{order.id}} {{order.item}} {{order.qty}}`)
+}
+'''
+expect_output = ["{shown}"]
+columns = ["case", "status", "body", "shown"]
+rows = [
+  ["ok",                       "200", '\{"id":"o-1","item":"pen","qty":2}',                  "ok o-1 pen 2"],
+  ["created",                  "201", '\{"id":"o-1","item":"pen","qty":2}',                  "ok o-1 pen 2"],
+  ["a-field-the-type-lacks",   "200", '\{"id":"o-1","item":"pen","qty":2,"gift":true}',      "ok o-1 pen 2"],
+  ["the-routes-error-with-data", "409", '\{"code":"OutOfStock","data":\{"item":"pen"}}',     'Failed OutOfStock(item: "pen")'],
+  ["the-routes-error-alone",   "404", '\{"code":"NotFound"}',                                 "Failed NotFound"],
+  ["a-problem-not-the-routes", "401", '\{"code":"Unauthorized"}',                             "Refused 401 Unauthorized"],
+  ["a-server-error",           "500", '\{"code":"ServerError","request_id":"r-1"}',           "Refused 500 ServerError"],
+  ["a-result-missing-a-field", "200", '\{"id":"o-1","item":"pen"}',                           "BadAnswer"],
+]

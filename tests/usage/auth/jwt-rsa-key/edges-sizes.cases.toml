@@ -1,0 +1,24 @@
+schema = 1
+item = "auth.jwt.rsa_key"
+category = "edges"
+about = "A {bits}-bit modulus with a {e_len}-byte exponent makes a key: keys of 2048 to 8192 bits are taken."
+spec = "readme auth, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use std.crypto
+use auth.jwt
+
+fn main() {
+    const key = jwt.rsa_key("r1", jwt.Algorithm.RS256, crypto.random_bytes({n_len}), crypto.random_bytes({e_len}))
+    print(`{{key.checking.len()}} {{key.exponent.len()}}`)
+}
+'''
+expect_output = ["{n_len} {e_len}"]
+columns = ["case", "bits", "n_len", "e_len"]
+rows = [
+  ["smallest-modulus", "2048", "256",   "3"],
+  ["largest-modulus",  "8192", "1_024", "3"],
+  ["one-byte-exponent", "2048", "256",  "1"],
+  ["eight-byte-exponent", "4096", "512", "8"],
+]

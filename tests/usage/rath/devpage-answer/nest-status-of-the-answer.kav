@@ -1,0 +1,17 @@
+// Item: rath.devpage.answer
+// Category: nest
+// About: The answer's content type, read inside the same expression, for a request that doesn't ask for HTML.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: problem.of_status
+// expect output: application/problem+json
+
+use problem
+use rath.devpage
+
+fn main() {
+    const plain = Request(method: "GET", path: "/", headers: [], body: Bytes([]))
+    print(devpage.answer(plain, problem.of_status(500, detail: "x")).header("content-type") ?? "")
+}

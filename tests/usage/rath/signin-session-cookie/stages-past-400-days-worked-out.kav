@@ -1,0 +1,20 @@
+// Item: rath.signin.session_cookie
+// Category: stages
+// About: A session one second past 400 days, worked out while running, breaks the contract with a panic.
+// Spec: contract, kavach 7.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.User, rath.signin.max_session
+// expect panic: contract failed: require seconds > 0
+
+use rath.{User}
+use rath.signin
+
+fn sign(days: Int) -> String {
+    signin.session_cookie("k".repeat(32).bytes(), User(id: "anna"), days * 86_400 + 1, "__Host-sid") catch _ => ""
+}
+
+fn main() {
+    print(sign(400))
+}

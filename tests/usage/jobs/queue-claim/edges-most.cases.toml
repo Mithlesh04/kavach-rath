@@ -1,0 +1,29 @@
+schema = 1
+item = "jobs.Queue.claim"
+category = "edges"
+about = "With 3 jobs due, a claim of at most {most} gives {count}, the oldest first."
+spec = "decision 0013, readme jobs"
+since = "0.1.0"
+source = "ai"
+uses = "jobs.memory.new, jobs.Queue.add"
+template = '''
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    for n in 1..4 {
+        const _id = queue.add("mail", `{{n}}`, n * 10, "", 0) catch e => panic(`{{e}}`)
+    }
+    const got = queue.claim(100, 1_000, {most}, ["mail"], {{:}}) catch e => panic(`{{e}}`)
+    print(got.len())
+    print(got.map(job => job.payload))
+}
+'''
+expect_output = ["{count}", "{payloads}"]
+columns = ["name", "most", "count", "payloads"]
+rows = [
+  ["one", "1", "1", '["1"]'],
+  ["two", "2", "2", '["1", "2"]'],
+  ["exactly-the-number-due", "3", "3", '["1", "2", "3"]'],
+  ["more-than-due", "1_000", "3", '["1", "2", "3"]'],
+]

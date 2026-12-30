@@ -1,0 +1,17 @@
+// Item: problem.FieldError
+// Category: misuse
+// About: A FieldError's text is its problem field; it has no message.
+// Spec: readme problem, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(fe.problem)
+// expect compile error
+
+use problem.{FieldError}
+
+fn main() {
+    const fe = FieldError(path: "qty", problem: "expected a number")
+    print(fe.message)      // error: no-field
+}

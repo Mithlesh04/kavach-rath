@@ -1,0 +1,28 @@
+// Item: realtime.room.Room.leave
+// Category: basic
+// About: A member who leaves gets nothing more: its inbox ends, and the others still get every message.
+// Spec: readme realtime
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: realtime.room.new_room, realtime.room.Room.join, realtime.room.Room.send
+// expect output: 1
+// expect output: closed
+// expect output: Closed
+
+use realtime.room
+
+type News = Shipped(id: Int) | Closed
+
+fn main() {
+    const news = room.new_room<News>()
+    const anna = news.join()
+    const liam = news.join()
+    news.leave(anna.id)
+    print(news.send(News.Closed))
+    print(if anna.inbox.take() == Taken.Closed { "closed" } else { "open" })
+    match liam.inbox.take() {
+        Taken.Item(value) => print(value),
+        Taken.Closed => print("closed"),
+    }
+}

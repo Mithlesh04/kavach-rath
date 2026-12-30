@@ -1,0 +1,17 @@
+// Item: rath.bearer
+// Category: misuse
+// About: rath.bearer gives the token as a secret, so printing or logging it needs reveal, where kavach audit shows it.
+// Spec: readme rath, decision 0015
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(reveal(rath.bearer(r) ?? "none"))
+// expect compile error
+
+use rath
+
+fn main() {
+    const r = rath.request("GET", "/", token: "t-anna")
+    print(rath.bearer(r) ?? "none")     // error: secret
+}

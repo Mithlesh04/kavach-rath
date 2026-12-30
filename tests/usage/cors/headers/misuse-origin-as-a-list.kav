@@ -1,0 +1,17 @@
+// Item: cors.headers
+// Category: misuse
+// About: headers takes one origin, not a list of them.
+// Spec: readme cors, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(cors.headers(policy, "https://shop.example").len())
+// expect compile error
+
+use cors
+
+fn main() {
+    const policy = cors.Policy(origins: ["https://shop.example"])
+    print(cors.headers(policy, ["https://shop.example"]).len())      // error: type-mismatch
+}

@@ -1,0 +1,23 @@
+// Item: jobs.Queue
+// Category: basic
+// About: A function written for the Queue interface adds and claims jobs on whatever queue it is given.
+// Spec: decision 0013, readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.memory.new, jobs.Queue.add, jobs.Queue.claim
+// expect output: ["resize"]
+
+use jobs.{Queue}
+use jobs.memory
+
+fn kinds_due(queue: Queue, now_ms: Int) -> [String] {
+    const got = queue.claim(now_ms, 60_000, 10, ["resize", "mail"], {:}) catch e => panic(`{e}`)
+    got.map(job => job.kind)
+}
+
+fn main() {
+    const queue = memory.new()
+    const _id = queue.add("resize", "{}", 100, "", 0) catch e => panic(`{e}`)
+    print(kinds_due(queue, 100))
+}

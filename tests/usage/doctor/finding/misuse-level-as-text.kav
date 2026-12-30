@@ -1,0 +1,16 @@
+// Item: doctor.Finding
+// Category: misuse
+// About: A Finding's level is a Level variant, not a word.
+// Spec: readme doctor, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(Finding(name: "clock source", level: Level.Fine, found: "tsc"))
+// expect compile error
+
+use doctor.{Finding, Level}
+
+fn main() {
+    print(Finding(name: "clock source", level: "fine", found: "tsc"))     // error: type-mismatch
+}

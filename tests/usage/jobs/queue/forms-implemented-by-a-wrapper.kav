@@ -1,0 +1,60 @@
+// Item: jobs.Queue
+// Category: forms
+// About: An app's own type implements Queue, here by counting adds and passing every call on to a memory queue.
+// Spec: decision 0013, guide 10, kavach 2.5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.memory.new, jobs.Queue.add, jobs.Queue.claim
+// expect output: 2 adds, 2 jobs
+
+use jobs.{Buried, Job, JobError, Queue}
+use jobs.memory
+use jobs.memory.{MemoryQueue}
+
+type CountingQueue: Queue {
+    inner: MemoryQueue
+    adds: Shared<Int>
+
+    fn add(self, kind: String, payload: String, at_ms: Int, key: String, priority: Int) -> String ! JobError {
+        const _ = self.adds.update(n => n + 1)
+        try self.inner.add(kind, payload, at_ms, key, priority)
+    }
+
+    fn claim(self, now_ms: Int, lease_ms: Int, most: Int, kinds: [String], limits: {String: Int}) -> [Job] ! JobError {
+        try self.inner.claim(now_ms, lease_ms, most, kinds, limits)
+    }
+
+    fn finish(self, id: String) ! JobError {
+        try self.inner.finish(id)
+    }
+
+    fn again(self, id: String, at_ms: Int) ! JobError {
+        try self.inner.again(id, at_ms)
+    }
+
+    fn retry(self, id: String, at_ms: Int, error: String) ! JobError {
+        try self.inner.retry(id, at_ms, error)
+    }
+
+    fn bury(self, id: String, error: String) ! JobError {
+        try self.inner.bury(id, error)
+    }
+
+    fn buried(self, most: Int) -> [Buried] ! JobError {
+        try self.inner.buried(most)
+    }
+
+    fn revive(self, id: String, at_ms: Int) -> Bool ! JobError {
+        try self.inner.revive(id, at_ms)
+    }
+}
+
+fn main() {
+    const counting = CountingQueue(inner: memory.new(), adds: Shared(0))
+    const queue: Queue = counting
+    const _a = queue.add("mail", "{}", 0, "", 0) catch e => panic(`{e}`)
+    const _b = queue.add("mail", "{}", 0, "", 0) catch e => panic(`{e}`)
+    const got = queue.claim(0, 1_000, 10, ["mail"], {:}) catch e => panic(`{e}`)
+    print(`{counting.adds.get()} adds, {got.len()} jobs`)
+}

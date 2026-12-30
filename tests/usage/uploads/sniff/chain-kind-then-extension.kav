@@ -1,0 +1,16 @@
+// Item: uploads.sniff
+// Category: chain
+// About: The kind sniff tells feeds extension, which names the saved file's ending.
+// Spec: readme uploads, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: uploads.extension
+// expect output: jpg
+
+use uploads
+
+fn main() {
+    const kind = uploads.sniff(Bytes([255, 216, 255, 224])) ?? panic("not told")
+    print(uploads.extension(kind))
+}

@@ -1,0 +1,27 @@
+// Item: client.call
+// Category: edges
+// About: A deadline already past (what is left of the caller's own, below zero) fails the call with TimedOut at once.
+// Spec: readme client, guide 7
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fixture: client_routes
+// expect output: TimedOut
+
+use client
+use client.{Target}
+use client_routes
+use client_routes.{Ask}
+
+fn time_left(budget_ms: Int, spent_ms: Int) -> Int {
+    budget_ms - spent_ms
+}
+
+fn main() {
+    const orders = Target(address: "orders.internal:8443")
+    const _seen = client.call(orders, client_routes.seen_at("/seen"), Ask(n: 1), deadline_ms: time_left(2_500, 2_600)) catch e => {
+        print(e)
+        return
+    }
+    print("answered")
+}

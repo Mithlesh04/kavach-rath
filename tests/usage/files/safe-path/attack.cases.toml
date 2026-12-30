@@ -1,0 +1,39 @@
+schema = 1
+item = "files.safe_path"
+category = "attack"
+about = "safe_path refuses {name}, never cleaning it up."
+spec = "readme files, contract, design security-model"
+since = "0.1.0"
+source = "ai"
+template = '''
+use files
+
+fn main() {
+    print(files.safe_path("{path}") ?? "none")
+}
+'''
+expect_output = ["none"]
+columns = ["name", "path"]
+rows = [
+  ["the folder above",                       "../secrets.txt"],
+  ["the folder above, past a folder",        "css/../../secrets.txt"],
+  ["a dot piece",                            "a/./b"],
+  ["a hidden file",                          ".env"],
+  ["a hidden folder",                        "app/.git/config"],
+  ["an absolute path",                       "/etc/passwd"],
+  ["an empty piece",                         "a//b"],
+  ["a backslash",                            'a\b'],
+  ["a backslash climbing up",                '..\secrets.txt'],
+  ["a drive",                                "C:/Windows"],
+  ["an alternate data stream",               "page.html::$DATA"],
+  ["a trailing dot",                         "page.html."],
+  ["a trailing space",                       "page.html "],
+  ["a device name with an extension",        "nul.txt"],
+  ["a device name in capitals",              "COM1"],
+  ["a device name in a folder",              "logs/aux.log"],
+  ["a printer device",                       "lpt9.txt"],
+  ["a console device",                       "CONIN$"],
+  ["a short name",                           "GIT~1/config"],
+  ["a tilde anywhere",                       "backup~.txt"],
+  ["a superscript device name",              "com¹.txt"],
+]

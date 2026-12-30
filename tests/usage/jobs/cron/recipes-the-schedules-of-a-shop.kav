@@ -1,0 +1,25 @@
+// Item: jobs.cron
+// Category: recipes
+// About: A shop's schedules: prune buried jobs nightly, a weekly digest on Monday morning, and the books on the first of each month.
+// Spec: guide 10, readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Handlers.cron, jobs.Handlers.kinds
+// expect output: ["close-books", "prune-buried", "weekly-digest"]
+
+use jobs
+use jobs.{Handlers, cron}
+
+type OpsError = Down
+
+fn schedules() -> Handlers {
+    jobs.handlers()
+        .cron<OpsError>("prune-buried", cron"0 3 * * *", _ => {})
+        .cron<OpsError>("weekly-digest", cron"30 8 * * MON", _ => {})
+        .cron<OpsError>("close-books", cron"@monthly", _ => {})
+}
+
+fn main() {
+    print(schedules().kinds().sort())
+}

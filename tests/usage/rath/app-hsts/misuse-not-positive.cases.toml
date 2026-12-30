@@ -1,0 +1,30 @@
+schema = 1
+item = "rath.App.hsts"
+category = "misuse"
+about = "hsts(seconds: {seconds}) always breaks `require seconds > 0`, so it doesn't compile."
+spec = "contract, kavach 7.7, kavach 13.6"
+since = "0.1.0"
+source = "ai"
+template = '''
+use rath
+
+fn main() {
+    const app = rath.new().hsts(seconds: {seconds}).ready() catch e => panic(`{{e}}`)      // error: always-fails
+    print(app.handle(rath.request("GET", "/")).status)
+}
+'''
+fix = '''
+use rath
+
+fn main() {
+    const app = rath.new().hsts(seconds: 31_536_000).ready() catch e => panic(`{{e}}`)
+    print(app.handle(rath.request("GET", "/")).status)
+}
+'''
+expect_compile_error = true
+columns = ["seconds"]
+rows = [
+  ["0"],
+  ["-1"],
+  ["-9_223_372_036_854_775_808"],
+]

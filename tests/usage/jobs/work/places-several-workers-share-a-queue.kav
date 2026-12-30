@@ -1,0 +1,42 @@
+// Item: jobs.work
+// Category: places
+// About: Two workers on one queue, as two instances, run each of ten jobs once: a claimed job is hidden from the other.
+// Spec: readme jobs, decision 0013
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, spawn, jobs.add, jobs.Policy, Task.cancel
+// expect test pass
+
+use std.time
+use jobs
+use jobs.{Policy}
+use jobs.memory
+
+pub type Ping {
+    pub n: Int
+}
+
+type PingError = Down
+
+test "each job once" uses Net, Clock, Random {
+    const queue = memory.new()
+    const seen: Shared<[Int]> = Shared([])
+    const work = jobs.handlers().on<Ping, PingError>("ping", (p, _) => {
+        const _all = seen.update(all => all + [p.n])
+    })
+    for n in 0..10 {
+        const _id = jobs.add(queue, "ping", Ping(n: n)) catch e => panic(`{e}`)
+    }
+    const one = spawn jobs.work(queue, work, Policy(batch: 2, idle_ms: 10))
+    const two = spawn jobs.work(queue, work, Policy(batch: 2, idle_ms: 10))
+    let waited = 0
+    while queue.size() > 0 and waited < 500 {
+        time.sleep_ms(10)
+        waited += 1
+    }
+    one.cancel()
+    two.cancel()
+    assert seen.get().sort() == [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+}

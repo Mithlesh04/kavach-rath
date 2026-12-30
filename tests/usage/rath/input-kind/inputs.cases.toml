@@ -1,0 +1,24 @@
+schema = 1
+item = "rath.input.kind"
+category = "inputs"
+about = "input.kind given the field schema {how} says boolean."
+spec = "contract"
+since = "0.1.0"
+source = "ai"
+uses = "std.json.of, std.json.parse, rath.input.fields"
+template = '''
+use std.json
+use rath.input
+
+fn main() {
+    {setup}print(input.kind({field}))
+}
+'''
+expect_output = ["boolean"]
+columns = ["how", "setup", "field"]
+rows = [
+  ["as-a-literal",          "",                                                                                    'json.of({"type": "boolean"})'],
+  ["from-a-const",          "const flag = json.of({\"type\": \"boolean\"})\n    ",                                    "flag"],
+  ["parsed-from-text",      "",                                                                                    'json.parse(`\{"type":"boolean"}`) catch _ => json.of(0)'],
+  ["picked-from-a-schema",  "const schema = json.of({\"properties\": {\"gift\": {\"type\": \"boolean\"}}})\n    ",  'input.fields(schema).get("gift") ?? json.of(0)'],
+]

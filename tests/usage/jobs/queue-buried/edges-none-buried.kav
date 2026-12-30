@@ -1,0 +1,17 @@
+// Item: jobs.Queue.buried
+// Category: edges
+// About: A queue whose jobs are all waiting has nothing buried: the list is empty.
+// Spec: decision 0013
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.Queue.add
+// expect output: []
+
+use jobs.memory
+
+fn main() {
+    const queue = memory.new()
+    const _id = queue.add("mail", "{}", 0, "", 0) catch e => panic(`{e}`)
+    print((queue.buried(10) catch e => panic(`{e}`)).map(b => b.error))
+}

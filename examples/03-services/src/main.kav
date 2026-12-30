@@ -1,0 +1,31 @@
+// Two services sharing one contract: the orders service, and a caller that
+// places an order through `client.call`, getting back the contract's
+// result type or its error type.
+// Run: kavach run --native src/main.kav
+
+use std.crypto
+use std.time
+use auth.jwt
+use client
+use client.{CallError, Target}
+use client.links
+use shop
+use shop.{NewOrder, OrderError}
+use orders
+
+fn main() ! Error uses Net, Env, Console, Clock, Random {
+    // Billing's own signing key; orders trusts its public half.
+    const billing = try jwt.ed25519_key("billing", crypto.ed25519_secret())
+    const port = try Int(reveal(env("PORT") catch "8090"))
+    const server = spawn orders.service([jwt.public_key("billing", jwt.Algorithm.EdDSA, billing.checking)]).run(`127.0.0.1:{port}`)
+    const token = try client.internal_token(billing, "orders", "anna", ["buyer"], time.now_ms() / 1_000)
+    const target = Target(address: `127.0.0.1:{port}`, tls: false, token: token)
+    // One connection to orders, kept for every call (keep it in the app's state).
+    const kept = links.new()
+    const placed = client.call(target, shop.create_order(), NewOrder(item: "pen", qty: 2), links: kept) catch e => match e {
+        CallError.Failed(OrderError.OutOfStock(item)) => panic(`{item} is out of stock`),
+        other => panic(`the call failed: {other}`),
+    }
+    print(`placed {placed.id}`)
+    server.cancel()
+}

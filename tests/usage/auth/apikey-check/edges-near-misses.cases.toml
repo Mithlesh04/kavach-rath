@@ -1,0 +1,25 @@
+schema = 1
+item = "auth.apikey.check"
+category = "edges"
+about = "A given key {case} doesn't pass check."
+spec = "readme auth, contract"
+since = "0.1.0"
+source = "ai"
+uses = "auth.apikey.new_key"
+template = '''
+use auth.apikey
+
+fn main() {
+    const made = apikey.new_key("shop_live")
+    print(apikey.check({given}, made.hash))
+}
+'''
+expect_output = ["false"]
+columns = ["case", "given"]
+rows = [
+  ["with-a-space-added",       'made.shown + " "'],
+  ["missing-its-last-character", 'made.shown[:#1]'],
+  ["that-is-only-the-id",      "made.id"],
+  ["that-is-empty",            '""'],
+  ["in-capitals",              "made.shown.upper()"],
+]

@@ -1,0 +1,20 @@
+// Item: problem.to_json
+// Category: attack
+// About: A server error made by hand is written without its data, so a host or a query in it stays inside.
+// Spec: readme problem
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.json
+// expect output: 500
+// expect output: true
+
+use problem
+use problem.{Problem}
+
+fn main() {
+    const p = Problem(status: 500, title: "Internal Server Error", code: "DbDown", data: {"host": "10.0.0.5"})
+    const doc = problem.to_json(p)
+    print(doc["status"].int() ?? 0)
+    print(doc["data"].is_null())
+}

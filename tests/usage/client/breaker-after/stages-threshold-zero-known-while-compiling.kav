@@ -1,0 +1,19 @@
+// Item: client.breaker.after
+// Category: stages
+// About: A threshold written as 0 always breaks require threshold >= 1, so it is refused while compiling.
+// Spec: contract, kavach 7.7
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const next = breaker.after(closed, false, 1_000, 1)
+// expect compile error
+
+use client.breaker
+use client.breaker.{State}
+
+fn main() {
+    const closed = State(failures: 0, opened_at: -1, trial: false)
+    const next = breaker.after(closed, false, 1_000, 0)     // error: always-fails
+    print(next.failures)
+}

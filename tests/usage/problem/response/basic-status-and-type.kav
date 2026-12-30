@@ -1,0 +1,18 @@
+// Item: problem.response
+// Category: basic
+// About: response turns a problem into an HTTP answer with its status and the problem+json content type.
+// Spec: readme problem, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: problem.of_status
+// expect output: 429
+// expect output: application/problem+json
+
+use problem
+
+fn main() {
+    const answer = problem.response(problem.of_status(429))
+    print(answer.status)
+    print(answer.header("content-type") ?? "")
+}

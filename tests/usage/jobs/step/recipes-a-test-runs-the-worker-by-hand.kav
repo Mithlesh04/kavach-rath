@@ -1,0 +1,49 @@
+// Item: jobs.step
+// Category: recipes
+// About: A test of an order flow adds the order's receipt job, runs one round by hand, and checks the mail the handler sent.
+// Spec: readme jobs, guide 8, guide 10
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.add, jobs.Handlers, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.{Handlers, Job, JobError, Queue}
+use jobs.memory
+
+pub type Receipt {
+    pub order: String
+}
+
+type MailError = Down
+
+type Outbox {
+    sent: Shared<[String]>
+
+    fn send_receipt(self, r: Receipt, job: Job) ! MailError {
+        if r.order.is_empty() {
+            fail MailError.Down
+        }
+        const _all = self.sent.update(all => all + [`receipt for {r.order}, key {job.id}`])
+    }
+}
+
+fn handlers_for(outbox: Outbox) -> Handlers {
+    jobs.handlers().on<Receipt, MailError>("receipt", (r, job) => try outbox.send_receipt(r, job))
+}
+
+fn place_order(queue: Queue, order: String) -> String ! JobError uses Net, Clock {
+    try jobs.add(queue, "receipt", Receipt(order: order), key: `receipt:{order}`)
+}
+
+test "placing an order sends one receipt" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const queue = memory.new()
+    const outbox = Outbox(sent: Shared([]))
+    const id = place_order(queue, "o-1") catch e => panic(`{e}`)
+    assert (jobs.step(queue, handlers_for(outbox)) catch e => panic(`{e}`)) == 1
+    assert outbox.sent.get() == [`receipt for o-1, key {id}`]
+}

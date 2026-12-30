@@ -1,0 +1,14 @@
+// Item: paging.size
+// Category: basic
+// About: size keeps a page size a client asks for when it is under the cap.
+// Spec: readme paging, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 25
+
+use paging
+
+fn main() {
+    print(paging.size(25))
+}

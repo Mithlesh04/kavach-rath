@@ -1,0 +1,32 @@
+// Item: rath.App.patch
+// Category: misuse
+// About: A handler's context must carry the app's state; a Ctx<Shop> handler on an app with no state is refused.
+// Spec: guide 2, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.app, rath.App.ready, rath.App.handle, rath.request
+// Fix:
+//     const app = rath.app(Shop(name: "corner")).patch("/orders/:id", change, public: true).ready() catch e => panic(`{e}`)
+// expect compile error
+
+use rath
+use rath.{ApiError, Ctx}
+
+type Shop {
+    name: String
+}
+
+type Change {
+    id: Int
+    qty: Int? = none
+}
+
+fn change(input: Change, _: Ctx<Shop>) -> Change ! ApiError {
+    input
+}
+
+fn main() {
+    const app = rath.new().patch("/orders/:id", change, public: true).ready() catch e => panic(`{e}`)      // error: type-mismatch
+    print(app.handle(rath.request("PATCH", "/orders/7", body: `\{"qty":2}`)).status)
+}

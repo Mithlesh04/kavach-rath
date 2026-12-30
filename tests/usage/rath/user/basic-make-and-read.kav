@@ -1,0 +1,19 @@
+// Item: rath.User
+// Category: basic
+// About: A User is made with an id and roles, and its fields are read back.
+// Spec: readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: anna
+// expect output: ["buyer"]
+// expect output: true
+
+use rath.{User}
+
+fn main() {
+    const anna = User(id: "anna", roles: ["buyer"])
+    print(anna.id)
+    print(anna.roles)
+    print(anna.via.is_empty())
+}

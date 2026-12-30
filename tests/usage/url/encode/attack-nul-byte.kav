@@ -1,0 +1,14 @@
+// Item: url.encode
+// Category: attack
+// About: A byte 0 in text is written as %00, never left raw in a URL.
+// Spec: readme url, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: a%00b
+
+use url
+
+fn main() {
+    print(url.encode(`a\u{0}b`))
+}

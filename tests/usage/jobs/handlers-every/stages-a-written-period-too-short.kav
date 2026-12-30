@@ -1,0 +1,17 @@
+// Item: jobs.Handlers.every
+// Category: stages
+// About: A period of 999 ms written in the call always breaks require every_ms >= 1_000, so check refuses it; worked out while running, it is a panic (edges-past-limits).
+// Spec: contract, kavach 7.7, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect compile error
+
+use jobs
+
+type TickError = Down
+
+fn main() {
+    const work = jobs.handlers().every<TickError>("tick", 999, _ => {})     // error: always-fails
+    print(work.kinds())
+}

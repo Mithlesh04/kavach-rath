@@ -1,0 +1,17 @@
+// Item: config.Reader.bool
+// Category: inputs
+// About: The default can be worked out from another setting: pretty logs default to on in development.
+// Spec: readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map, config.Reader.choice
+// expect output: true
+
+use config
+
+fn main() {
+    const c = config.from_map({"STAGE": "dev"})
+    const developing = c.choice("STAGE", ["dev", "prod"], default: "prod") == "dev"
+    print(c.bool("PRETTY_LOGS", default: developing))
+}

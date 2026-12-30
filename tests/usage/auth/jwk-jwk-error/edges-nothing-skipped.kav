@@ -1,0 +1,20 @@
+// Item: auth.jwk.JwkError
+// Category: edges
+// About: A set with no keys at all fails with NoUsableKeys whose skipped list is empty.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.jwk.read_set
+// expect output: true
+
+use auth.jwk
+use auth.jwk.{JwkError}
+
+fn main() {
+    const _set = jwk.read_set(`\{"keys": []}`) catch e => {
+        print(e == JwkError.NoUsableKeys(skipped: []))
+        return
+    }
+    print("read")
+}

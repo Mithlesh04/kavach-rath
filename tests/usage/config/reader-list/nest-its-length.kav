@@ -1,0 +1,16 @@
+// Item: config.Reader.list
+// Category: nest
+// About: The list's length is read inside an interpolation.
+// Spec: readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map
+// expect output: 3 origins allowed
+
+use config
+
+fn main() {
+    const c = config.from_map({"CORS_ORIGINS": "https://a.com,https://b.com,https://c.com"})
+    print(`{c.list("CORS_ORIGINS", default: []).len()} origins allowed`)
+}

@@ -1,0 +1,10 @@
+[package]
+name = "services_demo"
+version = "0.1.0"
+edition = "2026"
+
+[dependencies]
+rath = { path = "../../packages/rath", can = ["Net"] }
+contract = { path = "../../packages/contract" }
+client = { path = "../../packages/client", can = ["Net", "Clock", "Random"] }
+auth = { path = "../../packages/auth" }

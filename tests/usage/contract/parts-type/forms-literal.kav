@@ -1,0 +1,18 @@
+// Item: contract.Parts
+// Category: forms
+// About: Parts written by hand, with and without a body, as a test of a client would.
+// Spec: readme contract, kavach 2.12
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: Parts(path: "/orders?page=2", body: none)
+// expect output: {"item":"pen"}
+
+use contract.{Parts}
+
+fn main() {
+    const listing = Parts(path: "/orders?page=2", body: none)
+    const create = Parts(path: "/orders", body: {"item": "pen"})
+    print(listing)
+    print(create.body)
+}

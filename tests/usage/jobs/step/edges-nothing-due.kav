@@ -1,0 +1,30 @@
+// Item: jobs.step
+// Category: edges
+// About: A round over an empty queue, or one whose only job is due later, runs nothing and gives 0.
+// Spec: readme jobs
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.add, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.memory
+
+pub type Ping {
+    pub n: Int
+}
+
+type PingError = Down
+
+test "nothing due, nothing run" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const queue = memory.new()
+    const work = jobs.handlers().on<Ping, PingError>("ping", (_, _) => {})
+    assert (jobs.step(queue, work) catch e => panic(`{e}`)) == 0
+    const _id = jobs.add(queue, "ping", Ping(n: 1), after_ms: 1) catch e => panic(`{e}`)
+    assert (jobs.step(queue, work) catch e => panic(`{e}`)) == 0
+    assert queue.size() == 1
+}

@@ -1,0 +1,31 @@
+schema = 1
+item = "auth.session.open"
+category = "edges"
+about = "A value sealed until 2000 and opened at {now} is answered {shown}: it is good while now is before its expiry."
+spec = "readme auth, contract"
+since = "0.1.0"
+source = "ai"
+uses = "auth.session.seal"
+template = '''
+use std.crypto
+use auth.session
+
+fn main() {
+    const key = crypto.aes_key()
+    const text = session.seal(key, "__Host-sid", "u-7".bytes(), 2_000) catch e => panic(`{{e}}`)
+    const value = session.open(key, "__Host-sid", text, {now}) catch e => {
+        print(e)
+        return
+    }
+    print(value.text() ?? "")
+}
+'''
+expect_output = ["{shown}"]
+columns = ["case", "now", "shown"]
+rows = [
+  ["long-before",         "0",         "u-7"],
+  ["a-second-before",     "1_999",     "u-7"],
+  ["at-the-expiry",       "2_000",     "Expired"],
+  ["a-second-after",      "2_001",     "Expired"],
+  ["far-after",           "9_999_999", "Expired"],
+]

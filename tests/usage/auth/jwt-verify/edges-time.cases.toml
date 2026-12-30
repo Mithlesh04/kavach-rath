@@ -1,0 +1,40 @@
+schema = 1
+item = "auth.jwt.verify"
+category = "edges"
+about = "A token with exp {exp} and nbf {nbf}, checked at {now} with {leeway} seconds of leeway, is answered {shown}."
+spec = "readme auth, contract"
+since = "0.1.0"
+source = "ai"
+uses = "auth.jwt.ed25519_key, auth.jwt.sign, auth.jwt.Check"
+template = '''
+use std.crypto
+use auth.jwt
+
+fn outcome(token: String, key: jwt.Key, check: jwt.Check) -> String {
+    const claims = jwt.verify(token, [key], check) catch e => return `{{e}}`
+    `ok {{claims.sub}}`
+}
+
+fn main() {
+    const key = jwt.ed25519_key("k1", crypto.ed25519_secret()) catch e => panic(`{{e}}`)
+    const claims = jwt.Claims(sub: "anna", iss: "https://id.example.com", aud: ["orders"], exp: {exp}, nbf: {nbf})
+    const token = jwt.sign(claims, key) catch e => panic(`{{e}}`)
+    const check = jwt.Check(issuer: "https://id.example.com", audience: "orders", now: {now}, leeway: {leeway})
+    print(outcome(token, key, check))
+}
+'''
+expect_output = ["{shown}"]
+columns = ["case", "exp", "nbf", "now", "leeway", "shown"]
+rows = [
+  ["last-second-in-default-leeway",  "2_000", "0",     "2_029", "30",  "ok anna"],
+  ["first-second-past-leeway",       "2_000", "0",     "2_030", "30",  "Expired"],
+  ["before-exp",                     "2_000", "0",     "1_999", "30",  "ok anna"],
+  ["no-leeway-second-before-exp",    "2_000", "0",     "1_999", "0",   "ok anna"],
+  ["no-leeway-at-exp",               "2_000", "0",     "2_000", "0",   "Expired"],
+  ["most-leeway-last-second",        "2_000", "0",     "2_299", "300", "ok anna"],
+  ["most-leeway-first-second-past",  "2_000", "0",     "2_300", "300", "Expired"],
+  ["nbf-reached-with-leeway",        "2_000", "1_800", "1_770", "30",  "ok anna"],
+  ["nbf-a-second-too-early",         "2_000", "1_800", "1_769", "30",  "NotYet"],
+  ["nbf-no-leeway-at-nbf",           "2_000", "1_800", "1_800", "0",   "ok anna"],
+  ["nbf-no-leeway-a-second-early",   "2_000", "1_800", "1_799", "0",   "NotYet"],
+]

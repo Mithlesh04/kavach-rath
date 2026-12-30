@@ -1,0 +1,35 @@
+// Item: rath.App.with_route
+// Category: edges
+// About: An entry changed with `with { callers: [...] }`, as get and serve do, lets only those services call it: 200 for billing, 403 for reports.
+// Spec: readme rath, guide 7
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.typed.entry, rath.Entry, rath.new, rath.App.auth, rath.User, rath.bearer, rath.App.ready, rath.App.handle, rath.request
+// expect output: 200
+// expect output: 403
+
+use rath
+use rath.typed
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+
+type Done {
+    done: Bool
+}
+
+fn settle(_: NoInput, _: Ctx<NoState>) -> Done ! ApiError {
+    Done(done: true)
+}
+
+/// A fake sign-in: the token names the calling service.
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    const token = reveal(rath.bearer(r) ?? fail AuthError.Missing)
+    User(id: "anna", via: token)
+}
+
+fn main() {
+    const base = typed.entry<NoInput, Done, ApiError, NoState>("POST", "/settle", settle, false, 200)
+    const app = rath.new().auth(sign_in).with_route(base with { callers: ["billing"] }).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("POST", "/settle", token: "billing")).status)
+    print(app.handle(rath.request("POST", "/settle", token: "reports")).status)
+}

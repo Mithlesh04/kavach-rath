@@ -1,0 +1,22 @@
+// Item: config.from_env
+// Category: mix
+// About: A value in the .env file beside kavach.toml reaches the reader, as Kavach reads that file for the run.
+// Spec: readme config, guide 9, kavach 10.13
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.Reader.int, config.Reader.text
+// File: .env
+//     # development values
+//     SHOP_PORT=7000
+//     SHOP_GREETING="Hello, world"
+// expect output: 7000
+// expect output: Hello, world
+
+use config
+
+fn main() {
+    const c = config.from_env()
+    print(c.int("SHOP_PORT", default: 8080))
+    print(c.text("SHOP_GREETING", default: "hi"))
+}

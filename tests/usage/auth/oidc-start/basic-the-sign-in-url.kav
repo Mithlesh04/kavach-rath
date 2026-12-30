@@ -1,0 +1,22 @@
+// Item: auth.oidc.start
+// Category: basic
+// About: oidc.start gives the provider URL that starts a code-flow sign-in, with its state, nonce and PKCE verifier.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: string.starts_with, string.contains
+// expect output: true
+// expect output: true true true
+// expect output: 43 43 43
+
+use auth.oidc
+
+fn main() {
+    const s = oidc.start("https://id.example.com/authorize", "shop", "https://shop.example.com/back")
+    print(s.url.starts_with("https://id.example.com/authorize?response_type=code&"))
+    const has_state = s.url.contains("state=" + s.state)
+    const has_nonce = s.url.contains("nonce=" + s.nonce)
+    print(`{has_state} {has_nonce} {s.url.contains("code_challenge_method=S256")}`)
+    print(`{s.state.len()} {s.nonce.len()} {s.verifier.len()}`)
+}

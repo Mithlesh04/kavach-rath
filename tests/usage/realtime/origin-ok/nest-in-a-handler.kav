@@ -1,0 +1,29 @@
+// Item: realtime.origin_ok
+// Category: nest
+// About: A hand-written handler checks the origin inside its if, and answers 403 to another site.
+// Spec: readme realtime, contract, kavach 14.11
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.http.text, Request.header
+// expect output: 200
+// expect output: 403
+
+use std.http
+use realtime
+
+fn guarded(r: Request) -> Response {
+    if not realtime.origin_ok(r.header("origin"), r.header("host") ?? "", []) {
+        return http.text(403, "not from here")
+    }
+    http.text(200, "ok")
+}
+
+fn from(origin: String) -> Request {
+    Request(method: "GET", path: "/chat", headers: [Header(name: "host", value: "shop.example"), Header(name: "origin", value: origin)], body: Bytes([]))
+}
+
+fn main() {
+    print(guarded(from("https://shop.example")).status)
+    print(guarded(from("https://evil.example")).status)
+}

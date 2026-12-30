@@ -1,0 +1,120 @@
+// The memory queue's rules, with times given by the test: due jobs oldest
+// first, leases that hide a claimed job until they end, finishing,
+// retrying and burying.
+
+/// Every kind these tests add: the worker runs them all.
+fn every_kind() -> [String] {
+    ["a", "sync", "mail", "resize"]
+}
+
+test "due jobs come out oldest first, at most `most` at a time" {
+    const q = new()
+    const late = q.add("a", "1", 300, "", 0) catch e => panic(`{e}`)
+    const early = q.add("a", "2", 100, "", 0) catch e => panic(`{e}`)
+    const _future = q.add("a", "3", 9_000, "", 0) catch e => panic(`{e}`)
+    const got = q.claim(500, 100_000, 5, every_kind(), {:}) catch e => panic(`{e}`)
+    assert got.map(j => j.id) == [early, late]
+    assert got.all(j => j.attempt == 1)
+    const one = q.claim(10_000, 1_000, 1, every_kind(), {:}) catch e => panic(`{e}`)
+    assert one.map(j => j.payload) == ["3"]
+}
+
+test "a claimed job is hidden until its lease ends, then comes back with its try counted" {
+    const q = new()
+    const id = q.add("a", "1", 0, "", 0) catch e => panic(`{e}`)
+    assert (q.claim(100, 1_000, 5, every_kind(), {:}) catch e => panic(`{e}`)).len() == 1
+    assert (q.claim(1_099, 1_000, 5, every_kind(), {:}) catch e => panic(`{e}`)).is_empty()
+    const again = q.claim(1_100, 1_000, 5, every_kind(), {:}) catch e => panic(`{e}`)
+    assert again.map(j => j.id) == [id]
+    assert again[0].attempt == 2
+}
+
+test "finish removes a job; retry makes it due later; bury keeps it, never claimed again" {
+    const q = new()
+    const done = q.add("a", "1", 0, "", 0) catch e => panic(`{e}`)
+    const later = q.add("a", "2", 0, "", 0) catch e => panic(`{e}`)
+    const dead = q.add("a", "3", 0, "", 0) catch e => panic(`{e}`)
+    assert (q.claim(0, 1_000, 5, every_kind(), {:}) catch e => panic(`{e}`)).len() == 3
+    q.finish(done) catch e => panic(`{e}`)
+    q.retry(later, 50, "busy") catch e => panic(`{e}`)
+    q.bury(dead, "broken") catch e => panic(`{e}`)
+    assert q.size() == 1
+    assert (q.claim(49, 1_000, 5, every_kind(), {:}) catch e => panic(`{e}`)).is_empty()
+    assert (q.claim(50, 1_000, 5, every_kind(), {:}) catch e => panic(`{e}`)).map(j => j.id) == [later]
+    const buried = q.buried(100) catch e => panic(`{e}`)
+    assert buried.map(b => b.job.id) == [dead]
+    assert buried[0].error == "broken"
+}
+
+test "a claim that asks for nothing is refused" {
+    const q = new()
+    let refused = false
+    const _got = q.claim(0, 1_000, 0, every_kind(), {:}) catch _ => {
+        refused = true
+        []
+    }
+    assert refused
+}
+
+test "a revived job is due again with its tries counted from nothing; an unknown id is not found" {
+    const q = new()
+    const dead = q.add("a", "1", 0, "", 0) catch e => panic(`{e}`)
+    assert (q.claim(0, 1_000, 5, every_kind(), {:}) catch e => panic(`{e}`)).map(j => j.attempt) == [1]
+    q.bury(dead, "broken") catch e => panic(`{e}`)
+    assert not (q.revive("job-99", 10) catch e => panic(`{e}`))
+    assert q.revive(dead, 10) catch e => panic(`{e}`)
+    assert not (q.revive(dead, 10) catch e => panic(`{e}`))
+    assert (q.buried(100) catch e => panic(`{e}`)).is_empty()
+    assert (q.claim(9, 1_000, 5, every_kind(), {:}) catch e => panic(`{e}`)).is_empty()
+    assert (q.claim(10, 1_000, 5, every_kind(), {:}) catch e => panic(`{e}`)).map(j => j.attempt) == [1]
+}
+
+test "a key adds one job while it is kept, and again brings a job back with no tries" {
+    const q = new()
+    const first = q.add("sync", "1", 0, "customer-7", 0) catch e => panic(`{e}`)
+    assert (q.add("sync", "2", 0, "customer-7", 0) catch e => panic(`{e}`)) == first
+    assert q.size() == 1
+    const job = (q.claim(0, 1_000, 5, every_kind(), {:}) catch e => panic(`{e}`))[0]
+    assert job.payload == "1"
+    q.again(first, 500) catch e => panic(`{e}`)
+    assert (q.claim(499, 1_000, 5, every_kind(), {:}) catch e => panic(`{e}`)).is_empty()
+    assert (q.claim(500, 1_000, 5, every_kind(), {:}) catch e => panic(`{e}`)).map(j => j.attempt) == [1]
+    q.finish(first) catch e => panic(`{e}`)
+    assert (q.add("sync", "3", 0, "customer-7", 0) catch e => panic(`{e}`)) != first
+}
+
+test "a higher priority is claimed first, even when due later" {
+    const q = new()
+    const _low = q.add("mail", "newsletter", 0, "", 0) catch e => panic(`{e}`)
+    const urgent = q.add("mail", "password reset", 50, "", 10) catch e => panic(`{e}`)
+    const _lower = q.add("mail", "digest", 0, "", -5) catch e => panic(`{e}`)
+    const order = q.claim(100, 1_000, 3, every_kind(), {:}) catch e => panic(`{e}`)
+    assert order.map(j => j.payload) == ["password reset", "newsletter", "digest"]
+    assert order[0].id == urgent
+}
+
+test "a limited kind never has more running than its limit; others go on" {
+    const q = new()
+    for i in 0..4 {
+        const _ = q.add("resize", `{i}`, 0, "", 0) catch e => panic(`{e}`)
+    }
+    const _mail = q.add("mail", "m", 0, "", 0) catch e => panic(`{e}`)
+    const limits = {"resize": 2}
+    const first = q.claim(0, 1_000, 10, every_kind(), limits) catch e => panic(`{e}`)
+    const resizing = first.filter(j => j.kind == "resize")
+    assert resizing.len() == 2 and first.filter(j => j.kind == "mail").len() == 1
+    // Two still run: no room, though two more are due.
+    assert (q.claim(10, 1_000, 10, every_kind(), limits) catch e => panic(`{e}`)).is_empty()
+    q.finish(resizing[0].id) catch e => panic(`{e}`)
+    assert (q.claim(20, 1_000, 10, every_kind(), limits) catch e => panic(`{e}`)).len() == 1
+    // A lease that ends frees its place, as the job comes back.
+    assert (q.claim(1_000, 1_000, 10, every_kind(), limits) catch e => panic(`{e}`)).len() == 2
+}
+
+test "a worker claims only the kinds it runs: the rest wait for another" {
+    const q = new()
+    const _old = q.add("a", "1", 0, "", 0) catch e => panic(`{e}`)
+    const _new = q.add("invoice", "2", 0, "", 0) catch e => panic(`{e}`)
+    assert (q.claim(0, 1_000, 10, ["a"], {:}) catch e => panic(`{e}`)).map(j => j.kind) == ["a"]
+    assert (q.claim(0, 1_000, 10, ["a", "invoice"], {:}) catch e => panic(`{e}`)).map(j => j.kind) == ["invoice"]
+}

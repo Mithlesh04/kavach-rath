@@ -1,0 +1,24 @@
+// Item: auth.jwt.verify
+// Category: attack
+// About: A token with its signature cut off, its header and claims left as they were, is refused with BadSignature.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.jwt.sign, string.split
+// expect output: BadSignature
+
+use std.crypto
+use auth.jwt
+
+fn main() {
+    const key = jwt.ed25519_key("k1", crypto.ed25519_secret()) catch e => panic(`{e}`)
+    const claims = jwt.Claims(sub: "anna", iss: "https://id.example.com", aud: ["orders"], exp: 2_000)
+    const parts = (jwt.sign(claims, key) catch e => panic(`{e}`)).split(".")
+    const check = jwt.Check(issuer: "https://id.example.com", audience: "orders", now: 1_500)
+    const _claims = jwt.verify(`{parts[0]}.{parts[1]}.`, [key], check) catch e => {
+        print(e)
+        return
+    }
+    print("accepted")
+}

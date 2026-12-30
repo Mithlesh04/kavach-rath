@@ -1,0 +1,8 @@
+[package]
+name = "client"
+version = "1.0.0"
+edition = "2026"
+
+[dependencies]
+contract = { path = "../contract" }
+auth = { path = "../auth" }

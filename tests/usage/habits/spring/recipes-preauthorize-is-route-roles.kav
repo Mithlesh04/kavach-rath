@@ -1,0 +1,44 @@
+// Item: rath.App.delete
+// Category: recipes
+// About: Spring puts `@PreAuthorize("hasRole('ADMIN')")` on the controller method; in Rath the route lists its roles, `roles: ["admin"]`, beside every other route in one place, and a user without one gets 403 before the handler runs.
+// Spec: guide 5, design architecture, design security-model
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.auth, rath.User, rath.AuthError, rath.bearer, rath.request
+// expect output: 403
+// expect output: 200
+
+use rath
+use rath.{ApiError, AuthError, Ctx, NoState, User}
+
+/// The `:id` piece of the path.
+type BookRef {
+    id: Int
+}
+
+type Removed {
+    id: Int
+}
+
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    match token {
+        "t-mei" => User(id: "mei", roles: ["admin"]),
+        "t-liam" => User(id: "liam", roles: ["reader"]),
+        _ => fail AuthError.Invalid(reason: "unknown token"),
+    }
+}
+
+fn remove_book(input: BookRef, _: Ctx<NoState>) -> Removed ! ApiError {
+    Removed(id: input.id)
+}
+
+fn main() {
+    const app = rath.new()
+        .auth(sign_in)
+        .delete("/books/:id", remove_book, roles: ["admin"])
+        .ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("DELETE", "/books/4", token: "t-liam")).status)
+    print(app.handle(rath.request("DELETE", "/books/4", token: "t-mei")).status)
+}

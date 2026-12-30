@@ -1,0 +1,20 @@
+// Item: client.links.new
+// Category: nest
+// About: links.new is called inside the app's state record.
+// Spec: readme client, guide 7
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: record
+// expect output: 0
+
+use client.links
+use client.links.{Links}
+
+type Store {
+    service_links: Links
+}
+
+fn main() {
+    print(Store(service_links: links.new()).service_links.size())
+}

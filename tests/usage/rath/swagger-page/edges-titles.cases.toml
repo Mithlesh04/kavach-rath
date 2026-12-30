@@ -1,0 +1,23 @@
+schema = 1
+item = "rath.swagger.page"
+category = "edges"
+about = "A title {how} is shown in the page as {shown}."
+spec = "contract, decision 0005"
+since = "0.1.0"
+source = "ai"
+template = '''
+use rath.swagger
+
+fn main() {
+    const html = swagger.page("{title}", "/docs/setup.js").body.text() ?? ""
+    print(html.contains("<title>{shown}</title>"))
+}
+'''
+expect_output = ["true"]
+columns = ["how", "title", "shown"]
+rows = [
+  ["that-is-empty",          "",                  ""],
+  ["outside-ascii",          "東京の本屋 API",          "東京の本屋 API"],
+  ["with-angle-brackets",    "Shop <API>",        "Shop &lt;API&gt;"],
+  ["with-an-ampersand",      "Tea & Toast",       "Tea &amp; Toast"],
+]

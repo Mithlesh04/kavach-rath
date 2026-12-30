@@ -1,0 +1,20 @@
+// Item: auth.jwt.sign
+// Category: misuse
+// About: jwt.sign takes the claims first, then the key.
+// Spec: readme auth, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const token = jwt.sign(claims, key) catch e => panic(`{e}`)
+// expect compile error
+
+use std.crypto
+use auth.jwt
+
+fn main() {
+    const key = jwt.hs256_key("h1", crypto.random_bytes(32))
+    const claims = jwt.Claims(sub: "anna", iss: "https://id.example.com", aud: ["orders"], exp: 2_000)
+    const token = jwt.sign(key, claims) catch e => panic(`{e}`)     // error: type-mismatch
+    print(token.len() > 0)
+}

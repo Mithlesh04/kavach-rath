@@ -1,0 +1,18 @@
+// Item: auth.session.set_cookie
+// Category: attack
+// About: A value from a request that carries "; Domain=…" can't reach the set-cookie text: set_cookie's require refuses it.
+// Spec: contract, kavach 7.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect panic: contract failed: require cookie_safe(name) and not name.contains("=") and (value.is_empty() or cookie_safe(value))
+
+use auth.session
+
+fn from_request() -> String {
+    "dark; Domain=evil.example; Max-Age=99999999"
+}
+
+fn main() {
+    print(session.set_cookie("theme", from_request(), 60))
+}

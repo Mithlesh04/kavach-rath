@@ -1,0 +1,16 @@
+// Item: auth.oidc.start
+// Category: chain
+// About: A sign-in's verifier, chained through challenge_of, gives the challenge its URL sent.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.oidc.challenge_of
+// expect output: true
+
+use auth.oidc
+
+fn main() {
+    const s = oidc.start("https://id.example.com/authorize", "shop", "https://shop.example.com/back")
+    print(s.url.contains("code_challenge=" + oidc.challenge_of(s.verifier)))
+}

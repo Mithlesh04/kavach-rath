@@ -1,0 +1,38 @@
+// Item: rath.App.compress
+// Category: basic
+// About: compress() sends a long JSON answer in brotli to a client that accepts it, smaller, and decoding gives the plain answer back.
+// Spec: guide 2, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.get, rath.request, std.compress.decode
+// expect output: br
+// expect output: true
+// expect output: true
+
+use std.compress
+use std.compress.{Format}
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+/// A list long enough to compress.
+type Many {
+    items: [String]
+}
+
+fn many(_: NoInput, _: Ctx<NoState>) -> Many ! ApiError {
+    let all: [String] = []
+    for i in 0..200 {
+        all.push(`item number {i}`)
+    }
+    Many(items: all)
+}
+
+fn main() {
+    const app = rath.new().get("/many", many, public: true).compress().ready() catch e => panic(`{e}`)
+    const plain = app.handle(rath.request("GET", "/many"))
+    const packed = app.handle(rath.request("GET", "/many", headers: [Header(name: "accept-encoding", value: "gzip, deflate, br, zstd")]))
+    print(packed.header("content-encoding") ?? "none")
+    print(packed.body.len() < plain.body.len())
+    print((compress.decode(packed.body, Format.Brotli) catch e => panic(`{e}`)) == plain.body)
+}

@@ -1,0 +1,26 @@
+schema = 1
+item = "rath.ApiError"
+category = "forms"
+about = "ApiError.{case} is written as {code} and prints as {shown}."
+spec = "guide 3, kavach 1.11"
+since = "0.1.0"
+source = "ai"
+template = '''
+use rath.{ApiError}
+
+fn main() {
+    const error = {code}
+    print(error)
+}
+'''
+expect_output = ["{shown}"]
+columns = ["case", "code", "shown"]
+rows = [
+  ["bad-request",           'ApiError.BadRequest(reason: "no name")',  'BadRequest(reason: "no name")'],
+  ["unauthorized",          "ApiError.Unauthorized",                   "Unauthorized"],
+  ["forbidden",             "ApiError.Forbidden",                      "Forbidden"],
+  ["not-found",             "ApiError.NotFound",                       "NotFound"],
+  ["conflict",              'ApiError.Conflict(reason: "taken")',      'Conflict(reason: "taken")'],
+  ["unavailable",           "ApiError.Unavailable",                    "Unavailable"],
+  ["reason-from-template",  'ApiError.BadRequest(reason: `{1 + 2} is too many`)', 'BadRequest(reason: "3 is too many")'],
+]

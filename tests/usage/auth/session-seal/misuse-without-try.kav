@@ -1,0 +1,19 @@
+// Item: auth.session.seal
+// Category: misuse
+// About: seal can fail with a CryptoError, so its error must be handled.
+// Spec: readme auth, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const text = session.seal(key, "__Host-sid", "u-7".bytes(), 2_000) catch e => panic(`{e}`)
+// expect compile error
+
+use std.crypto
+use auth.session
+
+fn main() {
+    const key = crypto.aes_key()
+    const text = session.seal(key, "__Host-sid", "u-7".bytes(), 2_000)     // error: can-fail
+    print(text.len() > 0)
+}

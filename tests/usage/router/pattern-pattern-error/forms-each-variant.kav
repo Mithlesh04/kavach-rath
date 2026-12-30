@@ -1,0 +1,22 @@
+// Item: router.pattern.PatternError
+// Category: forms
+// About: Each of the five variants written by hand; each holds the pattern it is about.
+// Spec: readme router, decision 0004, kavach 2.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: NoLeadingSlash(pattern: "x")
+// expect output: EmptyPiece(pattern: "/x/")
+// expect output: BadName(pattern: "/:X", name: "X")
+// expect output: RestNotLast(pattern: "/*a/b")
+// expect output: SameNameTwice(pattern: "/:a/:a", name: "a")
+
+use router.pattern.{PatternError}
+
+fn main() {
+    print(PatternError.NoLeadingSlash(pattern: "x"))
+    print(PatternError.EmptyPiece(pattern: "/x/"))
+    print(PatternError.BadName(pattern: "/:X", name: "X"))
+    print(PatternError.RestNotLast(pattern: "/*a/b"))
+    print(PatternError.SameNameTwice(pattern: "/:a/:a", name: "a"))
+}

@@ -1,0 +1,15 @@
+// Item: jobs.schedule.next
+// Category: chain
+// About: The moment next gives, given back as now, gives the run after it: a day later for a daily time.
+// Spec: contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 10800000 97200000
+
+use jobs.schedule
+
+fn main() {
+    const first = schedule.next("0 3 * * *", 0)
+    print(`{first} {schedule.next("0 3 * * *", first)}`)
+}

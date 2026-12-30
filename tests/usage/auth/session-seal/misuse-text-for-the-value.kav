@@ -1,0 +1,19 @@
+// Item: auth.session.seal
+// Category: misuse
+// About: The sealed value is Bytes: text is turned into bytes first.
+// Spec: readme auth, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const text = session.seal(key, "__Host-sid", "u-7".bytes(), 2_000) catch e => panic(`{e}`)
+// expect compile error
+
+use std.crypto
+use auth.session
+
+fn main() {
+    const key = crypto.aes_key()
+    const text = session.seal(key, "__Host-sid", "u-7", 2_000) catch e => panic(`{e}`)     // error: type-mismatch
+    print(text.len() > 0)
+}

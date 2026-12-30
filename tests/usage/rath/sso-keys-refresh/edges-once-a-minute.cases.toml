@@ -1,0 +1,33 @@
+schema = 1
+item = "rath.sso.Keys.refresh"
+category = "edges"
+about = "Asked {after} ms after the keys were fetched, refresh {does}: at most once a minute."
+spec = "decision 0011, guide 5"
+since = "0.1.0"
+source = "ai"
+uses = "rath.sso.connect"
+needs = "net"
+fixtures = ["rath_provider"]
+template = '''
+use std.http
+use std.net
+use rath.sso
+use rath_provider
+
+fn main() {
+    const listener = net.listen("127.0.0.1:0") catch e => panic(`{{e}}`)
+    const base = `http://{{listener.address()}}`
+    const published = Shared([rath_provider.new_key("k-1")])
+    const _server = spawn http.serve(listener, r => rath_provider.answer(r, base, base, published))
+    const idp = sso.connect(base, 1_700_000_000_000) catch e => panic(`{{e}}`)
+    print(idp.keys.refresh(1_700_000_000_000 + {after}) catch e => panic(`{{e}}`))
+}
+'''
+expect_output = ["{fetched}"]
+columns = ["after", "does", "fetched"]
+rows = [
+  ["0",     "doesn't fetch them",                   "false"],
+  ["59999", "doesn't fetch them, one ms too soon",  "false"],
+  ["60000", "fetches them, at the minute",          "true"],
+  ["60001", "fetches them, past the minute",        "true"],
+]

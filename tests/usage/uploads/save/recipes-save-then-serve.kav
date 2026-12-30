@@ -1,0 +1,29 @@
+// Item: uploads.save
+// Category: recipes
+// About: A photo saved by uploads is served back by files under its saved name, as an image; the user's own name finds nothing.
+// Spec: readme uploads, readme files
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: files.serve, uploads.Saved
+// Needs: files
+// Fixture: uploads_form
+// File: uploads/
+// expect output: 200 true
+// expect output: 404
+
+use std.http
+use files
+use uploads
+use uploads_form
+use uploads_form.{FormItem}
+
+fn main() {
+    const png = Bytes([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82])
+    const got = uploads.save(uploads_form.form_request([FormItem(name: "photo", filename: "cat.png", data: png)]), "uploads") catch e => panic(`{e}`)
+    const name = got.files[0].path["uploads/".len():]
+    const get = Request(method: "GET", path: `/photos/{name}`, headers: [], body: Bytes([]))
+    const answer = files.serve(get, "uploads", name)
+    print(`{answer.status} {(answer.header("content-type") ?? "").starts_with("image/png")}`)
+    print(files.serve(get, "uploads", got.files[0].shown_name).status)
+}

@@ -1,0 +1,26 @@
+// Item: realtime.room.Room.size
+// Category: misuse
+// About: size takes no arguments; it counts every member.
+// Spec: readme realtime, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use realtime.room
+//
+//     type News = Shipped(id: Int) | Closed
+//
+//     fn main() {
+//         const news = room.new_room<News>()
+//         print(news.size())
+//     }
+// expect compile error
+
+use realtime.room
+
+type News = Shipped(id: Int) | Closed
+
+fn main() {
+    const news = room.new_room<News>()
+    print(news.size(1))     // error: arguments
+}

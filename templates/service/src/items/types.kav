@@ -1,0 +1,44 @@
+// Items: what clients send and get back, and what can go wrong. Rename
+// this feature (or copy it) for your own: one folder per feature.
+
+use rath.{Status}
+
+/// What a client sends to add an item.
+pub type NewItem {
+    /// The item's name, 1 to 100 characters.
+    pub name: String
+
+    invariant name_ok(name)
+}
+
+/// One item, by the `:id` piece of the path.
+pub type ItemRef {
+    pub id: String
+}
+
+/// An item.
+pub type Item {
+    pub id: String
+    pub owner: String
+    pub name: String
+}
+
+/// What can go wrong. Another user's item is `NotFound`, so ids can't be
+/// probed.
+pub type ItemError = NotFound
+
+extend ItemError: Status {
+    fn status(self) -> Int {
+        match self {
+            ItemError.NotFound => 404,
+        }
+    }
+}
+
+/// Whether a name is 1 to 100 characters.
+pub fn name_ok(name: String) -> Bool
+    example name_ok("first")
+    example not name_ok("")
+{
+    name.len() >= 1 and name.len() <= 100
+}

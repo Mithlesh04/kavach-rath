@@ -1,0 +1,25 @@
+schema = 1
+item = "auth.discovery.read_provider"
+category = "inputs"
+about = "A document {case} is read: the code flow and S256 are checked only when the document lists what it offers."
+spec = "readme auth, contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use auth.discovery
+
+fn main() {
+    const text = `\{"issuer":"https://id.example.com","authorization_endpoint":"https://id.example.com/authorize","token_endpoint":"https://id.example.com/token","jwks_uri":"https://id.example.com/keys"{tail}`
+    const p = discovery.read_provider(text, "https://id.example.com") catch e => panic(`{{e}}`)
+    print(p.token_endpoint)
+}
+'''
+expect_output = ["https://id.example.com/token"]
+columns = ["case", "tail"]
+rows = [
+  ["listing-both",                 ',"response_types_supported":["code"],"code_challenge_methods_supported":["S256"]}'],
+  ["listing-several-methods",      ',"response_types_supported":["id_token","code"],"code_challenge_methods_supported":["plain","S256"]}'],
+  ["listing-no-pkce-methods",      ',"response_types_supported":["code"]}'],
+  ["listing-nothing",              '}'],
+  ["with-fields-read-provider-ignores", ',"userinfo_endpoint":"https://id.example.com/me","scopes_supported":["openid"]}'],
+]

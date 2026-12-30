@@ -1,0 +1,30 @@
+// Item: auth.jwt.sign
+// Category: edges
+// About: Claims with hundreds of roles sign into a token past 8,192 characters, which jwt.verify refuses.
+// Spec: readme auth, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.jwt.verify, list.push
+// expect output: true
+// expect output: TooLarge
+
+use std.crypto
+use auth.jwt
+
+fn main() {
+    const key = jwt.ed25519_key("k1", crypto.ed25519_secret()) catch e => panic(`{e}`)
+    let roles: [String] = []
+    for n in 0..800 {
+        roles.push(`role-{n}`)
+    }
+    const claims = jwt.Claims(sub: "anna", iss: "https://id.example.com", aud: ["orders"], exp: 2_000, roles: roles)
+    const token = jwt.sign(claims, key) catch e => panic(`{e}`)
+    print(token.len() > 8_192)
+    const check = jwt.Check(issuer: "https://id.example.com", audience: "orders", now: 1_500)
+    const _claims = jwt.verify(token, [key], check) catch e => {
+        print(e)
+        return
+    }
+    print("accepted")
+}

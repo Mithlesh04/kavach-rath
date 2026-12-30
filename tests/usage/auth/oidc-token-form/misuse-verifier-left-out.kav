@@ -1,0 +1,18 @@
+// Item: auth.oidc.token_form
+// Category: misuse
+// About: The exchange needs the PKCE verifier; without it the provider refuses the code.
+// Spec: readme auth, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const form = oidc.token_form("c1", "https://a.example/back", "shop", verifier)
+// expect compile error
+
+use auth.oidc
+
+fn main() {
+    const verifier = "v"
+    const form = oidc.token_form("c1", "https://a.example/back", "shop")     // error: arguments
+    print(form.len() + verifier.len())
+}

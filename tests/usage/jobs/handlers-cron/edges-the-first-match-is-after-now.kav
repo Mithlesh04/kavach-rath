@@ -1,0 +1,26 @@
+// Item: jobs.Handlers.cron
+// Category: edges
+// About: Planned exactly at a moment the expression matches, the job is due at the next match, not at once.
+// Spec: decision 0013, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.cron, jobs.plan, jobs.Queue.claim, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.{cron}
+use jobs.memory
+
+type ReportError = Down
+
+test "midnight planned at midnight is due the next midnight" uses Net, Clock, Random {
+    const midnight = 1_767_225_600_000
+    time.freeze(midnight)
+    const queue = memory.new()
+    jobs.plan(queue, jobs.handlers().cron<ReportError>("nightly", cron"@daily", _ => {})) catch e => panic(`{e}`)
+    assert (queue.claim(midnight, 1_000, 10, ["nightly"], {:}) catch e => panic(`{e}`)).is_empty()
+    assert (queue.claim(midnight + 86_400_000, 1_000, 10, ["nightly"], {:}) catch e => panic(`{e}`)).len() == 1
+}

@@ -1,0 +1,19 @@
+// Item: contract.ContractError
+// Category: edges
+// About: Two errors are equal only with the same variant and name; is checks the variant alone.
+// Spec: readme contract, kavach 2.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: true
+// expect output: false
+// expect output: true
+
+use contract.{ContractError}
+
+fn main() {
+    const e = ContractError.MissingPiece(name: "id")
+    print(e == ContractError.MissingPiece(name: "id"))
+    print(e == ContractError.NotInQuery(name: "id"))
+    print(e is ContractError.MissingPiece)
+}

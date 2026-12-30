@@ -1,0 +1,19 @@
+// Item: client.backoff_cap
+// Category: stages
+// About: Attempt 0 worked out while running breaks require n >= 1 when the call is made: a panic.
+// Spec: contract, kavach 7.4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect panic: contract failed: require n >= 1
+
+use client
+use client.{Retry}
+
+fn attempt_after(failures: Int) -> Int {
+    failures
+}
+
+fn main() {
+    print(client.backoff_cap(Retry(attempts: 3), attempt_after(0)))
+}

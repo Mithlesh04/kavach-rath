@@ -1,0 +1,26 @@
+schema = 1
+item = "cors.preflight"
+category = "attack"
+about = "{says}"
+spec = "readme cors, contract, guide 5"
+since = "0.1.0"
+source = "ai"
+template = '''
+use cors
+
+fn main() {
+    const policy = cors.Policy(origins: ["https://shop.example"], credentials: true)
+    const answer = cors.preflight(policy, "https://shop.example", "{method}", [{wanted}], [{methods}])
+    print(if answer == none { "refused" } else { "answered" })
+}
+'''
+expect_output = ["refused"]
+columns = ["case", "method", "wanted", "methods", "says"]
+rows = [
+  ["method-not-routed", "PUT",    '',                             '"GET", "POST"', "A method no route there takes is refused: the methods are exact."],
+  ["method-lowercase",  "post",   '',                             '"POST"',        "A method is matched exactly, so post is not POST."],
+  ["header-not-listed", "POST",   '"x-admin"',                    '"POST"',        "A header the policy doesn't list is refused."],
+  ["cookie-header",     "POST",   '"cookie"',                     '"POST"',        "Asking to send a cookie header by hand is refused."],
+  ["one-bad-of-two",    "POST",   '"content-type", "x-secret"',   '"POST"',        "One header not listed refuses the whole preflight."],
+  ["no-methods",        "GET",    '',                             '',              "A path with no routes answers no preflight."],
+]

@@ -1,0 +1,28 @@
+schema = 1
+item = "config.Reader.int"
+category = "edges"
+about = "int reads \"{raw}\" ({name}) as {want}, with no problem."
+spec = "readme config, contract"
+since = "0.1.0"
+source = "ai"
+uses = "config.from_map, config.Reader.done"
+template = '''
+use config
+
+fn main() {
+    const c = config.from_map({{"PORT": "{raw}"}})
+    print(c.int("PORT", default: 8080, min: {min}, max: {max}))
+    c.done() catch e => print(config.describe(e))
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "raw", "min", "max", "want"]
+rows = [
+  ["the-smallest-port", "1", "1", "65_535", "1"],
+  ["the-largest-port", "65535", "1", "65_535", "65535"],
+  ["spaces-around-it", " 8080 ", "1", "65_535", "8080"],
+  ["digits-grouped", "10_000", "1", "65_535", "10000"],
+  ["below-zero-when-allowed", "-40", "-100", "100", "-40"],
+  ["zero-when-allowed", "0", "0", "10", "0"],
+  ["a-range-of-one", "7", "7", "7", "7"],
+]

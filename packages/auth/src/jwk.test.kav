@@ -1,0 +1,69 @@
+// Key sets from an identity provider: RSA keys (as most providers
+// publish), checked against tokens signed with Python's cryptography package.
+
+use jwt.{Check, Claims, JwtError, sign, verify}
+
+/// Two 2048-bit keys, RS256 and PS256, and a 1024-bit one, too small.
+fn provider_keys() -> String {
+    `\{"keys":[\{"kty":"RSA","kid":"r1","use":"sig","alg":"RS256","n":"0FXzddBZFx9hNWMCJz_4QvxOfQmMphoD7546yiKqdSGiZ_LxqoYEXcXV8THlzcgUjVFxJtOKDXp5c_CxUOvFPJF06erTkQ-HflJysQ0XM6Hi2bGNTzTgSaVOGECAQLyk0vckwA033njuRIA6j7uIlEx0vpuK8qsfw2rrCb0xzOTXhrRvUl3101WDxWexGHfrxgHsBDPTmfrhLjTReIcUUW-jPVCUgLPDYwraIfI8Gu6Q41EA2e2PzE6mLz9OqKeUUazUzH08vKjiQZntadnWxe3W_K2F0mXK8bf7Ml5ujyEtJOzuHJPrBbup-ifKkG3dhD2hUWtacSBZOh9WRLPYow","e":"AQAB"},\{"kty":"RSA","kid":"p1","use":"sig","alg":"PS256","n":"qmJe3SoD5XQtng8pq1U2D_CGe1XJNa_BCnH2nXxsrWDlI1OHIh7hEa4YngG_t40Lbz9o5M-Gsm50fPn8Sk5_hfJ8pyH0FCcpVbv7h6pNDaN_8Ujy9tsNc_Mw-99Cj3LJDUbxwxBS3MCi-MDBPsLtMjPpFyBrZwYUH8pmb4ytfWnlMYZWeXAg3OkcYCSXdixbp0NKAVLbZjlT8WjfNO9MdAWO0weWu3sjSkDZYg5nAp60hvqHTSj3o5o2AYDfwXq9Fo7xSI-RSWGoPix6FC6Y41PDfV_btFySRwCAwwbLnBrXNUuTJQ4_NaKlUprS5vYRccqeGViJNmFhFl0rY4TVSQ","e":"AQAB"},\{"kty":"RSA","kid":"s1","use":"sig","alg":"RS256","n":"wOUclYMRLv7-uHDe2fBo1iwePRvVWGnfYbXhLYiYBXbdCMH9s15SlELDnTmemVsOtjFV6kPv8yKcn_UEriOWBPAbh7Xm_J1-_FHWBR30VbbsHg2g-31daM-XjAPL1mH_GASVmKtvHzAbJvht3xBfJgoJpC4F5kgKe9w6mzy0nmU","e":"AQAB"}]}`
+}
+
+/// Tokens for anna, issued by https://id.example.com for "orders", valid
+/// until 2000, signed by the keys above: `r1` (RS256), `p1` (PS256) and
+/// `s1` (1024-bit, RS256).
+fn rs256_token() -> String {
+    "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InIxIn0.eyJzdWIiOiJhbm5hIiwiaXNzIjoiaHR0cHM6Ly9pZC5leGFtcGxlLmNvbSIsImF1ZCI6Im9yZGVycyIsImV4cCI6MjAwMCwiaWF0IjoxMDAwfQ.BO2ngYlU4y2SpSMOFzjaSo2abCrciH3XXdq7IK-yxIVcbmC_zQUiz6JZ1XMaNaanQZxWy0Qlt_ViGV0RHfMxo5am2g0n7LY_2Q7Ka3EXYKRAu7-BpoYpA3ohgPYSciGMrLE4LkZ9G-BMyKdPM7-tRmBwvq-5yQto-5S2VYvfXIluJ0f9Pkg9GIlAAnCCj7RcOUPoHdJUL9JTTqiiqtb_eBp4AZA49-pmZUl-5HLVIElyXAYlkOhby8BVx-3XTbLEvntcw6m_L03jKuvlNSIZZ2kbkotHVPZb3q-_ShC4K_2Ve5Gj6XWowlvOMI-p4a_nGnC9ssRPs_YyWblFzGrOrQ"
+}
+
+fn ps256_token() -> String {
+    "eyJhbGciOiJQUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InAxIn0.eyJzdWIiOiJhbm5hIiwiaXNzIjoiaHR0cHM6Ly9pZC5leGFtcGxlLmNvbSIsImF1ZCI6Im9yZGVycyIsImV4cCI6MjAwMCwiaWF0IjoxMDAwfQ.gI3SQ2grwlD2ROC7BKY0LQNjOAG_V6pAxV1v_WvNL-1LPbVA_P3WdnAomq58mPDIeDOF5w2lWmGhBDIcAaC5HvWcpIXVh-AlzGBNkzMlLVfB0Zhe8RVqBVFkinn8ycs86TA226U7COWMG5jg9seoLPNM28wFZJTfU-RA08eUWuqTaWosWwxEQuNzNbMFFVB1wNyxZJs_EVkYSfNFwzJC3eqyD_7-HEv_BaUHANtHFNVmXa4H5auokwlGIFYYfdX2B3A1-Rhld9YD1TcM8MFEZVxyBtmlj7bhRvq_ywPGVIRMDyBMvlxBTtpi3oiF_cumcAGNZzBz4FP09bEJwom-ng"
+}
+
+fn small_key_token() -> String {
+    "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InMxIn0.eyJzdWIiOiJhbm5hIiwiaXNzIjoiaHR0cHM6Ly9pZC5leGFtcGxlLmNvbSIsImF1ZCI6Im9yZGVycyIsImV4cCI6MjAwMCwiaWF0IjoxMDAwfQ.QQILvIljkWSnN_9It7RlmKvoyQUXUlEDnoouQ_HSIuxYPU3FZH42mezxsCczMWE_MeWRr00tNt9vx9XpwgoOW-ICoDHbFLpIKpih_TIJjoeDtwx6Bzesfbqm3wp4sZnSUsAGQYMmzjYf-5Z1ufXjVg637DuXXE7UKHQmBBGjHEc"
+}
+
+fn check_at(now: Int) -> Check {
+    Check(issuer: "https://id.example.com", audience: "orders", now: now)
+}
+
+fn keys() -> KeySet {
+    read_set(provider_keys()) catch e => panic(`{e}`)
+}
+
+fn refused(token: String) -> JwtError? {
+    const _claims = verify(token, keys().keys, check_at(1_500)) catch e => return e
+    none
+}
+
+test "RS256 and PS256 tokens from a provider's key set are taken" {
+    const set = keys()
+    assert set.keys.len() == 2
+    assert set.skipped == ["s1: RSA keys of 2048 to 8192 bits are taken"]
+    for token in [rs256_token(), ps256_token()] {
+        const got = verify(token, set.keys, check_at(1_500)) catch e => panic(`{e}`)
+        assert got.sub == "anna"
+    }
+}
+
+test "a token from a key too small to trust is refused" {
+    assert refused(small_key_token()) == JwtError.UnknownKey
+}
+
+test "a changed token, or one checked by the other key's algorithm, is refused" {
+    const parts = rs256_token().split(".")
+    const changed = base64.encode(`\{"sub":"liam","iss":"https://id.example.com","aud":"orders","exp":2000}`.bytes(), url: true, pad: false)
+    assert refused(`{parts[0]}.{changed}.{parts[2]}`) == JwtError.BadSignature
+    const as_p1 = base64.encode(`\{"alg":"RS256","typ":"JWT","kid":"p1"}`.bytes(), url: true, pad: false)
+    assert refused(`{as_p1}.{parts[1]}.{parts[2]}`) == JwtError.WrongAlgorithm
+}
+
+test "an RSA key only checks" {
+    const claims = Claims(sub: "anna", iss: "https://id.example.com", aud: ["orders"], exp: 2_000)
+    assert sign_error(claims, keys().keys[0]) == JwtError.CantSign(reason: "this key only checks")
+}
+
+fn sign_error(claims: Claims, key: Key) -> JwtError? {
+    const _token = sign(claims, key) catch e => return e
+    none
+}

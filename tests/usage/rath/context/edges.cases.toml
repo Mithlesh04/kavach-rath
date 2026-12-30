@@ -1,0 +1,26 @@
+schema = 1
+item = "rath.context"
+category = "edges"
+about = "rath.context keeps a request id that is {case} exactly as given."
+spec = "guide 8, readme rath"
+since = "0.1.0"
+source = "ai"
+uses = "rath.User"
+template = '''
+use rath
+use rath.{User}
+
+fn main() {
+    const given = "{id}"
+    print(rath.context(0, User(id: "anna"), request_id: given).request_id == given)
+}
+'''
+expect_output = ["true"]
+columns = ["case", "id"]
+rows = [
+  ["empty",                 ""],
+  ["one-character",         "r"],
+  ["with-spaces",           "nightly report"],
+  ["japanese",            "毎月のレポート"],
+  ["sixty-five-characters", "a2345678901234567890123456789012345678901234567890123456789012345"],
+]

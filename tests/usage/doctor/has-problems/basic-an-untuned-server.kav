@@ -1,0 +1,19 @@
+// Item: doctor.has_problems
+// Category: basic
+// About: The untuned server's findings have problems; the tuned server's have none.
+// Spec: readme doctor, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: doctor.check
+// Fixture: doctor_machines
+// expect output: true false
+
+use doctor
+use doctor_machines
+
+fn main() {
+    const untuned = doctor.has_problems(doctor.check(doctor_machines.untuned(), latency: true))
+    const tuned = doctor.has_problems(doctor.check(doctor_machines.tuned(), latency: true))
+    print(`{untuned} {tuned}`)
+}

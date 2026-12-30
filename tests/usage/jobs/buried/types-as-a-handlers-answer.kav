@@ -1,0 +1,30 @@
+// Item: jobs.Buried
+// Category: types
+// About: An operator's route answers with the buried jobs as JSON, each with its job and why.
+// Spec: readme jobs, guide 10, guide 1
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.app, rath.App.get, rath.App.ready, rath.App.handle, rath.request, jobs.Queue.buried
+// expect output: 200
+// expect output: [{"job":{"id":"j-7","kind":"charge","payload":"{}","attempt":5},"error":"card declined"}]
+
+use rath
+use rath.{ApiError, Ctx, NoInput}
+use jobs.{Buried, Job}
+
+type Ops {
+    buried: [Buried]
+}
+
+fn list_buried(_: NoInput, ctx: Ctx<Ops>) -> [Buried] ! ApiError {
+    ctx.state.buried
+}
+
+fn main() {
+    const waiting = [Buried(job: Job(id: "j-7", kind: "charge", payload: "{}", attempt: 5), error: "card declined")]
+    const app = rath.app(Ops(buried: waiting)).get("/jobs/buried", list_buried, public: true).ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("GET", "/jobs/buried"))
+    print(answer.status)
+    print(answer.body.text() ?? "")
+}

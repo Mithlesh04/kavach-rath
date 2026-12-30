@@ -1,0 +1,17 @@
+// Item: rath.openapi.response
+// Category: misuse
+// About: The API's version is text, such as "1.0.0".
+// Spec: guide 4, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const answer = openapi.response("Shop", "1.0", [])
+// expect compile error
+
+use rath.openapi
+
+fn main() {
+    const answer = openapi.response("Shop", 1.0, [])        // error: type-mismatch
+    print(answer.status)
+}

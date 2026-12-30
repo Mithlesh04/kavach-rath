@@ -1,0 +1,19 @@
+// The whole service through Rath's security audit: the attacks a tester
+// would try, sent to every route.
+
+use std.crypto
+use auth.jwt
+use settings.{Settings}
+
+fn sample(docs_public: Bool) -> Settings {
+    Settings(port: 8080, origins: ["https://app.example.com"], issuer: "https://id.example.com", audience: "service", public_key: "", docs_public: docs_public)
+}
+
+test "the service passes Rath's security audit" {
+    const seed = crypto.ed25519_secret()
+    const key = jwt.ed25519_key("issuer", seed) catch e => panic(`{e}`)
+    for open in [false, true] {
+        const app = service(sample(open), key).ready() catch e => panic(`{e}`)
+        assert app.audit() == []
+    }
+}

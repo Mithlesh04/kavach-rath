@@ -1,0 +1,37 @@
+schema = 1
+item = "ratelimit.client_address"
+category = "attack"
+about = "A client at {peer.name} that isn't a listed proxy, sending {forwarded.name}, with {trusted.name} listed, is known by its own address."
+spec = "readme ratelimit, contract, guide 5, design security-model"
+since = "0.1.0"
+source = "ai"
+strength = "pairwise"
+template = '''
+use ratelimit
+
+fn main() {
+    const forwarded: String? = {forwarded.code}
+    print(ratelimit.client_address("{peer.address}", forwarded, {trusted.list}))
+}
+'''
+expect_output = ["{peer.host}"]
+
+[axes]
+peer = [
+  { name = "an IPv4 address",            address = "203.0.113.7",         host = "203.0.113.7" },
+  { name = "an IPv4 address and port",   address = "203.0.113.7:5001",    host = "203.0.113.7" },
+  { name = "an IPv6 address and port",   address = "[2001:db8::7]:443",   host = "2001:db8::7" },
+  { name = "an IPv6 address",            address = "2001:db8::7",         host = "2001:db8::7" },
+]
+forwarded = [
+  { name = "no header",                     code = "none" },
+  { name = "a forged client",               code = '"1.2.3.4"' },
+  { name = "the proxy's address",           code = '"10.0.0.1"' },
+  { name = "a chain through the proxy",     code = '"1.2.3.4, 10.0.0.1"' },
+  { name = "an empty header",               code = '""' },
+]
+trusted = [
+  { name = "no proxies",    list = "[]" },
+  { name = "one proxy",     list = '["10.0.0.1"]' },
+  { name = "two proxies",   list = '["10.0.0.1", "10.0.0.2"]' },
+]

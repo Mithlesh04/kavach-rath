@@ -1,0 +1,17 @@
+// Item: ratelimit.state_header
+// Category: chain
+// About: A refused take feeds state_header: at one a second, an empty bucket says to come back in one second.
+// Spec: readme ratelimit, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: ratelimit.take
+// expect output: "api";r=0;t=1
+
+use ratelimit
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 1, window_ms: 1_000, burst: 1)
+    const refused = ratelimit.take(limit, ratelimit.Bucket(milli: 0, at_ms: 0), 0)
+    print(ratelimit.state_header("api", refused))
+}

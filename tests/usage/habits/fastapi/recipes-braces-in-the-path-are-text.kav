@@ -1,0 +1,34 @@
+// Item: rath.App.get
+// Category: recipes
+// About: FastAPI writes a path parameter `/items/{item_id}`; in Rath a named piece is `:item_id`, and `{item_id}` in a quoted string is plain text, so that route answers only the literal path and `/items/7` is 404.
+// Spec: decision 0004, readme router, kavach 1.7
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.ready, rath.App.handle, rath.request, rath.new
+// expect output: 404
+// expect output: 200 {"item_id":7}
+
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+/// The `:item_id` piece of the path.
+type ItemRef {
+    item_id: Int
+}
+
+type Item {
+    item_id: Int
+}
+
+fn read_item(input: ItemRef, _: Ctx<NoState>) -> Item ! ApiError {
+    Item(item_id: input.item_id)
+}
+
+fn main() {
+    const braces = rath.new().get("/items/{item_id}", read_item, public: true).ready() catch e => panic(`{e}`)
+    print(braces.handle(rath.request("GET", "/items/7")).status)
+    const colon = rath.new().get("/items/:item_id", read_item, public: true).ready() catch e => panic(`{e}`)
+    const answer = colon.handle(rath.request("GET", "/items/7"))
+    print(answer.status, answer.body.text() ?? "")
+}

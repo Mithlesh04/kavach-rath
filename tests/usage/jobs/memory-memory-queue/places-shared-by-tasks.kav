@@ -1,0 +1,29 @@
+// Item: jobs.memory.MemoryQueue
+// Category: places
+// About: A memory queue is shared by every task: four tasks add 25 jobs each, and all 100 are kept.
+// Spec: readme jobs, kavach 9.2
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: spawn, jobs.memory.new, jobs.Queue.add, jobs.memory.MemoryQueue.size
+// expect output: 100
+
+use jobs.memory
+
+fn add_many(queue: memory.MemoryQueue, first: Int) {
+    for n in first..first + 25 {
+        const _id = queue.add("mail", `{n}`, 0, "", 0) catch e => panic(`{e}`)
+    }
+}
+
+fn main() {
+    const queue = memory.new()
+    const a = spawn add_many(queue, 0)
+    const b = spawn add_many(queue, 25)
+    const c = spawn add_many(queue, 50)
+    const d = spawn add_many(queue, 75)
+    for task in [a, b, c, d] {
+        task.wait() catch e => panic(`{e}`)
+    }
+    print(queue.size())
+}

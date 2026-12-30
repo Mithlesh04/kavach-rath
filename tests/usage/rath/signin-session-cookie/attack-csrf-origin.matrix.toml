@@ -1,0 +1,57 @@
+schema = 1
+item = "rath.signin.session_cookie"
+category = "attack"
+about = "A {method} with a good session cookie from the origin {origin.name} ({origin.origin}) to an app on shop.example is answered {origin.status}."
+spec = "decision 0007, guide 5, design security-model"
+since = "0.1.0"
+source = "ai"
+uses = "rath.App.auth_session, rath.App.post, rath.App.put, rath.App.patch, rath.App.delete, rath.App.handle, rath.request, rath.User"
+strength = "full"
+template = '''
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState, User}
+use rath.signin
+
+type Done {
+    ok: Bool
+}
+
+fn touch(_: NoInput, _: Ctx<NoState>) -> Done ! ApiError {
+    Done(ok: true)
+}
+
+fn session_key() -> Bytes {
+    "k".repeat(32).bytes()
+}
+
+fn main() {
+    const app = rath.new()
+        .auth_session(session_key())
+        .post("/notes", touch)
+        .put("/notes", touch)
+        .patch("/notes", touch)
+        .delete("/notes", touch)
+        .ready() catch e => panic(`{{e}}`)
+    const set = signin.session_cookie(session_key(), User(id: "anna"), 3_600, "__Host-sid") catch e => panic(`{{e}}`)
+    const r = rath.request("{method}", "/notes", headers: [
+        Header(name: "cookie", value: set.split(";")[0]),
+        Header(name: "host", value: "shop.example"),
+        Header(name: "origin", value: "{origin.origin}"),
+    ])
+    print(app.handle(r).status)
+}
+'''
+expect_output = ["{origin.status}"]
+
+[axes]
+method = ["POST", "PUT", "PATCH", "DELETE"]
+origin = [
+  { name = "same",         origin = "https://shop.example",              status = "200" },
+  { name = "plain-http",   origin = "http://shop.example",               status = "200" },
+  { name = "other-site",   origin = "https://evil.example",              status = "403" },
+  { name = "null",         origin = "null",                              status = "403" },
+  { name = "suffix-trick", origin = "https://shop.example.evil.example", status = "403" },
+  { name = "prefix-trick", origin = "https://evilshop.example",          status = "403" },
+  { name = "other-port",   origin = "https://shop.example:8443",         status = "403" },
+  { name = "sibling-subdomain", origin = "https://blog.shop.example",    status = "403" },
+]

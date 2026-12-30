@@ -1,0 +1,14 @@
+// Item: rath.swagger.policy
+// Category: basic
+// About: The content policy of the docs page: its own setup script and the pinned CDN files, and calls back to this API only.
+// Spec: decision 0005, guide 4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src https://cdn.jsdelivr.net 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+
+use rath.swagger
+
+fn main() {
+    print(swagger.policy)
+}

@@ -1,0 +1,28 @@
+// Item: rath.NoInput
+// Category: fails
+// About: A route whose path names a piece can't take NoInput: the app refuses to start with NoSuchField.
+// Spec: guide 2, design architecture
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.get, rath.App.ready, rath.StartError
+// expect output: NoSuchField(pattern: "/orders/:id", name: "id")
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Done {
+    ok: Bool
+}
+
+fn show(_: NoInput, _: Ctx<NoState>) -> Done ! ApiError {
+    Done(ok: true)
+}
+
+fn main() {
+    const app = rath.new().get("/orders/:id", show, public: true).ready() catch e => {
+        print(e)
+        return
+    }
+    print(app.handle(rath.request("GET", "/orders/7")).status)
+}

@@ -1,0 +1,28 @@
+// Item: uploads.save
+// Category: misuse
+// About: save writes files and reads the request, so a pub fn that calls it must list both Net and Fs.
+// Spec: readme uploads, kavach 8.1, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     use std.http
+//     use uploads
+//
+//     pub fn keep(r: Request) -> Int ! uploads.UploadError uses Net, Fs {
+//         (try uploads.save(r, "uploads")).files.len()
+//     }
+//
+//     fn main() {
+//     }
+// expect compile error
+
+use std.http
+use uploads
+
+pub fn keep(r: Request) -> Int ! uploads.UploadError uses Net {
+    (try uploads.save(r, "uploads")).files.len()     // error: capability
+}
+
+fn main() {
+}

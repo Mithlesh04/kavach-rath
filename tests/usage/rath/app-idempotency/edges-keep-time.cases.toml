@@ -1,0 +1,45 @@
+schema = 1
+item = "rath.App.idempotency"
+category = "edges"
+about = "idempotency(seconds: {seconds}), {case}, is allowed, and a retry at once is answered from the key."
+spec = "readme rath, contract"
+since = "0.1.0"
+source = "ai"
+uses = "rath.app, rath.App.post, rath.request"
+template = '''
+use rath
+use rath.{ApiError, Ctx}
+
+type Till {
+    charges: Shared<Int>
+}
+
+type Charge {
+    amount: Int
+}
+
+type Charged {
+    number: Int
+}
+
+fn charge(_: Charge, ctx: Ctx<Till>) -> Charged ! ApiError {
+    Charged(number: ctx.state.charges.update(n => n + 1))
+}
+
+fn main() {
+    const till = Till(charges: Shared(0))
+    const app = rath.app(till).idempotency(seconds: {seconds}).post("/charges", charge, public: true).ready() catch e => panic(`{{e}}`)
+    const pay = rath.request("POST", "/charges", body: `\{"amount":500}`, headers: [Header(name: "idempotency-key", value: "pay-7f3a")])
+    const _first = app.handle(pay)
+    print(app.handle(pay).header("idempotent-replayed") ?? "none")
+    print(till.charges.get())
+}
+'''
+expect_output = ["true", "1"]
+columns = ["case", "seconds"]
+rows = [
+  ["a-minute",              "60"],
+  ["the-default-day",       "86_400"],
+  ["one-under-the-largest", "604_799"],
+  ["the-largest-a-week",    "604_800"],
+]

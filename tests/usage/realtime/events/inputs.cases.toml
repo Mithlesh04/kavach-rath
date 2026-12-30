@@ -1,0 +1,30 @@
+schema = 1
+item = "realtime.events"
+category = "inputs"
+about = "events takes its feed as {name}."
+spec = "readme realtime, kavach 14.11"
+since = "0.1.0"
+source = "ai"
+uses = "realtime.Events.send"
+template = '''
+use std.http
+use realtime
+use realtime.{Events}
+
+type Order = Placed(id: Int) | Cancelled
+
+{decl}
+
+fn main() {
+    const r = Request(method: "GET", path: "/feed", headers: [], body: Bytes([]))
+    {setup}
+    print(realtime.events<Order>(r, {feed}).status)
+}
+'''
+expect_output = ["200"]
+columns = ["name", "decl", "setup", "feed"]
+rows = [
+  ["a named function",                        "fn feed(out: Events<Order>) ! NetError uses Net {\n    try out.send(Order.Placed(id: 7))\n}", "// the feed is a function", "out => try feed(out)"],
+  ["a lambda written in place",               "// the feed is written in place",  "// nothing to set up",           "out => try out.send(Order.Cancelled)"],
+  ["a function given a value from the handler", "fn feed(out: Events<Order>, id: Int) ! NetError uses Net {\n    try out.send(Order.Placed(id: id))\n}", "const id = 7", "out => try feed(out, id)"],
+]

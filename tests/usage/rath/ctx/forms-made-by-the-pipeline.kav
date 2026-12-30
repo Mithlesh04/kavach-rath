@@ -1,0 +1,32 @@
+// Item: rath.Ctx
+// Category: forms
+// About: For a request, Rath makes the Ctx: its request is the one sent, and its request id is the one the answer carries in x-request-id.
+// Spec: guide 2, readme rath, design architecture
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.get, rath.App.handle, rath.request, std.json.parse
+// expect output: GET /seen?x=1
+// expect output: true
+
+use std.json
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+/// What the handler's context held.
+type Seen {
+    line: String
+    request_id: String
+}
+
+fn seen(_: NoInput, ctx: Ctx<NoState>) -> Seen ! ApiError {
+    Seen(line: `{ctx.request.method} {ctx.request.path}`, request_id: ctx.request_id)
+}
+
+fn main() {
+    const app = rath.new().get("/seen", seen, public: true).ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("GET", "/seen?x=1"))
+    const body = json.parse(answer.body.text() ?? "") catch _ => json.of(0)
+    print(body["line"].text() ?? "")
+    print(body["request_id"].text() == answer.header("x-request-id"))
+}

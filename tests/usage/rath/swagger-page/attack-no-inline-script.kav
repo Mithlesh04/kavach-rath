@@ -1,0 +1,21 @@
+// Item: rath.swagger.page
+// Category: attack
+// About: The page runs no inline script: every script tag loads a file, and the CDN files carry integrity hashes.
+// Spec: decision 0005, guide 4
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: 2
+// expect output: 2
+// expect output: true
+// expect output: true
+
+use rath.swagger
+
+fn main() {
+    const html = swagger.page("Shop", "/docs/setup.js").body.text() ?? ""
+    print(html.split("<script").len() - 1)
+    print(html.split("<script src=").len() - 1)
+    print(html.contains(`integrity="sha384-`))
+    print(html.contains("swagger-ui-dist@5.17.14"))
+}

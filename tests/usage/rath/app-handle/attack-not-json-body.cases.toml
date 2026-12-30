@@ -1,0 +1,36 @@
+schema = 1
+item = "rath.App.handle"
+category = "attack"
+about = "A POST whose body is the {name} shape, sent as JSON, is refused with 400 and the handler never runs."
+spec = "guide 2, guide 3, decision 0003"
+since = "0.1.0"
+source = "ai"
+uses = "rath.new, rath.App.post, rath.App.ready, rath.request, std.io.read_line"
+rows_from = "values"
+where = { family = "body-shape", name = "not-json" }
+stdin = "{body}"
+template = '''
+use std.io
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+/// What a client sends to place an order.
+type NewOrder {
+    item: String
+    qty: Int
+}
+
+fn place(input: NewOrder, _: Ctx<NoState>) -> NewOrder ! ApiError {
+    print("the handler ran")
+    input
+}
+
+fn main() uses Console {
+    const body = io.read_line() ?? ""
+    const app = rath.new().post("/orders", place, public: true).ready() catch e => panic(`{{e}}`)
+    const answer = app.handle(rath.request("POST", "/orders", body: body))
+    print(answer.status)
+    print(answer.header("content-type") ?? "")
+}
+'''
+expect_output = ["400", "application/problem+json"]

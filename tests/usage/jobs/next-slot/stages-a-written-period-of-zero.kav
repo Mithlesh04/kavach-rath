@@ -1,0 +1,14 @@
+// Item: jobs.next_slot
+// Category: stages
+// About: A period of 0 written in the call always breaks require every_ms >= 1, so check refuses it; worked out while running, it panics (edges-past-limits).
+// Spec: contract, kavach 7.7, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect compile error
+
+use jobs
+
+fn main() {
+    print(jobs.next_slot(1_500, 0))     // error: always-fails
+}

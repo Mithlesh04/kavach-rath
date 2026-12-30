@@ -1,0 +1,25 @@
+schema = 1
+item = "rath.secure.deadline"
+category = "inputs"
+about = "An x-timeout-ms of {how}, read at {now}, gives the deadline {want}."
+spec = "contract, guide 7, design services"
+since = "0.1.0"
+source = "ai"
+template = '''
+use rath.secure
+
+fn main() {
+    const given: String? = {given}
+    print(secure.deadline(given, {now}))
+}
+'''
+expect_output = ["{want}"]
+columns = ["how", "given", "now", "want"]
+rows = [
+  ["250-ms",            '"250"',   "1_000",     "1250"],
+  ["none-given",        "none",    "1_000",     "0"],
+  ["not-a-number",      '"soon"',  "1_000",     "0"],
+  ["a-huge-number",     '"999999999"', "1_000", "301000"],
+  ["zero-ms-left",      '"0"',     "1_000",     "1000"],
+  ["read-at-zero",      '"250"',   "0",         "250"],
+]

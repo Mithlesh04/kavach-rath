@@ -1,0 +1,20 @@
+// Item: client.budget.new_budget
+// Category: basic
+// About: new_budget makes a full budget: five retries go out, the sixth is refused.
+// Spec: readme client, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.budget.Budget.take_retry
+// expect output: 5
+
+use client.budget
+
+fn main() {
+    const b = budget.new_budget()
+    let allowed = 0
+    while b.take_retry() {
+        allowed += 1
+    }
+    print(allowed)
+}

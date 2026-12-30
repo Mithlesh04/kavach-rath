@@ -1,0 +1,34 @@
+// Item: jobs.step
+// Category: edges
+// About: A round runs at most batch jobs: batch 1 runs one of two, then the next round the other.
+// Spec: readme jobs, guide 10
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.Policy, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.{Policy}
+use jobs.memory
+
+pub type Ping {
+    pub n: Int
+}
+
+type PingError = Down
+
+test "one at a time" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const queue = memory.new()
+    const work = jobs.handlers().on<Ping, PingError>("ping", (_, _) => {})
+    for n in 0..2 {
+        const _id = jobs.add(queue, "ping", Ping(n: n)) catch e => panic(`{e}`)
+    }
+    const one = Policy(batch: 1)
+    assert (jobs.step(queue, work, one) catch e => panic(`{e}`)) == 1
+    assert (jobs.step(queue, work, one) catch e => panic(`{e}`)) == 1
+    assert (jobs.step(queue, work, one) catch e => panic(`{e}`)) == 0
+}

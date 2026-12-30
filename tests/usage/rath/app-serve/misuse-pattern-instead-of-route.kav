@@ -1,0 +1,27 @@
+// Item: rath.App.serve
+// Category: misuse
+// About: serve takes a contract route value, not a pattern; for a route with no contract, use post.
+// Spec: readme rath, readme contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.post, rath.App.ready
+// Fix:
+//     const app = rath.new().post("/orders", create, public: true).ready() catch e => panic(`{e}`)
+// expect compile error
+
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type NewOrder {
+    item: String
+}
+
+fn create(input: NewOrder, _: Ctx<NoState>) -> NewOrder ! ApiError {
+    input
+}
+
+fn main() {
+    const app = rath.new().serve("/orders", create, public: true).ready() catch e => panic(`{e}`)      // error: type-mismatch
+    print(app.handle(rath.request("POST", "/orders", body: `\{"item":"pen"}`)).status)
+}

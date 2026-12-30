@@ -1,0 +1,17 @@
+// Item: paging.read
+// Category: basic
+// About: With no cursor, read gives empty text: the list starts from its first page.
+// Spec: readme paging, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: first page
+
+use paging
+use paging.{CursorError}
+
+fn main() ! CursorError {
+    const key = "k".repeat(32).bytes()
+    const after = try paging.read(none, key, "notes", 1_000)
+    print(if after.is_empty() { "first page" } else { `after {after}` })
+}

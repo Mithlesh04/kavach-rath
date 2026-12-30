@@ -1,0 +1,18 @@
+// Item: config.Reader.text
+// Category: inputs
+// About: The name and the default may come from module constants.
+// Spec: readme config
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map
+// expect output: eu-west
+
+use config
+
+const region_setting = "SHOP_REGION"
+const default_region = "eu-west"
+
+fn main() {
+    print(config.from_map({:}).text(region_setting, default: default_region))
+}

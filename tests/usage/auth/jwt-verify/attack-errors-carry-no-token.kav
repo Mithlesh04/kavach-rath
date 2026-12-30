@@ -1,0 +1,27 @@
+// Item: auth.jwt.verify
+// Category: attack
+// About: A refused token's error names only the reason: neither the token nor its claims are in its text.
+// Spec: readme auth, guide 5
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.jwt.sign, string.contains
+// expect output: Expired
+// expect output: false false
+
+use std.crypto
+use auth.jwt
+
+fn main() {
+    const key = jwt.ed25519_key("k1", crypto.ed25519_secret()) catch e => panic(`{e}`)
+    const claims = jwt.Claims(sub: "anna-4421", iss: "https://id.example.com", aud: ["orders"], exp: 2_000)
+    const token = jwt.sign(claims, key) catch e => panic(`{e}`)
+    const check = jwt.Check(issuer: "https://id.example.com", audience: "orders", now: 5_000)
+    const _claims = jwt.verify(token, [key], check) catch e => {
+        const text = `{e}`
+        print(text)
+        print(`{text.contains("anna-4421")} {text.contains(token)}`)
+        return
+    }
+    print("accepted")
+}

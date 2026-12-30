@@ -1,0 +1,15 @@
+// Item: config.Reader.int
+// Category: basic
+// About: int reads a port as a whole number within its range.
+// Spec: readme config, guide 9
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map
+// expect output: 9000
+
+use config
+
+fn main() {
+    print(config.from_map({"PORT": "9000"}).int("PORT", default: 8080, min: 1, max: 65_535))
+}

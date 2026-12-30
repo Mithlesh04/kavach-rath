@@ -1,0 +1,20 @@
+// Item: problem.of_error
+// Category: misuse
+// About: The status comes first and the error second.
+// Spec: readme problem, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const p = problem.of_error(409, json.of(OrderError.Conflict))
+// expect compile error
+
+use problem
+use std.json
+
+type OrderError = Conflict
+
+fn main() {
+    const p = problem.of_error(json.of(OrderError.Conflict), 409)      // error: type-mismatch
+    print(p.code)
+}

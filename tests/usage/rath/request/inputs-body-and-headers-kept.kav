@@ -1,0 +1,25 @@
+// Item: rath.request
+// Category: inputs
+// About: rath.request keeps the body as its bytes, and adds the headers given after its own.
+// Spec: guide 8, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: {"item":"pen"}
+// expect output: https://shop.example
+// expect output: pay-7f3a
+// expect output: 4
+
+use rath
+
+fn main() {
+    const extra = [
+        Header(name: "origin", value: "https://shop.example"),
+        Header(name: "idempotency-key", value: "pay-7f3a"),
+    ]
+    const r = rath.request("POST", "/charges", body: `\{"item":"pen"}`, token: "t", headers: extra)
+    print(r.body.text() ?? "")
+    print(r.header("origin") ?? "none")
+    print(r.header("idempotency-key") ?? "none")
+    print(r.headers.len())
+}

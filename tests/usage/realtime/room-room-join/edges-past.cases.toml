@@ -1,0 +1,29 @@
+schema = 1
+item = "realtime.room.Room.join"
+category = "edges"
+about = "join with room for {capacity} messages, a number worked out while running, breaks its require and panics."
+spec = "readme realtime, contract, kavach 7.4"
+since = "0.1.0"
+source = "ai"
+template = '''
+use realtime.room
+use realtime.room.{Member, Room}
+
+type News = Shipped(id: Int) | Closed
+
+fn join_with(news: Room<News>, capacity: Int) -> Member<News> {
+    news.join(capacity: capacity)
+}
+
+fn main() {
+    const news = room.new_room<News>()
+    print(join_with(news, {capacity}).id)
+}
+'''
+expect_panic = "contract failed: require capacity >= 1"
+columns = ["name", "capacity"]
+rows = [
+  ["none",              "0"],
+  ["negative",          "-1"],
+  ["one-past-largest",  "65537"],
+]

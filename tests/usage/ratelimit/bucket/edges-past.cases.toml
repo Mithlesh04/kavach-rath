@@ -1,0 +1,24 @@
+schema = 1
+item = "ratelimit.Bucket"
+category = "edges"
+about = "A Bucket filled {name}, worked out while running, breaks its invariant and panics."
+spec = "contract, kavach 7.3, kavach 7.4"
+since = "0.1.0"
+source = "ai"
+template = '''
+use ratelimit
+
+fn bucket_at(at_ms: Int) -> ratelimit.Bucket {
+    ratelimit.Bucket(milli: 1_000, at_ms: at_ms)
+}
+
+fn main() {
+    print(bucket_at({at}).at_ms)
+}
+'''
+expect_panic = "contract failed: invariant at_ms >= 0"
+columns = ["name", "at"]
+rows = [
+  ["before 1970",                      "-1"],
+  ["one moment past latest",           "253402300800000"],
+]

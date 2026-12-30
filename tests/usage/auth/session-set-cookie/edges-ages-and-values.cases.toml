@@ -1,0 +1,21 @@
+schema = 1
+item = "auth.session.set_cookie"
+category = "edges"
+about = "A cookie with {case} is set: {shown}."
+spec = "contract"
+since = "0.1.0"
+source = "ai"
+template = '''
+use auth.session
+
+fn main() {
+    print(session.set_cookie("sid", {value}, {age}))
+}
+'''
+expect_output = ["{shown}"]
+columns = ["case", "value", "age", "shown"]
+rows = [
+  ["an-age-of-zero",    '"abc"', "0",          "sid=abc; Path=/; Max-Age=0; SameSite=Lax; HttpOnly; Secure"],
+  ["an-empty-value",    '""',    "60",         "sid=; Path=/; Max-Age=60; SameSite=Lax; HttpOnly; Secure"],
+  ["a-year",            '"abc"', "31_536_000", "sid=abc; Path=/; Max-Age=31536000; SameSite=Lax; HttpOnly; Secure"],
+]

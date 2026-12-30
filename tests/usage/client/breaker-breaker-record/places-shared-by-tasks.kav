@@ -1,0 +1,26 @@
+// Item: client.breaker.Breaker.record
+// Category: places
+// About: Failures recorded by three tasks at once all count on the one breaker they share.
+// Spec: readme client, contract, kavach 9.1
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: spawn, task.wait, client.breaker.new_breaker
+// expect output: true
+
+use client.breaker
+use client.breaker.{Breaker}
+
+fn fail_once(b: Breaker, t: Int) -> Int {
+    b.record(false, t)
+    t
+}
+
+fn main() {
+    const b = breaker.new_breaker(failures: 3)
+    const tasks = [spawn fail_once(b, 1_000), spawn fail_once(b, 1_001), spawn fail_once(b, 1_002)]
+    for task in tasks {
+        const _t = task.wait() catch 0
+    }
+    print(b.is_open())
+}

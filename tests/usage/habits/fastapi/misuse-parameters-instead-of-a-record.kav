@@ -1,0 +1,53 @@
+// Item: rath.App.get
+// Category: misuse
+// About: A FastAPI habit: `def read_item(item_id: int, q: str | None = None)`, one parameter per path or query value; a Rath handler takes one input record and the context, and the record's fields are filled by name.
+// Spec: decision 0002, guide 2, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.Ctx, rath.App.ready, rath.request
+// Fix:
+//     use rath
+//     use rath.{ApiError, Ctx, NoState}
+//
+//     /// The `:item_id` piece of the path and the `q` query parameter.
+//     type ItemQuery {
+//         item_id: Int
+//         q: String? = none
+//     }
+//
+//     type Item {
+//         item_id: Int
+//         q: String
+//     }
+//
+//     fn read_item(input: ItemQuery, _: Ctx<NoState>) -> Item ! ApiError {
+//         Item(item_id: input.item_id, q: input.q ?? "")
+//     }
+//
+//     fn main() {
+//         const app = rath.new()
+//             .get("/items/:item_id", read_item, public: true)
+//             .ready() catch e => panic(`{e}`)
+//         print(app.handle(rath.request("GET", "/items/7?q=pen")).status)
+//     }
+// expect compile error
+
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type Item {
+    item_id: Int
+    q: String
+}
+
+fn read_item(item_id: Int, q: String?, _: Ctx<NoState>) -> Item ! ApiError {
+    Item(item_id: item_id, q: q ?? "")
+}
+
+fn main() {
+    const app = rath.new()
+        .get("/items/:item_id", read_item, public: true)        // error: type-mismatch
+        .ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/items/7?q=pen")).status)
+}

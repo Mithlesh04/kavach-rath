@@ -1,0 +1,35 @@
+// Item: jobs.Buried
+// Category: edges
+// About: A job that failed its last try is buried with its error and how many tries it had.
+// Spec: readme jobs, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Needs: clock
+// Uses: test, jobs.handlers, jobs.Handlers.on, jobs.add, jobs.step, jobs.Policy, std.time.freeze
+// expect test pass
+
+use std.time
+use jobs
+use jobs.{Policy}
+use jobs.memory
+
+pub type Receipt {
+    pub order: String
+}
+
+type MailError = Down
+
+test "buried after its one try" uses Net, Clock, Random {
+    time.freeze(1_767_225_600_000)
+    const queue = memory.new()
+    const failing = jobs.handlers().on<Receipt, MailError>("receipt", (_, _) => {
+        fail MailError.Down
+    })
+    const _id = jobs.add(queue, "receipt", Receipt(order: "o-2")) catch e => panic(`{e}`)
+    const _ran = jobs.step(queue, failing, Policy(attempts: 1)) catch e => panic(`{e}`)
+    const buried = queue.buried(10) catch e => panic(`{e}`)
+    assert buried.len() == 1
+    assert buried[0].error == "Down (after 1 tries)"
+    assert buried[0].job.kind == "receipt"
+}

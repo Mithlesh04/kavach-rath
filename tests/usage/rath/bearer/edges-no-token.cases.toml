@@ -1,0 +1,18 @@
+schema = 1
+item = "rath.bearer"
+category = "edges"
+about = "rath.bearer of a request whose authorization header is the {name} value \"{header}\" gives none."
+spec = "readme rath, guide 5, contract"
+since = "0.1.0"
+source = "ai"
+rows_from = "values"
+where = { family = "token", name = ["none", "wrong-scheme", "empty-bearer"] }
+template = '''
+use rath
+
+fn main() {
+    const r = Request(method: "GET", path: "/", headers: [Header(name: "authorization", value: "{header}")], body: Bytes([]))
+    print(reveal(rath.bearer(r) ?? "none"))
+}
+'''
+expect_output = ["none"]

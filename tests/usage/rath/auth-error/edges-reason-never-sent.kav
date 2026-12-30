@@ -1,0 +1,36 @@
+// Item: rath.AuthError
+// Category: edges
+// About: The reason in AuthError.Invalid is for the server; the 401 answer carries neither it nor the token it names.
+// Spec: guide 5, design security-model, decision 0003
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.new, rath.App.auth, rath.App.get, rath.App.ready, rath.App.handle, rath.request, rath.bearer
+// expect output: 401
+// expect output: false
+// expect output: false
+
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+
+type Orders {
+    count: Int
+}
+
+fn orders(_: NoInput, _: Ctx<NoState>) -> Orders ! ApiError {
+    Orders(count: 3)
+}
+
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    const token = reveal(rath.bearer(r) ?? fail AuthError.Missing)
+    fail AuthError.Invalid(reason: `no session for token {token}`)
+}
+
+fn main() {
+    const app = rath.new().auth(sign_in).get("/orders", orders).ready() catch e => panic(`{e}`)
+    const answer = app.handle(rath.request("GET", "/orders", token: "t-forged-7f3a"))
+    const body = answer.body.text() ?? ""
+    print(answer.status)
+    print(body.contains("t-forged-7f3a"))
+    print(body.contains("no session"))
+}

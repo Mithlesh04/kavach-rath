@@ -1,0 +1,30 @@
+// Item: rath.App.raw
+// Category: inputs
+// About: A raw POST route reads the request itself: its method, a header and the body's bytes, which Rath doesn't decode or check.
+// Spec: guide 2, readme rath
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.http.text, rath.new, rath.App.ready, rath.App.handle
+// expect output: 200
+// expect output: POST text/csv 3 lines
+
+use std.http
+use rath
+use rath.{Ctx, NoState}
+
+/// Counts the lines of an uploaded CSV file.
+fn count_lines(r: Request, _: {String: String}, _: Ctx<NoState>) -> Response {
+    const text = r.body.text() ?? ""
+    const kind = r.header("content-type") ?? "none"
+    const lines = text.split(`\n`).len()
+    http.text(200, `{r.method} {kind} {lines} lines`)
+}
+
+fn main() {
+    const app = rath.new().raw("POST", "/imports", count_lines, public: true).ready() catch e => panic(`{e}`)
+    const r = Request(method: "POST", path: "/imports", headers: [Header(name: "content-type", value: "text/csv")], body: `item,qty\npen,2\nink,1`.bytes())
+    const answer = app.handle(r)
+    print(answer.status)
+    print(answer.body.text() ?? "")
+}

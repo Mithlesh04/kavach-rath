@@ -1,0 +1,14 @@
+// Item: auth.jwt.Algorithm
+// Category: edges
+// About: RS256 and PS256 use the same kind of key but are different algorithms.
+// Spec: readme auth
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: false true
+
+use auth.jwt.{Algorithm}
+
+fn main() {
+    print(`{Algorithm.RS256 == Algorithm.PS256} {Algorithm.PS256 == Algorithm.PS256}`)
+}

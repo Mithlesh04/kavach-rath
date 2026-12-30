@@ -1,0 +1,18 @@
+// Item: client.budget.Budget
+// Category: misuse
+// About: A Budget's tokens are private, so other code makes one with new_budget.
+// Spec: contract, kavach 10.1, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const orders = budget.new_budget()
+// expect compile error
+
+use client.budget
+use client.budget.{Budget}
+
+fn main() {
+    const orders = Budget(milli: Shared(10_000))     // error: private
+    print(orders.take_retry())
+}

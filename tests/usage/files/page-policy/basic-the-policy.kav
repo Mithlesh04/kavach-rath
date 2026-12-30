@@ -1,0 +1,14 @@
+// Item: files.page_policy
+// Category: basic
+// About: page_policy is the content security policy HTML pages get: their own scripts, styles and images, nothing from other sites, no framing.
+// Spec: readme files, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// expect output: default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'
+
+use files
+
+fn main() {
+    print(files.page_policy)
+}

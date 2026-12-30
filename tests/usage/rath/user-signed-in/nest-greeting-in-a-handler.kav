@@ -1,0 +1,28 @@
+// Item: rath.User.signed_in
+// Category: nest
+// About: signed_in used inside an if in a handler picks the greeting; called directly with rath.context, nobody gets the guest one.
+// Spec: contract, readme rath, guide 8
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.context, rath.Ctx
+// expect output: hello, guest
+// expect output: hello, anna
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState, User}
+
+type Greeting {
+    text: String
+}
+
+fn greet(_: NoInput, ctx: Ctx<NoState>) -> Greeting ! ApiError {
+    Greeting(text: if ctx.user.signed_in() { `hello, {ctx.user.id}` } else { "hello, guest" })
+}
+
+fn main() {
+    for user in [User(id: ""), User(id: "anna")] {
+        const said = greet(NoInput(), rath.context(NoState(), user)) catch e => panic(`{e}`)
+        print(said.text)
+    }
+}

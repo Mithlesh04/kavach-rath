@@ -1,0 +1,33 @@
+// Item: files.serve
+// Category: attack
+// About: A link to a file above the folder, and a link to a folder above it along the path, both give 404; a plain file beside them is served.
+// Spec: readme files, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.fs.symlink
+// Needs: files
+// Only: linux, macos
+// File: secrets.txt
+//     top secret
+// File: public/site.css
+//     a
+// expect output: 404
+// expect output: 404
+// expect output: 200
+
+use std.fs
+use std.http
+use files
+
+fn get() -> Request {
+    Request(method: "GET", path: "/assets", headers: [], body: Bytes([]))
+}
+
+fn main() {
+    fs.symlink("../secrets.txt", "public/key.txt") catch e => panic(`{e}`)
+    fs.symlink("..", "public/up") catch e => panic(`{e}`)
+    print(files.serve(get(), "public", "key.txt").status)
+    print(files.serve(get(), "public", "up/secrets.txt").status)
+    print(files.serve(get(), "public", "site.css").status)
+}

@@ -1,0 +1,19 @@
+// Item: config.Reader.text
+// Category: basic
+// About: text reads a setting as it is, and gives the default when it isn't set.
+// Spec: readme config, guide 9
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: config.from_map
+// expect output: db.internal:5432
+// expect output: 127.0.0.1:5432
+
+use config
+
+fn main() {
+    const set = config.from_map({"DB_ADDRESS": "db.internal:5432"})
+    print(set.text("DB_ADDRESS", default: "127.0.0.1:5432"))
+    const unset = config.from_map({:})
+    print(unset.text("DB_ADDRESS", default: "127.0.0.1:5432"))
+}

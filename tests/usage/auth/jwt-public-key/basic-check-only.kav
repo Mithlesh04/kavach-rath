@@ -1,0 +1,21 @@
+// Item: auth.jwt.public_key
+// Category: basic
+// About: jwt.public_key makes a key from a public half that checks tokens the signing key made.
+// Spec: readme auth, guide 5, contract
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.jwt.ed25519_key, auth.jwt.sign, auth.jwt.verify
+// expect output: billing anna
+
+use std.crypto
+use auth.jwt
+
+fn main() {
+    const signer = jwt.ed25519_key("billing", crypto.ed25519_secret()) catch e => panic(`{e}`)
+    const checker = jwt.public_key("billing", jwt.Algorithm.EdDSA, signer.checking)
+    const token = jwt.sign(jwt.Claims(sub: "anna", iss: "internal", aud: ["orders"], exp: 2_000), signer) catch e => panic(`{e}`)
+    const check = jwt.Check(issuer: "internal", audience: "orders", now: 1_500)
+    const got = jwt.verify(token, [checker], check) catch e => panic(`{e}`)
+    print(`{got.signed_by} {got.sub}`)
+}

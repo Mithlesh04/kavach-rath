@@ -1,0 +1,47 @@
+schema = 1
+item = "auth.jwt.verify"
+category = "attack"
+about = "A good token whose header is swapped for {header} ({case}) is refused with {shown}."
+spec = "readme auth, guide 5, design security-model"
+since = "0.1.0"
+source = "ai"
+uses = "auth.jwt.ed25519_key, auth.jwt.sign, std.base64.encode"
+template = '''
+use std.base64
+use std.crypto
+use auth.jwt
+
+fn part(text: String) -> String {
+    base64.encode(text.bytes(), url: true, pad: false)
+}
+
+fn main() {
+    const key = jwt.ed25519_key("k1", crypto.ed25519_secret()) catch e => panic(`{{e}}`)
+    const claims = jwt.Claims(sub: "anna", iss: "https://id.example.com", aud: ["orders"], exp: 2_000)
+    const parts = (jwt.sign(claims, key) catch e => panic(`{{e}}`)).split(".")
+    const header = `{header}`
+    const token = `{{part(header)}}.{{parts[1]}}.{{parts[2]}}`
+    const check = jwt.Check(issuer: "https://id.example.com", audience: "orders", now: 1_500)
+    const _claims = jwt.verify(token, [key], check) catch e => {
+        print(e)
+        return
+    }
+    print("accepted")
+}
+'''
+expect_output = ["{shown}"]
+columns = ["case", "header", "shown"]
+rows = [
+  ["alg-none",           '\{"alg":"none","kid":"k1"}',                                   "WrongAlgorithm"],
+  ["alg-none-uppercase", '\{"alg":"NONE","kid":"k1"}',                                   "WrongAlgorithm"],
+  ["no-alg",             '\{"typ":"JWT","kid":"k1"}',                                    "WrongAlgorithm"],
+  ["alg-hs256",          '\{"alg":"HS256","kid":"k1"}',                                  "WrongAlgorithm"],
+  ["alg-es256",          '\{"alg":"ES256","kid":"k1"}',                                  "WrongAlgorithm"],
+  ["alg-rs256",          '\{"alg":"RS256","kid":"k1"}',                                  "WrongAlgorithm"],
+  ["key-url-jku",        '\{"alg":"EdDSA","kid":"k1","jku":"https://evil.example/keys"}', 'Unsupported(header: "jku")'],
+  ["key-in-jwk",         '\{"alg":"EdDSA","kid":"k1","jwk":\{"kty":"OKP"}}',             'Unsupported(header: "jwk")'],
+  ["cert-url-x5u",       '\{"alg":"EdDSA","kid":"k1","x5u":"https://evil.example/cert"}', 'Unsupported(header: "x5u")'],
+  ["cert-chain-x5c",     '\{"alg":"EdDSA","kid":"k1","x5c":["MIIB"]}',                   'Unsupported(header: "x5c")'],
+  ["crit",               '\{"alg":"EdDSA","kid":"k1","crit":["exp"]}',                   'Unsupported(header: "crit")'],
+  ["unknown-kid",        '\{"alg":"EdDSA","kid":"k9"}',                                  "UnknownKey"],
+]

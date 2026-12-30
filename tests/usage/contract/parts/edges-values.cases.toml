@@ -1,0 +1,26 @@
+schema = 1
+item = "contract.parts"
+category = "edges"
+about = "{says}"
+spec = "readme contract, contract, readme url"
+since = "0.1.0"
+source = "ai"
+template = '''
+use contract
+use contract.{ContractError}
+
+fn main() ! ContractError {
+    print((try contract.parts("GET", "/items/:id", {"id": {value}})).path)
+}
+'''
+expect_output = ["{path}"]
+columns = ["case", "value", "path", "says"]
+rows = [
+  ["number",       "7",          "/items/7",          "A number goes into the path as its digits."],
+  ["negative",     "-3",         "/items/-3",         "A negative number keeps its sign; - needs no escape."],
+  ["bool",         "true",       "/items/true",       "true goes into the path as the word."],
+  ["space",        '"a b"',      "/items/a%20b",      "A space is percent-encoded."],
+  ["unicode",      '"é"',        "/items/%C3%A9",     "Unicode text is percent-encoded byte by byte."],
+  ["percent",      '"50%"',      "/items/50%25",      "A % is encoded, so the server decodes the same text."],
+  ["unreserved",   '"a-b_c.d~e"', "/items/a-b_c.d~e", "Unreserved characters stay as they are."],
+]

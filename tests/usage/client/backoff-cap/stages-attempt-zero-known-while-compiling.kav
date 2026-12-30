@@ -1,0 +1,17 @@
+// Item: client.backoff_cap
+// Category: stages
+// About: Attempt 0 written as a number always breaks require n >= 1, so it is refused while compiling.
+// Spec: contract, kavach 7.7
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(client.backoff_cap(Retry(attempts: 3), 1))
+// expect compile error
+
+use client
+use client.{Retry}
+
+fn main() {
+    print(client.backoff_cap(Retry(attempts: 3), 0))     // error: always-fails
+}

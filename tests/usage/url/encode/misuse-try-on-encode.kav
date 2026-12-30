@@ -1,0 +1,19 @@
+// Item: url.encode
+// Category: misuse
+// About: encode never fails, so try in front of it is refused.
+// Spec: readme url, kavach 5.2, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     fn main() {
+//         print(url.encode("a b"))
+//     }
+// expect compile error
+
+use url
+use url.{UrlError}
+
+fn main() ! UrlError {
+    print(try url.encode("a b"))      // error: can-fail
+}

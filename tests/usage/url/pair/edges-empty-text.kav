@@ -1,0 +1,19 @@
+// Item: url.Pair
+// Category: edges
+// About: A Pair may hold empty text in both fields, and is written to JSON as an object.
+// Spec: readme url, kavach 2.12
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Uses: std.json.of
+// expect output: Pair(name: "", value: "")
+// expect output: {"name":"","value":""}
+
+use std.json
+use url.{Pair}
+
+fn main() {
+    const blank = Pair(name: "", value: "")
+    print(blank)
+    print(json.of(blank))
+}

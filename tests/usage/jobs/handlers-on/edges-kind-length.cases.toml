@@ -1,0 +1,31 @@
+schema = 1
+item = "jobs.Handlers.on"
+category = "edges"
+about = "A kind of {name} is allowed, and kinds() lists it."
+spec = "contract, readme jobs"
+since = "0.1.0"
+source = "ai"
+uses = "jobs.handlers, jobs.Handlers.kinds, string.repeat"
+template = '''
+use jobs
+
+pub type Receipt {
+    pub order: String
+}
+
+type MailError = Down
+
+fn main() {
+    const kind = {kind}
+    const work = jobs.handlers().on<Receipt, MailError>(kind, (_, _) => {})
+    print(work.kinds()[0] == kind)
+    print(kind.len())
+}
+'''
+expect_output = ["true", "{length}"]
+columns = ["name", "kind", "length"]
+rows = [
+  ["one-character", "\"r\"", "1"],
+  ["one-hundred-characters", "\"r\".repeat(100)", "100"],
+  ["in-japanese", "\"受領通知\"", "4"],
+]

@@ -1,0 +1,17 @@
+// Item: jobs.JobFailed
+// Category: misuse
+// About: JobFailed's fields have no defaults: leaving out the attempt is refused.
+// Spec: readme jobs, kavach 13.6
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     log.warn(JobFailed(kind: "mail", id: "j-7", attempt: 1, error: "busy"))
+// expect compile error
+
+use std.log
+use jobs.{JobFailed}
+
+fn main() {
+    log.warn(JobFailed(kind: "mail", id: "j-7", error: "busy"))     // error: arguments
+}
