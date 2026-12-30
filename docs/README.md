@@ -10,4 +10,5 @@ Read in this order.
 | [decisions/](decisions/README.md) | The important choices, why they were made, and what was rejected |
 | [roadmap.md](roadmap.md) | Phases, each with an exit test |
 | [todo.md](todo.md) | The next pieces of work, in order |
+| [site/](site/README.md) | The documentation site's own pages: home and use cases; the rest is built from these docs |
 | [kavach-needs.md](kavach-needs.md) | What Rath needs from Kavach, and where each need stands |

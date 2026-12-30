@@ -54,7 +54,7 @@ fn main() ! StartError uses Net {
 | **Secure by default** | Sign-in is required unless a route says `public`. Unknown body fields are refused (no mass assignment). Path tricks (`..`, `%2F`) are refused. CORS is strict and unsafe policies stop the app from starting. Errors never show internals. Secrets can't be logged. Each dependency gets only the capabilities you grant it. |
 | **Easy to write** | No decorators, no dependency-injection container, no hand-written validation, no separate API spec. Handlers are tested by calling them. Swagger UI comes from the types. |
 
-The full design is in [docs/design/](docs/design/README.md). How to use Rath is in [docs/guide/](docs/guide/README.md).
+The full design is in [docs/design/](docs/design/README.md). How to use Rath is in [docs/guide/](docs/guide/README.md), also on the [documentation site](https://mithlesh04.github.io/kavach-rath/).
 
 ## Status
 

@@ -4,9 +4,9 @@ The next pieces of work, in order. New requests go here first, in their place. R
 
 ## Now
 
-0. **Ready for production** (asked 2026-12-30). Published at https://github.com/Mithlesh04/kavach-rath, with a documentation site on GitHub Pages (asked 2026-12-30). Built: [guide chapter 11](guide/11-production.md), the template's audit test, the review's fixes and [decision 0015](decisions/0015-production-defaults.md)'s defaults, version 1.0.0 with a [changelog](../CHANGELOG.md), Apache-2.0 OR MIT. Left:
+0. **Ready for production** (asked 2026-12-30). Published at https://github.com/Mithlesh04/kavach-rath, with a documentation site on GitHub Pages, https://mithlesh04.github.io/kavach-rath/ ([decision 0016](decisions/0016-documentation-site.md); asked 2026-12-30). Built: [guide chapter 11](guide/11-production.md), the template's audit test, the review's fixes and [decision 0015](decisions/0015-production-defaults.md)'s defaults, version 1.0.0 with a [changelog](../CHANGELOG.md), Apache-2.0 OR MIT. Left:
    - Usage cases for what is new: `App.attempt_limit`, `auth_session`'s `still_valid`, `Room.join`'s `key`, `realtime.address_of`, `ratelimit.network`, the caps on buckets and idempotency keys.
-   - A public repository, and publishing 1.0.0: a maintainer's step.
+   - Tagging and publishing 1.0.0 (`v1.0.0`), so users can pin it with `tag = "v1.0.0"`: a maintainer's step.
 1. **Speed:** since Kavach 6bb6a86 Rath holds 5,000 requests/s with p50 0.7 ms; left is the tail, p99 24 ms where Go has 2.6 ms on the same machine ([benchmarks](../benchmarks/README.md#second-look-2026-11-14-the-same-laptop-busy-trends-only), K17, noted in Kavach's to-do). The native end-to-end run of every example passes: `scripts/check-examples.sh` with `KAVACH` set to a compiler built from one commit.
 2. **Benchmarks on a quiet machine,** load generator on another host, all five servers, then Axum, ASP.NET Core and NestJS ([benchmarks/](../benchmarks/README.md)).
 3. **Single sign-on with real providers:** `app.auth_oidc` is built and tested against a fake provider; try it against Google, Entra ID and Keycloak (needs accounts).

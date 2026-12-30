@@ -1,0 +1,18 @@
+title: Rath
+description: Typed, fast and secure web services in Kavach
+baseurl: /kavach-rath
+url: https://mithlesh04.github.io
+remote_theme: just-the-docs/just-the-docs@v0.10.0
+plugins:
+  - jekyll-remote-theme
+search_enabled: true
+heading_anchors: true
+color_scheme: light
+aux_links:
+  GitHub: https://github.com/Mithlesh04/kavach-rath
+  Kavach: https://kavachlang.com
+aux_links_new_tab: true
+footer_content: "Rath 1.0.0, for Kavach 1.1.0. Apache-2.0 OR MIT."
+back_to_top: true
+exclude:
+  - README.md

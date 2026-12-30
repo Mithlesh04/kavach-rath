@@ -21,6 +21,7 @@ One file per important decision: what was decided, why, and what was rejected.
 | [0013](0013-background-jobs-on-a-queue-interface.md) | Background jobs on a queue interface: typed handlers, leases, retries; the outbox in the app's database | Proposed |
 | [0014](0014-usage-test-corpus.md) | Usage tests: every way to use every item, in Kavach's corpus format | Accepted |
 | [0015](0015-production-defaults.md) | Production defaults: attempt limits, a session check, own traces, room caps, a secret bearer token | Accepted |
+| [0016](0016-documentation-site.md) | A documentation site built from the docs, on GitHub Pages | Accepted |
 
 ## Template
 
