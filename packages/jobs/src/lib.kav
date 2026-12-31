@@ -147,7 +147,7 @@ pub(out) type Handlers {
     /// `when` matches the clocks of `zone`, UTC when none. As with
     /// `every`, there is one job per schedule however many workers run:
     ///
-    ///   .cron("report", cron"0 9 * * MON-FRI", report, zone: try time.zone("Asia/Kolkata"))
+    ///   .cron("report", cron"0 9 * * MON-FRI", report, zone: try time.zone("Europe/Berlin"))
     ///
     /// A time the clocks skip (daylight saving) runs that much later; a
     /// time they repeat runs once, the first time.

@@ -60,10 +60,10 @@ const rows = try pool.using(db => try pg.transaction(db, tx => try place_on(tx, 
 ```kavach
 use jobs.{cron}
 
-const india = try time.zone("Asia/Kolkata")
+const berlin = try time.zone("Europe/Berlin")
 const work = jobs.handlers()
     .on<Receipt, MailError>("receipt", send_receipt)
-    .cron<ReportError>("report", cron"0 9 * * MON-FRI", send_report, zone: india) // 09:00 on weekdays, in India
+    .cron<ReportError>("report", cron"0 9 * * MON-FRI", send_report, zone: berlin) // 09:00 on weekdays, in Berlin
     .every<SyncError>("sync", 300_000, sync_prices)                                // every five minutes
 ```
 

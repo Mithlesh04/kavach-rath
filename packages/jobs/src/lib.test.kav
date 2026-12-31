@@ -146,8 +146,9 @@ test "a cron schedule's one job is due when its expression next matches, and aga
 }
 
 test "a cron schedule follows a zone's clocks, through daylight saving" {
-    const india = time.zone("Asia/Kolkata") catch e => panic(`{e}`)
-    assert schedule.next("0 9 * * *", 0, zone: india) == 12_600_000
+    // St. John's is 3 hours 30 behind UTC: a zone off by half an hour.
+    const st_johns = time.zone("America/St_Johns") catch e => panic(`{e}`)
+    assert schedule.next("0 9 * * *", 0, zone: st_johns) == 45_000_000
     const new_york = time.zone("America/New_York") catch e => panic(`{e}`)
     // 02:30 on 2026-03-08 never happens there: it runs at 03:30, the gap later.
     assert schedule.next("30 2 * * *", 1_772_928_000_000, zone: new_york) == 1_772_955_000_000
