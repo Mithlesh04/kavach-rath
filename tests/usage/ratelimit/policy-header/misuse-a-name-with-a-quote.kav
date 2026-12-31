@@ -1,0 +1,15 @@
+// Item: ratelimit.policy_header
+// Category: misuse
+// About: a policy name with a quote would break the header, so it breaks policy_header's require: a compile error when the name is written.
+// Spec: readme ratelimit, contract
+// Since: 1.1.0\n// Source: ai\n// Schema: 1
+// Fix:
+//     print(ratelimit.policy_header("per-user", limit))
+// expect compile error
+
+use ratelimit
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 100, window_ms: 60_000, burst: 20)
+    print(ratelimit.policy_header(`per"user`, limit))      // error: require
+}

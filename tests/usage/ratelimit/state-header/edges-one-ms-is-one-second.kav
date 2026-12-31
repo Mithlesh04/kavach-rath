@@ -1,0 +1,13 @@
+// Item: ratelimit.state_header
+// Category: edges
+// About: the seconds to wait are rounded up, so 1 ms to wait is t=1, never t=0.
+// Spec: readme ratelimit, contract
+// Since: 1.1.0\n// Source: ai\n// Schema: 1
+// expect output: "api";r=0;t=1
+
+use ratelimit
+
+fn main() {
+    const taken = ratelimit.Taken(bucket: ratelimit.Bucket(milli: 999, at_ms: 0), allowed: false, remaining: 0, retry_after_ms: 1)
+    print(ratelimit.state_header("api", taken))
+}

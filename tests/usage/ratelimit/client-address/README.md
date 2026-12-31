@@ -7,7 +7,7 @@
 | [basic-behind-a-proxy](basic-behind-a-proxy.kav) | basic | positive | the contract's second example |
 | [inputs.cases.toml](inputs.cases.toml) | inputs | positive, 4 rows | the header as a literal, a variable, an optional, the request's header |
 | [nest-a-bucket-name](nest-a-bucket-name.kav) | nest | positive | inside a bucket name |
-| [edges.cases.toml](edges.cases.toml) | edges | positive, 7 rows | ports, IPv6, two proxies, no header, no proxies listed |
+| [edges.cases.toml](edges.cases.toml) | edges | positive, 9 rows | ports, IPv6, two proxies, no header, an empty one, every hop a proxy, no proxies listed |
 | [misuse-proxies-as-text](misuse-proxies-as-text.kav) | misuse | negative | one proxy is still a list |
 | [misuse-host-only-not-offered](misuse-host-only-not-offered.kav) | misuse | negative | `host_only` is `pub`, not `pub(out)` |
 | n/a | fails | | pure, with no error type |

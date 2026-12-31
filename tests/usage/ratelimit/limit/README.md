@@ -14,5 +14,5 @@
 | [misuse-requests-as-text](misuse-requests-as-text.kav) | misuse | negative | text where a number goes |
 | [misuse-change-a-const-limit](misuse-change-a-const-limit.kav) | misuse | negative | a `const` limit can't be changed |
 | [recipes-limit-per-plan](recipes-limit-per-plan.kav) | recipes | positive | a limit per plan, described by its policy header |
-| n/a | stages | | whether a literal that breaks the invariant is refused while compiling is an open question (group README) |
+| [stages-a-written-zero](stages-a-written-zero.kav) | stages | negative | a written `requests: 0` is refused while compiling |
 | n/a | attack | | the type holds numbers only; the limits are enforced by `take` ([take](../take/README.md)) |

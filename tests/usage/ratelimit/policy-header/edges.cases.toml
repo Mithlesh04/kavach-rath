@@ -15,6 +15,7 @@ fn main() {
 expect_output = ["{want}"]
 columns = ["name", "requests", "window", "burst", "want"]
 rows = [
+  ["a window of half a second, rounded up", "1",       "500",        "1",  '"api";q=1;w=1'],
   ["one request a second",                "1",         "1_000",      "1",  '"api";q=1;w=1'],
   ["the largest quota over a day",        "1_000_000", "86_400_000", "1",  '"api";q=1000000;w=86400'],
   ["a burst, which the policy leaves out", "100",      "60_000",     "20", '"api";q=100;w=60'],

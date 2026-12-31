@@ -26,3 +26,21 @@ test "a refused client is told when to come back, and may then go" {
     assert second.retry_after_ms == 500
     assert take(limit, second.bucket, 500).allowed
 }
+
+test "a slow rate still refills for a client asking very often" {
+    // One a minute adds a sixtieth of a thousandth each millisecond: a
+    // bucket asked every 10 ms must keep those parts, or it never refills.
+    const limit = Limit(requests: 1, window_ms: 60_000, burst: 1)
+    let bucket = Bucket(milli: 0, at_ms: 0)
+    let now = 10
+    let first_allowed = 0
+    while now <= 61_000 and first_allowed == 0 {
+        const t = take(limit, bucket, now)
+        bucket = t.bucket
+        if t.allowed {
+            first_allowed = now
+        }
+        now += 10
+    }
+    assert first_allowed == 60_000
+}

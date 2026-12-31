@@ -22,5 +22,7 @@ rows = [
   ["a listed proxy with its port",               "10.0.0.1:443",      '"198.51.100.9"',                    '["10.0.0.1"]',                "198.51.100.9"],
   ["two listed proxies in a row",                "10.0.0.1",          '"198.51.100.9, 10.0.0.2"',          '["10.0.0.1", "10.0.0.2"]',    "198.51.100.9"],
   ["a listed proxy that sent no header",         "10.0.0.1",          "none",                              '["10.0.0.1"]',                "10.0.0.1"],
+  ["every hop a listed proxy: the peer",          "10.0.0.1",          '"10.0.0.2"',                        '["10.0.0.1", "10.0.0.2"]',    "10.0.0.1"],
+  ["a listed proxy that sent an empty header",   "10.0.0.1",          '""',                                '["10.0.0.1"]',                "10.0.0.1"],
   ["no proxies listed, so the peer counts",      "203.0.113.7",       '"1.2.3.4"',                         "[]",                          "203.0.113.7"],
 ]

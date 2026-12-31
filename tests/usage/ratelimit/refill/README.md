@@ -10,6 +10,8 @@
 | [nest-whole-tokens](nest-whole-tokens.kav) | nest | positive | inside a template |
 | [edges.cases.toml](edges.cases.toml) | edges | positive, 7 rows | no time, a clock gone back, exactly full, already full, long after, at `latest` |
 | [edges-past.cases.toml](edges-past.cases.toml) | edges | failure, 4 rows | a bucket over full or below empty, a moment out of range |
+| [edges-a-slow-rate-asked-often](edges-a-slow-rate-asked-often.kav) | edges | positive | a part of a thousandth is kept for the next refill |
+| [edges-the-clock-goes-back](edges-the-clock-goes-back.kav) | edges | positive | a moment before `at_ms` adds nothing and keeps `at_ms` |
 | [misuse-negative-moment](misuse-negative-moment.kav) | misuse | negative | a known negative moment is refused while compiling |
 | [misuse-arguments-swapped](misuse-arguments-swapped.kav) | misuse | negative | bucket and limit swapped |
 | n/a | fails | | pure, with no error type |

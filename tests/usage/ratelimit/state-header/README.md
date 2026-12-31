@@ -9,6 +9,7 @@
 | [chain-refused-then-header](chain-refused-then-header.kav) | chain | positive | a refused take feeds it |
 | n/a | nest | | it is nested in a `Header` in [recipes-both-headers-on-an-answer](recipes-both-headers-on-an-answer.kav) |
 | [edges.cases.toml](edges.cases.toml) | edges | positive, 5 rows | no wait, one second, a minute, the longest wait, many left |
+| [edges-one-ms-is-one-second](edges-one-ms-is-one-second.kav) | edges | positive | 1 ms to wait is `t=1` |
 | [misuse-a-limit-for-the-taken](misuse-a-limit-for-the-taken.kav) | misuse | negative | a `Limit` where a `Taken` goes |
 | n/a | fails | | pure, with no error type |
 | [recipes-both-headers-on-an-answer](recipes-both-headers-on-an-answer.kav) | recipes | positive | policy and state on one answer |

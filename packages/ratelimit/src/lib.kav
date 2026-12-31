@@ -51,8 +51,13 @@ pub(out) fn refill(limit: Limit, bucket: Bucket, now_ms: Int) -> Bucket
     require bucket.milli >= 0 and bucket.milli <= limit.burst * 1_000
     require now_ms >= 0 and now_ms <= latest
     ensure result.milli >= bucket.milli and result.milli <= limit.burst * 1_000
+    ensure result.at_ms >= bucket.at_ms and result.at_ms <= now_ms.max(bucket.at_ms)
     example refill(Limit(requests: 10, window_ms: 1_000, burst: 5), Bucket(milli: 0, at_ms: 0), 200).milli == 2_000
     example refill(Limit(requests: 10, window_ms: 1_000, burst: 5), Bucket(milli: 0, at_ms: 0), 9_999_999).milli == 5_000
+    example refill(Limit(requests: 1, window_ms: 60_000, burst: 1), Bucket(milli: 0, at_ms: 0), 10).at_ms == 0
+    example refill(Limit(requests: 1, window_ms: 60_000, burst: 1), Bucket(milli: 0, at_ms: 0), 90).milli == 1
+    example refill(Limit(requests: 1, window_ms: 60_000, burst: 1), Bucket(milli: 0, at_ms: 0), 90).at_ms == 60
+    example refill(Limit(requests: 10, window_ms: 1_000, burst: 5), Bucket(milli: 0, at_ms: 500), 100).at_ms == 500
 {
     const cap = limit.burst * 1_000
     const elapsed = if now_ms > bucket.at_ms { now_ms - bucket.at_ms } else { 0 }
@@ -60,8 +65,12 @@ pub(out) fn refill(limit: Limit, bucket: Bucket, now_ms: Int) -> Bucket
     if elapsed >= fill_ms {
         return Bucket(milli: cap, at_ms: now_ms.max(bucket.at_ms))
     }
+    // Whole thousandths only; the time they took moves `at_ms` on, and the
+    // rest of `elapsed` is kept for the next refill, so a slow rate asked
+    // very often still fills.
     const added = elapsed * limit.requests * 1_000 / limit.window_ms
-    Bucket(milli: (bucket.milli + added).min(cap), at_ms: now_ms.max(bucket.at_ms))
+    const used_ms = (added * limit.window_ms + limit.requests * 1_000 - 1) / (limit.requests * 1_000)
+    Bucket(milli: (bucket.milli + added).min(cap), at_ms: bucket.at_ms + used_ms)
 }
 
 /// Takes one token for a request at `now_ms`.
@@ -85,23 +94,43 @@ pub(out) fn take(limit: Limit, bucket: Bucket, now_ms: Int) -> Taken
 
 /// The `RateLimit-Policy` and `RateLimit` header values for a limit named
 /// `name` (IETF httpapi rate-limit header fields): the quota and window,
-/// then what is left and seconds until the next token.
+/// then what is left and seconds until the next token. Seconds are
+/// rounded up: 1 ms is `t=1`, a window of 500 ms is `w=1`. `name` is 1 to
+/// 64 letters, digits, `-`, `_` or `.`, so it never needs escaping.
 pub(out) fn policy_header(name: String, limit: Limit) -> String
+    require name_ok(name)
     example policy_header("api", Limit(requests: 100, window_ms: 60_000, burst: 100)) == `"api";q=100;w=60`
 {
     `"{name}";q={limit.requests};w={(limit.window_ms + 999) / 1_000}`
 }
 
 pub(out) fn state_header(name: String, taken: Taken) -> String
+    require name_ok(name)
     example state_header("api", Taken(bucket: Bucket(milli: 0, at_ms: 0), allowed: false, remaining: 0, retry_after_ms: 1_500)) == `"api";r=0;t=2`
 {
     `"{name}";r={taken.remaining};t={(taken.retry_after_ms + 999) / 1_000}`
 }
 
+/// Whether `name` can name a policy in the headers.
+pub(out) fn name_ok(name: String) -> Bool
+    example name_ok("api")
+    example name_ok("per-user_v2.1")
+    example not name_ok("")
+    example not name_ok(`a"b`)
+    example not name_ok("a b")
+{
+    if name.is_empty() or name.len() > 64 {
+        return false
+    }
+    name.bytes().to_list().all(b => (b >= UInt8(48) and b <= UInt8(57)) or (b >= UInt8(65) and b <= UInt8(90)) or (b >= UInt8(97) and b <= UInt8(122)) or b == UInt8(45) or b == UInt8(95) or b == UInt8(46))
+}
+
 /// The address of the client behind `x-forwarded-for`, trusting the header
 /// only from `trusted` proxies: walking from the right, the first address
 /// that is not a trusted proxy. A request straight from a client (its peer
-/// not trusted) is that peer, whatever the header claims.
+/// not trusted) is that peer, whatever the header claims. When every hop
+/// is a trusted proxy, or a proxy sent no header or an empty one, the
+/// request came from a proxy itself (a health check): the peer.
 pub(out) fn client_address(peer: String, forwarded_for: String?, trusted: [String]) -> String
     example client_address("203.0.113.7", "1.2.3.4", ["10.0.0.1"]) == "203.0.113.7"
     example client_address("10.0.0.1", "1.2.3.4, 198.51.100.9", ["10.0.0.1"]) == "198.51.100.9"

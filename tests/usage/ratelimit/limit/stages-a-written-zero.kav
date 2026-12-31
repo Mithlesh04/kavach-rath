@@ -1,0 +1,15 @@
+// Item: ratelimit.Limit
+// Category: stages
+// About: a Limit written with requests: 0 breaks its invariant from its known fields, so it is refused while compiling, not when it runs.
+// Spec: readme ratelimit, contract
+// Since: 1.1.0\n// Source: ai\n// Schema: 1
+// Fix:
+//     const limit = ratelimit.Limit(requests: 1, window_ms: 1_000, burst: 1)
+// expect compile error
+
+use ratelimit
+
+fn main() {
+    const limit = ratelimit.Limit(requests: 0, window_ms: 1_000, burst: 1)      // error: invariant
+    print(limit.requests)
+}

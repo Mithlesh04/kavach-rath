@@ -1,0 +1,28 @@
+schema = 1
+item = "ratelimit.name_ok"
+category = "edges"
+about = "name_ok({show}) is {want}: {name}."
+spec = "readme ratelimit, contract"
+since = "1.1.0"
+source = "ai"
+template = '''
+use ratelimit
+
+fn main() {
+    print(ratelimit.name_ok({text}))
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "show", "text", "want"]
+rows = [
+  ["a plain name",                  "api",         '"api"',          "true"],
+  ["letters, digits and - _ .",     "per-user_v2.1", '"per-user_v2.1"', "true"],
+  ["64 characters, the longest",    "a × 64",      '"a".repeat(64)', "true"],
+  ["65 characters",                 "a × 65",      '"a".repeat(65)', "false"],
+  ["empty",                         "empty",       '""',             "false"],
+  ["a space",                       "a b",         '"a b"',          "false"],
+  ["a quote",                       'a"b',         '`a"b`',          "false"],
+  ["a semicolon",                   "a;b",         '"a;b"',          "false"],
+  ["a backslash",                   "a, backslash, n, b", '"a\nb"',       "false"],
+  ["non-Latin letters",             "日本語",       '"日本語"',        "false"],
+]
