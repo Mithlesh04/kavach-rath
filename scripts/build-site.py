@@ -93,7 +93,12 @@ def front(title, parent, order, children):
 
 
 def build():
-    shutil.rmtree(OUT, ignore_errors=True)
+    # The last publish left a git folder, whose files Windows keeps read-only.
+    if os.path.exists(OUT):
+        for top, dirs, files in os.walk(OUT):
+            for name in dirs + files:
+                os.chmod(os.path.join(top, name), 0o700)
+        shutil.rmtree(OUT)
     os.makedirs(OUT)
     shutil.copy(os.path.join(ROOT, "docs/site/_config.yml"), OUT)
     listed = pages()
