@@ -10,8 +10,9 @@ template = '''
 use std.http
 use rath
 
+use rath.{Access}
 fn main() {
-    {setup}const app = rath.new().hsts({arg}).raw("GET", "/health", (_, _, _) => http.text(200, "ok"), public: true).ready() catch e => panic(`{{e}}`)
+    {setup}const app = rath.new().hsts({arg}).raw("GET", "/health", (_, _, _) => http.text(200, "ok"), access: Access.Public).ready() catch e => panic(`{{e}}`)
     print(app.handle(rath.request("GET", "/health")).header("strict-transport-security") ?? "none")
 }
 '''

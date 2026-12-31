@@ -10,7 +10,7 @@ template = '''
 use contract
 use contract.{Route}
 use rath
-use rath.{ApiError, Ctx, NoState}
+use rath.{Access, ApiError, Ctx, NoState}
 
 type ThingRef {
     id: Int
@@ -25,7 +25,7 @@ fn act(input: ThingRef, _: Ctx<NoState>) -> ThingRef ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().serve(thing_route(), act, public: true).ready() catch e => panic(`{{e}}`)
+    const app = rath.new().serve(thing_route(), act, access: Access.Public).ready() catch e => panic(`{{e}}`)
     print(app.handle(rath.request("{method}", "/things/7")).status)
     print(app.handle(rath.request("{other}", "/things/7")).status)
 }

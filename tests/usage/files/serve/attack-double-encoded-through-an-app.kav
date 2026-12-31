@@ -14,11 +14,13 @@
 // expect output: 404
 
 use rath
+
+use rath.{Access}
 use files
 
 fn main() {
     const app = rath.new()
-        .raw("GET", "/files/*path", (r, p, _) => files.serve(r, "public", p["path"] ?? ""), public: true)
+        .raw("GET", "/files/*path", (r, p, _) => files.serve(r, "public", p["path"] ?? ""), access: Access.Public)
         .ready() catch e => panic(`{e}`)
     print(app.handle(rath.request("GET", "/files/%252e%252e/secret")).status)
 }

@@ -10,7 +10,7 @@
 // expect output: 200
 
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 
 type Done {
     ok: Bool
@@ -24,7 +24,7 @@ fn main() {
     const app = rath.new()
         .auth_session("k".repeat(32).bytes())
         .post("/orders", change)
-        .post("/newsletter", change, public: true)
+        .post("/newsletter", change, access: Access.Public)
         .ready() catch e => panic(`{e}`)
     const from_elsewhere = [
         Header(name: "host", value: "shop.example"),

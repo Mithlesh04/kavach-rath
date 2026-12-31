@@ -15,7 +15,7 @@ use std.http
 use std.net
 use auth.jwt.{Claims}
 use url
-use rath.{AuthError, NoState, User}
+use rath.{Access, AuthError, NoState, User}
 use rath.signon
 use rath.sso
 use rath_provider
@@ -58,7 +58,7 @@ fn main() {
     const flow = (started.header("set-cookie") ?? "").split(";")[0]
     const state = param(location, "state")
     const app = rath.new()
-        .raw("GET", "/auth/callback", (r, _, ctx) => signon.finish(c, key, "__Host-sid", r, ctx.state, now_ms), public: true)
+        .raw("GET", "/auth/callback", (r, _, ctx) => signon.finish(c, key, "__Host-sid", r, ctx.state, now_ms), access: Access.Public)
         .ready() catch e => panic(`{e}`)
     const back = app.handle(callback(`code=c-1&state={state}`, flow))
     print(back.status)

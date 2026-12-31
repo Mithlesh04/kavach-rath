@@ -27,7 +27,7 @@ shop-api/
 
 ## Rules that keep it clean
 
-- **`main.kav` lists every route.** One file shows the whole API and every `public: true`.
+- **`main.kav` lists every route.** One file shows the whole API and every `access: Access.Public`.
 - **Handlers are thin:** read input, call rules and the store, return. Business rules live in `rules.kav`, pure functions that `kavach test` checks with generated inputs.
 - **Only `store.kav` uses the database.** Kavach's capabilities make it visible: functions that reach the database through `pg` say `uses Net`, and `kavach query uses Net` lists every function that can reach the network, so one that shouldn't stands out in review. Handlers and rules that don't need the network are pure, and `kavach test` checks them with generated inputs.
 - **No file over 500 lines** (Kavach spec 12.1): when a feature grows, split by responsibility (`handlers.kav` into `handlers/orders.kav` and `handlers/returns.kav`).

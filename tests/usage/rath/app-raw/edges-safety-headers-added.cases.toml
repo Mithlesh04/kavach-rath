@@ -8,11 +8,11 @@ source = "ai"
 uses = "rath.new, rath.App.ready, rath.App.handle, rath.request"
 template = '''
 use rath
-use rath.{Ctx, NoState}
+use rath.{Access, Ctx, NoState}
 
 fn main() {
     const bare = (_: Request, _: {String: String}, _: Ctx<NoState>) => Response(status: 200, headers: [], body: "hi".bytes())
-    const app = rath.new().raw("GET", "/bare", bare, public: true).ready() catch e => panic(`{{e}}`)
+    const app = rath.new().raw("GET", "/bare", bare, access: Access.Public).ready() catch e => panic(`{{e}}`)
     print(app.handle(rath.request("GET", "/bare")).header("{header}") ?? "missing")
 }
 '''

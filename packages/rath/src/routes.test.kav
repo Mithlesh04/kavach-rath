@@ -5,7 +5,7 @@
 use std.http
 use auth.webhook
 use rath
-use rath.{ApiError, Ctx, NoState}
+use rath.{Access, ApiError, AuthError, Ctx, NoInput, NoState, StartError, User}
 
 const now = 1_800_000_000
 
@@ -58,9 +58,82 @@ fn save(_: Note, _: Ctx<NoState>) -> Saved ! ApiError {
 }
 
 test "a 204 answer has no body and no content-type" {
-    const app = rath.new().post("/notes", save, public: true, status: 204).ready() catch e => panic(`{e}`)
+    const app = rath.new().post("/notes", save, access: Access.Public, status: 204).ready() catch e => panic(`{e}`)
     const r = app.handle(rath.request("POST", "/notes", body: `\{"text":"bonjour"}`))
     assert r.status == 204
     assert r.body.len() == 0
     assert r.header("content-type") == none
+}
+
+// Optional sign-in (decision 0012): a route for everyone that knows the
+// user when one is signed in, with the CSRF check and no shared caching.
+
+type Greeting {
+    text: String
+}
+
+fn greet(_: NoInput, ctx: Ctx<NoState>) -> Greeting ! ApiError {
+    Greeting(text: if ctx.user.signed_in() { `hello {ctx.user.id}` } else { "hello" })
+}
+
+fn by_token(r: Request, _: NoState) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    if token != "t-anna" {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "anna")
+}
+
+fn asked(token: String = "", method: String = "GET", headers: [Header] = []) -> Request {
+    let all = headers
+    if not token.is_empty() {
+        all.push(Header(name: "authorization", value: `Bearer {token}`))
+    }
+    if method == "POST" {
+        all.push(Header(name: "content-type", value: "application/json"))
+    }
+    Request(method: method, path: "/hello", headers: all, body: if method == "POST" { "{}".bytes() } else { Bytes([]) })
+}
+
+test "an optional route knows a signed-in user, and takes anyone else" {
+    const app = rath.new().auth(by_token).get("/hello", greet, access: Access.Optional).ready() catch e => panic(`{e}`)
+    const anna = app.handle(asked(token: "t-anna"))
+    assert anna.status == 200
+    assert (anna.body.text() ?? "").contains("hello anna")
+    for token in ["", "t-forged"] {
+        const anyone = app.handle(asked(token: token))
+        assert anyone.status == 200
+        assert (anyone.body.text() ?? "") == `\{"text":"hello"}`
+    }
+    for r in [anna, app.handle(asked())] {
+        assert r.header("cache-control") == "no-store"
+        assert r.headers.any(h => h.name == "vary" and h.value == "cookie, authorization")
+    }
+}
+
+test "an optional route refuses a session cookie sent from another site" {
+    const key = Bytes([7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7])
+    const app = rath.new().auth_session(key).post("/hello", greet, access: Access.Optional).ready() catch e => panic(`{e}`)
+    const set = rath.session_cookie(key, User(id: "anna"), 3_600) catch e => panic(`{e}`)
+    const cookie = Header(name: "cookie", value: set[:set.index_of(";") ?? set.len()])
+    const evil = Header(name: "origin", value: "https://evil.example")
+    assert app.handle(asked(method: "POST", headers: [cookie])).status == 200
+    assert app.handle(asked(method: "POST", headers: [cookie, evil])).status == 403
+    assert app.handle(asked(method: "POST", headers: [evil])).status == 200
+}
+
+test "an optional route needs the app's auth, and takes no roles" {
+    const _none = rath.new().get("/hello", greet, access: Access.Optional).ready() catch e => {
+        assert e == StartError.NoAuth(pattern: "/hello")
+        return
+    }
+    assert false
+}
+
+test "an optional route with roles is refused" {
+    const _roles = rath.new().auth(by_token).get("/hello", greet, access: Access.Optional, roles: ["admin"]).ready() catch e => {
+        assert e == StartError.PublicWithRoles(pattern: "/hello")
+        return
+    }
+    assert false
 }

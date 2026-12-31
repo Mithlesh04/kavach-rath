@@ -9,7 +9,7 @@ uses = "rath.App.get, rath.request, std.log.trace_id"
 template = '''
 use std.log
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 
 /// The trace a handler is in, empty outside one.
 type Traced {
@@ -21,7 +21,7 @@ fn traced(_: NoInput, _: Ctx<NoState>) -> Traced ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().trace(follow: {follow}).get("/traced", traced, public: true).ready() catch e => panic(`{{e}}`)
+    const app = rath.new().trace(follow: {follow}).get("/traced", traced, access: Access.Public).ready() catch e => panic(`{{e}}`)
     const parent = Header(name: "traceparent", value: "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01")
     print(app.handle(rath.request("GET", "/traced", headers: [parent])).body.text() ?? "")
 }

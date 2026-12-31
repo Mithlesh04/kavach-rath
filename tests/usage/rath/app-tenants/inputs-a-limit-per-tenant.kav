@@ -14,7 +14,7 @@ use ratelimit
 use rath
 use rath.throttle
 use rath.tenants.{Tenancy}
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 
 type Where {
     tenant: String
@@ -28,7 +28,7 @@ fn main() {
     const app = rath.new()
         .tenants(Tenancy.Header(name: "x-tenant"))
         .rate_limit(ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 1), by: throttle.By.Tenant)
-        .get("/open", where, public: true)
+        .get("/open", where, access: Access.Public)
         .ready() catch e => panic(`{e}`)
     for name in ["acme", "acme", "globex"] {
         print(app.handle(rath.request("GET", "/open", headers: [Header(name: "x-tenant", value: name)])).status)

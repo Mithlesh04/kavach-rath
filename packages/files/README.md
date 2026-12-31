@@ -3,8 +3,8 @@
 Static files served from a folder, safely. Only reads files: grant it `can = ["Fs.read"]`. Uploads are the [uploads](../uploads/README.md) package, so an app that only serves files never lets this one write or use the network.
 
 ```kavach
-app.raw("GET", "/assets/*path", (r, p, _) => files.serve(r, "public", p["path"] ?? ""), public: true)
-app.raw("GET", "/", (r, _, _) => files.serve(r, "public", ""), public: true)     // public/index.html
+app.raw("GET", "/assets/*path", (r, p, _) => files.serve(r, "public", p["path"] ?? ""), access: Access.Public)
+app.raw("GET", "/", (r, _, _) => files.serve(r, "public", ""), access: Access.Public)     // public/index.html
 ```
 
 | Name | What |

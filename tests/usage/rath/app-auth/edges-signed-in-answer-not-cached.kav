@@ -10,7 +10,7 @@
 // expect output: none
 
 use rath
-use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+use rath.{Access, ApiError, AuthError, Ctx, NoInput, NoState, User}
 
 type Me {
     id: String
@@ -28,7 +28,7 @@ fn main() {
     const app = rath.new()
         .auth(sign_in)
         .get("/me", me)
-        .get("/open", me, public: true)
+        .get("/open", me, access: Access.Public)
         .ready() catch e => panic(`{e}`)
     print(app.handle(rath.request("GET", "/me", token: "t-anna")).header("cache-control") ?? "none")
     print(app.handle(rath.request("GET", "/open")).header("cache-control") ?? "none")

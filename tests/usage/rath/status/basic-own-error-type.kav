@@ -12,7 +12,7 @@
 
 use std.json
 use rath
-use rath.{Ctx, NoState, Status}
+use rath.{Access, Ctx, NoState, Status}
 
 type NewOrder {
     item: String
@@ -41,7 +41,7 @@ fn create(input: NewOrder, _: Ctx<NoState>) -> Order ! OrderError {
 }
 
 fn main() {
-    const app = rath.new().post("/orders", create, public: true, status: 201).ready() catch e => panic(`{e}`)
+    const app = rath.new().post("/orders", create, access: Access.Public, status: 201).ready() catch e => panic(`{e}`)
     const answer = app.handle(rath.request("POST", "/orders", body: `\{"item":"unicorn"}`))
     const problem = json.parse(answer.body.text() ?? "") catch _ => json.of(0)
     print(answer.status)

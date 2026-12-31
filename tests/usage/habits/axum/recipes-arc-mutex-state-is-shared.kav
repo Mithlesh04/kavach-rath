@@ -11,7 +11,7 @@
 // expect output: 2
 
 use rath
-use rath.{ApiError, Ctx, NoInput}
+use rath.{Access, ApiError, Ctx, NoInput}
 
 /// The app's shared state.
 type Counter {
@@ -28,7 +28,7 @@ fn visit(_: NoInput, ctx: Ctx<Counter>) -> Visits ! ApiError {
 
 fn main() {
     const counter = Counter(visits: Shared(0))
-    const app = rath.app(counter).post("/visits", visit, public: true).ready() catch e => panic(`{e}`)
+    const app = rath.app(counter).post("/visits", visit, access: Access.Public).ready() catch e => panic(`{e}`)
     print(app.handle(rath.request("POST", "/visits")).body.text() ?? "")
     print(app.handle(rath.request("POST", "/visits")).body.text() ?? "")
     print(counter.visits.get())

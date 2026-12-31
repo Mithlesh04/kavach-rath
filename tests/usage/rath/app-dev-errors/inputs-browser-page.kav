@@ -11,7 +11,7 @@
 // expect output: true
 
 use rath
-use rath.{Ctx, NoInput, NoState, Status}
+use rath.{Access, Ctx, NoInput, NoState, Status}
 
 type Broke = Down(reason: String)
 
@@ -30,7 +30,7 @@ fn orders(_: NoInput, _: Ctx<NoState>) -> Orders ! Broke {
 }
 
 fn main() {
-    const app = rath.new().get("/orders", orders, public: true).dev_errors().ready() catch e => panic(`{e}`)
+    const app = rath.new().get("/orders", orders, access: Access.Public).dev_errors().ready() catch e => panic(`{e}`)
     const page = app.handle(rath.request("GET", "/orders", headers: [Header(name: "accept", value: "text/html,*/*")]))
     print(page.status)
     print(page.header("content-type") ?? "")

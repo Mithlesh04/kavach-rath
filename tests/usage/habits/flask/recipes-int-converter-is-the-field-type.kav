@@ -10,7 +10,7 @@
 // expect output: 422
 
 use rath
-use rath.{ApiError, Ctx, NoState}
+use rath.{Access, ApiError, Ctx, NoState}
 
 /// The `:id` piece of the path, a whole number.
 type ProductRef {
@@ -27,7 +27,7 @@ fn get_product(input: ProductRef, _: Ctx<NoState>) -> Product ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().get("/products/:id", get_product, public: true).ready() catch e => panic(`{e}`)
+    const app = rath.new().get("/products/:id", get_product, access: Access.Public).ready() catch e => panic(`{e}`)
     const found = app.handle(rath.request("GET", "/products/7"))
     print(found.status, found.body.text() ?? "")
     print(app.handle(rath.request("GET", "/products/seven")).status)

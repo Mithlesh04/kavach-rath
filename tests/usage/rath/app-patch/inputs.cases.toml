@@ -8,7 +8,7 @@ source = "ai"
 uses = "rath.new, rath.App.ready, rath.App.handle, rath.request"
 template = '''
 use rath
-use rath.{ApiError, Ctx, NoState}
+use rath.{Access, ApiError, Ctx, NoState}
 
 type Change {
     id: Int
@@ -27,7 +27,7 @@ fn change(input: Change, _: Ctx<NoState>) -> Changed ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().patch("/orders/:id", change, public: true).ready() catch e => panic(`{{e}}`)
+    const app = rath.new().patch("/orders/:id", change, access: Access.Public).ready() catch e => panic(`{{e}}`)
     const answer = app.handle(rath.request("PATCH", "{path}", body: {body}))
     print(answer.status)
     print(answer.body.text() ?? "")

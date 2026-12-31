@@ -12,7 +12,7 @@
 
 use std.json
 use rath
-use rath.{Ctx, NoInput, NoState, Status}
+use rath.{Access, Ctx, NoInput, NoState, Status}
 
 /// Why the stock can't be read.
 type StockError = DatabaseDown(host: String)
@@ -32,7 +32,7 @@ fn stock(_: NoInput, _: Ctx<NoState>) -> Stock ! StockError {
 }
 
 fn main() {
-    const app = rath.new().get("/stock", stock, public: true).ready() catch e => panic(`{e}`)
+    const app = rath.new().get("/stock", stock, access: Access.Public).ready() catch e => panic(`{e}`)
     const answer = app.handle(rath.request("GET", "/stock"))
     const body = answer.body.text() ?? ""
     const problem = json.parse(body) catch _ => json.of(0)

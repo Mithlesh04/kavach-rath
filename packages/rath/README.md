@@ -9,11 +9,11 @@ How to use it is in the [guide](../../docs/guide/README.md); how it works is in 
 | Name | What |
 |---|---|
 | `rath.app(state)`, `rath.new()` | A new app, with shared state or none (`NoState`) |
-| `App.get / post / put / patch / delete(pattern, handler, public: false, roles: [])` | A typed route; `post` also takes `status:`; with `roles`, the user needs one of them; with `callers`, only those services may call it |
-| `App.serve(route, handler, public: false, status: 200, roles: [], callers: [])` | A contract route (package `contract`), answered by `handler` |
+| `App.get / post / put / patch / delete(pattern, handler, access: Access.SignedIn, roles: [])` | A typed route; `post` also takes `status:`; with `roles`, the user needs one of them; with `callers`, only those services may call it |
+| `App.serve(route, handler, access: Access.SignedIn, status: 200, roles: [], callers: [])` | A contract route (package `contract`), answered by `handler` |
 | `App.with_route(entry)` | A route built by hand with `rath.typed.entry<P, R, E, S>(…)` |
 | `App.webhook(pattern, check, handler)` | A public `POST` route for webhooks ([decision 0018](../../docs/decisions/0018-webhooks-both-ways.md)): `check(request) -> String ! WebhookError` (such as `webhook.verify`) proves the sender and gives the message id; `handler(request, id, ctx) -> Response`. Its requests aren't counted as attempts; a refused one is 401, and counted |
-| `App.raw(method, pattern, handler, public: false, roles: [], callers: [])` | A route over the raw request: files, uploads, WebSockets |
+| `App.raw(method, pattern, handler, access: Access.SignedIn, roles: [], callers: [])` | A route over the raw request: files, uploads, WebSockets |
 | `App.auth(check)` | Who a request is from: `fn(Request, S) -> User ! AuthError` |
 | `App.auth_jwt(keys, issuer, audience)` | Sign-in with bearer JWTs (package `auth`): `sub` is the user, `roles` the roles |
 | `App.auth_session(key, cookie: "__Host-sid", still_valid: none)` | Sign-in with a sealed session cookie; unsafe requests from other sites refused ([decision 0007](../../docs/decisions/0007-csrf-by-fetch-metadata.md)). `still_valid(user, made, state)` can end a session early: `false` is a 401 |
@@ -23,7 +23,7 @@ How to use it is in the [guide](../../docs/guide/README.md); how it works is in 
 | `App.deprecate(route, since_ms, sunset_ms: 0, link: "")` | Marks a route added before (`"GET /v1/orders/:id"`) as going: its answers carry `deprecation`, `sunset` and `link` (RFC 9745, RFC 8594), the API docs mark it `deprecated`, each call is logged as `RetiredCalled`. Call `docs` after it ([guide 4](../../docs/guide/04-api-docs.md#retire-a-route)) |
 | `App.tenants(by, known: every name)` | Many tenants in one app ([decision 0020](../../docs/decisions/0020-tenants.md)): `by` is `Tenancy.Subdomain(base:)` or `Tenancy.Header(name:)`; 404 for none or one `known(name, state)` says doesn't exist; 403 for a signed-in user whose `User.tenant` is another; `ctx.tenant` in handlers; `rate_limit(by: throttle.By.Tenant)` for a limit each |
 | `App.cors(policy)` | Cross-origin calls from browsers (package `cors`) |
-| `App.docs(path, public: false, title:, version:)` | Swagger UI at `path`, OpenAPI at `path/openapi.json` |
+| `App.docs(path, access: Access.SignedIn, title:, version:)` | Swagger UI at `path`, OpenAPI at `path/openapi.json` |
 | `App.mcp(tools, path: "/mcp", name: "")` | The routes named in `tools` (`"GET /orders/:id"`) served as MCP tools for AI agents ([decision 0017](../../docs/decisions/0017-agent-tools-from-routes.md)): each call goes through the app as a request to its route, so its sign-in, roles and limits hold; `tools/list` shows each caller only the tools it may call |
 | `App.limits(limits)` | Kavach `ServeLimits` for every client |
 | `App.rate_limit(limit, by: throttle.By.User)` | A token bucket per signed-in user, per API key header (`By.Header(name:)`), or per client address (`By.Address(proxies: [...])`, believing `x-forwarded-for` only from the proxies listed): 429 with `retry-after`, `RateLimit` headers on every answer. IPv6 clients count by their /64. At most 100,000 buckets are kept, so a flood of new names can't fill memory |
@@ -37,6 +37,7 @@ How to use it is in the [guide](../../docs/guide/README.md); how it works is in 
 | `App.audit() -> [Finding]` | Rath's security audit: the attacks a tester would try, through `handle`; assert it is empty in a test |
 | `App.run(address) ! StartError uses Net` | Serves until stopped; finishes requests under way on a stop signal |
 | `Ctx<S>` | `state`, `user`, `request_id`, `request`, `tenant` (its trace is Kavach's: `log.trace_id()`); `set_header(name, value)` adds a header to the answer; `time_left_ms()` is what is left of the caller's deadline (`x-timeout-ms`), to pass on; a request whose deadline has passed gets 504 |
+| `Access` | Who may call a route: `SignedIn` (the default), `Public`, or `Optional` (anyone, with the user when one is signed in; [guide 5](../../docs/guide/05-security.md#pages-for-everyone-that-know-who-is-signed-in)) |
 | `User` | `id`, `roles`, `via` (the calling service, with internal tokens), `tenant` (with `App.tenants`), `signed_in()`, `has(role)` |
 | `Status` | The interface error types implement: `fn status(self) -> Int` |
 | `ApiError` | Ready-made errors: `BadRequest`, `Unauthorized`, `Forbidden`, `NotFound`, `Conflict`, `Unavailable` |

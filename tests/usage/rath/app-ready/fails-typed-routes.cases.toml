@@ -8,7 +8,7 @@ source = "ai"
 uses = "rath.new, rath.App.get, rath.StartError"
 template = '''
 use rath
-use rath.{ApiError, Ctx, NoState}
+use rath.{Access, ApiError, Ctx, NoState}
 
 type ItemRef {
     id: Int
@@ -29,9 +29,9 @@ fn main() {
 expect_output = ["{error}"]
 columns = ["case", "pattern", "args", "why", "error"]
 rows = [
-  ["piece-not-a-field",       "/items/:item_id",     ", public: true", "the piece item_id is no field of the record",       'NoSuchField(pattern: "/items/:item_id", name: "item_id")'],
-  ["second-piece-missing",    "/items/:id/:part",    ", public: true", "the second piece part is no field of the record",   'NoSuchField(pattern: "/items/:id/:part", name: "part")'],
-  ["rest-piece-not-a-field",  "/files/*path",        ", public: true", "the rest piece path is no field of the record",     'NoSuchField(pattern: "/files/*path", name: "path")'],
+  ["piece-not-a-field",       "/items/:item_id",     ", access: Access.Public", "the piece item_id is no field of the record",       'NoSuchField(pattern: "/items/:item_id", name: "item_id")'],
+  ["second-piece-missing",    "/items/:id/:part",    ", access: Access.Public", "the second piece part is no field of the record",   'NoSuchField(pattern: "/items/:id/:part", name: "part")'],
+  ["rest-piece-not-a-field",  "/files/*path",        ", access: Access.Public", "the rest piece path is no field of the record",     'NoSuchField(pattern: "/files/*path", name: "path")'],
   ["needs-sign-in-no-auth",   "/items/:id",          "",               "it needs sign-in and the app has no auth",          'NoAuth(pattern: "/items/:id")'],
-  ["roles-on-a-public-route", "/items/:id",          ", public: true, roles: [\"admin\"]", "a public route can't name roles", 'PublicWithRoles(pattern: "/items/:id")'],
+  ["roles-on-a-public-route", "/items/:id",          ", access: Access.Public, roles: [\"admin\"]", "a public route can't name roles", 'PublicWithRoles(pattern: "/items/:id")'],
 ]

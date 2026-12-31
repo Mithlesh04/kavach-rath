@@ -8,7 +8,7 @@ source = "ai"
 uses = "rath.new, rath.App.ready, rath.App.handle, rath.request"
 template = '''
 use rath
-use rath.{ApiError, Ctx, NoState}
+use rath.{Access, ApiError, Ctx, NoState}
 
 type Note {
     text: String
@@ -19,7 +19,7 @@ fn save(input: Note, _: Ctx<NoState>) -> Note ! ApiError {
 }
 {decl}
 fn main() {
-    {setup}const app = rath.new().post("/notes", save, public: true{args}).ready() catch e => panic(`{{e}}`)
+    {setup}const app = rath.new().post("/notes", save, access: Access.Public{args}).ready() catch e => panic(`{{e}}`)
     print(app.handle(rath.request("POST", "/notes", body: `\{"text":"hi"}`)).status)
 }
 '''

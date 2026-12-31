@@ -9,7 +9,7 @@
 // expect output: 200
 
 use rath
-use rath.{App, ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, App, Ctx, NoInput, NoState}
 
 type Health {
     ok: Bool
@@ -21,7 +21,7 @@ fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
 
 /// The service's app, built in one place.
 fn my_app() -> App<NoState> {
-    rath.new().get("/health", health, public: true)
+    rath.new().get("/health", health, access: Access.Public)
 }
 
 fn main() {

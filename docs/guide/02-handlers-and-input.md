@@ -104,7 +104,7 @@ pub fn list(input: Listing, ctx: Ctx<Shop>) -> Page<Order> ! ApiError { … }   
 For files, uploads of any size, WebSockets and event streams, a route can take the raw request. It gets the path's named pieces, and is left out of the API docs:
 
 ```kavach
-app.raw("GET", "/assets/*path", (r, p, _) => files.serve(r, "public", p["path"] ?? ""), public: true)
+app.raw("GET", "/assets/*path", (r, p, _) => files.serve(r, "public", p["path"] ?? ""), access: Access.Public)
 ```
 
 The path piece is already checked: `..`, `%2F` and `\` are refused before routing. Serve a folder with the [`files`](../../packages/files/README.md) package rather than passing a piece to `http.file` yourself: it also refuses hidden files (`.env`), device names and links, and answers 304 to a browser that has the file. Save uploads with the [`uploads`](../../packages/uploads/README.md) package, `uploads.save(r, dir, rules)`: random names, kinds told by the files' first bytes, sizes capped.

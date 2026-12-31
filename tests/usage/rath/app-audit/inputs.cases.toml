@@ -8,7 +8,7 @@ source = "ai"
 uses = "rath.new, rath.App.auth, rath.App.get, rath.App.post, rath.App.cors, rath.App.docs, rath.App.ready, cors.Policy"
 template = '''
 use rath
-use rath.{ApiError, AuthError, Ctx, NoState, User}
+use rath.{Access, ApiError, AuthError, Ctx, NoState, User}
 use cors
 
 type OrderRef {
@@ -39,7 +39,7 @@ fn main() {
     const app = rath.new()
         .auth(sign_in)
         .get("/orders/:id", order)
-        .post("/sign-up", sign_up, public: true, status: 201)
+        .post("/sign-up", sign_up, access: Access.Public, status: 201)
         {setup}
         .ready() catch e => panic(`{{e}}`)
     print(app.audit().len())
@@ -50,6 +50,6 @@ columns = ["case", "setup"]
 rows = [
   ["a-signed-in-route-and-a-public-sign-up", '.cors(cors.Policy(origins: ["https://shop.example"]))'],
   ["cors-with-credentials",                  '.cors(cors.Policy(origins: ["https://shop.example"], credentials: true))'],
-  ["public-docs",                            '.cors(cors.Policy(origins: ["https://shop.example"])).docs("/docs", public: true)'],
+  ["public-docs",                            '.cors(cors.Policy(origins: ["https://shop.example"])).docs("/docs", access: Access.Public)'],
   ["signed-in-docs",                         '.cors(cors.Policy(origins: ["https://shop.example"])).docs("/docs")'],
 ]

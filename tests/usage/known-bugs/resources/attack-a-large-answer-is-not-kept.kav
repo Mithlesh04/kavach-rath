@@ -11,7 +11,7 @@
 // expect output: 1
 
 use rath
-use rath.{ApiError, Ctx, NoInput}
+use rath.{Access, ApiError, Ctx, NoInput}
 
 type Report {
     text: String
@@ -24,7 +24,7 @@ fn report(_: NoInput, ctx: Ctx<Shared<Int>>) -> Report ! ApiError {
 
 fn main() {
     const runs = Shared<Int>(0)
-    const app = rath.app(runs).post("/reports", report, public: true).idempotency().ready() catch e => panic(`{e}`)
+    const app = rath.app(runs).post("/reports", report, access: Access.Public).idempotency().ready() catch e => panic(`{e}`)
     const key = [Header(name: "idempotency-key", value: "report-7")]
     print(app.handle(rath.request("POST", "/reports", headers: key)).status)
     print(app.handle(rath.request("POST", "/reports", headers: key)).status)

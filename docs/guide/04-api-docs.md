@@ -11,11 +11,11 @@ app.docs("/docs", title: "Orders", version: "1.0.0")
 | `/docs` | Swagger UI: read the API, **Authorize** with a token, **Try it out** on each route |
 | `/docs/openapi.json` | The OpenAPI 3.1 document |
 
-Like every route, the docs need sign-in unless you say `public: true`. A common pattern: public in development, signed-in (or off) in production, with `config` your settings record:
+Like every route, the docs need sign-in unless you say `access: Access.Public`. A common pattern: public in development, signed-in (or off) in production, with `config` your settings record:
 
 ```kavach
 const app = rath.app(store.new()).auth(sign_in)
-const with_docs = if config.dev { app.docs("/docs", public: true) } else { app.docs("/docs") }
+const with_docs = if config.dev { app.docs("/docs", access: Access.Public) } else { app.docs("/docs") }
 ```
 
 ## What is in the document
@@ -31,7 +31,7 @@ All of it comes from your code, so it can't go out of date:
 | Field types, optionals and defaults | Types, and which fields are required |
 | The result type | The success answer's schema, with the route's status |
 | The error type's variants | The problem answer, listing the codes it can carry |
-| `public: true` or not | Whether the route needs a bearer token |
+| `access: Access.Public` or not | Whether the route needs a bearer token |
 
 ```kavach
 /// Places an order. Gold is always out of stock.

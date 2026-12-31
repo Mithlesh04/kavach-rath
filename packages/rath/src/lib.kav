@@ -2,7 +2,7 @@
 // one input record and a context to a result; Rath decodes and checks the
 // input from the path, query and body, encodes the result as JSON, turns
 // errors into problem details, and describes every route in OpenAPI.
-// Every route needs a signed-in user unless it says `public: true`.
+// Every route needs a signed-in user unless it says `access: Access.Public`.
 
 use std.time
 use auth.session
@@ -21,6 +21,14 @@ use tenants
 use pipeline
 use routes
 use setup
+
+/// Who may call a route (decision 0012): only someone signed in (the
+/// default); anyone (`Public`), and its handler sees no user; or anyone
+/// (`Optional`), and its handler sees the user when one is signed in. On an
+/// optional route a missing, bad or expired token gives no user, a session
+/// cookie sent from another site is refused as on a signed-in route, and
+/// no shared cache may keep an answer.
+pub(out) type Access = SignedIn | Public | Optional
 
 /// Who made a request, as the app's `auth` function found them. On a
 /// public route nobody need be signed in: then `id` is `""`.
@@ -163,7 +171,10 @@ pub type Auth<S> {
 pub(out) type Entry<S> {
     pub method: String
     pub pattern: String
+    /// Whether it needs no sign-in: `Public` and `Optional`.
     pub public: Bool
+    /// `Optional`: the user is given when one is signed in.
+    pub optional: Bool = false
     pub roles: [String]
     pub callers: [String] = []
     pub run: fn(Request, {String: String}, Ctx<S>) -> Response

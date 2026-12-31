@@ -11,7 +11,7 @@
 
 use std.json
 use rath
-use rath.{App, Ctx, NoState, Status}
+use rath.{Access, App, Ctx, NoState, Status}
 use client
 use contract
 use contract.{Route}
@@ -62,7 +62,7 @@ fn send(app: App<NoState>, built: client.Built) -> Response {
 }
 
 fn main() {
-    const app = rath.new().serve(create_order(), create, status: 201, public: true).ready() catch e => panic(`{e}`)
+    const app = rath.new().serve(create_order(), create, status: 201, access: Access.Public).ready() catch e => panic(`{e}`)
     const built = client.build("POST", "/orders", json.of(NewOrder(item: "pen")), "orders", "", "req-0000001") catch e => panic(`{e}`)
     const answer = send(app, built)
     print(answer.status)

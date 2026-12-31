@@ -10,7 +10,7 @@
 // expect output: {"emptied":true}
 
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 
 type Emptied {
     emptied: Bool
@@ -22,7 +22,7 @@ fn empty_cart(_: NoInput, _: Ctx<NoState>) -> Emptied ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().delete("/cart", empty_cart, public: true).ready() catch e => panic(`{e}`)
+    const app = rath.new().delete("/cart", empty_cart, access: Access.Public).ready() catch e => panic(`{e}`)
     const answer = app.handle(rath.request("DELETE", "/cart?all=1"))
     print(answer.status)
     print(answer.body.text() ?? "")

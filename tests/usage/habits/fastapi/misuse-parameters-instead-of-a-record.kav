@@ -8,7 +8,7 @@
 // Uses: rath.Ctx, rath.App.ready, rath.request
 // Fix:
 //     use rath
-//     use rath.{ApiError, Ctx, NoState}
+//     use rath.{Access, ApiError, Ctx, NoState}
 //
 //     /// The `:item_id` piece of the path and the `q` query parameter.
 //     type ItemQuery {
@@ -27,14 +27,14 @@
 //
 //     fn main() {
 //         const app = rath.new()
-//             .get("/items/:item_id", read_item, public: true)
+//             .get("/items/:item_id", read_item, access: Access.Public)
 //             .ready() catch e => panic(`{e}`)
 //         print(app.handle(rath.request("GET", "/items/7?q=pen")).status)
 //     }
 // expect compile error
 
 use rath
-use rath.{ApiError, Ctx, NoState}
+use rath.{Access, ApiError, Ctx, NoState}
 
 type Item {
     item_id: Int
@@ -47,7 +47,7 @@ fn read_item(item_id: Int, q: String?, _: Ctx<NoState>) -> Item ! ApiError {
 
 fn main() {
     const app = rath.new()
-        .get("/items/:item_id", read_item, public: true)        // error: type-mismatch
+        .get("/items/:item_id", read_item, access: Access.Public)        // error: type-mismatch
         .ready() catch e => panic(`{e}`)
     print(app.handle(rath.request("GET", "/items/7?q=pen")).status)
 }

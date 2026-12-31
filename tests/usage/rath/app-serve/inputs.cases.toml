@@ -10,7 +10,7 @@ template = '''
 use contract
 use contract.{Route}
 use rath
-use rath.{ApiError, Ctx, NoState}
+use rath.{Access, ApiError, Ctx, NoState}
 
 type NewOrder {
     item: String
@@ -29,7 +29,7 @@ fn create(input: NewOrder, _: Ctx<NoState>) -> Order ! ApiError {
 }
 
 fn main() {
-    {setup}const app = rath.new().serve({route}, create, public: true{args}).ready() catch e => panic(`{{e}}`)
+    {setup}const app = rath.new().serve({route}, create, access: Access.Public{args}).ready() catch e => panic(`{{e}}`)
     const answer = app.handle(rath.request("POST", "/orders", body: `\{"item":"pen"}`))
     print(answer.status)
     print(answer.body.text() ?? "")

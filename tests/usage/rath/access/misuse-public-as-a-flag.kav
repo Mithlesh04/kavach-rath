@@ -1,0 +1,26 @@
+// Item: rath.Access
+// Category: misuse
+// About: The flag of Rath 1.0, `public: true`, is gone: a route says who may call it with `access:`.
+// Spec: decision 0012, kavach 13.6
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const app = rath.new().get("/hello", greet, access: Access.Public).ready() catch e => panic(`{e}`)
+// expect compile error
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Greeting {
+    text: String
+}
+
+fn greet(_: NoInput, _: Ctx<NoState>) -> Greeting ! ApiError {
+    Greeting(text: "hello")
+}
+
+fn main() {
+    const app = rath.new().get("/hello", greet, public: true).ready() catch e => panic(`{e}`)      // error: arguments
+    print(app.handle(rath.request("GET", "/hello")).status)
+}

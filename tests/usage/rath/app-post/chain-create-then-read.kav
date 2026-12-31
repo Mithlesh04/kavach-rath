@@ -11,7 +11,7 @@
 // expect output: {"id":1,"text":"buy milk"}
 
 use rath
-use rath.{ApiError, Ctx}
+use rath.{Access, ApiError, Ctx}
 
 /// The notes, shared by every request.
 type Board {
@@ -50,8 +50,8 @@ fn show(input: NoteRef, ctx: Ctx<Board>) -> Note ! ApiError {
 
 fn main() {
     const app = rath.app(Board(notes: Shared([])))
-        .post("/notes", add, public: true, status: 201)
-        .get("/notes/:id", show, public: true)
+        .post("/notes", add, access: Access.Public, status: 201)
+        .get("/notes/:id", show, access: Access.Public)
         .ready() catch e => panic(`{e}`)
     const made = app.handle(rath.request("POST", "/notes", body: `\{"text":"buy milk"}`))
     print(made.status)

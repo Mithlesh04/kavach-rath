@@ -6,7 +6,7 @@ use std.fs
 use std.compress
 use std.compress.{Format}
 use rath
-use rath.{ApiError, NoInput, NoState, Status}
+use rath.{Access, ApiError, NoInput, NoState, Status}
 
 /// How long the handler had left.
 type Left {
@@ -101,7 +101,7 @@ fn body_of(r: Response) -> Json {
 }
 
 test "a caller's deadline reaches the handler; a spent one is refused with 504" {
-    const app = rath.new().get("/left", time_left, public: true).ready() catch e => panic(`{e}`)
+    const app = rath.new().get("/left", time_left, access: Access.Public).ready() catch e => panic(`{e}`)
     const answer = app.handle(rath.request("GET", "/left", headers: [Header(name: "x-timeout-ms", value: "800")]))
     const left = body_of(answer)["ms"].int() ?? -2
     assert left > 0 and left <= 800
@@ -111,9 +111,9 @@ test "a caller's deadline reaches the handler; a spent one is refused with 504" 
 
 test "served, a request starts a trace of its own, unless the app says trace(follow: true)" uses Net {
     const caller = "4bf92f3577b34da6a3ce929d0e0e4736"
-    const app = rath.new().get("/traced", traced, public: true).trace(follow: true).ready() catch e => panic(`{e}`)
+    const app = rath.new().get("/traced", traced, access: Access.Public).trace(follow: true).ready() catch e => panic(`{e}`)
     assert served_trace(app, caller) == caller
-    const facing = rath.new().get("/traced", traced, public: true).ready() catch e => panic(`{e}`)
+    const facing = rath.new().get("/traced", traced, access: Access.Public).ready() catch e => panic(`{e}`)
     const own = served_trace(facing, caller)
     assert own.len() == 32 and own != caller
     assert not rath.new().limits(ServeLimits(follow_trace: false)).trace(follow: true).serving_limits().follow_trace
@@ -126,7 +126,7 @@ test "HEAD is answered as GET is, compressed the same way: the server sends only
     try fs.write_text(".kavach/head-test/report.txt", "a file streamed as it is read")
     const streamed = http.file(".kavach/head-test/report.txt") catch e => panic(`{e}`)
     try fs.remove_all(".kavach/head-test")
-    const app = rath.new().raw("GET", "/report", (_, _, _) => streamed, public: true).get("/many", many, public: true).compress().ready() catch e => panic(`{e}`)
+    const app = rath.new().raw("GET", "/report", (_, _, _) => streamed, access: Access.Public).get("/many", many, access: Access.Public).compress().ready() catch e => panic(`{e}`)
     const head = app.handle(rath.request("HEAD", "/report"))
     assert head.status == 200
     assert head.header("content-length") == "29"
@@ -143,7 +143,7 @@ test "HEAD is answered as GET is, compressed the same way: the server sends only
 }
 
 test "a long text answer goes out in the format the client wants most" {
-    const app = rath.new().get("/many", many, public: true).get("/kept", kept, public: true).compress().ready() catch e => panic(`{e}`)
+    const app = rath.new().get("/many", many, access: Access.Public).get("/kept", kept, access: Access.Public).compress().ready() catch e => panic(`{e}`)
     const plain = app.handle(rath.request("GET", "/many"))
     assert plain.header("content-encoding") == none
     assert plain.header("vary") == "accept-encoding"
@@ -159,12 +159,12 @@ test "a long text answer goes out in the format the client wants most" {
     assert app.handle(rath.request("GET", "/kept", headers: [Header(name: "accept-encoding", value: "br")])).header("content-encoding") == none
     // Small answers and apps without `compress` are left as they are.
     assert app.handle(rath.request("GET", "/nowhere", headers: [Header(name: "accept-encoding", value: "br")])).header("content-encoding") == none
-    const off = rath.new().get("/many", many, public: true).ready() catch e => panic(`{e}`)
+    const off = rath.new().get("/many", many, access: Access.Public).ready() catch e => panic(`{e}`)
     assert off.handle(rath.request("GET", "/many", headers: [Header(name: "accept-encoding", value: "br")])).header("content-encoding") == none
 }
 
 test "a client error's secret field is answered as <secret>, never its value" {
-    const app = rath.new().get("/locked", locked, public: true).ready() catch e => panic(`{e}`)
+    const app = rath.new().get("/locked", locked, access: Access.Public).ready() catch e => panic(`{e}`)
     const answer = app.handle(rath.request("GET", "/locked"))
     assert answer.status == 403
     assert not (answer.body.text() ?? "hunter2").contains("hunter2")
@@ -173,7 +173,7 @@ test "a client error's secret field is answered as <secret>, never its value" {
 }
 
 test "dev_errors shows a server error to the caller; without it, only the code" {
-    const shown = rath.new().get("/broke", broke, public: true).dev_errors().ready() catch e => panic(`{e}`)
+    const shown = rath.new().get("/broke", broke, access: Access.Public).dev_errors().ready() catch e => panic(`{e}`)
     const plain = shown.handle(rath.request("GET", "/broke"))
     assert plain.status == 500
     const detail = body_of(plain)["detail"].text() ?? ""
@@ -183,7 +183,7 @@ test "dev_errors shows a server error to the caller; without it, only the code" 
     const shown_page = page.body.text() ?? ""
     assert shown_page.contains("relation orders does not exist") and shown_page.contains("db.internal")
     assert shown.audit().any(f => f.problem.contains("dev_errors"))
-    const quiet = rath.new().get("/broke", broke, public: true).ready() catch e => panic(`{e}`)
+    const quiet = rath.new().get("/broke", broke, access: Access.Public).ready() catch e => panic(`{e}`)
     const hidden = quiet.handle(rath.request("GET", "/broke", headers: [Header(name: "accept", value: "text/html")]))
     assert hidden.header("content-type") == "application/problem+json"
     // Without it, a server error's fields never reach the caller: only the code is sent.

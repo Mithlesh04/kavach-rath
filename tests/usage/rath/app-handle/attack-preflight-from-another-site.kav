@@ -10,7 +10,7 @@
 // expect output: none
 
 use rath
-use rath.{ApiError, Ctx, NoState}
+use rath.{Access, ApiError, Ctx, NoState}
 use cors
 
 type Note {
@@ -24,7 +24,7 @@ fn keep(input: Note, _: Ctx<NoState>) -> Note ! ApiError {
 fn main() {
     const app = rath.new()
         .cors(cors.Policy(origins: ["https://shop.example"]))
-        .post("/notes", keep, public: true)
+        .post("/notes", keep, access: Access.Public)
         .ready() catch e => panic(`{e}`)
     const asking = rath.request("OPTIONS", "/notes", headers: [
         Header(name: "origin", value: "https://evil.example"),

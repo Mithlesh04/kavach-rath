@@ -8,7 +8,7 @@ source = "ai"
 uses = "rath.new, rath.App.ready, rath.App.handle"
 template = '''
 use rath
-use rath.{ApiError, Ctx, NoState}
+use rath.{Access, ApiError, Ctx, NoState}
 
 type NewOrder {
     item: String
@@ -20,7 +20,7 @@ fn create(input: NewOrder, _: Ctx<NoState>) -> NewOrder ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().post("/orders", create, public: true, status: 201).ready() catch e => panic(`{{e}}`)
+    const app = rath.new().post("/orders", create, access: Access.Public, status: 201).ready() catch e => panic(`{{e}}`)
     const r = Request(method: "POST", path: "/orders", headers: [Header(name: "content-type", value: "{type}")], body: `{body}`.bytes())
     const answer = app.handle(r)
     print(answer.status)

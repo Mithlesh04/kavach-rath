@@ -13,7 +13,7 @@
 
 use std.json
 use rath
-use rath.{ApiError, Ctx}
+use rath.{Access, ApiError, Ctx}
 
 /// The emails already signed up.
 type Members {
@@ -39,7 +39,7 @@ fn sign_up(input: SignUp, ctx: Ctx<Members>) -> Welcome ! ApiError {
 
 fn main() {
     const members = Members(emails: Shared(["liam@shop.example"]))
-    const app = rath.app(members).post("/sign-up", sign_up, public: true, status: 201).ready() catch e => panic(`{e}`)
+    const app = rath.app(members).post("/sign-up", sign_up, access: Access.Public, status: 201).ready() catch e => panic(`{e}`)
     print(app.handle(rath.request("POST", "/sign-up", body: `\{"email":"anna@shop.example"}`)).status)
     const taken = app.handle(rath.request("POST", "/sign-up", body: `\{"email":"liam@shop.example"}`))
     const problem = json.parse(taken.body.text() ?? "") catch _ => json.of(0)

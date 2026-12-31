@@ -11,7 +11,7 @@
 
 use std.json
 use rath
-use rath.{ApiError, Ctx, NoState}
+use rath.{Access, ApiError, Ctx, NoState}
 
 type NewOrder {
     item: String
@@ -36,7 +36,7 @@ fn first(r: Response) -> String {
 }
 
 fn main() {
-    const app = rath.new().post("/orders", place, public: true).ready() catch e => panic(`{e}`)
+    const app = rath.new().post("/orders", place, access: Access.Public).ready() catch e => panic(`{e}`)
     print(first(app.handle(rath.request("POST", "/orders", body: `\{"item":"pen","qty":0}`))))
     print(first(app.handle(rath.request("POST", "/orders", body: `\{"item":"pen","qty":"two"}`))))
 }

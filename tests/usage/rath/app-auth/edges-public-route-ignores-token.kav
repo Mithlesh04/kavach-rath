@@ -10,7 +10,7 @@
 // expect output: {"signed_in":false}
 
 use rath
-use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+use rath.{Access, ApiError, AuthError, Ctx, NoInput, NoState, User}
 
 type Seen {
     signed_in: Bool
@@ -25,7 +25,7 @@ fn sign_in(_: Request, _: NoState) -> User ! AuthError {
 }
 
 fn main() {
-    const app = rath.new().auth(sign_in).get("/", home, public: true).ready() catch e => panic(`{e}`)
+    const app = rath.new().auth(sign_in).get("/", home, access: Access.Public).ready() catch e => panic(`{e}`)
     const answer = app.handle(rath.request("GET", "/", token: "t-anna"))
     print(answer.status)
     print(answer.body.text() ?? "")

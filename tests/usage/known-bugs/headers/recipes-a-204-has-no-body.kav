@@ -11,7 +11,7 @@
 // expect output: true
 
 use rath
-use rath.{ApiError, Ctx, NoState}
+use rath.{Access, ApiError, Ctx, NoState}
 
 type Note {
     text: String
@@ -22,7 +22,7 @@ fn save(input: Note, _: Ctx<NoState>) -> Note ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().post("/notes", save, public: true, status: 204).ready() catch e => panic(`{e}`)
+    const app = rath.new().post("/notes", save, access: Access.Public, status: 204).ready() catch e => panic(`{e}`)
     const r = app.handle(rath.request("POST", "/notes", body: `\{"text":"bonjour"}`))
     print(r.status)
     print(r.body.len())

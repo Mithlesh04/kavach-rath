@@ -10,7 +10,7 @@
 // expect output: {"id":7,"qty":5,"note":"unchanged"}
 
 use rath
-use rath.{ApiError, Ctx, NoState}
+use rath.{Access, ApiError, Ctx, NoState}
 
 /// The fields of an order that may change; each may be left out.
 type Change {
@@ -31,7 +31,7 @@ fn change(input: Change, _: Ctx<NoState>) -> Changed ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().patch("/orders/:id", change, public: true).ready() catch e => panic(`{e}`)
+    const app = rath.new().patch("/orders/:id", change, access: Access.Public).ready() catch e => panic(`{e}`)
     const answer = app.handle(rath.request("PATCH", "/orders/7", body: `\{"qty":5}`))
     print(answer.status)
     print(answer.body.text() ?? "")

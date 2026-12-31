@@ -11,7 +11,7 @@
 // expect output: {"item":"pen","owner":"anna"}
 
 use rath
-use rath.{ApiError, Ctx, User}
+use rath.{Access, ApiError, Ctx, User}
 
 type Shop {
     secret key: Bytes
@@ -49,7 +49,7 @@ fn main() {
     const key = "k".repeat(32).bytes()
     const app = rath.app(Shop(key: key))
         .auth_session(key)
-        .post("/sign-in", sign_in, public: true)
+        .post("/sign-in", sign_in, access: Access.Public)
         .post("/orders", create, status: 201)
         .ready() catch e => panic(`{e}`)
     const signed = app.handle(rath.request("POST", "/sign-in", body: `\{"name":"anna"}`))

@@ -9,7 +9,7 @@ uses = "rath.new, rath.App.ready, rath.App.handle, rath.request"
 strength = "pairwise"
 template = '''
 use rath
-use rath.{ApiError, Ctx, NoState}
+use rath.{Access, ApiError, Ctx, NoState}
 
 type NewOrder {
     item: String
@@ -22,7 +22,7 @@ fn create(input: NewOrder, _: Ctx<NoState>) -> NewOrder ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().post("/orders{qty.piece}", create, public: true{status.args}).ready() catch e => panic(`{{e}}`)
+    const app = rath.new().post("/orders{qty.piece}", create, access: Access.Public{status.args}).ready() catch e => panic(`{{e}}`)
     const body = `\{ {item.body}{qty.body}"note":"gift"}`
     const answer = app.handle(rath.request("POST", "/orders{qty.path}?{item.query}{qty.query}utm=mail", body: body))
     print(answer.status)

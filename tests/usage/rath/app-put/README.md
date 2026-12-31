@@ -1,6 +1,6 @@
 # rath.App.put
 
-`app.put(pattern, handler, public: false, roles: [], callers: []) -> App<S>` adds a `PUT` route answered by a typed handler `fn(P, Ctx<S>) -> R ! E`; it answers 200. The input is filled from the path, the query and a JSON body, and a body field the path also gives must have the path's value. Documented in [guide 2](../../../../docs/guide/02-handlers-and-input.md) and the [rath README](../../../../packages/rath/README.md); the rule against contradicting the path in [decision 0003](../../../../docs/decisions/0003-secure-by-default.md).
+`app.put(pattern, handler, access: Access.SignedIn, roles: [], callers: []) -> App<S>` adds a `PUT` route answered by a typed handler `fn(P, Ctx<S>) -> R ! E`; it answers 200. The input is filled from the path, the query and a JSON body, and a body field the path also gives must have the path's value. Documented in [guide 2](../../../../docs/guide/02-handlers-and-input.md) and the [rath README](../../../../packages/rath/README.md); the rule against contradicting the path in [decision 0003](../../../../docs/decisions/0003-secure-by-default.md).
 
 | Case | Category | Check | About |
 |---|---|---|---|

@@ -11,7 +11,7 @@
 
 use std.json
 use rath
-use rath.{Ctx, NoInput, NoState, Status}
+use rath.{Access, Ctx, NoInput, NoState, Status}
 
 /// Why a server failed: a reason, and the host it tried.
 type Cause {
@@ -37,7 +37,7 @@ fn orders(_: NoInput, _: Ctx<NoState>) -> Orders ! Broke {
 }
 
 fn main() {
-    const app = rath.new().get("/orders", orders, public: true).dev_errors().ready() catch e => panic(`{e}`)
+    const app = rath.new().get("/orders", orders, access: Access.Public).dev_errors().ready() catch e => panic(`{e}`)
     const answer = app.handle(rath.request("GET", "/orders"))
     print(answer.status)
     const doc = json.parse(answer.body.text() ?? "") catch _ => json.of(0)

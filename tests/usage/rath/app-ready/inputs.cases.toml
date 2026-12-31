@@ -9,7 +9,7 @@ uses = "rath.new, rath.App.raw, rath.App.auth, rath.bearer"
 template = '''
 use std.http
 use rath
-use rath.{AuthError, Ctx, NoState, User}
+use rath.{Access, AuthError, Ctx, NoState, User}
 
 fn ok(_: Request, _: {String: String}, _: Ctx<NoState>) -> Response {
     http.text(200, "ok")
@@ -32,13 +32,13 @@ expect_output = ["ready"]
 columns = ["case", "routes"]
 rows = [
   ["no-routes",                       ''],
-  ["one-public-route",                '.raw("GET", "/health", ok, public: true)'],
+  ["one-public-route",                '.raw("GET", "/health", ok, access: Access.Public)'],
   ["a-route-that-needs-sign-in",      '.raw("GET", "/orders", ok)'],
   ["one-path-every-method",           '.raw("GET", "/orders", ok).raw("POST", "/orders", ok).raw("PUT", "/orders", ok).raw("PATCH", "/orders", ok).raw("DELETE", "/orders", ok)'],
   ["fixed-text-beside-a-piece",       '.raw("GET", "/orders/latest", ok).raw("GET", "/orders/:id", ok)'],
   ["one-piece-name-in-two-routes",    '.raw("GET", "/users/:id", ok).raw("GET", "/users/:id/orders", ok)'],
-  ["a-rest-piece",                    '.raw("GET", "/files/*path", ok, public: true)'],
-  ["the-root",                        '.raw("GET", "/", ok, public: true)'],
+  ["a-rest-piece",                    '.raw("GET", "/files/*path", ok, access: Access.Public)'],
+  ["the-root",                        '.raw("GET", "/", ok, access: Access.Public)'],
   ["roles-on-a-signed-in-route",      '.raw("GET", "/admin", ok, roles: ["admin"])'],
   ["callers-on-a-signed-in-route",    '.raw("POST", "/charges", ok, callers: ["billing"])'],
   ["an-unusual-method",               '.raw("PROPFIND", "/dav", ok)'],

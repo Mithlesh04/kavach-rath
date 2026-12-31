@@ -14,7 +14,7 @@
 // expect output: not an admin 403
 
 use rath
-use rath.{App, ApiError, AuthError, Ctx, NoInput, Status, User}
+use rath.{Access, ApiError, App, AuthError, Ctx, NoInput, Status, User}
 use cors
 use ratelimit
 
@@ -74,7 +74,7 @@ fn shop() -> App<Shop> {
         .auth(sign_in)
         .cors(cors.Policy(origins: ["https://shop.example"], credentials: true))
         .rate_limit(ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 2))
-        .get("/health", health, public: true)
+        .get("/health", health, access: Access.Public)
         .post("/orders", create, status: 201)
         .get("/admin/orders", health, roles: ["admin"])
 }

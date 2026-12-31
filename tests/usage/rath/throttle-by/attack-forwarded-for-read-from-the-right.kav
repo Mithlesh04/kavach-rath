@@ -11,7 +11,7 @@
 
 use ratelimit
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 use rath.throttle
 
 type Hello {
@@ -28,7 +28,7 @@ fn via_proxy(forwarded: String) -> Request {
 
 fn main() {
     const app = rath.new()
-        .get("/hello", hello, public: true)
+        .get("/hello", hello, access: Access.Public)
         .rate_limit(ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 1), by: throttle.By.Address(proxies: ["10.0.0.1"]))
         .ready() catch e => panic(`{e}`)
     print(app.handle(via_proxy("1.1.1.1, 198.51.100.9")).status)

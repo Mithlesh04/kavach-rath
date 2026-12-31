@@ -10,7 +10,7 @@
 // expect output: 201
 
 use rath
-use rath.{ApiError, Ctx, NoState}
+use rath.{Access, ApiError, Ctx, NoState}
 
 type NewFeedback {
     text: String
@@ -25,7 +25,7 @@ fn add_feedback(input: NewFeedback, _: Ctx<NoState>) -> Feedback ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().post("/feedback", add_feedback, public: true, status: 201).ready() catch e => panic(`{e}`)
+    const app = rath.new().post("/feedback", add_feedback, access: Access.Public, status: 201).ready() catch e => panic(`{e}`)
     const form = Request(
         method: "POST",
         path: "/feedback",

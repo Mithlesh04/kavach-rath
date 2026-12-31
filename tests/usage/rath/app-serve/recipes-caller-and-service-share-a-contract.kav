@@ -13,7 +13,7 @@ use std.json
 use contract
 use contract.{Route}
 use rath
-use rath.{ApiError, Ctx, NoState}
+use rath.{Access, ApiError, Ctx, NoState}
 
 /// One of a user's orders, with the details or not.
 type OrderQuery {
@@ -32,7 +32,7 @@ fn find(input: OrderQuery, _: Ctx<NoState>) -> OrderQuery ! ApiError {
 
 fn main() {
     const route = find_order()
-    const app = rath.new().serve(route, find, public: true).ready() catch e => panic(`{e}`)
+    const app = rath.new().serve(route, find, access: Access.Public).ready() catch e => panic(`{e}`)
     const wanted = OrderQuery(user: "anna", id: "o 1", full: true)
     const parts = contract.parts(route.method, route.pattern, json.of(wanted)) catch e => panic(`{e}`)
     const body = if let b = parts.body { json.stringify(b, 0) } else { "" }

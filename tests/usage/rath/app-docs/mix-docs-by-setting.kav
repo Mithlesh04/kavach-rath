@@ -10,7 +10,7 @@
 // expect output: 401
 
 use rath
-use rath.{App, AuthError, NoState, User}
+use rath.{Access, App, AuthError, NoState, User}
 
 fn sign_in(_: Request, _: NoState) -> User ! AuthError {
     fail AuthError.Missing
@@ -19,7 +19,7 @@ fn sign_in(_: Request, _: NoState) -> User ! AuthError {
 /// The app, with docs open to all only in development.
 fn build(dev: Bool) -> App<NoState> {
     const app = rath.new().auth(sign_in)
-    const with_docs = if dev { app.docs("/docs", public: true) } else { app.docs("/docs") }
+    const with_docs = if dev { app.docs("/docs", access: Access.Public) } else { app.docs("/docs") }
     with_docs.ready() catch e => panic(`{e}`)
 }
 

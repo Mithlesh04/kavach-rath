@@ -11,7 +11,7 @@
 
 use std.json
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 
 type Products {
     names: [String]
@@ -22,7 +22,7 @@ fn list_products(_: NoInput, _: Ctx<NoState>) -> Products ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().get("/products", list_products, public: true).ready() catch e => panic(`{e}`)
+    const app = rath.new().get("/products", list_products, access: Access.Public).ready() catch e => panic(`{e}`)
     const missing = app.handle(rath.request("GET", "/nowhere"))
     const problem = json.parse(missing.body.text() ?? "") catch _ => json.of(0)
     print(missing.status, missing.header("content-type") ?? "", problem["code"].text() ?? "")

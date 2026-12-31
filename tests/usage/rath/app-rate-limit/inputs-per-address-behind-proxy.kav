@@ -13,7 +13,7 @@
 use ratelimit
 use rath
 use rath.throttle
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 
 type Report {
     ok: Bool
@@ -31,7 +31,7 @@ fn through_proxy(client: String) -> Request {
 fn main() {
     const limit = ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 1)
     const app = rath.new()
-        .get("/report", report, public: true)
+        .get("/report", report, access: Access.Public)
         .rate_limit(limit, by: throttle.By.Address(proxies: ["10.0.0.1"]))
         .ready() catch e => panic(`{e}`)
     for client in ["198.51.100.9", "198.51.100.10", "198.51.100.9"] {

@@ -1,0 +1,33 @@
+// Item: rath.Access
+// Category: forms
+// About: Each way a route may be open: the default needs sign-in, Public takes anyone without a user, Optional takes anyone with the user when one is signed in.
+// Spec: decision 0012, guide 5
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.auth, rath.request
+// expect output: SignedIn 401
+// expect output: Public 200
+// expect output: Optional 200
+
+use rath
+use rath.{Access, ApiError, AuthError, Ctx, NoInput, NoState, User}
+
+type Greeting {
+    text: String
+}
+
+fn greet(_: NoInput, _: Ctx<NoState>) -> Greeting ! ApiError {
+    Greeting(text: "hello")
+}
+
+fn sign_in(_: Request, _: NoState) -> User ! AuthError {
+    fail AuthError.Missing
+}
+
+fn main() {
+    for access in [Access.SignedIn, Access.Public, Access.Optional] {
+        const app = rath.new().auth(sign_in).get("/hello", greet, access: access).ready() catch e => panic(`{e}`)
+        print(access, app.handle(rath.request("GET", "/hello")).status)
+    }
+}

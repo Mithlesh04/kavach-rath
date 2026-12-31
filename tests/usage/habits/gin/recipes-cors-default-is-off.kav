@@ -12,7 +12,7 @@
 
 use cors
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 
 type Products {
     names: [String]
@@ -26,11 +26,11 @@ fn main() {
     const page = Header(name: "origin", value: "https://shop.example.com")
     const browser = rath.request("GET", "/products", headers: [page])
     const preflight = rath.request("OPTIONS", "/products", headers: [page, Header(name: "access-control-request-method", value: "GET")])
-    const closed = rath.new().get("/products", list_products, public: true).ready() catch e => panic(`{e}`)
+    const closed = rath.new().get("/products", list_products, access: Access.Public).ready() catch e => panic(`{e}`)
     const got = closed.handle(browser)
     print(got.status, got.header("access-control-allow-origin") ?? "none")
     print(closed.handle(preflight).status)
     const shop = cors.Policy(origins: ["https://shop.example.com"])
-    const open = rath.new().get("/products", list_products, public: true).cors(shop).ready() catch e => panic(`{e}`)
+    const open = rath.new().get("/products", list_products, access: Access.Public).cors(shop).ready() catch e => panic(`{e}`)
     print(open.handle(browser).header("access-control-allow-origin") ?? "none")
 }

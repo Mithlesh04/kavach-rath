@@ -7,11 +7,11 @@
 // Schema: 1
 // Uses: rath.new, rath.App.ready, rath.App.handle, rath.request
 // Fix:
-//     const app = rath.new().put("/orders/:id", replace, public: true).ready() catch e => panic(`{e}`)
+//     const app = rath.new().put("/orders/:id", replace, access: Access.Public).ready() catch e => panic(`{e}`)
 // expect compile error
 
 use rath
-use rath.{ApiError, Ctx, NoState}
+use rath.{Access, ApiError, Ctx, NoState}
 
 type Replace {
     id: Int
@@ -23,6 +23,6 @@ fn replace(input: Replace, _: Ctx<NoState>) -> Replace ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().put("/orders/:id", replace, public: true, status: 204).ready() catch e => panic(`{e}`)      // error: arguments
+    const app = rath.new().put("/orders/:id", replace, access: Access.Public, status: 204).ready() catch e => panic(`{e}`)      // error: arguments
     print(app.handle(rath.request("PUT", "/orders/7", body: `\{"item":"ink"}`)).status)
 }

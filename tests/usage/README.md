@@ -17,7 +17,7 @@ One row per group. Cases count hand-written files plus table rows; a matrix coun
 
 | Group | Covers | Items | Cases |
 |---|---|---|---|
-| [rath/](rath/README.md) | The framework: apps, routes, input, answers, sign-in, single sign-on, limits, idempotency, logs, API docs, agent tools, webhooks, retiring routes, tenants | 91 | 1,282 + 8 matrices |
+| [rath/](rath/README.md) | The framework: apps, routes, input, answers, sign-in, single sign-on, limits, idempotency, logs, API docs, agent tools, webhooks, retiring routes, tenants | 92 | 1,288 + 8 matrices |
 | [url/](url/README.md) | Percent-encoding and query strings | 5 | 87 + 1 matrix |
 | [router/](router/README.md) | Route patterns, matching, path tricks refused | 10 | 143 + 1 matrix |
 | [problem/](problem/README.md) | Problem details (RFC 9457) | 8 | 121 + 2 matrices |
@@ -35,4 +35,4 @@ One row per group. Cases count hand-written files plus table rows; a matrix coun
 | [doctor/](doctor/README.md) | A Linux machine's settings, checked for a service | 7 | 90 + 1 matrix |
 | [known-bugs/](known-bugs/README.md) | Attacks from bugs reported against Node.js, PHP and Java stacks: paths, bodies, content types, queries, methods, headers, file names, memory | 8 | 121 |
 | [habits/](habits/README.md) | What people used to Express, FastAPI, Django, Flask, Spring, Gin, Axum, NestJS, Rails and ASP.NET write, and Rath's way | 10 | 35 |
-| **All** | | **338** | **4,205 + 38 matrices** |
+| **All** | | **339** | **4,211 + 38 matrices** |

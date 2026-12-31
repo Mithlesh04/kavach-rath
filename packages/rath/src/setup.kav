@@ -13,7 +13,7 @@ use idempotency
 use mcp
 use throttle
 use ratelimit.{Limit}
-use rath.{App, Auth, AuthError, User, cookie_ok}
+use rath.{Access, App, Auth, AuthError, User, cookie_ok}
 use signon
 use sso.{Connected}
 
@@ -91,13 +91,13 @@ extend<S> App<S> {
 
     /// The app serving its docs page at `path` and its OpenAPI document at
     /// `path/openapi.json`. Like every route, they need sign-in unless
-    /// `public` is true.
-    pub fn docs(self, path: String, public: Bool = false, title: String = "API", version: String = "0.1.0") -> App<S> {
+    /// `access` says otherwise.
+    pub fn docs(self, path: String, access: Access = Access.SignedIn, title: String = "API", version: String = "0.1.0") -> App<S> {
         const at = if path.ends_with("/") { path[:#1] } else { path }
         const app = self with { title: title, version: version }
-        app.raw("GET", at, (r, p, c) => swagger.page(title, `{at}/setup.js`), public: public)
-            .raw("GET", `{at}/setup.js`, (r, p, c) => swagger.setup(`{at}/openapi.json`), public: public)
-            .raw("GET", `{at}/openapi.json`, (r, p, c) => openapi.response(title, version, app.entries.filter(e => e.documented).map(e => e.op)), public: public)
+        app.raw("GET", at, (r, p, c) => swagger.page(title, `{at}/setup.js`), access: access)
+            .raw("GET", `{at}/setup.js`, (r, p, c) => swagger.setup(`{at}/openapi.json`), access: access)
+            .raw("GET", `{at}/openapi.json`, (r, p, c) => openapi.response(title, version, app.entries.filter(e => e.documented).map(e => e.op)), access: access)
     }
 
     /// The app served over TLS (HTTPS) with the certificate chain `cert` and
@@ -195,7 +195,7 @@ extend<S> App<S> {
         const c = signon.Sso(idp: idp, client_id: client_id, client_secret: client_secret, redirect: redirect, after: after, on_sign_in: on_sign_in, seconds: seconds)
         const key = self.session_key
         const cookie = self.session_name
-        self.raw("GET", sign_in_path, (_, _, _) => signon.start(c, key, time.now_ms()), public: true)
-            .raw("GET", signon.path_of(redirect), (r, _, ctx) => signon.finish(c, key, cookie, r, ctx.state, time.now_ms()), public: true)
+        self.raw("GET", sign_in_path, (_, _, _) => signon.start(c, key, time.now_ms()), access: Access.Public)
+            .raw("GET", signon.path_of(redirect), (r, _, ctx) => signon.finish(c, key, cookie, r, ctx.state, time.now_ms()), access: Access.Public)
     }
 }

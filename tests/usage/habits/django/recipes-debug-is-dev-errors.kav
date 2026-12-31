@@ -11,7 +11,7 @@
 
 use std.json
 use rath
-use rath.{Ctx, NoInput, NoState, Status}
+use rath.{Access, Ctx, NoInput, NoState, Status}
 
 /// Why the report can't be made.
 type ReportError = DatabaseDown(host: String)
@@ -38,7 +38,7 @@ fn detail_of(r: Response) -> String {
 fn main() {
     // `on` stands for a setting read at start, as Django reads DEBUG.
     for on in [false, true] {
-        const app = rath.new().get("/report", report, public: true).dev_errors(on).ready() catch e => panic(`{e}`)
+        const app = rath.new().get("/report", report, access: Access.Public).dev_errors(on).ready() catch e => panic(`{e}`)
         const flagged = app.audit().any(f => f.problem.contains("dev_errors"))
         print(on, detail_of(app.handle(rath.request("GET", "/report"))), flagged)
     }

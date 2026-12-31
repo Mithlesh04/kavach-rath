@@ -12,7 +12,7 @@
 
 use ratelimit
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 
 type Done {
     ok: Bool
@@ -29,7 +29,7 @@ fn through_proxy(client: String) -> Request {
 
 fn main() {
     const app = rath.new()
-        .post("/newsletter", subscribe, public: true)
+        .post("/newsletter", subscribe, access: Access.Public)
         .attempt_limit(ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 1), proxies: ["10.0.0.1"])
         .ready() catch e => panic(`{e}`)
     for client in ["198.51.100.9", "198.51.100.10", "198.51.100.9"] {

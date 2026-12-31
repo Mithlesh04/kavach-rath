@@ -7,11 +7,11 @@
 // Schema: 1
 // Uses: rath.new, rath.App.ready, rath.App.handle, rath.request
 // Fix:
-//     const app = rath.new().delete("/orders/:id", cancel, public: true).ready() catch e => panic(`{e}`)
+//     const app = rath.new().delete("/orders/:id", cancel, access: Access.Public).ready() catch e => panic(`{e}`)
 // expect compile error
 
 use rath
-use rath.{ApiError, Ctx, NoState}
+use rath.{Access, ApiError, Ctx, NoState}
 
 type OrderRef {
     id: Int
@@ -22,6 +22,6 @@ fn cancel(input: OrderRef, _: Ctx<NoState>) -> OrderRef ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().delete("/orders/:id", cancel(), public: true).ready() catch e => panic(`{e}`)      // error: arguments
+    const app = rath.new().delete("/orders/:id", cancel(), access: Access.Public).ready() catch e => panic(`{e}`)      // error: arguments
     print(app.handle(rath.request("DELETE", "/orders/7")).status)
 }

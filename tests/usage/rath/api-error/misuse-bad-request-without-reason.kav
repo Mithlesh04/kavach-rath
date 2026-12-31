@@ -8,9 +8,10 @@
 // Fix:
 //     fail ApiError.BadRequest(reason: "the name is empty")
 // expect compile error
+// Known-bug: Kavach 1.1.0 accepts a variant named without its fields; fixed for Kavach 1.2 (reported 2026-12-30)
 
 use rath
-use rath.{ApiError, Ctx, NoState}
+use rath.{Access, ApiError, Ctx, NoState}
 
 type Greet {
     name: String
@@ -28,6 +29,6 @@ fn greet(input: Greet, _: Ctx<NoState>) -> Hello ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().get("/greet/:name", greet, public: true).ready() catch e => panic(`{e}`)
+    const app = rath.new().get("/greet/:name", greet, access: Access.Public).ready() catch e => panic(`{e}`)
     print(app.handle(rath.request("GET", "/greet/anna")).status)
 }

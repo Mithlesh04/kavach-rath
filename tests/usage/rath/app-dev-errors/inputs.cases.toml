@@ -9,7 +9,7 @@ uses = "rath.Status, rath.App.get, rath.request, std.json.parse"
 template = '''
 use std.json
 use rath
-use rath.{Ctx, NoInput, NoState, Status}
+use rath.{Access, Ctx, NoInput, NoState, Status}
 
 type Broke = Down(reason: String)
 
@@ -28,7 +28,7 @@ fn orders(_: NoInput, _: Ctx<NoState>) -> Orders ! Broke {
 }
 
 fn main() {
-    {setup}const app = rath.new().get("/orders", orders, public: true).dev_errors({arg}).ready() catch e => panic(`{{e}}`)
+    {setup}const app = rath.new().get("/orders", orders, access: Access.Public).dev_errors({arg}).ready() catch e => panic(`{{e}}`)
     const doc = json.parse(app.handle(rath.request("GET", "/orders")).body.text() ?? "") catch _ => json.of(0)
     print(doc["code"].text() ?? "")
     print(doc["detail"].text() ?? "no detail")

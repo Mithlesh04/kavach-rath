@@ -10,7 +10,7 @@
 // expect output: {"route":"by id","id":"7"}
 
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 
 type ProductRef {
     id: String
@@ -31,8 +31,8 @@ fn featured(_: NoInput, _: Ctx<NoState>) -> Picked ! ApiError {
 
 fn main() {
     const app = rath.new()
-        .get("/products/:id", by_id, public: true)
-        .get("/products/featured", featured, public: true)
+        .get("/products/:id", by_id, access: Access.Public)
+        .get("/products/featured", featured, access: Access.Public)
         .ready() catch e => panic(`{e}`)
     print(app.handle(rath.request("GET", "/products/featured")).body.text() ?? "")
     print(app.handle(rath.request("GET", "/products/7")).body.text() ?? "")

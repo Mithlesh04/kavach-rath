@@ -1,6 +1,6 @@
 # rath.App.patch
 
-`app.patch(pattern, handler, public: false, roles: [], callers: []) -> App<S>` adds a `PATCH` route answered by a typed handler `fn(P, Ctx<S>) -> R ! E`; it answers 200. A change that may leave fields out gives them defaults or makes them optional (`qty: Int? = none`), as [guide 2](../../../../docs/guide/02-handlers-and-input.md) shows; a field the record doesn't have is still refused. Listed in the [rath README](../../../../packages/rath/README.md).
+`app.patch(pattern, handler, access: Access.SignedIn, roles: [], callers: []) -> App<S>` adds a `PATCH` route answered by a typed handler `fn(P, Ctx<S>) -> R ! E`; it answers 200. A change that may leave fields out gives them defaults or makes them optional (`qty: Int? = none`), as [guide 2](../../../../docs/guide/02-handlers-and-input.md) shows; a field the record doesn't have is still refused. Listed in the [rath README](../../../../packages/rath/README.md).
 
 | Case | Category | Check | About |
 |---|---|---|---|

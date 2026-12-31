@@ -11,7 +11,7 @@
 
 use std.http
 use rath
-use rath.{Ctx, NoState}
+use rath.{Access, Ctx, NoState}
 
 /// Counts the lines of an uploaded CSV file.
 fn count_lines(r: Request, _: {String: String}, _: Ctx<NoState>) -> Response {
@@ -22,7 +22,7 @@ fn count_lines(r: Request, _: {String: String}, _: Ctx<NoState>) -> Response {
 }
 
 fn main() {
-    const app = rath.new().raw("POST", "/imports", count_lines, public: true).ready() catch e => panic(`{e}`)
+    const app = rath.new().raw("POST", "/imports", count_lines, access: Access.Public).ready() catch e => panic(`{e}`)
     const r = Request(method: "POST", path: "/imports", headers: [Header(name: "content-type", value: "text/csv")], body: `item,qty\npen,2\nink,1`.bytes())
     const answer = app.handle(r)
     print(answer.status)

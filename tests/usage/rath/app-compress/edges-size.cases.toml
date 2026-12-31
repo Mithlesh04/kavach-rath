@@ -11,10 +11,11 @@ use std.http
 use std.json
 use rath
 
+use rath.{Access}
 fn main() {
     // The JSON text of {chars} letters a is {size} bytes: the letters and two quotes.
     const app = rath.new()
-        .raw("GET", "/text", (_, _, _) => http.json_response(200, json.of("a".repeat({chars}))), public: true)
+        .raw("GET", "/text", (_, _, _) => http.json_response(200, json.of("a".repeat({chars}))), access: Access.Public)
         .compress(min_bytes: {min})
         .ready() catch e => panic(`{{e}}`)
     const answer = app.handle(rath.request("GET", "/text", headers: [Header(name: "accept-encoding", value: "br")]))

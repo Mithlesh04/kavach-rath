@@ -11,6 +11,7 @@ pub(out) type Operation {
     pub method: String
     pub pattern: String
     pub public: Bool
+    pub optional: Bool = false
     pub status: Int
     pub input: Json
     pub output: Json
@@ -156,7 +157,8 @@ fn operation(op: Operation) -> Json {
         doc["requestBody"] = json.of({"required": json.of(true), "content": json.of({"application/json": json.of({"schema": body_schema})})})
     }
     const no_scopes: [Json] = []
-    doc["security"] = if op.public { json.of(no_scopes) } else { json.of([json.of({"bearer": json.of(no_scopes)})]) }
+    const bearer = json.of({"bearer": json.of(no_scopes)})
+    doc["security"] = if op.optional { json.of([json.of({:}), bearer]) } else if op.public { json.of(no_scopes) } else { json.of([bearer]) }
     json.of(doc)
 }
 

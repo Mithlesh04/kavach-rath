@@ -20,7 +20,7 @@ use std.time
 use auth.passkey
 use auth.passkey.{Expected, Passkey}
 use rath
-use rath.{ApiError, App, Ctx, NoInput, User}
+use rath.{Access, ApiError, App, Ctx, NoInput, User}
 
 const site = "example.com"
 const origin = "https://example.com"
@@ -115,8 +115,8 @@ fn service(state: State) -> App<State> {
         .auth_session(state.session_key)
         .post("/passkeys/options", start_adding)
         .post("/passkeys", add)
-        .post("/sign-in/options", start_sign_in, public: true)
-        .post("/sign-in", sign_in, public: true)
+        .post("/sign-in/options", start_sign_in, access: Access.Public)
+        .post("/sign-in", sign_in, access: Access.Public)
 }
 ```
 

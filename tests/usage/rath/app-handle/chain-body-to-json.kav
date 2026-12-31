@@ -11,7 +11,7 @@
 
 use std.json
 use rath
-use rath.{Ctx, NoState, Status}
+use rath.{Access, Ctx, NoState, Status}
 
 type ItemRef {
     item: String
@@ -32,7 +32,7 @@ fn check(input: ItemRef, _: Ctx<NoState>) -> ItemRef ! StockError {
 }
 
 fn main() {
-    const app = rath.new().get("/stock/:item", check, public: true).ready() catch e => panic(`{e}`)
+    const app = rath.new().get("/stock/:item", check, access: Access.Public).ready() catch e => panic(`{e}`)
     const problem = json.parse(app.handle(rath.request("GET", "/stock/pen")).body.text() ?? "") catch _ => json.of(0)
     print(problem["code"].text() ?? "")
     print(problem["data"]["item"].text() ?? "")

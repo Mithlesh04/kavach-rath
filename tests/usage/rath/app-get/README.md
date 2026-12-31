@@ -1,6 +1,6 @@
 # rath.App.get
 
-`app.get(pattern, handler, public: false, roles: [], callers: []) -> App<S>` adds a `GET` route answered by a typed handler `fn(P, Ctx<S>) -> R ! E`, where `E` implements `Status`. The input record `P` is filled from the path, the query and a JSON body; the result `R` goes out as JSON with status 200. The route needs sign-in unless `public: true`; with `roles`, the user needs one of them. Documented in [guide 1](../../../../docs/guide/01-quick-start.md), [guide 2](../../../../docs/guide/02-handlers-and-input.md) and the [rath README](../../../../packages/rath/README.md); patterns in [decision 0004](../../../../docs/decisions/0004-route-patterns-with-colon.md).
+`app.get(pattern, handler, access: Access.SignedIn, roles: [], callers: []) -> App<S>` adds a `GET` route answered by a typed handler `fn(P, Ctx<S>) -> R ! E`, where `E` implements `Status`. The input record `P` is filled from the path, the query and a JSON body; the result `R` goes out as JSON with status 200. The route needs sign-in unless `access: Access.Public`; with `roles`, the user needs one of them. Documented in [guide 1](../../../../docs/guide/01-quick-start.md), [guide 2](../../../../docs/guide/02-handlers-and-input.md) and the [rath README](../../../../packages/rath/README.md); patterns in [decision 0004](../../../../docs/decisions/0004-route-patterns-with-colon.md).
 
 | Case | Category | Check | About |
 |---|---|---|---|

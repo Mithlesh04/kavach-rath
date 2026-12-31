@@ -10,6 +10,8 @@
 // expect output: 400
 
 use rath
+
+use rath.{Access}
 use realtime
 use realtime.{Socket}
 
@@ -23,7 +25,7 @@ fn greet(ws: Socket<String, Heard>) ! NetError uses Net {
 
 fn main() {
     const app = rath.new()
-        .raw("GET", "/chat", (r, _, _) => realtime.socket<String, Heard>(r, ws => try greet(ws)), public: true)
+        .raw("GET", "/chat", (r, _, _) => realtime.socket<String, Heard>(r, ws => try greet(ws)), access: Access.Public)
         .ready() catch e => panic(`{e}`)
     const host = Header(name: "host", value: "shop.example")
     print(app.handle(rath.request("GET", "/chat", headers: [host, Header(name: "origin", value: "https://evil.example")])).status)

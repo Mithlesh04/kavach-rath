@@ -11,14 +11,14 @@ where = { family = "path-attack", name = ["dot-dot", "encoded-dot-dot", "encoded
 template = '''
 use std.http
 use rath
-use rath.{Ctx, NoState}
+use rath.{Access, Ctx, NoState}
 
 fn main() {
     const download = (_: Request, pieces: {String: String}, _: Ctx<NoState>) => {
         print("the route ran")
         http.text(200, pieces["path"] ?? "")
     }
-    const app = rath.new().raw("GET", "/files/*path", download, public: true).ready() catch e => panic(`{{e}}`)
+    const app = rath.new().raw("GET", "/files/*path", download, access: Access.Public).ready() catch e => panic(`{{e}}`)
     const answer = app.handle(rath.request("GET", "{path}"))
     print(answer.status)
     print(answer.header("content-type") ?? "")

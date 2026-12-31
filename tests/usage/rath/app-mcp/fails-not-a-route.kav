@@ -9,7 +9,7 @@
 // expect output: NoSuchRoute(route: "GET /orders")
 
 use rath
-use rath.{ApiError, Ctx, NoState, StartError}
+use rath.{Access, ApiError, Ctx, NoState, StartError}
 
 type OrderId {
     id: Int
@@ -20,7 +20,7 @@ fn find(input: OrderId, _: Ctx<NoState>) -> OrderId ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().get("/orders/:id", find, public: true).mcp(["GET /orders"])
+    const app = rath.new().get("/orders/:id", find, access: Access.Public).mcp(["GET /orders"])
     const _ = app.ready() catch e => {
         print(e)
         app

@@ -10,7 +10,7 @@
 // expect compile error
 
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 
 type Order {
     id: Int
@@ -21,6 +21,6 @@ fn find(_: NoInput, _: Ctx<NoState>) -> Order ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().get("/order", find, public: true).ready() catch e => panic(`{e}`)
+    const app = rath.new().get("/order", find, access: Access.Public).ready() catch e => panic(`{e}`)
     print(app.handle(rath.request("GET", "/order")).status)
 }

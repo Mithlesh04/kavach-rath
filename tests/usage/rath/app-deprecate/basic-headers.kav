@@ -12,7 +12,7 @@
 // expect output: true
 
 use rath
-use rath.{ApiError, Ctx, NoState}
+use rath.{Access, ApiError, Ctx, NoState}
 
 type OrderId {
     id: Int
@@ -24,8 +24,8 @@ fn find(input: OrderId, _: Ctx<NoState>) -> OrderId ! ApiError {
 
 fn main() {
     const app = rath.new()
-        .get("/v1/orders/:id", find, public: true)
-        .get("/v2/orders/:id", find, public: true)
+        .get("/v1/orders/:id", find, access: Access.Public)
+        .get("/v2/orders/:id", find, access: Access.Public)
         .deprecate("GET /v1/orders/:id", since_ms: 1_796_083_200_000, sunset_ms: 1_814_313_600_000)
         .ready() catch e => panic(`{e}`)
     const old = app.handle(rath.request("GET", "/v1/orders/7"))

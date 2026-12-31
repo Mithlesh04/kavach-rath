@@ -9,7 +9,7 @@ uses = "rath.App.rate_limit, rath.App.get, rath.App.handle, ratelimit.Limit"
 template = '''
 use ratelimit
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 use rath.throttle
 
 type Hello {
@@ -22,7 +22,7 @@ fn hello(_: NoInput, _: Ctx<NoState>) -> Hello ! ApiError {
 
 fn main() {
     const app = rath.new()
-        .get("/hello", hello, public: true)
+        .get("/hello", hello, access: Access.Public)
         .rate_limit(ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 1), by: {code})
         .ready() catch e => panic(`{{e}}`)
     const r = Request(method: "GET", path: "/hello", headers: [], body: Bytes([]))

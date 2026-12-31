@@ -3,7 +3,7 @@
 // sites, and versions it doesn't speak.
 
 use rath
-use rath.{ApiError, AuthError, Ctx, NoState, StartError, User}
+use rath.{Access, ApiError, AuthError, Ctx, NoState, StartError, User}
 
 type OrderId {
     id: Int
@@ -142,7 +142,7 @@ test "an app can't serve a tool that is no typed route" {
 }
 
 test "the endpoint is public when every tool is" {
-    const open = rath.new().get("/orders/:id", find_order, public: true).mcp(["GET /orders/:id"]).ready() catch e => panic(`{e}`)
+    const open = rath.new().get("/orders/:id", find_order, access: Access.Public).mcp(["GET /orders/:id"]).ready() catch e => panic(`{e}`)
     const r = open.handle(rath.request("POST", "/mcp", body: `\{"jsonrpc":"2.0","id":1,"method":"tools/list"}`))
     assert r.status == 200
     assert (result(r)["tools"].list() ?? []).len() == 1

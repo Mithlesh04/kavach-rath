@@ -9,7 +9,7 @@
 // expect output: /items/:item_id names item_id, which the input has no field for
 
 use rath
-use rath.{ApiError, Ctx, NoState, StartError}
+use rath.{Access, ApiError, Ctx, NoState, StartError}
 
 type ItemRef {
     id: Int
@@ -35,7 +35,7 @@ fn explain(e: StartError) -> String {
 }
 
 fn main() {
-    const _app = rath.new().get("/items/:item_id", show, public: true).ready() catch e => {
+    const _app = rath.new().get("/items/:item_id", show, access: Access.Public).ready() catch e => {
         print(explain(e))
         return
     }

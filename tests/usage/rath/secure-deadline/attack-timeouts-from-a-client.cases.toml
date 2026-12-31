@@ -9,7 +9,7 @@ uses = "rath.App.get, rath.App.handle, rath.request, rath.Ctx.time_left_ms, std.
 template = '''
 use std.json
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 
 type Left {
     ms: Int
@@ -20,7 +20,7 @@ fn time_left(_: NoInput, ctx: Ctx<NoState>) -> Left ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().get("/left", time_left, public: true).ready() catch e => panic(`{{e}}`)
+    const app = rath.new().get("/left", time_left, access: Access.Public).ready() catch e => panic(`{{e}}`)
     const answer = app.handle(rath.request("GET", "/left", headers: [Header(name: "x-timeout-ms", value: "{given}")]))
     const doc = json.parse(answer.body.text() ?? "") catch _ => json.of(0)
     const left = doc["ms"].int() ?? -2

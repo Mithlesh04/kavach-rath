@@ -11,7 +11,7 @@
 
 use std.time
 use rath
-use rath.{ApiError, Ctx, NoInput}
+use rath.{Access, ApiError, Ctx, NoInput}
 use jobs
 use jobs.memory
 use jobs.memory.{MemoryQueue}
@@ -36,7 +36,7 @@ fn send_receipt_later(_: NoInput, ctx: Ctx<Shop>) -> Queued ! ApiError uses Net,
 test "the handler answers before the job runs" uses Net, Clock, Random {
     time.freeze(1_767_225_600_000)
     const queue = memory.new()
-    const app = rath.app(Shop(queue: queue)).post("/receipts", send_receipt_later, public: true, status: 202).ready() catch e => panic(`{e}`)
+    const app = rath.app(Shop(queue: queue)).post("/receipts", send_receipt_later, access: Access.Public, status: 202).ready() catch e => panic(`{e}`)
     const answer = app.handle(rath.request("POST", "/receipts"))
     assert answer.status == 202
     assert (answer.body.text() ?? "") == `\{"queued":true}`

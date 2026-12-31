@@ -9,7 +9,7 @@ use std.cli
 use std.crypto
 use config
 use rath
-use rath.{ApiError, AuthError, Ctx, NoInput, User}
+use rath.{Access, ApiError, AuthError, Ctx, NoInput, User}
 use sqlite
 use notes
 use settings
@@ -60,12 +60,12 @@ fn main() ! Error uses Net, Env, Console, Fs, Clock, Random {
     try rath.app(notes_store)
         .dev_errors(s.dev_errors)
         .auth(sign_in)
-        .get("/health", health, public: true)
+        .get("/health", health, access: Access.Public)
         .get("/notes", notes.list)
         .post("/notes", notes.create, status: 201)
         .get("/notes/:id", notes.get)
         .patch("/notes/:id", notes.change)
         .delete("/notes/:id", notes.remove)
-        .docs("/docs", public: true, title: "Notes in SQLite", version: "1.0.0")
+        .docs("/docs", access: Access.Public, title: "Notes in SQLite", version: "1.0.0")
         .run(`127.0.0.1:{s.port}`)
 }

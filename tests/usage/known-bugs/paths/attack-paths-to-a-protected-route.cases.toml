@@ -9,7 +9,7 @@ uses = "rath.App.get, rath.App.raw, rath.request"
 template = '''
 use std.http
 use rath
-use rath.{{App, ApiError, AuthError, Ctx, NoInput, NoState, User}}
+use rath.{{Access, ApiError, App, AuthError, Ctx, NoInput, NoState, User}}
 
 type Item {{
     name: String
@@ -40,9 +40,9 @@ fn shop() -> App<NoState> {{
     rath.new()
         .auth(check)
         .get("/admin/users", admin, roles: ["admin"])
-        .post("/items", add, public: true)
-        .get("/items", add, public: true)
-        .raw("GET", "/public/*path", (_, p, _) => http.text(200, `public {{p["path"] ?? ""}}`), public: true)
+        .post("/items", add, access: Access.Public)
+        .get("/items", add, access: Access.Public)
+        .raw("GET", "/public/*path", (_, p, _) => http.text(200, `public {{p["path"] ?? ""}}`), access: Access.Public)
         .ready() catch e => panic(`{{e}}`)
 }}
 

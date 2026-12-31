@@ -4,7 +4,7 @@
 
 use std.http
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState, StartError}
+use rath.{Access, ApiError, Ctx, NoInput, NoState, StartError}
 
 /// The JSON route's answer.
 type Message {
@@ -24,7 +24,7 @@ fn plaintext(r: Request, params: {String: String}, ctx: Ctx<NoState>) -> Respons
 fn main() ! Error uses Net, Env {
     const address = reveal(env("ADDR") catch "127.0.0.1:18080")
     try rath.new()
-        .get("/json", json_route, public: true)
-        .raw("GET", "/plaintext", plaintext, public: true)
+        .get("/json", json_route, access: Access.Public)
+        .raw("GET", "/plaintext", plaintext, access: Access.Public)
         .run(address)
 }

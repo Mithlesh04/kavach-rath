@@ -8,7 +8,7 @@
 // Uses: rath.Ctx, rath.User, rath.App.get, rath.request
 // Fix:
 //     use rath
-//     use rath.{ApiError, Ctx, NoInput, NoState}
+//     use rath.{Access, ApiError, Ctx, NoInput, NoState}
 //
 //     type Greeting {
 //         text: String
@@ -22,13 +22,13 @@
 //     }
 //
 //     fn main() {
-//         const app = rath.new().get("/greeting", greet, public: true).ready() catch e => panic(`{e}`)
+//         const app = rath.new().get("/greeting", greet, access: Access.Public).ready() catch e => panic(`{e}`)
 //         print(app.handle(rath.request("GET", "/greeting")).body.text() ?? "")
 //     }
 // expect compile error
 
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 
 type Greeting {
     text: String
@@ -42,6 +42,6 @@ fn greet(_: NoInput, ctx: Ctx<NoState>) -> Greeting ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().get("/greeting", greet, public: true).ready() catch e => panic(`{e}`)
+    const app = rath.new().get("/greeting", greet, access: Access.Public).ready() catch e => panic(`{e}`)
     print(app.handle(rath.request("GET", "/greeting")).body.text() ?? "")
 }

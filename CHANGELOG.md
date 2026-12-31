@@ -17,6 +17,7 @@ What changed in each version of Rath. Every package in this repository has the s
   - a query field given twice (400);
   - Windows device names with a space and Windows wildcards, in `files.safe_path`;
   - a form field given twice, in `uploads.save` (`UploadError.Twice`, 400).
+- **Optional sign-in** ([decision 0012](docs/decisions/0012-optional-sign-in-on-public-routes.md), [guide chapter 5](docs/guide/05-security.md#pages-for-everyone-that-know-who-is-signed-in)): `access: Access.Optional` gives a route for everyone whose handler sees the user when one is signed in; a session cookie from another site is refused, and no shared cache keeps its answers. `public: true` is now `access: Access.Public` on every route and on `docs`.
 - **Stricter starts and inputs:**
   - `StartError.NotARecord(pattern)`: a typed route whose input is `Json`, a dict, a number or a list is refused when the app starts.
   - A route piece written `[id]` is refused like `{id}` and `<id>`.

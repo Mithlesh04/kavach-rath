@@ -11,7 +11,7 @@
 use contract
 use contract.{Route}
 use rath
-use rath.{ApiError, Ctx, NoState}
+use rath.{Access, ApiError, Ctx, NoState}
 
 type OrderRef {
     id: Int
@@ -27,8 +27,8 @@ fn show(input: OrderRef, _: Ctx<NoState>) -> OrderRef ! ApiError {
 
 fn main() {
     const app = rath.new()
-        .serve(get_order(), show, public: true)
-        .serve(get_order(), show, public: true)
+        .serve(get_order(), show, access: Access.Public)
+        .serve(get_order(), show, access: Access.Public)
         .ready() catch e => {
             print(e)
             return

@@ -10,12 +10,13 @@
 
 use std.http
 use rath
+use rath.{Access}
 use rath.audit
 
 fn main() {
     const app = rath.new()
-        .raw("GET", "/", (_, _, _) => http.text(200, "home"), public: true)
-        .raw("GET", "/files/*path", (_, _, _) => http.text(200, "a file"), public: true)
+        .raw("GET", "/", (_, _, _) => http.text(200, "home"), access: Access.Public)
+        .raw("GET", "/files/*path", (_, _, _) => http.text(200, "a file"), access: Access.Public)
         .ready() catch e => panic(`{e}`)
     const targets = [
         audit.Target(method: "GET", pattern: "/", public: true),

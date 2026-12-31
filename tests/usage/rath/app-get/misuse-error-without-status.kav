@@ -17,7 +17,7 @@
 // expect compile error
 
 use rath
-use rath.{Ctx, NoState, Status}
+use rath.{Access, Ctx, NoState, Status}
 
 type OrderRef {
     id: Int
@@ -33,6 +33,6 @@ fn show(input: OrderRef, _: Ctx<NoState>) -> OrderRef ! OrderError {
 }
 
 fn main() {
-    const app = rath.new().get("/orders/:id", show, public: true).ready() catch e => panic(`{e}`)      // error: type-mismatch
+    const app = rath.new().get("/orders/:id", show, access: Access.Public).ready() catch e => panic(`{e}`)      // error: type-mismatch
     print(app.handle(rath.request("GET", "/orders/7")).status)
 }

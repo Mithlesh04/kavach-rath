@@ -9,7 +9,7 @@
 // expect output: 201 {"cart":"c-42","item":"pen","qty":2,"notify":true}
 
 use rath
-use rath.{ApiError, Ctx, NoState}
+use rath.{Access, ApiError, Ctx, NoState}
 
 /// An item added to a cart.
 type AddItem {
@@ -34,7 +34,7 @@ fn add_item(input: AddItem, _: Ctx<NoState>) -> Added ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().post("/carts/:cart/items", add_item, public: true, status: 201).ready() catch e => panic(`{e}`)
+    const app = rath.new().post("/carts/:cart/items", add_item, access: Access.Public, status: 201).ready() catch e => panic(`{e}`)
     const answer = app.handle(rath.request("POST", "/carts/c-42/items?notify=true", body: `\{"item":"pen","qty":2}`))
     print(answer.status, answer.body.text() ?? "")
 }

@@ -11,7 +11,7 @@
 // expect output: [{"title":"buy milk","done":true},{"title":"call Liam","done":false}]
 
 use rath
-use rath.{ApiError, Ctx, NoInput}
+use rath.{Access, ApiError, Ctx, NoInput}
 
 type Task {
     title: String
@@ -51,8 +51,8 @@ fn list(_: NoInput, ctx: Ctx<Todo>) -> [Task] ! ApiError {
 fn main() {
     const todo = Todo(tasks: Shared([Task(title: "buy milk", done: false), Task(title: "call Liam", done: false)]))
     const app = rath.app(todo)
-        .patch("/tasks/:number", mark, public: true)
-        .get("/tasks", list, public: true)
+        .patch("/tasks/:number", mark, access: Access.Public)
+        .get("/tasks", list, access: Access.Public)
         .ready() catch e => panic(`{e}`)
     print(app.handle(rath.request("PATCH", "/tasks/1", body: `\{"done":true}`)).status)
     print(app.handle(rath.request("PATCH", "/tasks/9", body: `\{"done":true}`)).status)

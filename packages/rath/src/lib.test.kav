@@ -74,7 +74,7 @@ fn check_token(r: Request, _: Shop) -> User ! AuthError {
 fn shop() -> App<Shop> {
     app(Shop(name: "corner"))
         .auth(check_token)
-        .get("/health", health, public: true)
+        .get("/health", health, access: Access.Public)
         .get("/orders/:id", get_order)
         .post("/orders", create_order, status: 201)
 }
@@ -210,7 +210,7 @@ test "an unsafe CORS policy stops the app from starting" {
 }
 
 test "the docs describe every typed route, and need sign-in unless public" {
-    const app = shop().docs("/docs", public: true, title: "Corner shop").ready() catch e => panic(`{e}`)
+    const app = shop().docs("/docs", access: Access.Public, title: "Corner shop").ready() catch e => panic(`{e}`)
     const spec = app.handle(req("GET", "/docs/openapi.json"))
     assert spec.status == 200
     const doc = json.parse(text(spec)) catch _ => json.of(0)
@@ -272,7 +272,7 @@ fn session_shop(hsts: Int = 0) -> App<Shop> {
     const served = if hsts > 0 { base.hsts(seconds: hsts) } else { base }
     served
         .auth_session(session_key())
-        .post("/sign-in", sign_in, public: true)
+        .post("/sign-in", sign_in, access: Access.Public)
         .post("/orders", create_order, status: 201)
         .get("/orders/:id", get_order, roles: ["admin"])
         .ready() catch e => panic(`{e}`)
@@ -302,7 +302,7 @@ test "a sign-in handler sets a sealed cookie that signs later requests in" {
 test "a session the app's check calls ended is refused, as is no other" {
     const app = app(Shop(name: "corner"))
         .auth_session(session_key(), still_valid: (user, made, _) => user.id != "liam" and made > 0)
-        .post("/sign-in", sign_in, public: true)
+        .post("/sign-in", sign_in, access: Access.Public)
         .post("/orders", create_order, status: 201)
         .ready() catch e => panic(`{e}`)
     for (name, want) in [("anna", 201), ("liam", 401)] {
@@ -339,7 +339,7 @@ test "a route with roles refuses users without one of them" {
 }
 
 test "a public route can't name roles" {
-    const wrong = shop().get("/open/:id", get_order, public: true, roles: ["admin"])
+    const wrong = shop().get("/open/:id", get_order, access: Access.Public, roles: ["admin"])
     const refused = wrong.ready() catch e => {
         assert e == StartError.PublicWithRoles(pattern: "/open/:id")
         wrong
@@ -348,7 +348,7 @@ test "a public route can't name roles" {
 }
 
 test "Rath's security audit finds nothing wrong with a Rath app" {
-    const app = shop().cors(cors.Policy(origins: ["https://shop.example.com"], credentials: true)).docs("/docs", public: true).ready() catch e => panic(`{e}`)
+    const app = shop().cors(cors.Policy(origins: ["https://shop.example.com"], credentials: true)).docs("/docs", access: Access.Public).ready() catch e => panic(`{e}`)
     assert app.audit() == []
 }
 
@@ -373,7 +373,7 @@ fn sign_up_form(input: SignUpForm, ctx: Ctx<Shop>) -> Welcome ! ApiError {
 }
 
 test "the audit sends a mass-assignment body to public typed routes, refused" {
-    const app = shop().post("/sign-up", sign_up_form, public: true, status: 201).ready() catch e => panic(`{e}`)
+    const app = shop().post("/sign-up", sign_up_form, access: Access.Public, status: 201).ready() catch e => panic(`{e}`)
     assert app.audit() == []
     const loose = (r: Request) => http.json_response(201, json.of({"ok": true}))
     const found = audit.run([audit.Target(method: "POST", pattern: "/sign-up", public: true, input: json.schema<SignUpForm>())], loose)
@@ -406,7 +406,7 @@ fn pay(app: App<Till>, key: String, amount: Int) -> Response {
 
 test "an idempotency key makes a retried POST run once, and gives the first answer" {
     const till = Till(charges: Shared(0))
-    const app = app(till).idempotency().post("/charges", charge, public: true, status: 201).ready() catch e => panic(`{e}`)
+    const app = app(till).idempotency().post("/charges", charge, access: Access.Public, status: 201).ready() catch e => panic(`{e}`)
     const first = pay(app, "pay-7f3a", 500)
     const again = pay(app, "pay-7f3a", 500)
     assert first.status == 201

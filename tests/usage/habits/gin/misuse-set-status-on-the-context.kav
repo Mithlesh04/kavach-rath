@@ -8,7 +8,7 @@
 // Uses: rath.Ctx, rath.App.handle, rath.request
 // Fix:
 //     use rath
-//     use rath.{ApiError, Ctx, NoState}
+//     use rath.{Access, ApiError, Ctx, NoState}
 //
 //     type NewTodo {
 //         title: String
@@ -24,13 +24,13 @@
 //     }
 //
 //     fn main() {
-//         const app = rath.new().post("/todos", create_todo, public: true, status: 201).ready() catch e => panic(`{e}`)
+//         const app = rath.new().post("/todos", create_todo, access: Access.Public, status: 201).ready() catch e => panic(`{e}`)
 //         print(app.handle(rath.request("POST", "/todos", body: `\{"title":"buy ink"}`)).status)
 //     }
 // expect compile error
 
 use rath
-use rath.{ApiError, Ctx, NoState}
+use rath.{Access, ApiError, Ctx, NoState}
 
 type NewTodo {
     title: String
@@ -47,6 +47,6 @@ fn create_todo(input: NewTodo, ctx: Ctx<NoState>) -> Todo ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().post("/todos", create_todo, public: true).ready() catch e => panic(`{e}`)
+    const app = rath.new().post("/todos", create_todo, access: Access.Public).ready() catch e => panic(`{e}`)
     print(app.handle(rath.request("POST", "/todos", body: `\{"title":"buy ink"}`)).status)
 }

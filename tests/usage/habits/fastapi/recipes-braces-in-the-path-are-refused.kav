@@ -12,7 +12,7 @@
 // expect output: 200 {"item_id":7}
 
 use rath
-use rath.{ApiError, Ctx, NoState, StartError}
+use rath.{Access, ApiError, Ctx, NoState, StartError}
 use router.{RouteError, PatternError}
 
 /// The `:item_id` piece of the path.
@@ -30,7 +30,7 @@ fn read_item(input: ItemRef, _: Ctx<NoState>) -> Item ! ApiError {
 
 fn main() {
     for pattern in ["/items/{item_id}", "/items/<int:item_id>", "/items/[item_id]"] {
-        const _app = rath.new().get(pattern, read_item, public: true).ready() catch e => {
+        const _app = rath.new().get(pattern, read_item, access: Access.Public).ready() catch e => {
             print(match e {
                 StartError.BadRoute(RouteError.BadPattern(PatternError.BadName(_, name))) => `BadName {name}`,
                 other => `{other}`,
@@ -39,7 +39,7 @@ fn main() {
         }
         print("started")
     }
-    const colon = rath.new().get("/items/:item_id", read_item, public: true).ready() catch e => panic(`{e}`)
+    const colon = rath.new().get("/items/:item_id", read_item, access: Access.Public).ready() catch e => panic(`{e}`)
     const answer = colon.handle(rath.request("GET", "/items/7"))
     print(answer.status, answer.body.text() ?? "")
 }

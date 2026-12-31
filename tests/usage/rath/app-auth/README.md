@@ -1,6 +1,6 @@
 # rath.App.auth
 
-`app.auth(check: fn(Request, S) -> User ! AuthError) -> App<S>` gives the app the one function that decides who a request is from. Every route that isn't `public: true` runs it before the handler; a failure is a 401 with `www-authenticate: Bearer`, and the handler never runs. Documented in [guide 5](../../../../docs/guide/05-security.md#sign-in), [decision 0003](../../../../docs/decisions/0003-secure-by-default.md) and the [rath README](../../../../packages/rath/README.md).
+`app.auth(check: fn(Request, S) -> User ! AuthError) -> App<S>` gives the app the one function that decides who a request is from. Every route that isn't `access: Access.Public` runs it before the handler; a failure is a 401 with `www-authenticate: Bearer`, and the handler never runs. Documented in [guide 5](../../../../docs/guide/05-security.md#sign-in), [decision 0003](../../../../docs/decisions/0003-secure-by-default.md) and the [rath README](../../../../packages/rath/README.md).
 
 | Case | Category | Check | About |
 |---|---|---|---|

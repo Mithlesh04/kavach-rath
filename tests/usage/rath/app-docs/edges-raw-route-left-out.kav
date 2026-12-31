@@ -12,7 +12,7 @@
 use std.http
 use std.json
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 
 type Health {
     ok: Bool
@@ -24,9 +24,9 @@ fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
 
 fn main() {
     const app = rath.new()
-        .raw("GET", "/files/*path", (_, _, _) => http.text(200, "a file"), public: true)
-        .get("/health", health, public: true)
-        .docs("/docs", public: true)
+        .raw("GET", "/files/*path", (_, _, _) => http.text(200, "a file"), access: Access.Public)
+        .get("/health", health, access: Access.Public)
+        .docs("/docs", access: Access.Public)
         .ready() catch e => panic(`{e}`)
     const doc = json.parse(app.handle(rath.request("GET", "/docs/openapi.json")).body.text() ?? "") catch _ => json.of(0)
     print(doc["paths"][`/files/\{path}`] == none)

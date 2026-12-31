@@ -15,7 +15,7 @@
 
 use ratelimit
 use rath
-use rath.{ApiError, Ctx, NoInput}
+use rath.{Access, ApiError, Ctx, NoInput}
 use rath.throttle
 
 type Counter {
@@ -33,7 +33,7 @@ fn count(_: NoInput, ctx: Ctx<Counter>) -> Count ! ApiError {
 fn main() {
     const counter = Counter(calls: Shared(0))
     const app = rath.app(counter)
-        .get("/count", count, public: true)
+        .get("/count", count, access: Access.Public)
         .rate_limit(ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 1), by: throttle.By.Header(name: "x-api-key"))
         .ready() catch e => panic(`{e}`)
     const keyed = [Header(name: "x-api-key", value: "key-anna")]

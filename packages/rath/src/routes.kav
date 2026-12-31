@@ -8,7 +8,7 @@ use contract.{Route}
 use input
 use openapi.{Operation}
 use typed
-use rath.{App, Ctx, Entry, Status}
+use rath.{Access, App, Ctx, Entry, Status}
 
 /// A webhook's answer: the handler's when `check` accepts the request.
 fn signed<S>(check: fn(Request) -> String ! WebhookError, handler: fn(Request, String, Ctx<S>) -> Response, r: Request, ctx: Ctx<S>) -> Response {
@@ -16,50 +16,57 @@ fn signed<S>(check: fn(Request) -> String ! WebhookError, handler: fn(Request, S
     handler(r, id, ctx)
 }
 
+/// `e` open as `access` says: with no sign-in for `Public`, and with the
+/// user when one is signed in for `Optional`.
+fn opened<S>(e: Entry<S>, access: Access) -> Entry<S> {
+    const open = access != Access.SignedIn
+    e with { public: open, optional: access == Access.Optional, op: e.op with { public: open, optional: access == Access.Optional } }
+}
+
 extend<S> App<S> {
     /// `GET pattern` answered by `handler`. With `roles`, the user needs one
     /// of them.
-    pub fn get<P, R, E: Status>(self, pattern: String, handler: fn(P, Ctx<S>) -> R ! E, public: Bool = false, roles: [String] = [], callers: [String] = []) -> App<S> {
-        self.with_route(typed.entry<P, R, E, S>("GET", pattern, handler, public, 200, roles: roles) with { callers: callers })
+    pub fn get<P, R, E: Status>(self, pattern: String, handler: fn(P, Ctx<S>) -> R ! E, access: Access = Access.SignedIn, roles: [String] = [], callers: [String] = []) -> App<S> {
+        self.with_route(opened(typed.entry<P, R, E, S>("GET", pattern, handler, false, 200, roles: roles) with { callers: callers }, access))
     }
 
     /// `POST pattern` answered by `handler`; `status` is the success status,
     /// 200 to 299. With 204 the handler's result is not sent.
-    pub fn post<P, R, E: Status>(self, pattern: String, handler: fn(P, Ctx<S>) -> R ! E, public: Bool = false, status: Int = 200, roles: [String] = [], callers: [String] = []) -> App<S>
+    pub fn post<P, R, E: Status>(self, pattern: String, handler: fn(P, Ctx<S>) -> R ! E, access: Access = Access.SignedIn, status: Int = 200, roles: [String] = [], callers: [String] = []) -> App<S>
         require status >= 200 and status <= 299
     {
-        self.with_route(typed.entry<P, R, E, S>("POST", pattern, handler, public, status, roles: roles) with { callers: callers })
+        self.with_route(opened(typed.entry<P, R, E, S>("POST", pattern, handler, false, status, roles: roles) with { callers: callers }, access))
     }
 
     /// `PUT pattern` answered by `handler`.
-    pub fn put<P, R, E: Status>(self, pattern: String, handler: fn(P, Ctx<S>) -> R ! E, public: Bool = false, roles: [String] = [], callers: [String] = []) -> App<S> {
-        self.with_route(typed.entry<P, R, E, S>("PUT", pattern, handler, public, 200, roles: roles) with { callers: callers })
+    pub fn put<P, R, E: Status>(self, pattern: String, handler: fn(P, Ctx<S>) -> R ! E, access: Access = Access.SignedIn, roles: [String] = [], callers: [String] = []) -> App<S> {
+        self.with_route(opened(typed.entry<P, R, E, S>("PUT", pattern, handler, false, 200, roles: roles) with { callers: callers }, access))
     }
 
     /// `PATCH pattern` answered by `handler`.
-    pub fn patch<P, R, E: Status>(self, pattern: String, handler: fn(P, Ctx<S>) -> R ! E, public: Bool = false, roles: [String] = [], callers: [String] = []) -> App<S> {
-        self.with_route(typed.entry<P, R, E, S>("PATCH", pattern, handler, public, 200, roles: roles) with { callers: callers })
+    pub fn patch<P, R, E: Status>(self, pattern: String, handler: fn(P, Ctx<S>) -> R ! E, access: Access = Access.SignedIn, roles: [String] = [], callers: [String] = []) -> App<S> {
+        self.with_route(opened(typed.entry<P, R, E, S>("PATCH", pattern, handler, false, 200, roles: roles) with { callers: callers }, access))
     }
 
     /// `DELETE pattern` answered by `handler`.
-    pub fn delete<P, R, E: Status>(self, pattern: String, handler: fn(P, Ctx<S>) -> R ! E, public: Bool = false, roles: [String] = [], callers: [String] = []) -> App<S> {
-        self.with_route(typed.entry<P, R, E, S>("DELETE", pattern, handler, public, 200, roles: roles) with { callers: callers })
+    pub fn delete<P, R, E: Status>(self, pattern: String, handler: fn(P, Ctx<S>) -> R ! E, access: Access = Access.SignedIn, roles: [String] = [], callers: [String] = []) -> App<S> {
+        self.with_route(opened(typed.entry<P, R, E, S>("DELETE", pattern, handler, false, 200, roles: roles) with { callers: callers }, access))
     }
 
     /// The contract route `route` (package `contract`) answered by `handler`.
     /// With `callers`, only those services may call it (internal tokens).
-    pub fn serve<P, R, E: Status>(self, route: Route<P, R, E>, handler: fn(P, Ctx<S>) -> R ! E, public: Bool = false, status: Int = 200, roles: [String] = [], callers: [String] = []) -> App<S>
+    pub fn serve<P, R, E: Status>(self, route: Route<P, R, E>, handler: fn(P, Ctx<S>) -> R ! E, access: Access = Access.SignedIn, status: Int = 200, roles: [String] = [], callers: [String] = []) -> App<S>
         require status >= 200 and status <= 299
     {
-        self.with_route(typed.entry<P, R, E, S>(route.method, route.pattern, handler, public, status, roles: roles) with { callers: callers })
+        self.with_route(opened(typed.entry<P, R, E, S>(route.method, route.pattern, handler, false, status, roles: roles) with { callers: callers }, access))
     }
 
     /// A route answered by a function of the raw request, for files,
     /// streams, WebSockets and server-sent events. It gets the path's named
     /// pieces; it is not in the API description.
-    pub fn raw(self, method: String, pattern: String, handler: fn(Request, {String: String}, Ctx<S>) -> Response, public: Bool = false, roles: [String] = [], callers: [String] = []) -> App<S> {
-        const op = Operation(method: method, pattern: pattern, public: public, status: 200, input: json.of(0), output: json.of(0), error: json.of(0))
-        self.with_route(Entry(method: method, pattern: pattern, public: public, roles: roles, callers: callers, run: handler, op: op, documented: false))
+    pub fn raw(self, method: String, pattern: String, handler: fn(Request, {String: String}, Ctx<S>) -> Response, access: Access = Access.SignedIn, roles: [String] = [], callers: [String] = []) -> App<S> {
+        const op = Operation(method: method, pattern: pattern, public: false, status: 200, input: json.of(0), output: json.of(0), error: json.of(0))
+        self.with_route(opened(Entry(method: method, pattern: pattern, public: false, roles: roles, callers: callers, run: handler, op: op, documented: false), access))
     }
 
     /// `POST pattern` for webhooks from another service (decision 0018):

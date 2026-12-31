@@ -4,7 +4,7 @@ Rath is secure by default ([decision 0003](../decisions/0003-secure-by-default.m
 
 ## Sign-in
 
-Every route needs sign-in unless it says `public: true`. You give Rath one function that decides who a request is from:
+Every route needs sign-in unless it says `access: Access.Public`. You give Rath one function that decides who a request is from:
 
 ```kavach
 fn sign_in(r: Request, state: Store) -> User ! AuthError {
@@ -54,7 +54,7 @@ fn sign_in(input: Credentials, ctx: Ctx<Store>) -> Done ! ApiError {
 
 rath.app(store)
     .auth_session(store.session_key)                // a 32-byte key from crypto.aes_key()
-    .post("/sign-in", sign_in, public: true)
+    .post("/sign-in", sign_in, access: Access.Public)
 ```
 
 To end sessions before their cookie expires (a user signs out everywhere, or loses a role), give `auth_session` a check. It gets the user, when the session was made (seconds since 1970) and the app's state, on every request with a cookie; `false` is a 401:
@@ -92,6 +92,32 @@ app.delete("/products/:id", products.remove, roles: ["admin"])   // 403 for user
 ```
 
 A public route can't name roles: the app refuses to start. Inside a handler, `ctx.user.has("admin")` checks a role.
+
+### Pages for everyone that know who is signed in
+
+A route may be for everyone, but show more to someone signed in, such as a product page with "your last order". Give it `access: Access.Optional` ([decision 0012](../decisions/0012-optional-sign-in-on-public-routes.md)):
+
+```kavach
+app.get("/products/:id", show_product, access: Access.Optional)
+
+fn show_product(input: ProductRef, ctx: Ctx<Shop>) -> ProductPage ! ApiError {
+    const last = if ctx.user.signed_in() { ctx.state.orders.last_of(ctx.user.id, input.id) } else { none }
+    …
+}
+```
+
+| `access:` | Who may call | What the handler sees |
+|---|---|---|
+| `Access.SignedIn` (the default) | Someone the app's `auth` signs in; others get 401 | The user |
+| `Access.Public` | Anyone; the app's `auth` doesn't run | No user (`ctx.user.id` is `""`) |
+| `Access.Optional` | Anyone; the app's `auth` runs | The user when one is signed in, else no user |
+
+On an optional route:
+
+- A missing token gives no user. A bad or expired one gives no user too, as a page for everyone should, and is logged as `SignInFailed`.
+- A session cookie sent from another site is refused with 403 (CSRF), as on a signed-in route.
+- Every answer carries `cache-control: no-store` and `vary: cookie, authorization`, so no shared cache gives one user's page to the next visitor.
+- `roles:` and `callers:` are refused when the app starts, as on a public route, and so is an app with no `auth`.
 
 ## Ownership: your job, made simple
 
@@ -213,7 +239,7 @@ A package that tries to use more doesn't compile.
 
 Rath checks most things. Reviewers still check:
 
-1. Every `public: true` is meant to be public.
+1. Every `access: Access.Public` is meant to be public.
 2. Every handler that reads or changes an object checks its owner.
 3. Nothing `reveal`s a secret.
 4. Raw routes (files, uploads) check their own sizes and types.

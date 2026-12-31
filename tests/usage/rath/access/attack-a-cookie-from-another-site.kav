@@ -1,0 +1,39 @@
+// Item: rath.Access
+// Category: attack
+// About: An optional route refuses a change that carries the user's session cookie but comes from another site (CSRF); without the cookie it is anyone's request.
+// Spec: decision 0012, decision 0007, guide 5
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.auth_session, rath.session_cookie, rath.request
+// expect output: 200
+// expect output: 403
+// expect output: 200
+
+use std.crypto
+use rath
+use rath.{Access, ApiError, Ctx, NoInput, NoState, User}
+
+type Saved {
+    by: String
+}
+
+fn save(_: NoInput, ctx: Ctx<NoState>) -> Saved ! ApiError {
+    Saved(by: ctx.user.id)
+}
+
+fn with_headers(r: Request, extra: [Header]) -> Request {
+    r with { headers: r.headers + extra }
+}
+
+fn main() {
+    const key = crypto.aes_key()
+    const app = rath.new().auth_session(key).post("/wishlist", save, access: Access.Optional).ready() catch e => panic(`{e}`)
+    const set = rath.session_cookie(key, User(id: "anna"), 3_600) catch e => panic(`{e}`)
+    const cookie = Header(name: "cookie", value: set[:set.index_of(";") ?? set.len()])
+    const evil = Header(name: "origin", value: "https://evil.example")
+    const ask = rath.request("POST", "/wishlist", body: "{}")
+    print(app.handle(with_headers(ask, [cookie])).status)
+    print(app.handle(with_headers(ask, [cookie, evil])).status)
+    print(app.handle(with_headers(ask, [evil])).status)
+}

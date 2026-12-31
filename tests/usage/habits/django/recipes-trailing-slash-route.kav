@@ -9,7 +9,7 @@
 // expect output: BadRoute(error: BadPattern(error: EmptyPiece(pattern: "/products/")))
 
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 
 type Products {
     names: [String]
@@ -20,7 +20,7 @@ fn list_products(_: NoInput, _: Ctx<NoState>) -> Products ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().get("/products/", list_products, public: true)
+    const app = rath.new().get("/products/", list_products, access: Access.Public)
     const _ready = app.ready() catch e => {
         print(e)
         return

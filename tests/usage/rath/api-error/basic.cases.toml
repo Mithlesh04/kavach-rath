@@ -9,7 +9,7 @@ uses = "rath.new, rath.App.get, rath.App.handle, rath.request, std.json.parse"
 template = '''
 use std.json
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 
 type Done {
     ok: Bool
@@ -20,7 +20,7 @@ fn act(_: NoInput, _: Ctx<NoState>) -> Done ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().get("/act", act, public: true).ready() catch e => panic(`{{e}}`)
+    const app = rath.new().get("/act", act, access: Access.Public).ready() catch e => panic(`{{e}}`)
     const answer = app.handle(rath.request("GET", "/act"))
     const problem = json.parse(answer.body.text() ?? "") catch _ => json.of(0)
     print(answer.status)

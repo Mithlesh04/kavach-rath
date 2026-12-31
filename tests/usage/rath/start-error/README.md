@@ -1,6 +1,6 @@
 # rath.StartError
 
-`StartError` is why an app can't start: `BadRoute(error: RouteError)`, `NoSuchField(pattern, name)`, `NoAuth(pattern)`, `PublicWithRoles(pattern)`, `PublicWithCallers(pattern)`, `BadCors(error: PolicyError)`, `Listen(error: NetError)` and `Serve(error: NetError)`. `ready` fails with the first six; `run` with all of them. Documented in the [rath README](../../../../packages/rath/README.md), [design/architecture.md](../../../../docs/design/architecture.md#start-up-checks) and [decision 0003](../../../../docs/decisions/0003-secure-by-default.md). The checks that make each variant are in [app-ready](../app-ready/README.md).
+`StartError` is why an app can't start: `BadRoute(error: RouteError)`, `NotARecord(pattern)`, `NoSuchField(pattern, name)`, `NoAuth(pattern)`, `PublicWithRoles(pattern)`, `PublicWithCallers(pattern)`, `BadCors(error: PolicyError)`, `NoSuchRoute(route)`, `Listen(error: NetError)` and `Serve(error: NetError)`. `ready` fails with the first eight; `run` with all of them. Documented in the [rath README](../../../../packages/rath/README.md), [design/architecture.md](../../../../docs/design/architecture.md#start-up-checks) and [decision 0003](../../../../docs/decisions/0003-secure-by-default.md). The checks that make each variant are in [app-ready](../app-ready/README.md).
 
 | Case | Category | Check | About |
 |---|---|---|---|

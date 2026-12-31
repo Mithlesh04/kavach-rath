@@ -1,6 +1,6 @@
 # rath.App.post
 
-`app.post(pattern, handler, public: false, status: 200, roles: [], callers: []) -> App<S>` adds a `POST` route answered by a typed handler `fn(P, Ctx<S>) -> R ! E`, where `E` implements `Status`. The input record `P` is filled from the path, the query and a JSON body; `status` is the success status (`201` for something made). A body must be a JSON object sent as `application/json`; a field the record doesn't have is refused. Documented in [guide 2](../../../../docs/guide/02-handlers-and-input.md), [guide 3](../../../../docs/guide/03-errors.md) and the [rath README](../../../../packages/rath/README.md); the rules on input in [decision 0003](../../../../docs/decisions/0003-secure-by-default.md).
+`app.post(pattern, handler, access: Access.SignedIn, status: 200, roles: [], callers: []) -> App<S>` adds a `POST` route answered by a typed handler `fn(P, Ctx<S>) -> R ! E`, where `E` implements `Status`. The input record `P` is filled from the path, the query and a JSON body; `status` is the success status (`201` for something made). A body must be a JSON object sent as `application/json`; a field the record doesn't have is refused. Documented in [guide 2](../../../../docs/guide/02-handlers-and-input.md), [guide 3](../../../../docs/guide/03-errors.md) and the [rath README](../../../../packages/rath/README.md); the rules on input in [decision 0003](../../../../docs/decisions/0003-secure-by-default.md).
 
 | Case | Category | Check | About |
 |---|---|---|---|

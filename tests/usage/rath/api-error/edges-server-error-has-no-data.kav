@@ -13,7 +13,7 @@
 
 use std.json
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 
 type Health {
     ok: Bool
@@ -24,7 +24,7 @@ fn ready(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().get("/ready", ready, public: true).ready() catch e => panic(`{e}`)
+    const app = rath.new().get("/ready", ready, access: Access.Public).ready() catch e => panic(`{e}`)
     const answer = app.handle(rath.request("GET", "/ready"))
     const problem = json.parse(answer.body.text() ?? "") catch _ => json.of(0)
     print(answer.status)

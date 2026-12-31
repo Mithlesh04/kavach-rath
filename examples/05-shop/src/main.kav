@@ -15,7 +15,7 @@ use cors
 use files
 use uploads
 use rath
-use rath.{ApiError, Ctx, NoInput}
+use rath.{Access, ApiError, Ctx, NoInput}
 use settings
 use app.{Shop}
 use users.handlers
@@ -57,19 +57,19 @@ fn main() ! Error uses Net, Env, Console, Fs, Clock {
     try rath.app(shop)
         .auth_session(key)
         .cors(cors.Policy(origins: s.origins, credentials: true))
-        .get("/health", health, public: true)
-        .post("/sign-up", handlers.sign_up, public: true, status: 201)
-        .post("/sign-in", handlers.sign_in, public: true)
+        .get("/health", health, access: Access.Public)
+        .post("/sign-up", handlers.sign_up, access: Access.Public, status: 201)
+        .post("/sign-in", handlers.sign_in, access: Access.Public)
         .post("/sign-out", handlers.sign_out)
         .get("/me", handlers.me)
         .get("/orders", order_handlers.mine)
         .post("/orders", order_handlers.place, status: 201)
         .delete("/orders/:id", order_handlers.cancel)
         .get("/admin/orders", order_handlers.every, roles: ["admin"])
-        .docs("/docs", public: true, title: "Shop", version: "1.0.0")
+        .docs("/docs", access: Access.Public, title: "Shop", version: "1.0.0")
         .compress()
-        .raw("GET", "/assets/*path", (r, p, _) => files.serve(r, s.public_dir, p["path"] ?? ""), public: true)
-        .raw("GET", "/", (r, _, _) => files.serve(r, s.public_dir, ""), public: true)
+        .raw("GET", "/assets/*path", (r, p, _) => files.serve(r, s.public_dir, p["path"] ?? ""), access: Access.Public)
+        .raw("GET", "/", (r, _, _) => files.serve(r, s.public_dir, ""), access: Access.Public)
         .raw("POST", "/photos", (r, _, _) => photo(r, s.upload_dir))
         .run(`127.0.0.1:{s.port}`)
 }

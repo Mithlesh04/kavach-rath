@@ -11,7 +11,7 @@
 // expect output: GET
 
 use rath
-use rath.{ApiError, App, Ctx, NoState}
+use rath.{Access, ApiError, App, Ctx, NoState}
 
 type Setting {
     name: String
@@ -27,8 +27,8 @@ fn change(input: Setting, _: Ctx<NoState>) -> Setting ! ApiError {
 
 /// The settings app; read-only leaves out the route that changes them.
 fn settings(read_only: Bool) -> App<NoState> {
-    const base = rath.new().get("/settings/:name", show, public: true)
-    if read_only { base } else { base.put("/settings/:name", change, public: true) }
+    const base = rath.new().get("/settings/:name", show, access: Access.Public)
+    if read_only { base } else { base.put("/settings/:name", change, access: Access.Public) }
 }
 
 fn main() {

@@ -11,7 +11,7 @@ stdin = "{body.body}"
 template = '''
 use std.io
 use rath
-use rath.{ApiError, AuthError, Ctx, NoState, User}
+use rath.{Access, ApiError, AuthError, Ctx, NoState, User}
 
 /// What a client sends to place an order.
 type NewOrder {
@@ -56,7 +56,7 @@ method = [
   { name = "patch", call = "patch", verb = "PATCH" },
 ]
 access = [
-  { name = "public",    args = ", public: true", token = "" },
+  { name = "public",    args = ", access: Access.Public", token = "" },
   { name = "signed-in", args = "",               token = "t-anna" },
 ]
 body = { from = "values", family = "body-shape", name = ["unknown-field", "missing-field", "wrong-type", "empty"] }

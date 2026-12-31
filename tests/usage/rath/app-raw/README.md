@@ -1,6 +1,6 @@
 # rath.App.raw
 
-`app.raw(method, pattern, handler, public: false, roles: [], callers: []) -> App<S>` adds a route answered by a function of the raw request: `fn(Request, {String: String}, Ctx<S>) -> Response`, which gets the path's named pieces. It is for files, uploads, WebSockets and event streams; Rath still refuses unsafe paths, checks sign-in, roles and callers, and adds the safety headers, but doesn't read the body, and the route is left out of the API docs. Documented in [guide 2](../../../../docs/guide/02-handlers-and-input.md#raw-routes) and the [rath README](../../../../packages/rath/README.md).
+`app.raw(method, pattern, handler, access: Access.SignedIn, roles: [], callers: []) -> App<S>` adds a route answered by a function of the raw request: `fn(Request, {String: String}, Ctx<S>) -> Response`, which gets the path's named pieces. It is for files, uploads, WebSockets and event streams; Rath still refuses unsafe paths, checks sign-in, roles and callers, and adds the safety headers, but doesn't read the body, and the route is left out of the API docs. Documented in [guide 2](../../../../docs/guide/02-handlers-and-input.md#raw-routes) and the [rath README](../../../../packages/rath/README.md).
 
 | Case | Category | Check | About |
 |---|---|---|---|

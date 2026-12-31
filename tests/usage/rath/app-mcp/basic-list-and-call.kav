@@ -11,7 +11,7 @@
 
 use std.json
 use rath
-use rath.{ApiError, Ctx, NoState}
+use rath.{Access, ApiError, Ctx, NoState}
 
 type OrderId {
     id: Int
@@ -28,7 +28,7 @@ fn find(input: OrderId, _: Ctx<NoState>) -> Order ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().get("/orders/:id", find, public: true).mcp(["GET /orders/:id"]).ready() catch e => panic(`{e}`)
+    const app = rath.new().get("/orders/:id", find, access: Access.Public).mcp(["GET /orders/:id"]).ready() catch e => panic(`{e}`)
     const listed = app.handle(rath.request("POST", "/mcp", body: `\{"jsonrpc":"2.0","id":1,"method":"tools/list"}`))
     const tools = json.parse(listed.body.text() ?? "") catch _ => json.of(0)
     print(tools["result"]["tools"][0]["name"].text() ?? "")

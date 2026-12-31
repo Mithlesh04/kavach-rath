@@ -5,7 +5,7 @@
 // "Authorize" with the token `demo-anna` or `demo-liam`.
 
 use rath
-use rath.{ApiError, AuthError, Ctx, NoInput, StartError, User}
+use rath.{Access, ApiError, AuthError, Ctx, NoInput, StartError, User}
 use cors
 use orders
 use store
@@ -38,11 +38,11 @@ fn main() ! Error uses Net, Env {
     try rath.app(store.new())
         .auth(sign_in)
         .cors(shop)
-        .get("/health", health, public: true)
+        .get("/health", health, access: Access.Public)
         .get("/orders", orders.list)
         .post("/orders", orders.create, status: 201)
         .get("/orders/:id", orders.get)
         .delete("/orders/:id", orders.cancel)
-        .docs("/docs", public: true, title: "Orders", version: "1.0.0")
+        .docs("/docs", access: Access.Public, title: "Orders", version: "1.0.0")
         .run(`127.0.0.1:{port}`)
 }

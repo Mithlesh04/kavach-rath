@@ -12,7 +12,7 @@
 
 use ratelimit
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 
 type Menu {
     items: [String]
@@ -24,7 +24,7 @@ fn menu(_: NoInput, _: Ctx<NoState>) -> Menu ! ApiError {
 
 fn main() {
     const app = rath.new()
-        .get("/menu", menu, public: true)
+        .get("/menu", menu, access: Access.Public)
         .attempt_limit(ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 1))
         .ready() catch e => panic(`{e}`)
     for _ in 0..3 {

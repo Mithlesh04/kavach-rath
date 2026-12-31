@@ -9,6 +9,8 @@
 // expect output: 200
 
 use rath
+
+use rath.{Access}
 use realtime
 use realtime.{Events}
 
@@ -20,7 +22,7 @@ fn feed(out: Events<Order>) ! NetError uses Net {
 
 fn main() {
     const app = rath.new()
-        .raw("GET", "/feed", (r, _, _) => realtime.events<Order>(r, out => try feed(out)), public: true)
+        .raw("GET", "/feed", (r, _, _) => realtime.events<Order>(r, out => try feed(out)), access: Access.Public)
         .ready() catch e => panic(`{e}`)
     print(app.handle(rath.request("GET", "/feed")).status)
 }

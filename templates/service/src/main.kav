@@ -6,7 +6,7 @@ use std.cli
 use config
 use cors
 use rath
-use rath.{ApiError, App, Ctx, NoInput}
+use rath.{Access, ApiError, App, Ctx, NoInput}
 use auth.jwt
 use auth.jwt.{Key}
 use settings
@@ -33,11 +33,11 @@ fn service(s: Settings, key: Key) -> App<State>
     rath.app(State(items: store.new_items()))
         .auth_jwt([key], s.issuer, s.audience)
         .cors(cors.Policy(origins: s.origins))
-        .get("/health", health, public: true)
+        .get("/health", health, access: Access.Public)
         .post("/items", items.add, status: 201)
         .get("/items", items.mine)
         .get("/items/:id", items.one)
-        .docs("/docs", public: s.docs_public, title: "Service")
+        .docs("/docs", access: if s.docs_public { Access.Public } else { Access.SignedIn }, title: "Service")
 }
 
 fn main() ! Error uses Net, Env, Console {

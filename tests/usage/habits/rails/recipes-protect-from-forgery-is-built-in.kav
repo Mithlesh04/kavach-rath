@@ -10,7 +10,7 @@
 // expect output: 403
 
 use rath
-use rath.{ApiError, Ctx, NoState, User}
+use rath.{Access, ApiError, Ctx, NoState, User}
 
 type SignIn {
     name: String
@@ -49,7 +49,7 @@ fn place(input: NewOrder, ctx: Ctx<NoState>) -> Order ! ApiError {
 fn main() {
     const app = rath.new()
         .auth_session(session_key())
-        .post("/sign-in", sign_in, public: true)
+        .post("/sign-in", sign_in, access: Access.Public)
         .post("/orders", place, status: 201)
         .ready() catch e => panic(`{e}`)
     const set = app.handle(rath.request("POST", "/sign-in", body: `\{"name":"anna"}`)).header("set-cookie") ?? ""

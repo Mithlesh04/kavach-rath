@@ -8,7 +8,7 @@ source = "ai"
 uses = "rath.new, rath.App.ready, rath.App.handle, rath.request"
 template = '''
 use rath
-use rath.{ApiError, Ctx, NoState}
+use rath.{Access, ApiError, Ctx, NoState}
 
 type Removal {
 {fields}
@@ -19,7 +19,7 @@ fn remove(input: Removal, _: Ctx<NoState>) -> Removal ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().delete("{pattern}", remove, public: true).ready() catch e => panic(`{{e}}`)
+    const app = rath.new().delete("{pattern}", remove, access: Access.Public).ready() catch e => panic(`{{e}}`)
     const answer = app.handle(rath.request("DELETE", "{path}"))
     print(answer.status)
     print(answer.body.text() ?? "")

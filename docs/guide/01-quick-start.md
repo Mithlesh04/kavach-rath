@@ -26,7 +26,7 @@ Kavach grants a dependency only the capabilities in its `can` list (Kavach spec 
 
 ```kavach
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState, StartError}
+use rath.{Access, ApiError, Ctx, NoInput, NoState, StartError}
 
 /// A greeting.
 type Hello {
@@ -50,9 +50,9 @@ fn greet(input: Greet, ctx: Ctx<NoState>) -> Hello ! ApiError {
 
 fn main() ! StartError uses Net {
     try rath.new()
-        .get("/", hello, public: true)
-        .get("/greet/:name", greet, public: true)
-        .docs("/docs", public: true, title: "Hello")
+        .get("/", hello, access: Access.Public)
+        .get("/greet/:name", greet, access: Access.Public)
+        .docs("/docs", access: Access.Public, title: "Hello")
         .run("127.0.0.1:8080")
 }
 ```
@@ -70,7 +70,7 @@ Open `http://127.0.0.1:8080/docs` for Swagger UI.
 
 - Each handler is a plain function: **one input record and a context in, a result or an error out**.
 - `:name` in the path fills the `name` field of `Greet`. A missing or wrong field is a 422 listing every problem, before your code runs.
-- `public: true` is needed because **every route needs sign-in by default** (chapter 5). Without it, and without `.auth(…)`, the app refuses to start.
+- `access: Access.Public` is needed because **every route needs sign-in by default** (chapter 5). Without it, and without `.auth(…)`, the app refuses to start.
 - The result is sent as JSON, with security headers and an `x-request-id`.
 - `/docs` describes both routes from their types.
 

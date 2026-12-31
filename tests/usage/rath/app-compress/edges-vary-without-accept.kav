@@ -10,7 +10,7 @@
 // expect output: accept-encoding
 
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 
 type Many {
     items: [String]
@@ -25,7 +25,7 @@ fn many(_: NoInput, _: Ctx<NoState>) -> Many ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().get("/many", many, public: true).compress().ready() catch e => panic(`{e}`)
+    const app = rath.new().get("/many", many, access: Access.Public).compress().ready() catch e => panic(`{e}`)
     const answer = app.handle(rath.request("GET", "/many"))
     print(answer.header("content-encoding") ?? "none")
     print(answer.header("vary") ?? "none")

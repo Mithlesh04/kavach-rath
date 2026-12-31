@@ -10,7 +10,7 @@
 // expect output: /orders/8
 
 use rath
-use rath.{ApiError, Ctx, NoState}
+use rath.{Access, ApiError, Ctx, NoState}
 
 type NewOrder {
     item: String
@@ -27,7 +27,7 @@ fn create(input: NewOrder, ctx: Ctx<NoState>) -> Order ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().post("/orders", create, public: true, status: 201).ready() catch e => panic(`{e}`)
+    const app = rath.new().post("/orders", create, access: Access.Public, status: 201).ready() catch e => panic(`{e}`)
     const answer = app.handle(rath.request("POST", "/orders", body: `\{"item":"pen"}`))
     print(answer.status)
     print(answer.header("location") ?? "none")

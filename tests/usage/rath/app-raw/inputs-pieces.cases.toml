@@ -10,8 +10,9 @@ template = '''
 use std.http
 use rath
 
+use rath.{Access}
 fn main() {
-    const app = rath.new().raw("GET", "{pattern}", (_, pieces, _) => http.text(200, pieces["{name}"] ?? "none"), public: true).ready() catch e => panic(`{{e}}`)
+    const app = rath.new().raw("GET", "{pattern}", (_, pieces, _) => http.text(200, pieces["{name}"] ?? "none"), access: Access.Public).ready() catch e => panic(`{{e}}`)
     const answer = app.handle(rath.request("GET", "{path}"))
     print(answer.status)
     print(answer.body.text() ?? "")

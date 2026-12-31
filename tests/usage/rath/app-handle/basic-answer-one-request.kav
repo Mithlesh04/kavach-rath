@@ -11,7 +11,7 @@
 // expect output: {"message":"hello, anna"}
 
 use rath
-use rath.{ApiError, Ctx, NoState}
+use rath.{Access, ApiError, Ctx, NoState}
 
 type Greet {
     name: String
@@ -26,7 +26,7 @@ fn greet(input: Greet, _: Ctx<NoState>) -> Hello ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().get("/greet/:name", greet, public: true).ready() catch e => panic(`{e}`)
+    const app = rath.new().get("/greet/:name", greet, access: Access.Public).ready() catch e => panic(`{e}`)
     const answer = app.handle(rath.request("GET", "/greet/anna"))
     print(answer.status)
     print(answer.header("content-type") ?? "")

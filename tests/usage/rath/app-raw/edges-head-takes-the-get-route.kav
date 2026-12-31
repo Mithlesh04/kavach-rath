@@ -11,7 +11,8 @@
 use std.http
 use rath
 
+use rath.{Access}
 fn main() {
-    const app = rath.new().raw("GET", "/report", (_, _, _) => http.text(200, "the report"), public: true).ready() catch e => panic(`{e}`)
+    const app = rath.new().raw("GET", "/report", (_, _, _) => http.text(200, "the report"), access: Access.Public).ready() catch e => panic(`{e}`)
     print(app.handle(rath.request("HEAD", "/report")).status)
 }

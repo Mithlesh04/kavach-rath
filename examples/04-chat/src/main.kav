@@ -6,6 +6,8 @@
 // Run: kavach run --native src/main.kav, then connect to ws://127.0.0.1:8095/chat
 
 use rath
+
+use rath.{Access}
 use realtime
 use realtime.{Events, Socket}
 use realtime.room
@@ -50,7 +52,7 @@ fn main() ! Error uses Net, Env {
     const hall = room.new_room<ChatOut>()
     const news = room.new_room<Feed>()
     try rath.new()
-        .raw("GET", "/chat", (r, _, _) => realtime.socket<ChatIn, ChatOut>(r, ws => try chat(ws, hall, news, realtime.address_of(r))), public: true)
-        .raw("GET", "/feed", (r, _, _) => realtime.events<Feed>(r, out => try feed(out, news, realtime.address_of(r))), public: true)
+        .raw("GET", "/chat", (r, _, _) => realtime.socket<ChatIn, ChatOut>(r, ws => try chat(ws, hall, news, realtime.address_of(r))), access: Access.Public)
+        .raw("GET", "/feed", (r, _, _) => realtime.events<Feed>(r, out => try feed(out, news, realtime.address_of(r))), access: Access.Public)
         .run(`127.0.0.1:{port}`)
 }

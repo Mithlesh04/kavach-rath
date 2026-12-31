@@ -11,7 +11,7 @@
 
 use std.time
 use rath
-use rath.{ApiError, Ctx}
+use rath.{Access, ApiError, Ctx}
 use jobs
 use jobs.memory
 use jobs.memory.{MemoryQueue}
@@ -37,7 +37,7 @@ test "revived, then not found" uses Net, Clock, Random {
     const queue = memory.new()
     const id = queue.add("mail", "{}", 0, "", 0) catch e => panic(`{e}`)
     queue.bury(id, "broken") catch e => panic(`{e}`)
-    const app = rath.app(Ops(queue: queue)).post("/jobs/revive", revive_job, public: true).ready() catch e => panic(`{e}`)
+    const app = rath.app(Ops(queue: queue)).post("/jobs/revive", revive_job, access: Access.Public).ready() catch e => panic(`{e}`)
     const body = `\{"id":"{id}"}`
     assert app.handle(rath.request("POST", "/jobs/revive", body: body)).status == 200
     assert app.handle(rath.request("POST", "/jobs/revive", body: body)).status == 404

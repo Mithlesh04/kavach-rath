@@ -9,7 +9,7 @@ uses = "cors.Policy, rath.App.ready, rath.StartError"
 template = '''
 use cors
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 
 type Health {
     ok: Bool
@@ -20,7 +20,7 @@ fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().cors({policy}).get("/health", health, public: true).ready() catch e => {
+    const app = rath.new().cors({policy}).get("/health", health, access: Access.Public).ready() catch e => {
         print(e)
         return
     }

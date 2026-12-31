@@ -12,7 +12,7 @@
 
 use cors
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 
 type Health {
     ok: Bool
@@ -23,7 +23,7 @@ fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().cors(cors.Policy(origins: ["https://shop.example"])).get("/health", health, public: true).ready() catch e => panic(`{e}`)
+    const app = rath.new().cors(cors.Policy(origins: ["https://shop.example"])).get("/health", health, access: Access.Public).ready() catch e => panic(`{e}`)
     const answer = app.handle(rath.request("GET", "/health"))
     print(answer.status)
     print(answer.header("access-control-allow-origin") ?? "none")

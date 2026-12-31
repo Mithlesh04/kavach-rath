@@ -8,7 +8,7 @@ source = "ai"
 uses = "rath.new, rath.App.ready, rath.App.handle, rath.request"
 template = '''
 use rath
-use rath.{ApiError, Ctx, NoState}
+use rath.{Access, ApiError, Ctx, NoState}
 
 /// The piece of the path the route names.
 type Ref {
@@ -20,7 +20,7 @@ fn show(input: Ref, _: Ctx<NoState>) -> Ref ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().get("{pattern}", show, public: true).ready() catch e => panic(`{{e}}`)
+    const app = rath.new().get("{pattern}", show, access: Access.Public).ready() catch e => panic(`{{e}}`)
     const answer = app.handle(rath.request("GET", "{path}"))
     print(answer.status)
     print(answer.body.text() ?? "")

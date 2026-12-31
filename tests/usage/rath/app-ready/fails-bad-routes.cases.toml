@@ -9,7 +9,7 @@ uses = "rath.new, rath.App.raw, rath.App.cors, rath.StartError, cors.Policy"
 template = '''
 use std.http
 use rath
-use rath.{Ctx, NoState}
+use rath.{Access, Ctx, NoState}
 use cors
 
 fn ok(_: Request, _: {String: String}, _: Ctx<NoState>) -> Response {
@@ -30,18 +30,18 @@ fn main() {
 expect_output = ["{error}"]
 columns = ["case", "policy", "routes", "error"]
 rows = [
-  ["a-pattern-without-a-slash",  'cors.Policy(origins: ["https://shop.example"])', '.raw("GET", "orders", ok, public: true)',                                         'BadRoute(error: BadPattern(error: NoLeadingSlash(pattern: "orders")))'],
-  ["an-empty-piece",             'cors.Policy(origins: ["https://shop.example"])', '.raw("GET", "/orders/", ok, public: true)',                                       'BadRoute(error: BadPattern(error: EmptyPiece(pattern: "/orders/")))'],
-  ["a-capital-name",             'cors.Policy(origins: ["https://shop.example"])', '.raw("GET", "/:Id", ok, public: true)',                                           'BadRoute(error: BadPattern(error: BadName(pattern: "/:Id", name: "Id")))'],
-  ["a-rest-piece-not-last",      'cors.Policy(origins: ["https://shop.example"])', '.raw("GET", "/*a/b", ok, public: true)',                                          'BadRoute(error: BadPattern(error: RestNotLast(pattern: "/*a/b")))'],
-  ["a-name-used-twice",          'cors.Policy(origins: ["https://shop.example"])', '.raw("GET", "/:id/:id", ok, public: true)',                                       'BadRoute(error: BadPattern(error: SameNameTwice(pattern: "/:id/:id", name: "id")))'],
-  ["a-route-added-twice",        'cors.Policy(origins: ["https://shop.example"])', '.raw("GET", "/orders/:id", ok, public: true).raw("GET", "/orders/:id", ok, public: true)', 'BadRoute(error: Taken(method: "GET", pattern: "/orders/:id"))'],
-  ["one-place-two-names",        'cors.Policy(origins: ["https://shop.example"])', '.raw("GET", "/users/:id", ok, public: true).raw("GET", "/users/:name/x", ok, public: true)', 'BadRoute(error: NameClash(pattern: "/users/:name/x", name: "name", other: "id"))'],
-  ["a-lowercase-method",         'cors.Policy(origins: ["https://shop.example"])', '.raw("get", "/orders", ok, public: true)',                                        'BadRoute(error: BadMethod(method: "get"))'],
-  ["a-public-route-with-roles",  'cors.Policy(origins: ["https://shop.example"])', '.raw("GET", "/open", ok, public: true, roles: ["admin"])',                         'PublicWithRoles(pattern: "/open")'],
-  ["a-public-route-with-callers", 'cors.Policy(origins: ["https://shop.example"])', '.raw("GET", "/open", ok, public: true, callers: ["billing"])',                     'PublicWithCallers(pattern: "/open")'],
+  ["a-pattern-without-a-slash",  'cors.Policy(origins: ["https://shop.example"])', '.raw("GET", "orders", ok, access: Access.Public)',                                         'BadRoute(error: BadPattern(error: NoLeadingSlash(pattern: "orders")))'],
+  ["an-empty-piece",             'cors.Policy(origins: ["https://shop.example"])', '.raw("GET", "/orders/", ok, access: Access.Public)',                                       'BadRoute(error: BadPattern(error: EmptyPiece(pattern: "/orders/")))'],
+  ["a-capital-name",             'cors.Policy(origins: ["https://shop.example"])', '.raw("GET", "/:Id", ok, access: Access.Public)',                                           'BadRoute(error: BadPattern(error: BadName(pattern: "/:Id", name: "Id")))'],
+  ["a-rest-piece-not-last",      'cors.Policy(origins: ["https://shop.example"])', '.raw("GET", "/*a/b", ok, access: Access.Public)',                                          'BadRoute(error: BadPattern(error: RestNotLast(pattern: "/*a/b")))'],
+  ["a-name-used-twice",          'cors.Policy(origins: ["https://shop.example"])', '.raw("GET", "/:id/:id", ok, access: Access.Public)',                                       'BadRoute(error: BadPattern(error: SameNameTwice(pattern: "/:id/:id", name: "id")))'],
+  ["a-route-added-twice",        'cors.Policy(origins: ["https://shop.example"])', '.raw("GET", "/orders/:id", ok, access: Access.Public).raw("GET", "/orders/:id", ok, access: Access.Public)', 'BadRoute(error: Taken(method: "GET", pattern: "/orders/:id"))'],
+  ["one-place-two-names",        'cors.Policy(origins: ["https://shop.example"])', '.raw("GET", "/users/:id", ok, access: Access.Public).raw("GET", "/users/:name/x", ok, access: Access.Public)', 'BadRoute(error: NameClash(pattern: "/users/:name/x", name: "name", other: "id"))'],
+  ["a-lowercase-method",         'cors.Policy(origins: ["https://shop.example"])', '.raw("get", "/orders", ok, access: Access.Public)',                                        'BadRoute(error: BadMethod(method: "get"))'],
+  ["a-public-route-with-roles",  'cors.Policy(origins: ["https://shop.example"])', '.raw("GET", "/open", ok, access: Access.Public, roles: ["admin"])',                         'PublicWithRoles(pattern: "/open")'],
+  ["a-public-route-with-callers", 'cors.Policy(origins: ["https://shop.example"])', '.raw("GET", "/open", ok, access: Access.Public, callers: ["billing"])',                     'PublicWithCallers(pattern: "/open")'],
   ["sign-in-but-no-auth",        'cors.Policy(origins: ["https://shop.example"])', '.raw("GET", "/orders", ok)',                                                      'NoAuth(pattern: "/orders")'],
-  ["any-origin-with-credentials", 'cors.Policy(origins: ["*"], credentials: true)', '.raw("GET", "/health", ok, public: true)',                                        'BadCors(error: AnyOriginWithCredentials)'],
-  ["the-null-origin",            'cors.Policy(origins: ["null"])',                 '.raw("GET", "/health", ok, public: true)',                                        'BadCors(error: BadOrigin(origin: "null", reason: "the origin null is never allowed: sandboxed pages and files send it"))'],
-  ["an-origin-with-a-path",      'cors.Policy(origins: ["https://a.com/"])',       '.raw("GET", "/health", ok, public: true)',                                        'BadCors(error: BadOrigin(origin: "https://a.com/", reason: "an origin has no path"))'],
+  ["any-origin-with-credentials", 'cors.Policy(origins: ["*"], credentials: true)', '.raw("GET", "/health", ok, access: Access.Public)',                                        'BadCors(error: AnyOriginWithCredentials)'],
+  ["the-null-origin",            'cors.Policy(origins: ["null"])',                 '.raw("GET", "/health", ok, access: Access.Public)',                                        'BadCors(error: BadOrigin(origin: "null", reason: "the origin null is never allowed: sandboxed pages and files send it"))'],
+  ["an-origin-with-a-path",      'cors.Policy(origins: ["https://a.com/"])',       '.raw("GET", "/health", ok, access: Access.Public)',                                        'BadCors(error: BadOrigin(origin: "https://a.com/", reason: "an origin has no path"))'],
 ]

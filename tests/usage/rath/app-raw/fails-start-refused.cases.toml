@@ -10,6 +10,7 @@ template = '''
 use std.http
 use rath
 
+use rath.{Access}
 fn main() {
     const app = rath.new().raw({args}).ready() catch e => {
         print(e)
@@ -22,12 +23,12 @@ expect_output = ["{error}"]
 columns = ["case", "how", "args", "error"]
 rows = [
   ["needs-sign-in-no-auth", "that needs sign-in, in an app with no auth", '"GET", "/files/*path", (_, _, _) => http.text(200, "a file")',                                    'NoAuth(pattern: "/files/*path")'],
-  ["public-with-roles",     "that is public and names roles",             '"GET", "/files/*path", (_, _, _) => http.text(200, "a file"), public: true, roles: ["admin"]',     'PublicWithRoles(pattern: "/files/*path")'],
-  ["public-with-callers",   "that is public and names callers",           '"GET", "/files/*path", (_, _, _) => http.text(200, "a file"), public: true, callers: ["billing"]', 'PublicWithCallers(pattern: "/files/*path")'],
-  ["lowercase-method",      "whose method is not in capitals",            '"get", "/files/*path", (_, _, _) => http.text(200, "a file"), public: true',                        'BadRoute(error: BadMethod(method: "get"))'],
-  ["rest-not-last",         "whose *name piece is not last",              '"GET", "/files/*path/raw", (_, _, _) => http.text(200, "a file"), public: true',                    'BadRoute(error: BadPattern(error: RestNotLast(pattern: "/files/*path/raw")))'],
-  ["no-leading-slash",      "whose pattern doesn't start with /",         '"GET", "files/*path", (_, _, _) => http.text(200, "a file"), public: true',                         'BadRoute(error: BadPattern(error: NoLeadingSlash(pattern: "files/*path")))'],
-  ["trailing-slash",        "whose pattern ends with /",                  '"GET", "/files/", (_, _, _) => http.text(200, "a file"), public: true',                             'BadRoute(error: BadPattern(error: EmptyPiece(pattern: "/files/")))'],
-  ["capital-name",          "whose piece name has a capital",             '"GET", "/files/:Name", (_, _, _) => http.text(200, "a file"), public: true',                        'BadRoute(error: BadPattern(error: BadName(pattern: "/files/:Name", name: "Name")))'],
-  ["same-name-twice",       "that names one piece twice",                 '"GET", "/files/:id/:id", (_, _, _) => http.text(200, "a file"), public: true',                      'BadRoute(error: BadPattern(error: SameNameTwice(pattern: "/files/:id/:id", name: "id")))'],
+  ["public-with-roles",     "that is public and names roles",             '"GET", "/files/*path", (_, _, _) => http.text(200, "a file"), access: Access.Public, roles: ["admin"]',     'PublicWithRoles(pattern: "/files/*path")'],
+  ["public-with-callers",   "that is public and names callers",           '"GET", "/files/*path", (_, _, _) => http.text(200, "a file"), access: Access.Public, callers: ["billing"]', 'PublicWithCallers(pattern: "/files/*path")'],
+  ["lowercase-method",      "whose method is not in capitals",            '"get", "/files/*path", (_, _, _) => http.text(200, "a file"), access: Access.Public',                        'BadRoute(error: BadMethod(method: "get"))'],
+  ["rest-not-last",         "whose *name piece is not last",              '"GET", "/files/*path/raw", (_, _, _) => http.text(200, "a file"), access: Access.Public',                    'BadRoute(error: BadPattern(error: RestNotLast(pattern: "/files/*path/raw")))'],
+  ["no-leading-slash",      "whose pattern doesn't start with /",         '"GET", "files/*path", (_, _, _) => http.text(200, "a file"), access: Access.Public',                         'BadRoute(error: BadPattern(error: NoLeadingSlash(pattern: "files/*path")))'],
+  ["trailing-slash",        "whose pattern ends with /",                  '"GET", "/files/", (_, _, _) => http.text(200, "a file"), access: Access.Public',                             'BadRoute(error: BadPattern(error: EmptyPiece(pattern: "/files/")))'],
+  ["capital-name",          "whose piece name has a capital",             '"GET", "/files/:Name", (_, _, _) => http.text(200, "a file"), access: Access.Public',                        'BadRoute(error: BadPattern(error: BadName(pattern: "/files/:Name", name: "Name")))'],
+  ["same-name-twice",       "that names one piece twice",                 '"GET", "/files/:id/:id", (_, _, _) => http.text(200, "a file"), access: Access.Public',                      'BadRoute(error: BadPattern(error: SameNameTwice(pattern: "/files/:id/:id", name: "id")))'],
 ]

@@ -1,6 +1,6 @@
 // Item: rath.App.docs
 // Category: basic
-// About: docs("/docs", public: true) serves the OpenAPI document at /docs/openapi.json, with the title and version given.
+// About: docs("/docs", access: Access.Public) serves the OpenAPI document at /docs/openapi.json, with the title and version given.
 // Spec: guide 4, decision 0005
 // Since: 0.1.0
 // Source: ai
@@ -12,7 +12,7 @@
 
 use std.json
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 
 type Health {
     ok: Bool
@@ -25,8 +25,8 @@ fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
 
 fn main() {
     const app = rath.new()
-        .get("/health", health, public: true)
-        .docs("/docs", public: true, title: "Orders", version: "1.0.0")
+        .get("/health", health, access: Access.Public)
+        .docs("/docs", access: Access.Public, title: "Orders", version: "1.0.0")
         .ready() catch e => panic(`{e}`)
     const answer = app.handle(rath.request("GET", "/docs/openapi.json"))
     print(answer.status)

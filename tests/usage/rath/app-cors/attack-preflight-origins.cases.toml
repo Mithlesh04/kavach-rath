@@ -11,7 +11,7 @@ where = { family = "origin", name = ["other-site", "null", "suffix-trick", "pref
 template = '''
 use cors
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 
 type Done {
     ok: Bool
@@ -24,7 +24,7 @@ fn place(_: NoInput, _: Ctx<NoState>) -> Done ! ApiError {
 fn main() {
     const app = rath.new()
         .cors(cors.Policy(origins: ["https://shop.example"], credentials: true))
-        .post("/orders", place, public: true)
+        .post("/orders", place, access: Access.Public)
         .ready() catch e => panic(`{{e}}`)
     const headers = [
         Header(name: "origin", value: "{origin}"),

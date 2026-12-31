@@ -11,7 +11,7 @@
 // expect compile error
 
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 
 type Hello {
     message: String
@@ -22,7 +22,7 @@ fn hello(_: NoInput, _: Ctx<NoState>) -> Hello ! ApiError {
 }
 
 pub fn serve(address: String) {     // error: capability
-    rath.new().get("/", hello, public: true).run(address) catch e => print(e)
+    rath.new().get("/", hello, access: Access.Public).run(address) catch e => print(e)
 }
 
 fn main() {

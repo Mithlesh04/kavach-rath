@@ -3,7 +3,7 @@
 
 use ratelimit
 use rath
-use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+use rath.{Access, ApiError, AuthError, Ctx, NoInput, NoState, User}
 use throttle
 
 type Where {
@@ -33,7 +33,7 @@ fn app() -> App<NoState> {
         .auth(check)
         .tenants(Tenancy.Subdomain(base: "example.com"), known: exists)
         .get("/me", where)
-        .get("/open", where, public: true)
+        .get("/open", where, access: Access.Public)
         .ready() catch e => panic(`{e}`)
 }
 
@@ -68,7 +68,7 @@ test "each tenant has its own rate limit" {
     const a = rath.new()
         .tenants(Tenancy.Header(name: "x-tenant"))
         .rate_limit(ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 1), by: throttle.By.Tenant)
-        .get("/open", where, public: true)
+        .get("/open", where, access: Access.Public)
         .ready() catch e => panic(`{e}`)
     const acme = rath.request("GET", "/open", headers: [Header(name: "x-tenant", value: "acme")])
     const globex = rath.request("GET", "/open", headers: [Header(name: "x-tenant", value: "globex")])

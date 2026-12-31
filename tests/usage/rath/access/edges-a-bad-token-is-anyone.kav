@@ -1,0 +1,43 @@
+// Item: rath.Access
+// Category: edges
+// About: On an optional route a bad or expired token gives no user, not 401; every answer says no shared cache may keep it.
+// Spec: decision 0012, guide 5
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.auth, rath.request
+// expect output: 200 hello
+// expect output: no-store
+// expect output: true
+// expect output: 401
+
+use rath
+use rath.{Access, ApiError, AuthError, Ctx, NoInput, NoState, User}
+
+type Greeting {
+    text: String
+}
+
+fn greet(_: NoInput, ctx: Ctx<NoState>) -> Greeting ! ApiError {
+    Greeting(text: if ctx.user.signed_in() { `hello {ctx.user.id}` } else { "hello" })
+}
+
+fn sign_in(r: Request, _: NoState) -> User ! AuthError {
+    const token = rath.bearer(r) ?? fail AuthError.Missing
+    if token == "t-old" {
+        fail AuthError.Expired
+    }
+    fail AuthError.Invalid(reason: "unknown token")
+}
+
+fn main() {
+    const app = rath.new().auth(sign_in)
+        .get("/hello", greet, access: Access.Optional)
+        .get("/mine", greet)
+        .ready() catch e => panic(`{e}`)
+    const r = app.handle(rath.request("GET", "/hello", token: "t-old"))
+    print(r.status, if (r.body.text() ?? "").contains("hello anna") { "anna" } else { "hello" })
+    print(r.header("cache-control") ?? "")
+    print(r.headers.any(h => h.name == "vary" and h.value == "cookie, authorization"))
+    print(app.handle(rath.request("GET", "/mine", token: "t-old")).status)
+}

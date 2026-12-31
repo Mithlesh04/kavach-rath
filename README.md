@@ -6,7 +6,7 @@ Rath (रथ, "chariot") is a backend framework, in the family of FastAPI, NestJ
 
 ```kavach
 use rath
-use rath.{Ctx, NoState, StartError, Status}
+use rath.{Access, Ctx, NoState, StartError, Status}
 
 type NewOrder {
     item: String
@@ -40,7 +40,7 @@ fn main() ! StartError uses Net {
     try rath.new()
         .auth_jwt(keys, "https://id.example.com", "shop")   // every route needs sign-in…
         .post("/orders", create, status: 201)
-        .get("/health", health, public: true) // …unless it says public
+        .get("/health", health, access: Access.Public) // …unless it says public
         .docs("/docs")                        // OpenAPI + Swagger UI, from the types
         .run("0.0.0.0:8080")
 }

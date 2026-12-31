@@ -8,7 +8,7 @@ source = "ai"
 uses = "rath.new, rath.App.get, rath.App.handle, rath.request"
 template = '''
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 
 /// The request id the handler saw.
 type Seen {
@@ -21,7 +21,7 @@ fn seen(_: NoInput, ctx: Ctx<NoState>) -> Seen ! ApiError {
 
 fn main() {
     const given = "{id}"
-    const app = rath.new().get("/seen", seen, public: true).ready() catch e => panic(`{{e}}`)
+    const app = rath.new().get("/seen", seen, access: Access.Public).ready() catch e => panic(`{{e}}`)
     const answer = app.handle(rath.request("GET", "/seen", headers: [Header(name: "x-request-id", value: given)]))
     print(answer.body.text() == `\{"request_id":"{{given}}"}`)
 }

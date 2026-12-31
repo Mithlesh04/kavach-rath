@@ -16,7 +16,7 @@ Rath is secure by default: an app gets these protections without asking for them
 
 | Threat | What Rath does |
 |---|---|
-| A route left open by mistake | Every route needs sign-in unless it says `public: true`; an app with such routes and no `auth` doesn't start |
+| A route left open by mistake | Every route needs sign-in unless it says `access: Access.Public`; an app with such routes and no `auth` doesn't start |
 | Mass assignment (`"is_admin": true` in a body) | Body fields the input record doesn't have are refused (422) |
 | A body contradicting the path (`{"id": 9}` to `/orders/7`) | Refused (422) |
 | Path traversal and route bypass (`..`, `%2e%2e`, `%2F`, `\`, `//`) | Refused (400) before routing |

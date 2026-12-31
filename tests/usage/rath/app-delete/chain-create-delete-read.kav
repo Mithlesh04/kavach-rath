@@ -11,7 +11,7 @@
 // expect output: 404
 
 use rath
-use rath.{ApiError, Ctx}
+use rath.{Access, ApiError, Ctx}
 
 type Board {
     notes: Shared<{String: String}>
@@ -56,9 +56,9 @@ fn show(input: NoteRef, ctx: Ctx<Board>) -> Note ! ApiError {
 
 fn main() {
     const app = rath.app(Board(notes: Shared({:})))
-        .post("/notes", add, public: true, status: 201)
-        .delete("/notes/:name", remove, public: true)
-        .get("/notes/:name", show, public: true)
+        .post("/notes", add, access: Access.Public, status: 201)
+        .delete("/notes/:name", remove, access: Access.Public)
+        .get("/notes/:name", show, access: Access.Public)
         .ready() catch e => panic(`{e}`)
     print(app.handle(rath.request("POST", "/notes", body: `\{"name":"milk","text":"buy milk"}`)).status)
     print(app.handle(rath.request("DELETE", "/notes/milk")).status)

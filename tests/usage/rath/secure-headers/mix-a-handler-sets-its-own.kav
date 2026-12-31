@@ -12,6 +12,7 @@
 use std.http
 use rath
 
+use rath.{Access}
 fn framed(_: Request) -> Response {
     let answer = http.text(200, "a page that may be framed by its own site")
     answer.headers.push(Header(name: "x-frame-options", value: "SAMEORIGIN"))
@@ -19,7 +20,7 @@ fn framed(_: Request) -> Response {
 }
 
 fn main() {
-    const app = rath.new().raw("GET", "/widget", (r, _, _) => framed(r), public: true).ready() catch e => panic(`{e}`)
+    const app = rath.new().raw("GET", "/widget", (r, _, _) => framed(r), access: Access.Public).ready() catch e => panic(`{e}`)
     const answer = app.handle(rath.request("GET", "/widget"))
     print(answer.header("x-frame-options") ?? "missing")
     print(answer.header("x-content-type-options") ?? "missing")

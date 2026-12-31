@@ -8,7 +8,7 @@ source = "ai"
 uses = "rath.App.post, rath.App.put, rath.App.patch, rath.App.delete, rath.App.handle, rath.request"
 template = '''
 use rath
-use rath.{ApiError, Ctx}
+use rath.{Access, ApiError, Ctx}
 
 type Till {
     charges: Shared<Int>
@@ -30,10 +30,10 @@ fn main() {
     const till = Till(charges: Shared(0))
     const app = rath.app(till)
         .idempotency()
-        .post("/charges", charge, public: true)
-        .put("/charges", charge, public: true)
-        .patch("/charges", charge, public: true)
-        .delete("/charges", charge, public: true)
+        .post("/charges", charge, access: Access.Public)
+        .put("/charges", charge, access: Access.Public)
+        .patch("/charges", charge, access: Access.Public)
+        .delete("/charges", charge, access: Access.Public)
         .ready() catch e => panic(`{{e}}`)
     const r = rath.request("{method}", "/charges", body: `\{"amount":500}`, headers: [Header(name: "idempotency-key", value: "pay-7f3a")])
     const _first = app.handle(r)

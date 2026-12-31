@@ -10,7 +10,7 @@
 // expect test pass
 
 use rath
-use rath.{App, ApiError, AuthError, Ctx, User}
+use rath.{Access, ApiError, App, AuthError, Ctx, User}
 
 type Shop {
     name: String
@@ -48,8 +48,8 @@ fn my_app() -> App<Shop> {
     rath.app(Shop(name: "corner"))
         .auth(sign_in)
         .get("/orders/:id", order)
-        .post("/sign-up", sign_up, public: true, status: 201)
-        .docs("/docs", public: true)
+        .post("/sign-up", sign_up, access: Access.Public, status: 201)
+        .docs("/docs", access: Access.Public)
 }
 
 test "the app passes Rath's security audit" {

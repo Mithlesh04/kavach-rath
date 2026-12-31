@@ -1,6 +1,6 @@
 // Item: rath.App.get
 // Category: recipes
-// About: NestJS apps write a global guard plus a custom `@Public()` decorator for open routes; in Rath every route needs sign-in by default, and an open one says `public: true` where the routes are listed.
+// About: NestJS apps write a global guard plus a custom `@Public()` decorator for open routes; in Rath every route needs sign-in by default, and an open one says `access: Access.Public` where the routes are listed.
 // Spec: guide 5, decision 0003
 // Since: 0.1.0
 // Source: ai
@@ -11,7 +11,7 @@
 // expect output: 200
 
 use rath
-use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+use rath.{Access, ApiError, AuthError, Ctx, NoInput, NoState, User}
 
 type Health {
     ok: Bool
@@ -41,7 +41,7 @@ fn my_orders(_: NoInput, ctx: Ctx<NoState>) -> Orders ! ApiError {
 fn main() {
     const app = rath.new()
         .auth(sign_in)
-        .get("/health", health, public: true)
+        .get("/health", health, access: Access.Public)
         .get("/orders", my_orders)
         .ready() catch e => panic(`{e}`)
     print(app.handle(rath.request("GET", "/health")).status)

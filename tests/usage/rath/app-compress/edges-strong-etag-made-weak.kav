@@ -14,6 +14,7 @@ use std.http
 use std.json
 use rath
 
+use rath.{Access}
 /// A long JSON answer with the etag `tag`.
 fn tagged(tag: String) -> Response {
     const answer = http.json_response(200, json.of("a".repeat(2_000)))
@@ -22,8 +23,8 @@ fn tagged(tag: String) -> Response {
 
 fn main() {
     const app = rath.new()
-        .raw("GET", "/strong", (_, _, _) => tagged(`"v1"`), public: true)
-        .raw("GET", "/weak", (_, _, _) => tagged(`W/"v2"`), public: true)
+        .raw("GET", "/strong", (_, _, _) => tagged(`"v1"`), access: Access.Public)
+        .raw("GET", "/weak", (_, _, _) => tagged(`W/"v2"`), access: Access.Public)
         .compress()
         .ready() catch e => panic(`{e}`)
     const br = [Header(name: "accept-encoding", value: "br")]

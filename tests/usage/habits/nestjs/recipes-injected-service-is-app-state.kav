@@ -10,7 +10,7 @@
 // expect output: 404
 
 use rath
-use rath.{ApiError, Ctx}
+use rath.{Access, ApiError, Ctx}
 
 /// Prices, as a NestJS `PricesService` would give them.
 type Prices {
@@ -44,7 +44,7 @@ fn quote(input: Quote, ctx: Ctx<Shop>) -> Total ! ApiError {
 
 fn main() {
     const shop = Shop(prices: Prices(by_item: {"pen": 20, "ink": 45}))
-    const app = rath.app(shop).get("/quotes", quote, public: true).ready() catch e => panic(`{e}`)
+    const app = rath.app(shop).get("/quotes", quote, access: Access.Public).ready() catch e => panic(`{e}`)
     print(app.handle(rath.request("GET", "/quotes?item=pen&qty=3")).body.text() ?? "")
     print(app.handle(rath.request("GET", "/quotes?item=gold")).status)
 }

@@ -10,7 +10,7 @@
 // expect output: 403
 
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 
 type Done {
     ok: Bool
@@ -21,7 +21,7 @@ fn place(_: NoInput, _: Ctx<NoState>) -> Done ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().post("/orders", place, public: true).ready() catch e => panic(`{e}`)
+    const app = rath.new().post("/orders", place, access: Access.Public).ready() catch e => panic(`{e}`)
     const origin = Header(name: "origin", value: "https://shop.example")
     print(app.handle(rath.request("POST", "/orders", headers: [origin])).header("access-control-allow-origin") ?? "none")
     const asking = Header(name: "access-control-request-method", value: "POST")

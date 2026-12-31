@@ -4,7 +4,7 @@
 // found. Files are streamed, so any size takes little memory. Answers
 // carry an `etag`, and a client that has the file gets 304.
 //
-//   app.raw("GET", "/assets/*path", (r, p, _) => files.serve(r, "./public", p["path"] ?? ""), public: true)
+//   app.raw("GET", "/assets/*path", (r, p, _) => files.serve(r, "./public", p["path"] ?? ""), access: Access.Public)
 
 use std.fs
 use std.http

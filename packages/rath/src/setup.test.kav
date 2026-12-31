@@ -2,10 +2,10 @@
 
 use std.http
 use rath
-use rath.{Ctx, NoState, StartError}
+use rath.{Access, Ctx, NoState, StartError}
 
 fn answered(app: App<NoState>) -> Response {
-    const ready = app.raw("GET", "/health", (_, _, _) => http.text(200, "ok"), public: true).ready() catch e => panic(`{e}`)
+    const ready = app.raw("GET", "/health", (_, _, _) => http.text(200, "ok"), access: Access.Public).ready() catch e => panic(`{e}`)
     ready.handle(rath.request("GET", "/health"))
 }
 
@@ -28,10 +28,10 @@ fn old_order(input: Old, _: Ctx<NoState>) -> Old ! rath.ApiError {
 test "a deprecated route says so on every answer, and in the API docs" {
     // 2026-12-01 and 2027-06-30, in ms.
     const app = rath.new()
-        .get("/v1/orders/:id", old_order, public: true)
-        .get("/v2/orders/:id", old_order, public: true)
+        .get("/v1/orders/:id", old_order, access: Access.Public)
+        .get("/v2/orders/:id", old_order, access: Access.Public)
         .deprecate("GET /v1/orders/:id", since_ms: 1_796_083_200_000, sunset_ms: 1_814_313_600_000, link: "https://docs.example.com/v2")
-        .docs("/docs", public: true)
+        .docs("/docs", access: Access.Public)
         .ready() catch e => panic(`{e}`)
     const old = app.handle(rath.request("GET", "/v1/orders/7"))
     assert old.status == 200
@@ -44,7 +44,7 @@ test "a deprecated route says so on every answer, and in the API docs" {
 }
 
 test "deprecating a route the app doesn't have stops it at start" {
-    const app = rath.new().get("/v2/orders/:id", old_order, public: true).deprecate("GET /v1/orders/:id", since_ms: 1)
+    const app = rath.new().get("/v2/orders/:id", old_order, access: Access.Public).deprecate("GET /v1/orders/:id", since_ms: 1)
     let refused = false
     const _ = app.ready() catch e => {
         assert e == StartError.NoSuchRoute(route: "GET /v1/orders/:id")

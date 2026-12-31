@@ -28,7 +28,7 @@ Kavach makes this possible. Its types turn into JSON schemas, its contracts (`in
 Rath must keep all three. Without them there is no reason to choose it over existing frameworks.
 
 1. **Fast.** Native code, every core, no GC pauses, limits on every client. Speed is measured against Fastify, NestJS, FastAPI, Gin, Axum and ASP.NET Core, and the numbers are published ([design/performance.md](design/performance.md)).
-2. **Secure by default.** The safe choice is the default one. An unsafe choice is written out where a reviewer can see it (`public: true`), or the app refuses to start ([design/security-model.md](design/security-model.md)).
+2. **Secure by default.** The safe choice is the default one. An unsafe choice is written out where a reviewer can see it (`access: Access.Public`), or the app refuses to start ([design/security-model.md](design/security-model.md)).
 3. **Easy to write.** A handler is a function. Its types are its validation and its documentation. Tests call it directly. No decorators, no container, no code generation.
 
 ## Who it is for

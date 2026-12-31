@@ -1,0 +1,35 @@
+// Item: rath.Access
+// Category: fails
+// About: An optional route needs the app's auth to find the user: an app without one refuses to start, and so does an optional route that names roles.
+// Spec: decision 0012, guide 5
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.ready, rath.StartError
+// expect output: NoAuth(pattern: "/hello")
+// expect output: PublicWithRoles(pattern: "/hello")
+
+use rath
+use rath.{Access, ApiError, App, AuthError, Ctx, NoInput, NoState, User}
+
+type Greeting {
+    text: String
+}
+
+fn greet(_: NoInput, _: Ctx<NoState>) -> Greeting ! ApiError {
+    Greeting(text: "hello")
+}
+
+fn sign_in(_: Request, _: NoState) -> User ! AuthError {
+    fail AuthError.Missing
+}
+
+fn why(app: App<NoState>) -> String {
+    const _ready = app.ready() catch e => return `{e}`
+    "started"
+}
+
+fn main() {
+    print(why(rath.new().get("/hello", greet, access: Access.Optional)))
+    print(why(rath.new().auth(sign_in).get("/hello", greet, access: Access.Optional, roles: ["admin"])))
+}

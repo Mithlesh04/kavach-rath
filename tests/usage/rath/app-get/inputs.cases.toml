@@ -8,7 +8,7 @@ source = "ai"
 uses = "rath.new, rath.App.ready, rath.App.handle, rath.request"
 template = '''
 use rath
-use rath.{ApiError, Ctx, NoState}
+use rath.{Access, ApiError, Ctx, NoState}
 
 /// Filters for listing orders.
 type Listing {
@@ -29,7 +29,7 @@ fn list(input: Listing, _: Ctx<NoState>) -> Seen ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().get("/orders", list, public: true).ready() catch e => panic(`{{e}}`)
+    const app = rath.new().get("/orders", list, access: Access.Public).ready() catch e => panic(`{{e}}`)
     const answer = app.handle(rath.request("GET", "{path}"))
     print(answer.status)
     print(answer.body.text() ?? "")

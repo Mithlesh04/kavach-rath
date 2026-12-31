@@ -12,7 +12,7 @@ stdin = "{body}"
 template = '''
 use std.io
 use rath
-use rath.{ApiError, Ctx, NoState}
+use rath.{Access, ApiError, Ctx, NoState}
 
 type NewOrder {
     item: String
@@ -26,7 +26,7 @@ fn create(input: NewOrder, _: Ctx<NoState>) -> NewOrder ! ApiError {
 
 fn main() uses Console {
     const body = io.read_line() ?? ""
-    const app = rath.new().post("/orders", create, public: true).ready() catch e => panic(`{{e}}`)
+    const app = rath.new().post("/orders", create, access: Access.Public).ready() catch e => panic(`{{e}}`)
     print(app.handle(rath.request("POST", "/orders", body: body)).status)
 }
 '''

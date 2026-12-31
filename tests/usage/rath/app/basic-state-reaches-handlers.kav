@@ -9,7 +9,7 @@
 // expect output: {"status":"ok at corner"}
 
 use rath
-use rath.{ApiError, Ctx, NoInput}
+use rath.{Access, ApiError, Ctx, NoInput}
 
 /// The shop's shared state.
 type Shop {
@@ -25,6 +25,6 @@ fn health(_: NoInput, ctx: Ctx<Shop>) -> Health ! ApiError {
 }
 
 fn main() {
-    const app = rath.app(Shop(name: "corner")).get("/health", health, public: true).ready() catch e => panic(`{e}`)
+    const app = rath.app(Shop(name: "corner")).get("/health", health, access: Access.Public).ready() catch e => panic(`{e}`)
     print(app.handle(rath.request("GET", "/health")).body.text() ?? "")
 }

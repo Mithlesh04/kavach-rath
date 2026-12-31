@@ -12,7 +12,7 @@
 
 use std.json
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 
 type Hello {
     text: String
@@ -23,7 +23,7 @@ fn hello(_: NoInput, _: Ctx<NoState>) -> Hello ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().get("/hello", hello, public: true).ready() catch e => panic(`{e}`)
+    const app = rath.new().get("/hello", hello, access: Access.Public).ready() catch e => panic(`{e}`)
     const answer = app.handle(rath.request("GET", "/nowhere", headers: [Header(name: "x-request-id", value: "gateway-7f3a9c")]))
     const doc = json.parse(answer.body.text() ?? "") catch _ => json.of(0)
     print(answer.status)

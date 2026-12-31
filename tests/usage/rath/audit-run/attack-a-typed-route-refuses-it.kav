@@ -10,7 +10,7 @@
 
 use std.json
 use rath
-use rath.{ApiError, Ctx, NoState}
+use rath.{Access, ApiError, Ctx, NoState}
 use rath.audit
 
 type SignUp {
@@ -26,7 +26,7 @@ fn sign_up(input: SignUp, _: Ctx<NoState>) -> Welcome ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().post("/sign-up", sign_up, public: true, status: 201).ready() catch e => panic(`{e}`)
+    const app = rath.new().post("/sign-up", sign_up, access: Access.Public, status: 201).ready() catch e => panic(`{e}`)
     const target = audit.Target(method: "POST", pattern: "/sign-up", public: true, input: json.schema<SignUp>())
     print(audit.run([target], r => app.handle(r)).len())
 }

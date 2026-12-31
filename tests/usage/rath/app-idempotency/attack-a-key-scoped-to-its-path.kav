@@ -10,7 +10,7 @@
 // expect output: 2
 
 use rath
-use rath.{ApiError, Ctx}
+use rath.{Access, ApiError, Ctx}
 
 type Till {
     charges: Shared<Int>
@@ -32,8 +32,8 @@ fn main() {
     const till = Till(charges: Shared(0))
     const app = rath.app(till)
         .idempotency()
-        .post("/charges", charge, public: true)
-        .post("/refunds", charge, public: true)
+        .post("/charges", charge, access: Access.Public)
+        .post("/refunds", charge, access: Access.Public)
         .ready() catch e => panic(`{e}`)
     const key = [Header(name: "idempotency-key", value: "pay-7f3a")]
     const _charged = app.handle(rath.request("POST", "/charges", body: `\{"amount":500}`, headers: key))

@@ -10,9 +10,10 @@
 // expect output: true
 
 use rath
+use rath.{Access}
 
 fn main() {
-    const app = rath.new().docs("/docs", public: true).ready() catch e => panic(`{e}`)
+    const app = rath.new().docs("/docs", access: Access.Public).ready() catch e => panic(`{e}`)
     const page = app.handle(rath.request("GET", "/docs"))
     print(page.status)
     print((page.header("content-security-policy") ?? "").contains("script-src 'self' https://cdn.jsdelivr.net"))

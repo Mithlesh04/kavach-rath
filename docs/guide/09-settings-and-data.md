@@ -164,7 +164,7 @@ fn ready(_: NoInput, ctx: Ctx<App>) -> Health ! ApiError {
     Health(ok: true)
 }
 
-app.get("/ready", ready, public: true)
+app.get("/ready", ready, access: Access.Public)
 ```
 
 `ping` takes a connection, runs `select 1` and gives it back. `within` bounds the wait for a connection when every one is taken (then `PgError.Busy`), so a busy pool answers 503 instead of keeping the probe waiting, as `pool.using(…, within:)` does for handlers.

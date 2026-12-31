@@ -9,7 +9,7 @@ uses = "rath.App.handle, rath.request, rath.App.get, rath.App.auth, rath.bearer,
 strength = "full"
 template = '''
 use rath
-use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+use rath.{Access, ApiError, AuthError, Ctx, NoInput, NoState, User}
 
 type Hello {
     text: String
@@ -34,7 +34,7 @@ fn check(r: Request, _: NoState) -> User ! AuthError {
 fn main() {
     const app = rath.new()
         .auth(check)
-        .get("/hello", hello, public: true)
+        .get("/hello", hello, access: Access.Public)
         .get("/me", hello)
         .get("/gone", gone)
         .ready() catch e => panic(`{{e}}`)

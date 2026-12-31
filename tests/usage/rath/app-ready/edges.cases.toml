@@ -10,12 +10,13 @@ template = '''
 use std.http
 use rath
 
+use rath.{Access}
 fn main() {
     const app = rath.new()
-        .raw("GET", "/orders/latest", (_, _, _) => http.text(200, "latest"), public: true)
-        .raw("GET", "/orders/:id", (_, _, _) => http.text(200, "one"), public: true)
-        .raw("GET", "/orders/:id/items", (_, _, _) => http.text(200, "items"), public: true)
-        .raw("GET", "/files/*path", (_, _, _) => http.text(200, "file"), public: true)
+        .raw("GET", "/orders/latest", (_, _, _) => http.text(200, "latest"), access: Access.Public)
+        .raw("GET", "/orders/:id", (_, _, _) => http.text(200, "one"), access: Access.Public)
+        .raw("GET", "/orders/:id/items", (_, _, _) => http.text(200, "items"), access: Access.Public)
+        .raw("GET", "/files/*path", (_, _, _) => http.text(200, "file"), access: Access.Public)
         .ready() catch e => panic(`{{e}}`)
     const answer = app.handle(rath.request("{method}", "{path}"))
     print(answer.status)

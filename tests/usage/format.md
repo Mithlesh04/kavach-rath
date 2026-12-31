@@ -84,7 +84,7 @@ A case about the HTTP path builds an app, readies it, and calls `handle`, as Rat
 // expect output: {"text":"hello"}
 
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 
 type Hello {
     text: String
@@ -95,7 +95,7 @@ fn hello(_: NoInput, _: Ctx<NoState>) -> Hello ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().get("/hello", hello, public: true).ready() catch e => panic(`{e}`)
+    const app = rath.new().get("/hello", hello, access: Access.Public).ready() catch e => panic(`{e}`)
     const answer = app.handle(rath.request("GET", "/hello"))
     print(answer.status)
     print(answer.body.text() ?? "")

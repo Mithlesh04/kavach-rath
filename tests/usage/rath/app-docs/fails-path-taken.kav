@@ -9,7 +9,7 @@
 // expect output: BadRoute(error: Taken(method: "GET", pattern: "/docs"))
 
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 
 type Page {
     text: String
@@ -20,7 +20,7 @@ fn handbook(_: NoInput, _: Ctx<NoState>) -> Page ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().get("/docs", handbook, public: true).docs("/docs", public: true).ready() catch e => {
+    const app = rath.new().get("/docs", handbook, access: Access.Public).docs("/docs", access: Access.Public).ready() catch e => {
         print(e)
         return
     }

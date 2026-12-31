@@ -9,7 +9,7 @@ uses = "rath.new, rath.App.get, rath.App.handle, rath.request, std.json.parse"
 template = '''
 use std.json
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 
 /// How long the handler had left; -1 for no deadline.
 type Left {
@@ -21,7 +21,7 @@ fn time_left(_: NoInput, ctx: Ctx<NoState>) -> Left ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().get("/left", time_left, public: true).ready() catch e => panic(`{{e}}`)
+    const app = rath.new().get("/left", time_left, access: Access.Public).ready() catch e => panic(`{{e}}`)
     const answer = app.handle(rath.request("GET", "/left", headers: {headers}))
     const left = (json.parse(answer.body.text() ?? "") catch _ => json.of(0))["ms"].int() ?? -2
     print({check})

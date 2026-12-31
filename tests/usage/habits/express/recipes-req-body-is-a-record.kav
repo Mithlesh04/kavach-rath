@@ -12,7 +12,7 @@
 // expect output: 201
 
 use rath
-use rath.{App, ApiError, Ctx, NoState, StartError}
+use rath.{Access, ApiError, App, Ctx, NoState, StartError}
 
 /// The fields a client sends: the record says which, and their types.
 type NewNote {
@@ -48,9 +48,9 @@ fn why(app: App<NoState>) -> String {
 }
 
 fn main() {
-    print(why(rath.new().post("/notes", save_any, public: true)))
-    print(why(rath.new().post("/tags", save_dict, public: true)))
-    print(why(rath.new().get("/items/:item_id", read_item, public: true)))
-    const app = rath.new().post("/notes", save_note, public: true, status: 201).ready() catch e => panic(`{e}`)
+    print(why(rath.new().post("/notes", save_any, access: Access.Public)))
+    print(why(rath.new().post("/tags", save_dict, access: Access.Public)))
+    print(why(rath.new().get("/items/:item_id", read_item, access: Access.Public)))
+    const app = rath.new().post("/notes", save_note, access: Access.Public, status: 201).ready() catch e => panic(`{e}`)
     print(app.handle(rath.request("POST", "/notes", body: `\{"text":"bonjour"}`)).status)
 }

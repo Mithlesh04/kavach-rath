@@ -1,6 +1,6 @@
 # rath.App.delete
 
-`app.delete(pattern, handler, public: false, roles: [], callers: []) -> App<S>` adds a `DELETE` route answered by a typed handler `fn(P, Ctx<S>) -> R ! E`; it answers 200. Its input usually comes from the path, and from the query as for `GET` ([guide 4](../../../../docs/guide/04-api-docs.md) documents query parameters for both). Documented in [guide 2](../../../../docs/guide/02-handlers-and-input.md), [guide 5](../../../../docs/guide/05-security.md) (roles) and the [rath README](../../../../packages/rath/README.md).
+`app.delete(pattern, handler, access: Access.SignedIn, roles: [], callers: []) -> App<S>` adds a `DELETE` route answered by a typed handler `fn(P, Ctx<S>) -> R ! E`; it answers 200. Its input usually comes from the path, and from the query as for `GET` ([guide 4](../../../../docs/guide/04-api-docs.md) documents query parameters for both). Documented in [guide 2](../../../../docs/guide/02-handlers-and-input.md), [guide 5](../../../../docs/guide/05-security.md) (roles) and the [rath README](../../../../packages/rath/README.md).
 
 | Case | Category | Check | About |
 |---|---|---|---|

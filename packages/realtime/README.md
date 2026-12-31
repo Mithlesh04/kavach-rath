@@ -50,7 +50,7 @@ app.raw("GET", "/chat", (r, _, _) => realtime.socket<ChatIn, ChatOut>(r, ws => t
         const _heard = hall.send(ChatOut.Echo(text: text))
     },
     ChatIn.Leave => ws.close(),
-})), public: true)
+})), access: Access.Public)
 ```
 
 `talk` reads the socket on its own task and writes the member's mailbox to it on another: Kavach lets one task receive while others send on the same WebSocket.

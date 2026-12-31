@@ -12,7 +12,7 @@
 
 use std.json
 use rath
-use rath.{Ctx, NoInput, NoState, Status}
+use rath.{Access, Ctx, NoInput, NoState, Status}
 
 type Report {
     rows: Int
@@ -32,7 +32,7 @@ fn report(_: NoInput, _: Ctx<NoState>) -> Report ! Broke {
 }
 
 fn main() {
-    const app = rath.new().get("/report", report, public: true).ready() catch e => panic(`{e}`)
+    const app = rath.new().get("/report", report, access: Access.Public).ready() catch e => panic(`{e}`)
     const answer = app.handle(rath.request("GET", "/report"))
     const text = answer.body.text() ?? ""
     const problem = json.parse(text) catch _ => json.of(0)

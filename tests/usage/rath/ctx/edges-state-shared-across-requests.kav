@@ -11,7 +11,7 @@
 // expect output: {"number":3}
 
 use rath
-use rath.{ApiError, Ctx, NoInput}
+use rath.{Access, ApiError, Ctx, NoInput}
 
 /// The app's state: a counter every request shares.
 type Till {
@@ -27,7 +27,7 @@ fn sell(_: NoInput, ctx: Ctx<Till>) -> Sale ! ApiError {
 }
 
 fn main() {
-    const app = rath.app(Till(sales: Shared(0))).post("/sales", sell, public: true).ready() catch e => panic(`{e}`)
+    const app = rath.app(Till(sales: Shared(0))).post("/sales", sell, access: Access.Public).ready() catch e => panic(`{e}`)
     for _ in 0..3 {
         print(app.handle(rath.request("POST", "/sales")).body.text() ?? "")
     }

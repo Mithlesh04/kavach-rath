@@ -8,7 +8,7 @@ source = "ai"
 uses = "rath.App.get, rath.App.ready, rath.App.handle, rath.request"
 template = '''
 use rath
-use rath.{ApiError, Ctx, NoInput}
+use rath.{Access, ApiError, Ctx, NoInput}
 
 type Seen {
     text: String
@@ -20,7 +20,7 @@ fn show(_: NoInput, ctx: Ctx<{type}>) -> Seen ! ApiError {
 
 fn main() {
     const state: {type} = {value}
-    const app = rath.app(state).get("/state", show, public: true).ready() catch e => panic(`{{e}}`)
+    const app = rath.app(state).get("/state", show, access: Access.Public).ready() catch e => panic(`{{e}}`)
     print(app.handle(rath.request("GET", "/state")).body.text() ?? "")
 }
 '''

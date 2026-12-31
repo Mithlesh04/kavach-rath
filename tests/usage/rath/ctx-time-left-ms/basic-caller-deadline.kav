@@ -10,7 +10,7 @@
 
 use std.json
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 
 /// How long the handler had left.
 type Left {
@@ -22,7 +22,7 @@ fn time_left(_: NoInput, ctx: Ctx<NoState>) -> Left ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().get("/left", time_left, public: true).ready() catch e => panic(`{e}`)
+    const app = rath.new().get("/left", time_left, access: Access.Public).ready() catch e => panic(`{e}`)
     const answer = app.handle(rath.request("GET", "/left", headers: [Header(name: "x-timeout-ms", value: "800")]))
     const left = (json.parse(answer.body.text() ?? "") catch _ => json.of(0))["ms"].int() ?? -2
     print(left > 0 and left <= 800)

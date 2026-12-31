@@ -11,7 +11,7 @@
 // expect output: 0
 
 use rath
-use rath.{ApiError, Ctx, NoInput}
+use rath.{Access, ApiError, Ctx, NoInput}
 
 type Done {
     ok: Bool
@@ -24,7 +24,7 @@ fn pay(_: NoInput, ctx: Ctx<Shared<Int>>) -> Done ! ApiError {
 
 fn main() {
     const runs = Shared<Int>(0)
-    const app = rath.app(runs).post("/pay", pay, public: true).idempotency().ready() catch e => panic(`{e}`)
+    const app = rath.app(runs).post("/pay", pay, access: Access.Public).idempotency().ready() catch e => panic(`{e}`)
     for key in ["a b", "k".repeat(256)] {
         print(app.handle(rath.request("POST", "/pay", headers: [Header(name: "idempotency-key", value: key)])).status)
     }

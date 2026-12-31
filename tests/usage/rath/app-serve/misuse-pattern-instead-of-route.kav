@@ -7,11 +7,11 @@
 // Schema: 1
 // Uses: rath.new, rath.App.post, rath.App.ready
 // Fix:
-//     const app = rath.new().post("/orders", create, public: true).ready() catch e => panic(`{e}`)
+//     const app = rath.new().post("/orders", create, access: Access.Public).ready() catch e => panic(`{e}`)
 // expect compile error
 
 use rath
-use rath.{ApiError, Ctx, NoState}
+use rath.{Access, ApiError, Ctx, NoState}
 
 type NewOrder {
     item: String
@@ -22,6 +22,6 @@ fn create(input: NewOrder, _: Ctx<NoState>) -> NewOrder ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().serve("/orders", create, public: true).ready() catch e => panic(`{e}`)      // error: type-mismatch
+    const app = rath.new().serve("/orders", create, access: Access.Public).ready() catch e => panic(`{e}`)      // error: type-mismatch
     print(app.handle(rath.request("POST", "/orders", body: `\{"item":"pen"}`)).status)
 }

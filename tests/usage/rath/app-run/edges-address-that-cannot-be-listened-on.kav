@@ -10,7 +10,7 @@
 // expect output: true
 
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState, StartError}
+use rath.{Access, ApiError, Ctx, NoInput, NoState, StartError}
 
 type Health {
     ok: Bool
@@ -21,5 +21,5 @@ fn health(_: NoInput, _: Ctx<NoState>) -> Health ! ApiError {
 }
 
 fn main() uses Net {
-    rath.new().get("/health", health, public: true).run("256.0.0.1:8080") catch e => print(e is StartError.Listen)
+    rath.new().get("/health", health, access: Access.Public).run("256.0.0.1:8080") catch e => print(e is StartError.Listen)
 }

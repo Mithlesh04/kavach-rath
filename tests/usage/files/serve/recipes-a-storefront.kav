@@ -18,12 +18,14 @@
 // expect output: 404
 
 use rath
+
+use rath.{Access}
 use files
 
 fn main() {
     const app = rath.new()
-        .raw("GET", "/assets/*path", (r, p, _) => files.serve(r, "public", p["path"] ?? ""), public: true)
-        .raw("GET", "/", (r, _, _) => files.serve(r, "public", ""), public: true)
+        .raw("GET", "/assets/*path", (r, p, _) => files.serve(r, "public", p["path"] ?? ""), access: Access.Public)
+        .raw("GET", "/", (r, _, _) => files.serve(r, "public", ""), access: Access.Public)
         .ready() catch e => panic(`{e}`)
     const home = app.handle(rath.request("GET", "/"))
     print(`{home.status} {(home.header("content-type") ?? "").starts_with("text/html")}`)

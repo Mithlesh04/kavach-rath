@@ -8,7 +8,7 @@
 // Uses: rath.App.get, rath.Ctx, rath.request
 // Fix:
 //     use rath
-//     use rath.{Ctx, NoState, Status}
+//     use rath.{Access, Ctx, NoState, Status}
 //
 //     /// The `:id` piece of the path.
 //     type BookRef {
@@ -41,14 +41,14 @@
 //
 //     fn main() {
 //         const app = rath.new()
-//             .get("/books/:id", get_book, public: true)
+//             .get("/books/:id", get_book, access: Access.Public)
 //             .ready() catch e => panic(`{e}`)
 //         print(app.handle(rath.request("GET", "/books/2")).status)
 //     }
 // expect compile error
 
 use rath
-use rath.{Ctx, NoState}
+use rath.{Access, Ctx, NoState}
 
 /// The `:id` piece of the path.
 type BookRef {
@@ -72,7 +72,7 @@ fn get_book(input: BookRef, _: Ctx<NoState>) -> Book ! BookError {
 
 fn main() {
     const app = rath.new()
-        .get("/books/:id", get_book, public: true)          // error: type-mismatch
+        .get("/books/:id", get_book, access: Access.Public)          // error: type-mismatch
         .ready() catch e => panic(`{e}`)
     print(app.handle(rath.request("GET", "/books/2")).status)
 }

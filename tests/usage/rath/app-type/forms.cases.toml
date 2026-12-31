@@ -8,7 +8,7 @@ source = "ai"
 uses = "rath.new, rath.app, rath.NoState, rath.App.get, rath.App.dev_errors, rath.App.ready, rath.App.handle, rath.request"
 template = '''
 use rath
-use rath.{App, ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, App, Ctx, NoInput, NoState}
 
 type Health {
     ok: Bool
@@ -32,9 +32,9 @@ fn main() {
 expect_output = ["200"]
 columns = ["how", "build"]
 rows = [
-  ["in-one-chain",            'const built = rath.new().get("/health", health, public: true)'],
-  ["from-rath-app",           'const built = rath.app(NoState()).get("/health", health, public: true)'],
-  ["step-by-step",            "let built = rath.new()\n    built = built.get(\"/health\", health, public: true)"],
-  ["chosen-by-a-setting",     "const dev = false\n    const base = rath.new().get(\"/health\", health, public: true)\n    const built = if dev { base.dev_errors() } else { base }"],
-  ["with-its-type-written",   'const built: App<NoState> = rath.new().get("/health", health, public: true)'],
+  ["in-one-chain",            'const built = rath.new().get("/health", health, access: Access.Public)'],
+  ["from-rath-app",           'const built = rath.app(NoState()).get("/health", health, access: Access.Public)'],
+  ["step-by-step",            "let built = rath.new()\n    built = built.get(\"/health\", health, access: Access.Public)"],
+  ["chosen-by-a-setting",     "const dev = false\n    const base = rath.new().get(\"/health\", health, access: Access.Public)\n    const built = if dev { base.dev_errors() } else { base }"],
+  ["with-its-type-written",   'const built: App<NoState> = rath.new().get("/health", health, access: Access.Public)'],
 ]

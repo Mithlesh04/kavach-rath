@@ -8,7 +8,7 @@
 // Uses: fail, rath.Ctx, rath.App.get, rath.request
 // Fix:
 //     use rath
-//     use rath.{ApiError, Ctx, NoState}
+//     use rath.{Access, ApiError, Ctx, NoState}
 //
 //     /// The `:id` piece of the path.
 //     type ProfileRef {
@@ -28,13 +28,13 @@
 //     }
 //
 //     fn main() {
-//         const app = rath.new().get("/profiles/:id", get_profile, public: true).ready() catch e => panic(`{e}`)
+//         const app = rath.new().get("/profiles/:id", get_profile, access: Access.Public).ready() catch e => panic(`{e}`)
 //         print(app.handle(rath.request("GET", "/profiles/2")).status)
 //     }
 // expect compile error
 
 use rath
-use rath.{ApiError, Ctx, NoState}
+use rath.{Access, ApiError, Ctx, NoState}
 
 /// The `:id` piece of the path.
 type ProfileRef {
@@ -54,6 +54,6 @@ fn get_profile(input: ProfileRef, _: Ctx<NoState>) -> Profile ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().get("/profiles/:id", get_profile, public: true).ready() catch e => panic(`{e}`)
+    const app = rath.new().get("/profiles/:id", get_profile, access: Access.Public).ready() catch e => panic(`{e}`)
     print(app.handle(rath.request("GET", "/profiles/2")).status)
 }

@@ -10,7 +10,7 @@ rows_from = "values"
 where = { family = "path-attack", name = ["dot-dot", "encoded-dot-dot", "encoded-slash", "backslash", "nul-byte", "double-slash"] }
 template = '''
 use rath
-use rath.{ApiError, Ctx, NoState}
+use rath.{Access, ApiError, Ctx, NoState}
 
 /// A file, by the rest of the path.
 type FileRef {
@@ -23,7 +23,7 @@ fn download(input: FileRef, _: Ctx<NoState>) -> FileRef ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().get("/files/*path", download, public: true).ready() catch e => panic(`{{e}}`)
+    const app = rath.new().get("/files/*path", download, access: Access.Public).ready() catch e => panic(`{{e}}`)
     const answer = app.handle(rath.request("GET", "{path}"))
     print(answer.status)
     print(answer.header("content-type") ?? "")

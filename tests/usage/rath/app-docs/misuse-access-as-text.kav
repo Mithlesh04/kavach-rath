@@ -1,0 +1,18 @@
+// Item: rath.App.docs
+// Category: misuse
+// About: access is an Access; the text "public" is refused.
+// Spec: guide 4, readme rath, decision 0012
+// Since: 0.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const app = rath.new().docs("/docs", access: Access.Public).ready() catch e => panic(`{e}`)
+// expect compile error
+
+use rath
+use rath.{Access}
+
+fn main() {
+    const app = rath.new().docs("/docs", access: "public").ready() catch e => panic(`{e}`)      // error: type-mismatch
+    print(app.handle(rath.request("GET", "/docs")).status)
+}

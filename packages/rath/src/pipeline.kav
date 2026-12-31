@@ -21,7 +21,7 @@ use audit
 use compression
 use mcp
 use tenants
-use rath.{App, Ctx, Entry, StartError, User}
+use rath.{App, AuthError, Ctx, Entry, StartError, User}
 
 extend<S> Ctx<S> {
     /// The context of a request being answered.
@@ -42,7 +42,9 @@ extend<S> App<S> {
         for (i, e) in entries.enumerate() {
             routes = routes.route(e.method, e.pattern, i) catch err => fail StartError.BadRoute(error: err)
             if e.documented {
-                if e.op.input["properties"].object() == none {
+                // A typed route's input has a schema, an object; a record's
+                // has `properties`. An entry made by hand may have none.
+                if e.op.input.object() != none and e.op.input["properties"].object() == none {
                     fail StartError.NotARecord(pattern: e.pattern)
                 }
                 const known = input.fields(e.op.input)
@@ -58,7 +60,7 @@ extend<S> App<S> {
             if e.public and not e.callers.is_empty() {
                 fail StartError.PublicWithCallers(pattern: e.pattern)
             }
-            if not e.public and self.auth_with == none {
+            if (not e.public or e.optional) and self.auth_with == none {
                 fail StartError.NoAuth(pattern: e.pattern)
             }
         }
@@ -117,6 +119,19 @@ extend<S> App<S> {
                 return Answer(response: refused, signed_in: false, route: e.pattern)
             }
         }
+        if e.optional {
+            if let a = self.auth_with {
+                user = a.user(r, self.state) catch err => {
+                    if err != AuthError.Missing {
+                        logs.sign_in_failed(`{err}`)
+                    }
+                    User(id: "")
+                }
+            }
+            if user.signed_in() and self.sessions and signin.cross_site(r, self.policy, https: not self.tls_cert.is_empty() or self.hsts_age > 0) {
+                return fail_with(403, id, detail: "This request came from another site.") with { route: e.pattern }
+            }
+        }
         if not e.public {
             if self.sessions and signin.cross_site(r, self.policy, https: not self.tls_cert.is_empty() or self.hsts_age > 0) {
                 return fail_with(403, id, detail: "This request came from another site.") with { route: e.pattern }
@@ -169,11 +184,14 @@ extend<S> App<S> {
             }
         }
         response.headers += limited
+        if e.optional {
+            response.headers.push(Header(name: "vary", value: "cookie, authorization"))
+        }
         if e.deprecated_ms > 0 {
             response.headers += retirement(e)
             logs.retired_called(e.method, e.pattern, user.id, id)
         }
-        Answer(response: response, signed_in: user.signed_in(), route: e.pattern, user: user.id)
+        Answer(response: response, signed_in: user.signed_in() or e.optional, route: e.pattern, user: user.id)
     }
 
     /// Rath's security audit of this app, made `ready`: the attacks a tester

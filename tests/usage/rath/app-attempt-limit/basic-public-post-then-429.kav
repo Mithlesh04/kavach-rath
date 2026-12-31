@@ -14,7 +14,7 @@
 
 use ratelimit
 use rath
-use rath.{ApiError, Ctx, NoInput}
+use rath.{Access, ApiError, Ctx, NoInput}
 
 type Done {
     ok: Bool
@@ -28,7 +28,7 @@ fn subscribe(_: NoInput, ctx: Ctx<Shared<Int>>) -> Done ! ApiError {
 fn main() {
     const runs = Shared<Int>(0)
     const app = rath.app(runs)
-        .post("/newsletter", subscribe, public: true)
+        .post("/newsletter", subscribe, access: Access.Public)
         .attempt_limit(ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 2))
         .ready() catch e => panic(`{e}`)
     let last = 0

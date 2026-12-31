@@ -1,14 +1,14 @@
 schema = 1
 item = "rath.App.docs"
 category = "attack"
-about = "Docs without public: true need sign-in like every route: GET {page} with no token answers 401."
+about = "Docs without access: Access.Public need sign-in like every route: GET {page} with no token answers 401."
 spec = "guide 4, design security-model, decision 0003"
 since = "0.1.0"
 source = "ai"
 uses = "rath.App.auth, rath.bearer, rath.request"
 template = '''
 use rath
-use rath.{AuthError, NoState, User}
+use rath.{Access, AuthError, NoState, User}
 
 fn sign_in(r: Request, _: NoState) -> User ! AuthError {
     const token = rath.bearer(r) ?? fail AuthError.Missing

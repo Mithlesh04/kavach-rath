@@ -7,13 +7,14 @@
 // Schema: 1
 // Uses: rath.new, std.http.text
 // Fix:
-//     const app = rath.new().raw("GET", "/health", (_, _, _) => http.text(200, "ok"), public: true).ready() catch e => panic(`{e}`)
+//     const app = rath.new().raw("GET", "/health", (_, _, _) => http.text(200, "ok"), access: Access.Public).ready() catch e => panic(`{e}`)
 // expect compile error
 
 use std.http
 use rath
 
+use rath.{Access}
 fn main() {
-    const app = rath.new().raw("GET", "/health", (_, _, _) => "ok", public: true).ready() catch e => panic(`{e}`)      // error: type-mismatch
+    const app = rath.new().raw("GET", "/health", (_, _, _) => "ok", access: Access.Public).ready() catch e => panic(`{e}`)      // error: type-mismatch
     print(app.handle(rath.request("GET", "/health")).status)
 }

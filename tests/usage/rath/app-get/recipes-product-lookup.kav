@@ -13,7 +13,7 @@
 
 use std.json
 use rath
-use rath.{ApiError, Ctx}
+use rath.{Access, ApiError, Ctx}
 
 /// The products the shop sells, by id.
 type Catalogue {
@@ -39,7 +39,7 @@ fn product(input: ProductRef, ctx: Ctx<Catalogue>) -> Product ! ApiError {
 
 fn main() {
     const shop = Catalogue(products: {"pen": Product(id: "pen", name: "Blue pen", price: 20)})
-    const app = rath.app(shop).get("/products/:id", product, public: true).ready() catch e => panic(`{e}`)
+    const app = rath.app(shop).get("/products/:id", product, access: Access.Public).ready() catch e => panic(`{e}`)
     const found = app.handle(rath.request("GET", "/products/pen"))
     print(found.status)
     print(found.body.text() ?? "")

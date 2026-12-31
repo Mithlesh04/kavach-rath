@@ -12,7 +12,7 @@
 
 use ratelimit
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 use rath.throttle
 
 type Hello {
@@ -29,7 +29,7 @@ fn with_key(key: String) -> Request {
 
 fn main() {
     const app = rath.new()
-        .get("/hello", hello, public: true)
+        .get("/hello", hello, access: Access.Public)
         .rate_limit(ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 1), by: throttle.By.Header(name: "x-api-key"))
         .ready() catch e => panic(`{e}`)
     print(app.handle(with_key("key-anna")).status)

@@ -12,7 +12,7 @@
 // expect output: 200
 
 use rath
-use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+use rath.{Access, ApiError, AuthError, Ctx, NoInput, NoState, User}
 
 type Done {
     ok: Bool
@@ -33,7 +33,7 @@ fn main() {
         .get("/orders", act)
         .post("/orders", act)
         .delete("/orders", act)
-        .get("/health", act, public: true)
+        .get("/health", act, access: Access.Public)
         .ready() catch e => panic(`{e}`)
     for method in ["GET", "POST", "DELETE"] {
         print(app.handle(rath.request(method, "/orders")).status)

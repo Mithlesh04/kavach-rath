@@ -60,6 +60,7 @@ Cases counts hand-written files plus table rows; a matrix counts once, as the to
 | [status/](status/README.md) | interface | 11 | `Status` with a `match`; a 5xx hides its data; a missed variant doesn't compile |
 | [api-error/](api-error/README.md) | union | 24 | Each variant's status and code; reasons sent as given; misuses |
 | [auth-error/](auth-error/README.md) | union | 8 | Each variant gives 401 with `Bearer`; the reason is never sent |
+| [access/](access/README.md) | union | 6 | `Access`: signed in, public, or optional sign-in; CSRF and caching on optional routes |
 | [start-error/](start-error/README.md) | union | 15 | Every variant written, printed, compared and matched |
 | [no-input/](no-input/README.md) | type | 8 | Handlers with no input; a body field refused; a path piece has no field |
 | [no-state/](no-state/README.md) | type | 6 | Apps with no state |

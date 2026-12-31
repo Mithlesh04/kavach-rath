@@ -12,7 +12,7 @@
 
 use std.json
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 
 type Orders {
     count: Int
@@ -23,7 +23,7 @@ fn orders(_: NoInput, _: Ctx<NoState>) -> Orders ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().get("/orders", orders, public: true).dev_errors().ready() catch e => panic(`{e}`)
+    const app = rath.new().get("/orders", orders, access: Access.Public).dev_errors().ready() catch e => panic(`{e}`)
     const answer = app.handle(rath.request("GET", "/orders"))
     print(answer.status)
     const doc = json.parse(answer.body.text() ?? "") catch _ => json.of(0)

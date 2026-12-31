@@ -10,7 +10,7 @@
 // expect output: nosniff
 
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 
 type Page {
     title: String
@@ -22,7 +22,7 @@ fn framed(_: NoInput, ctx: Ctx<NoState>) -> Page ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().get("/framed", framed, public: true).ready() catch e => panic(`{e}`)
+    const app = rath.new().get("/framed", framed, access: Access.Public).ready() catch e => panic(`{e}`)
     const answer = app.handle(rath.request("GET", "/framed"))
     print(answer.header("x-frame-options") ?? "none")
     print(answer.header("x-content-type-options") ?? "none")

@@ -8,7 +8,7 @@ source = "ai"
 uses = "rath.new, rath.App.get, rath.App.ready, rath.request"
 template = '''
 use rath
-use rath.{ApiError, Ctx, NoInput, NoState}
+use rath.{Access, ApiError, Ctx, NoInput, NoState}
 
 type Done {
     ok: Bool
@@ -19,7 +19,7 @@ fn work(_: NoInput, _: Ctx<NoState>) -> Done ! ApiError {
 }
 
 fn main() {
-    const app = rath.new().get("/work", work, public: true).ready() catch e => panic(`{{e}}`)
+    const app = rath.new().get("/work", work, access: Access.Public).ready() catch e => panic(`{{e}}`)
     const answer = app.handle(rath.request("GET", "/work", headers: [Header(name: "x-timeout-ms", value: "{value}")]))
     print(answer.status)
 }
