@@ -42,6 +42,9 @@ extend<S> App<S> {
         for (i, e) in entries.enumerate() {
             routes = routes.route(e.method, e.pattern, i) catch err => fail StartError.BadRoute(error: err)
             if e.documented {
+                if e.op.input["properties"].object() == none {
+                    fail StartError.NotARecord(pattern: e.pattern)
+                }
                 const known = input.fields(e.op.input)
                 for name in openapi.names_in(e.pattern) {
                     if not known.contains_key(name) {

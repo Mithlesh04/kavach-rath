@@ -59,12 +59,14 @@ pub(out) fn start(authorize_endpoint: String, client_id: String, redirect_uri: S
 }
 
 /// Whether the `state` the provider sent back is the one this sign-in made,
-/// compared in constant time.
+/// compared in constant time. An empty kept state matches nothing: a
+/// sign-in whose cookie was lost must start again.
 pub(out) fn same_state(expected: String, given: String) -> Bool
     example same_state("abc", "abc")
     example not same_state("abc", "abd")
+    example not same_state("", "")
 {
-    crypto.equal(expected.bytes(), given.bytes())
+    not expected.is_empty() and crypto.equal(expected.bytes(), given.bytes())
 }
 
 /// The body of the token request that exchanges `code` (form-encoded, for

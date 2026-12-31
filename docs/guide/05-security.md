@@ -146,7 +146,7 @@ Still filter by tenant in every query: `where tenant = $1` with `ctx.tenant`. Ra
 
 ## CORS
 
-Off until you turn it on. Name the sites whose pages may call your API:
+Off until you turn it on: with no policy, a browser's preflight gets 403 and an ordinary answer carries no CORS headers, so no other site's page can read it. Name the sites whose pages may call your API:
 
 ```kavach
 app.cors(cors.Policy(origins: ["https://shop.example.com", "https://*.example.com"], credentials: true))

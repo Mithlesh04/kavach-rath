@@ -17,7 +17,7 @@ One file per important decision: what was decided, why, and what was rejected.
 | [0009](0009-general-libraries-in-their-own-repositories.md) | General-purpose libraries live in their own repositories | Accepted |
 | [0010](0010-a-starter-template.md) | New services start from a tested template | Accepted |
 | [0011](0011-single-sign-on-in-the-framework.md) | Single sign-on in the framework: two routes, a sealed flow cookie, keys cached | Proposed |
-| [0012](0012-optional-sign-in-on-public-routes.md) | Optional sign-in on public routes, with CSRF checks and private caching | Proposed |
+| [0012](0012-optional-sign-in-on-public-routes.md) | Optional sign-in on public routes, with CSRF checks and private caching | Accepted |
 | [0013](0013-background-jobs-on-a-queue-interface.md) | Background jobs on a queue interface: typed handlers, leases, retries; the outbox in the app's database | Proposed |
 | [0014](0014-usage-test-corpus.md) | Usage tests: every way to use every item, in Kavach's corpus format | Accepted |
 | [0015](0015-production-defaults.md) | Production defaults: attempt limits, a session check, own traces, room caps, a secret bearer token | Accepted |

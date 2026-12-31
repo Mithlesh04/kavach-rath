@@ -24,6 +24,14 @@ cors.allows(policy, "https://shop.example.com.evil.io")  // false
 - `*` matches any origin when the policy has no credentials, and is sent as `*`. With credentials `check` refuses it, and a policy that skipped `check` gets no match from it.
 - `null` (sandboxed pages, files) is never allowed.
 
+## Details
+
+- **No origins.** `check` accepts a policy with an empty `origins` list: no site may call.
+- **A default port written out** (`https://shop.example:443`) is another origin than `https://shop.example`, both ways round. Browsers never write it in `Origin`, so the match stays exact.
+- **The origin sent back** in `access-control-allow-origin` is the one the browser sent, as it sent it (`HTTPS://A.Example` stays so), because browsers compare it exactly.
+- **The order of the headers** of `headers` is `vary`, `access-control-allow-origin`, `access-control-allow-credentials`, `access-control-expose-headers`, each only when it applies.
+- **`BadOrigin`'s reasons:** "the origin null is never allowed: sandboxed pages and files send it", "an origin starts with https:// or http://", "an origin has no path", and "a pattern is *. followed by a domain" (for `https://*`, `https://a.*.com` or `https://`).
+
 The tests are the attacks: substring tricks, scheme downgrade, unexpected ports, `null`.
 
 | File | What |

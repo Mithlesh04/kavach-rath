@@ -135,13 +135,16 @@ pub(out) type NoState {}
 /// Why the app's sign-in check refused a request.
 pub(out) type AuthError = Missing | Invalid(reason: String) | Expired
 
-/// Why the app can't start: a bad or clashing route; a route whose path
+/// Why the app can't start: a bad or clashing route; a route whose input
+/// is not a record (`Json`, a dict, a number, a list): its fields are how
+/// Rath reads the path, the query and the body; a route whose path
 /// names a piece its input record has no field for; routes that need
 /// sign-in in an app with no `auth`; a public route that names roles; a
 /// CORS policy that is unsafe; a route named by `mcp` or `deprecate`
 /// that the app doesn't have (for `mcp`, a typed one); or the address can't be listened on.
 pub(out) type StartError =
     BadRoute(error: RouteError) |
+    NotARecord(pattern: String) |
     NoSuchField(pattern: String, name: String) |
     NoAuth(pattern: String) |
     PublicWithRoles(pattern: String) |

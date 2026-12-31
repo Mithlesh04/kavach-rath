@@ -7,7 +7,7 @@
 pub(out) type Piece = Static(text: String) | Param(name: String) | Rest(name: String)
 
 /// Why a route pattern can't be used. `BadName` is also a name written as
-/// other frameworks do, `{id}` or `<id>`: here it is `:id`.
+/// other frameworks do, `{id}`, `<id>` or `[id]`: here it is `:id`.
 pub(out) type PatternError =
     NoLeadingSlash(pattern: String) |
     EmptyPiece(pattern: String) |
@@ -39,7 +39,7 @@ pub fn is_name(name: String) -> Bool
 
 /// The pieces of `pattern`. Patterns start with `/` and have no empty
 /// piece, so `/orders/` and `/a//b` are refused rather than guessed at.
-pub fn parse(pattern: String) -> [Piece] ! PatternError
+pub(out) fn parse(pattern: String) -> [Piece] ! PatternError
     example parse("/") == []
     example parse("/orders/:id") == [Piece.Static(text: "orders"), Piece.Param(name: "id")]
     example parse("/files/*path") == [Piece.Static(text: "files"), Piece.Rest(name: "path")]
@@ -50,6 +50,7 @@ pub fn parse(pattern: String) -> [Piece] ! PatternError
     example parse("/:Id") fails PatternError.BadName(pattern: "/:Id", name: "Id")
     example parse("/orders/{order}") fails PatternError.BadName(pattern: "/orders/{order}", name: "{order}")
     example parse("/orders/<int:order>") fails PatternError.BadName(pattern: "/orders/<int:order>", name: "<int:order>")
+    example parse("/orders/[order]") fails PatternError.BadName(pattern: "/orders/[order]", name: "[order]")
 {
     if not pattern.starts_with("/") {
         fail PatternError.NoLeadingSlash(pattern: pattern)
@@ -67,7 +68,7 @@ pub fn parse(pattern: String) -> [Piece] ! PatternError
         const named = part.starts_with(":")
         const rest = part.starts_with("*")
         if not named and not rest {
-            if (part.starts_with("{") and part.ends_with("}")) or (part.starts_with("<") and part.ends_with(">")) {
+            if (part.starts_with("{") and part.ends_with("}")) or (part.starts_with("<") and part.ends_with(">")) or (part.starts_with("[") and part.ends_with("]")) {
                 fail PatternError.BadName(pattern: pattern, name: part)
             }
             pieces.push(Piece.Static(text: part))

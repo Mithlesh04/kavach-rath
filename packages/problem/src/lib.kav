@@ -30,8 +30,10 @@ pub(out) type Problem {
     invariant status >= 400 and status <= 599
 }
 
-/// The standard name of an error status (RFC 9110).
+/// The standard name of an error status (RFC 9110). Only error statuses
+/// have one here: a problem is never a success or a redirect.
 pub(out) fn title_of(status: Int) -> String
+    require status >= 400 and status <= 599
     example title_of(404) == "Not Found"
     example title_of(499) == "Client Error"
     example title_of(599) == "Server Error"
@@ -78,7 +80,9 @@ pub(out) fn of_status(status: Int, detail: String = "") -> Problem
 /// code and its fields the data. `{"OutOfStock": {"item": "pen"}}` gives
 /// code `OutOfStock` and data `{"item": "pen"}`; `"NotFound"` gives code
 /// `NotFound`. A server error (5xx) keeps only its code: its fields may
-/// hold what callers must not see.
+/// hold what callers must not see. JSON that isn't a variant's form (a
+/// number, a list, an object with more than one key) gives the status's
+/// code, such as `Conflict`, and no data.
 pub(out) fn of_error(status: Int, error: Json) -> Problem
     require status >= 400 and status <= 599
     example of_error(409, {"OutOfStock": {"item": "pen"}}).code == "OutOfStock"
@@ -103,7 +107,10 @@ pub(out) fn of_error(status: Int, error: Json) -> Problem
     Problem(status: status, title: title_of(status), code: code, data: data)
 }
 
-/// A 422 listing every field that was wrong, from a decoding error.
+/// A 422 listing every field that was wrong, from a decoding error. An
+/// invariant of the whole record has the path `""`. Another `JsonError`
+/// (`Syntax`, `TooDeep`, `TooLarge`, `DuplicateKey`) gives one field
+/// error with the path `""` and the error as printed.
 pub(out) fn invalid(error: JsonError) -> Problem
     example invalid(JsonError.Invalid(problems: [JsonProblem(path: "qty", expected: "a number")])).errors.len() == 1
     example invalid(JsonError.Invalid(problems: [])).status == 422

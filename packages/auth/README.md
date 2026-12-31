@@ -105,6 +105,18 @@ apikey.check(given, stored_hash)            // constant-time
 
 Only the hash is stored, so a leaked database leaks no keys. The prefix lets secret scanners find keys pushed to a repository by mistake.
 
+## Details
+
+- **A token without `kid`** is checked with the one key when `verify` is given one key, and refused with `UnknownKey` when it is given several.
+- **`Malformed`'s reasons** are for people and logs; match the variant, not the text. Today they are "a token has three parts", "a part is not base64url", "a part is not text", "a part is not JSON", "a part is not a JSON object", "the signature is not base64url", "exp is missing" and "sub is missing".
+- **A `jwt.Key`** may be changed with `with` outside its module: only its `pub` fields can change that way. Printed, its secret `signing` shows as `<secret>`.
+- **`session.open`** refuses text over 8,192 characters with `Malformed`, before any work.
+- **`session.cookies`** skips a piece without `=`, and keeps the first of a name given twice.
+- **An empty state or nonce matches nothing:** `oidc.same_state("", "")` is `false`, and `check_id_token` with an empty expected nonce is `WrongNonce`.
+- **An authorize endpoint with a query string** keeps it: `oidc.start` adds its own query after a `&`.
+- **`jwk.read_set`'s skip reasons** name the key's `kid`: "not for signatures", "no x", "no y", "no n", "no e", "a P-256 point has 32-byte coordinates", "an Ed25519 key has 32 bytes", "RSA keys of 2048 to 8192 bits are taken", "a bad exponent" (empty, or over 8 bytes), and "… keys aren't supported" with the key's type, curve and algorithm.
+- **`auth.format_version`** is 1. Values of version 1 carry no mark: a later format starts its values with a mark version 1 never starts with, so a service can read both while old cookies and tokens expire.
+
 | File | What |
 |---|---|
 | [src/lib.kav](src/lib.kav) | The package's overview |

@@ -30,11 +30,18 @@ Fixed text wins over `:name`, which wins over `*name`; when a fixed branch fails
 
 ## Refused when added
 
-A pattern without a leading `/`, with an empty piece (`/orders/`, `/a//b`), a name that isn't lowercase letters, digits and `_`, a name written `{id}` or `<id>` instead of `:id`, a name used twice, `*name` not last, a method and pattern already taken, or a named piece called differently from one at the same place (`/users/:id` and `/users/:name/x`). So is a method that isn't a word of capital letters, `A` to `Z`.
+A pattern without a leading `/`, with an empty piece (`/orders/`, `/a//b`), a name that isn't lowercase letters, digits and `_`, a name written `{id}`, `<id>` or `[id]` instead of `:id`, a name used twice, `*name` not last, a method and pattern already taken, or a named piece called differently from one at the same place (`/users/:id` and `/users/:name/x`). So is a method that isn't a word of capital letters, `A` to `Z`.
 
 ## Refused when matching
 
 Paths are split first, then each segment decoded. `.` and `..` (also as `%2e%2e`), `%2F`, `\` and `%5C`, empty segments, bad escapes, a byte 0 and other control characters (`%0D`, `%0A`, `%09`, `%7F`) give `BadPath`: they are refused, never normalised, because that is how traversal and route-check bypasses start.
+
+## Details
+
+- **Names from the root.** `router.PathError`, `router.segments`, `router.PatternError`, `router.Piece` and `router.parse` are the same as their long names (`router.path.PathError`, …).
+- **A lowercase method** finds no route: `find("get", "/orders")` with a `GET` route gives `NotAllowed(["GET"])`. Rath refuses such a method before it gets here.
+- **A double-encoded path** is decoded once: `/files/%252e%252e/secret` gives the segment `%2e%2e`, which is no dot segment, so it is passed on as text. Never decode a segment again; `files.safe_path` takes it as a file name.
+- **The order of `params`** is not promised: read a piece by its name.
 
 | File | What |
 |---|---|

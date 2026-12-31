@@ -55,6 +55,8 @@ const _id = try jobs.add(queue, "receipt", Receipt(order: "o-1"))
 - A payload that isn't JSON, or gives a key twice, can't be decoded, so its job is buried at once.
 - The memory queue refuses `claim` with `most` or `lease_ms` below 1, and `buried` with `most` below 1 (`JobError.Invalid`); a queue of your own should too.
 - A cron expression's names and macros are read in any case: `mon`, `MON`, `jan`, `@daily`, `@DAILY`.
+- The memory queue's ids are `job-1`, `job-2`, … in the order jobs were added. Another queue gives ids of its own form: treat an id as text.
+- A payload type with private fields works when it is the caller's own: Kavach checks the decoding where `on<T>` gets its real type (2.12), in the module that may make the value itself. Its fields need no `pub`.
 
 | File | What |
 |---|---|

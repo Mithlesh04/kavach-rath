@@ -41,17 +41,25 @@ pub(out) type CursorError = Bad | WrongList | Expired
 pub const lifetime = 86_400
 
 /// A sealed cursor that resumes the list `purpose` after `position` (the
-/// last item's sort key, such as its id).
+/// last item's sort key, such as its id). The position may not be empty,
+/// which `read` would take for the first page, and with the purpose it
+/// holds at most 1,024 bytes, so the cursor stays under `read`'s 2,048
+/// characters. The text is URL-safe base64 without padding: it goes in a
+/// query string as it is.
 pub(out) fn next_cursor(secret key: Bytes, purpose: String, position: String, now: Int) -> String ! CryptoError
     require now >= 0 and now <= 253_402_300_799
     require not purpose.contains(`\n`)
+    require not position.is_empty()
+    require purpose.bytes().len() + position.bytes().len() <= 1_024
 {
     const plain = `{now + lifetime}\n{purpose}\n{position}`.bytes()
     base64.encode(try crypto.encrypt(key, plain), url: true, pad: false)
 }
 
-/// Where a cursor resumes the list `purpose`, or `""` for no cursor (the
-/// first page).
+/// Where a cursor resumes the list `purpose`, or `""` for no cursor or an
+/// empty one (the first page). Text over 2,048 characters, or sealed with
+/// another key of any length, is `Bad`. Only the expiry is checked against
+/// `now`, so a clock behind the one that made the cursor still reads it.
 pub(out) fn read(cursor: String?, secret key: Bytes, purpose: String, now: Int) -> String ! CursorError {
     const text = cursor ?? return ""
     if text.is_empty() {

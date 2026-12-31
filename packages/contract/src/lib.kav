@@ -8,9 +8,14 @@ use std.json
 use url
 
 /// A route of a service: `P` its input, `R` its result, `E` its error.
+/// Its method is one of the five a contract takes, in capitals, and its
+/// pattern starts with `/`, whether it is made by `route` or written out.
 pub(out) type Route<P, R, E> {
     pub method: String
     pub pattern: String
+
+    invariant ["GET", "POST", "PUT", "PATCH", "DELETE"].contains(method)
+    invariant pattern.starts_with("/")
 }
 
 /// A route value, for a contract package:
@@ -23,9 +28,11 @@ pub(out) fn route<P, R, E>(method: String, pattern: String) -> Route<P, R, E>
 }
 
 /// Why an input can't be sent: a named piece of the path it has no value
-/// for, a value that can't go in a query string, or an input that isn't a
-/// record.
-pub(out) type ContractError = MissingPiece(name: String) | NotInQuery(name: String) | NotARecord
+/// for (or only empty text), a piece whose value is `.` or `..` or, for a
+/// rest piece, holds such a segment or an empty one, which the server's
+/// router refuses, a value that can't go in a query string, or an input
+/// that isn't a record.
+pub(out) type ContractError = MissingPiece(name: String) | BadPiece(name: String) | NotInQuery(name: String) | NotARecord
 
 /// A request's path (with its query string) and JSON body, if any.
 pub(out) type Parts {
@@ -54,13 +61,18 @@ fn plain(v: Json) -> String?
 }
 
 /// Where `input`'s fields go for `method` and `pattern`: named pieces into
-/// the path, percent-encoded; for `GET` and `DELETE`, the rest into the
-/// query string; for the others, the rest as the JSON body.
+/// the path, percent-encoded (a rest piece keeps its `/` and encodes each
+/// segment); for `GET` and `DELETE`, the rest into the query string, each
+/// name and value percent-encoded and a `null` left out; for the others,
+/// the rest as the JSON body.
 pub(out) fn parts(method: String, pattern: String, input: Json) -> Parts ! ContractError
     example parts("GET", "/orders/:id", json.of({"id": "a/b"})).path == "/orders/a%2Fb"
     example parts("GET", "/orders", json.of({"status": json.of("Placed"), "page": json.of(2)})).path == "/orders?status=Placed&page=2"
     example parts("POST", "/orders", json.of({"item": "pen"})).body == json.of({"item": "pen"})
     example parts("GET", "/orders/:id", json.of({"other": 1})) fails ContractError.MissingPiece(name: "id")
+    example parts("GET", "/orders/:id", json.of({"id": ".."})) fails ContractError.BadPiece(name: "id")
+    example parts("GET", "/files/*path", json.of({"path": "a/../b"})) fails ContractError.BadPiece(name: "path")
+    example parts("GET", "/files/*path", json.of({"path": "a/b c"})).path == "/files/a/b%20c"
 {
     let fields = input.object() ?? fail ContractError.NotARecord
     let pieces: [String] = []
@@ -71,7 +83,11 @@ pub(out) fn parts(method: String, pattern: String, input: Json) -> Parts ! Contr
             if text.is_empty() {
                 fail ContractError.MissingPiece(name: name)
             }
-            const encoded = if piece.starts_with("*") { text.split("/").map(s => url.encode(s)).join("/") } else { url.encode(text) }
+            const segs = if piece.starts_with("*") { text.split("/") } else { [text] }
+            if segs.any(s => s.is_empty() or s == "." or s == "..") {
+                fail ContractError.BadPiece(name: name)
+            }
+            const encoded = segs.map(s => url.encode(s)).join("/")
             pieces.push(encoded)
             fields.remove(name)
         } else {

@@ -23,6 +23,14 @@ The service answers it with Rath, `app.serve(shop.create_order(), create, status
 | `route<P, R, E>(method, pattern)` | A route value |
 | `parts(method, pattern, input) -> Parts ! ContractError` | Where an input's fields go: named pieces into the path (percent-encoded), the rest into the query (`GET`, `DELETE`) or the JSON body |
 
+## Details
+
+- **Route values are checked however they are made:** the method is one of `GET`, `POST`, `PUT`, `PATCH`, `DELETE` in capitals and the pattern starts with `/`, invariants of `Route`, so `Route(method: "get", …)` written out is refused as `contract.route("get", …)` is.
+- **A named piece** needs a value that isn't empty: `{"id": ""}` is `MissingPiece`, as no value is.
+- **A rest piece** (`*path`) keeps its `/` and encodes each segment: `a/b c` gives `a/b%20c`.
+- **`.`, `..` and empty segments** in a piece are `BadPiece`: the server's router refuses them, so the call fails before it is sent.
+- **The query string** of a `GET` or `DELETE` has each name and value percent-encoded (`url.encode`: a space is `%20`, `&` is `%26`, `=` is `%3D`), so a value can never add a parameter. A field that is `null` is left out.
+
 | File | What |
 |---|---|
 | [src/lib.kav](src/lib.kav) | The package |

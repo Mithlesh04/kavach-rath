@@ -37,7 +37,7 @@ Every error, from your handler or from Rath, is a **problem details** answer (RF
 
 ```json
 {"type":"about:blank","title":"Conflict","status":409,"code":"OutOfStock",
- "data":{"item":"unicorn"},"instance":"5f2c…"}
+ "instance":"5f2c…","data":{"item":"unicorn"}}
 ```
 
 | Member | Meaning |

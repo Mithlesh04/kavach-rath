@@ -26,3 +26,5 @@ Names are lowercase letters, digits and `_`, so each matches a field of the inpu
 ## Consequences
 
 A pattern can't have a piece that starts with `:` or `*` as fixed text. No API we know of needs one.
+
+2027-01-01: since Kavach's quoted text became plain, `"/orders/{id}"` could have been read as a named piece too. A maintainer kept `:id` as the only form; a piece written `{id}`, `<id>` or `[id]` is refused when the app starts, with a `BadName` that names it.

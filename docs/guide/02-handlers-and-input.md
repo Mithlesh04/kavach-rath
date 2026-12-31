@@ -52,7 +52,7 @@ Three rules keep input unambiguous:
 - **The path wins.** A body that gives a path field another value (`{"id": 9}` to `/orders/7`) is refused (422).
 - **A body must be a JSON object sent as `application/json`**; otherwise 415 (another content type), 400 (not JSON, or a query that can't be decoded) or 422 (JSON that isn't an object).
 
-A path piece the record has no field for is caught when the app starts (`StartError.NoSuchField`).
+A path piece the record has no field for is caught when the app starts (`StartError.NoSuchField`). So is an input that isn't a record, such as `Json`, `{String: Json}` or a lone `Int` (`StartError.NotARecord`): a handler for `/items/:item_id` takes `ItemRef { item_id: Int }`, never `item_id: Int`.
 
 ## Validation is the record's invariants
 
@@ -69,12 +69,12 @@ pub type NewOrder {
 }
 ```
 
-A request breaking them gets one 422 listing **every** problem, each with its path:
+A request breaking them gets one 422 listing **every** problem. An invariant belongs to the whole record, so its path is `""`; a field of the wrong type has its own path (`"qty"`):
 
 ```json
 {"type":"about:blank","title":"Unprocessable Content","status":422,"code":"Invalid",
  "detail":"The request has fields that are not right.","instance":"5f2c…",
- "errors":[{"path":"qty","problem":"expected invariant `qty >= 1 and qty <= 100`"}]}
+ "errors":[{"path":"","problem":"expected invariant `qty >= 1 and qty <= 100`"}]}
 ```
 
 There is no second set of validation rules to keep in step with the types, and the invariant holds everywhere a `NewOrder` exists, not only in the handler.

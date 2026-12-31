@@ -1,6 +1,6 @@
 # 0012. Optional sign-in on public routes
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-13
 
 ## Context
@@ -35,7 +35,7 @@ Option 2 with shape (a). Anonymous on a bad token matches what browsers expect o
 
 ## Decision
 
-Waiting for a maintainer. Until then, public routes stay as they are.
+Option 2 with shape (a), accepted by a maintainer on 2027-01-01: `access: Access.SignedIn` (the default), `Access.Public` or `Access.Optional`, in place of `public: Bool`.
 
 ## Consequences
 

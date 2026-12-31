@@ -2,8 +2,8 @@
 // segments, built once when the program starts and only read after, so
 // every core reads it at once with no lock. Pure: no capabilities.
 
-use pattern.{Piece, PatternError, parse}
-use path.{PathError, segments}
+pub(out) use pattern.{Piece, PatternError, parse}
+pub(out) use path.{PathError, segments}
 
 /// Why a route can't be added: a bad pattern, a method and pattern
 /// already taken, a parameter named differently from one at the same

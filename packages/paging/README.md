@@ -35,6 +35,16 @@ pub fn list(input: Listing, ctx: Ctx<Shop>) -> Page<Order> ! ApiError {
 | `read(cursor?, key, purpose, now) -> String ! CursorError` | Where a cursor resumes (`""` for the first page); `Bad`, `WrongList` or `Expired` |
 | `Page<T>` | `items` and `next`: a route's result, described in the API docs like any record |
 
+## Details
+
+- **An empty cursor** (`?cursor=`) is the first page, as no cursor is.
+- **`next_cursor` requires a position that isn't empty** (an empty one would read as the first page and start the list again), and at most 1,024 bytes of purpose and position together.
+- **`read` refuses text over 2,048 characters** as `Bad`, before any decrypting; a cursor from `next_cursor` is always shorter.
+- **A key of the wrong length** makes `next_cursor` fail with a `CryptoError`; `read` takes any wrong key as `Bad`, so a client learns nothing from it.
+- **The position comes back whole**, line breaks and all.
+- **A clock that runs behind** the one that made a cursor still reads it: only the expiry, a day after making, is checked.
+- **The cursor is URL-safe base64 without padding** (`A–Z a–z 0–9 - _`): it goes in a query string as it is.
+
 | File | What |
 |---|---|
 | [src/lib.kav](src/lib.kav) | The package |

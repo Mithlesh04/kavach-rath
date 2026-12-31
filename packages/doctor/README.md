@@ -56,6 +56,8 @@ A setting that can't be read is `unknown`, not a problem. On a system other than
 
 `check` and the rules are pure: give them `Facts` made by hand to test a rule, as `src/lib.test.kav` does.
 
+**The names in a report** are these, exactly, in this order: `open files (this process)`, `listen backlog (net.core.somaxconn)`, `half-open connections (net.ipv4.tcp_max_syn_backlog)`, `ports for calls out (net.ipv4.ip_local_port_range)`, `clock source`, `CPU security fixes`, and with `latency: true` also `CPU frequency governor`, `isolated cores`, `busy polling (net.core.busy_read, busy_poll)`, `swappiness (vm.swappiness)` and `transparent huge pages`. On a machine that isn't Linux the one finding is `system`.
+
 ## Capabilities
 
 `Fs.read`, for `read` only: it reads `/proc` and `/sys`. Grant it in `kavach.toml`: `doctor = { …, can = ["Fs.read"] }`.

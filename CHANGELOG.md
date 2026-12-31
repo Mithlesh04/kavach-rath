@@ -17,6 +17,14 @@ What changed in each version of Rath. Every package in this repository has the s
   - a query field given twice (400);
   - Windows device names with a space and Windows wildcards, in `files.safe_path`;
   - a form field given twice, in `uploads.save` (`UploadError.Twice`, 400).
+- **Stricter starts and inputs:**
+  - `StartError.NotARecord(pattern)`: a typed route whose input is `Json`, a dict, a number or a list is refused when the app starts.
+  - A route piece written `[id]` is refused like `{id}` and `<id>`.
+  - `contract.parts` refuses `.`, `..` and empty segments in a path piece (`ContractError.BadPiece`), and a `Route` written out is checked by invariants.
+  - `paging.next_cursor` requires a position that isn't empty, and 1,024 bytes at most with the purpose.
+  - `problem.title_of` requires an error status, 400 to 599.
+  - `oidc.same_state` refuses an empty kept state.
+  - `router` offers `PathError`, `segments`, `PatternError`, `Piece` and `parse` from its root.
 - **Bounded resources:**
   - Idempotency answers are kept up to 64 KiB each and 64 MiB in all; a full store is scanned only once a key may have expired.
   - `jobs.memory.new(most:)` caps the queue, and its buried jobs.
@@ -31,6 +39,8 @@ What changed in each version of Rath. Every package in this repository has the s
   - `ratelimit` policy names are checked (`name_ok`).
   - `uploads.save` skips a file input left empty instead of refusing the form.
   - `realtime.origin_ok` takes a default port written out (`chat.example.com:443`).
+  - Guide 2 shows an invariant's problem at path `""`, and guide 3 a problem's members in the order Rath writes them.
+- **Docs:** the package READMEs answer the open questions of their usage groups (`url`, `router`, `cors`, `paging`, `problem`, `contract`, `client`, `auth`, `jobs`, `doctor`, `config`), each with a case: 4,205 cases in all.
 
 ## 1.0.0 (2026-12-31)
 

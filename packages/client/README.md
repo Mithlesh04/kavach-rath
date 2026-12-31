@@ -47,6 +47,16 @@ const order = client.call(orders, shop.create_order(), NewOrder(item: "pen", qty
 
 **Deadlines:** `deadline_ms: ctx.time_left_ms()` sends what is left as `x-timeout-ms`, so the callee knows (Rath answers 504 when it has already passed); retries never wait past it.
 
+## Details
+
+- **An error answer that isn't JSON** (a proxy's HTML page) is `Refused(status, "")`.
+- **A problem with the route's code but data that doesn't fit** its variant is `Refused(status, code)`, not `Failed`.
+- **An empty request id** sends no `x-request-id`.
+- **The deadline is checked before the breaker:** with no time left and an open breaker, `call` fails with `TimedOut`.
+- **`Breaker.is_open`** stays true while the one trial call is out; a trial that succeeds closes it, one that fails keeps it open.
+- **Methods are capitals,** as contract routes write them: `retryable("get", 503, false)` is `false`.
+- **`Links` owns its connections:** don't close one that `find` gives. One that breaks or that the service closes says it is going away, and `find` then gives `none`.
+
 | File | What |
 |---|---|
 | [src/lib.kav](src/lib.kav), [src/lib.test.kav](src/lib.test.kav) | The package, and a call's place in a trace |
