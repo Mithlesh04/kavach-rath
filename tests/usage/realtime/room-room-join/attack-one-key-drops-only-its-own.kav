@@ -1,0 +1,35 @@
+// Item: realtime.room.Room.join
+// Category: attack
+// About: one client opening many connections under one key drops only its own oldest member past per_key, never another client's, even in a room near full.
+// Spec: readme realtime, decision 0015
+// Since: 1.0.0
+// Source: ai
+// Schema: 1
+// Uses: realtime.room.new_room, realtime.room.Room.size
+// expect output: 3
+// expect output: open
+// expect output: closed
+// expect output: 3
+
+use realtime.room
+
+type News = Shipped(id: Int) | Closed
+
+fn state(t: Taken<News>) -> String {
+    match t {
+        Taken.Closed => "closed",
+        Taken.Item(_) => "open",
+    }
+}
+
+fn main() {
+    const news = room.new_room<News>(most: 3, per_key: 2)
+    const anna = news.join(key: "anna")
+    const first = news.join(key: "203.0.113.7")
+    const _second = news.join(key: "203.0.113.7")
+    const _third = news.join(key: "203.0.113.7")
+    print(news.send(News.Shipped(id: 7)))
+    print(state(anna.inbox.take()))
+    print(state(first.inbox.take()))
+    print(news.size())
+}

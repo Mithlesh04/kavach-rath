@@ -16,6 +16,7 @@ Expected results come from the package README, the guide, the security model and
 | [ratelimit.policy_header](policy-header/README.md) | function | 12 | the `RateLimit-Policy` value |
 | [ratelimit.state_header](state-header/README.md) | function | 12 | the `RateLimit` value |
 | [ratelimit.client_address](client-address/README.md) | function | 25 and 1 matrix | the client behind trusted proxies; forged `x-forwarded-for` refused |
+| [ratelimit.network](network/README.md) | function | 8 | an IPv6 client counted by its /64 |
 
 `ratelimit.host_only` is `pub`, not `pub(out)`: other packages can't call it, which [a misuse case](client-address/misuse-host-only-not-offered.kav) shows. `app.rate_limit` and `throttle.By` belong to the `rath` group.
 

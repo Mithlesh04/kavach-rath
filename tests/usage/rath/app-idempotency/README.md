@@ -23,4 +23,5 @@ It covers the keys themselves too, through an app with `idempotency()`: the type
 | [attack-a-key-scoped-to-its-path](attack-a-key-scoped-to-its-path.kav) | attack | positive | The same key on another route runs it |
 | [attack-a-server-error-is-not-kept](attack-a-server-error-is-not-kept.kav) | attack | positive | A 503 isn't kept: the retry runs |
 | n/a | fails | | a request still running (409) needs two requests at once, which `handle` can't make in order |
+| n/a | edges | | the cap of 100,000 keys (503 when none has expired) needs as many keys; checked in `packages/rath/src/idempotency.test.kav` |
 | n/a | places | | no capability; called where the app is built |

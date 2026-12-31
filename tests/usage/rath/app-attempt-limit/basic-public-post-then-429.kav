@@ -1,0 +1,44 @@
+// Item: rath.App.attempt_limit
+// Category: basic
+// About: past the limit, a public POST from one address is 429 with retry-after, and its handler doesn't run.
+// Spec: guide 5, decision 0015, readme rath
+// Since: 1.0.0
+// Source: ai
+// Schema: 1
+// Uses: ratelimit.Limit, rath.App.post, rath.request
+// expect output: 200
+// expect output: 200
+// expect output: 429
+// expect output: true
+// expect output: 2
+
+use ratelimit
+use rath
+use rath.{ApiError, Ctx, NoInput}
+
+type Done {
+    ok: Bool
+}
+
+fn subscribe(_: NoInput, ctx: Ctx<Shared<Int>>) -> Done ! ApiError {
+    const _ = ctx.state.update(n => n + 1)
+    Done(ok: true)
+}
+
+fn main() {
+    const runs = Shared<Int>(0)
+    const app = rath.app(runs)
+        .post("/newsletter", subscribe, public: true)
+        .attempt_limit(ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 2))
+        .ready() catch e => panic(`{e}`)
+    let last = 0
+    for _ in 0..3 {
+        const answer = app.handle(rath.request("POST", "/newsletter") with { peer: "203.0.113.7:5000" })
+        print(answer.status)
+        last = answer.status
+        if last == 429 {
+            print(answer.header("retry-after") != none)
+        }
+    }
+    print(runs.get())
+}

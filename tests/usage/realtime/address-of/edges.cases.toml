@@ -1,0 +1,25 @@
+schema = 1
+item = "realtime.address_of"
+category = "edges"
+about = "address_of gives {want} for {name}."
+spec = "readme realtime, decision 0015"
+since = "1.0.0"
+source = "ai"
+template = '''
+use realtime
+
+fn main() {
+    const r = Request(method: "GET", path: "/news", headers: [], body: Bytes([]), peer: "{peer}")
+    print(`[{{realtime.address_of(r)}}]`)
+}
+'''
+expect_output = ["[{want}]"]
+columns = ["name", "peer", "want"]
+rows = [
+  ["an IPv4 client with its port",    "203.0.113.7:5000",   "203.0.113.7"],
+  ["an IPv4 client without a port",   "203.0.113.7",        "203.0.113.7"],
+  ["an IPv6 client with its port",    "[2001:db8::1]:443",  "2001:db8::1"],
+  ["an IPv6 client without a port",   "2001:db8::1",        "2001:db8::1"],
+  ["IPv6 loopback in brackets",       "[::1]:8080",         "::1"],
+  ["no peer, as in a test request",   "",                   ""],
+]

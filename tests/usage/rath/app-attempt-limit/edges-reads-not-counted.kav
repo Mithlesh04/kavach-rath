@@ -1,0 +1,33 @@
+// Item: rath.App.attempt_limit
+// Category: edges
+// About: a GET to a public route changes nothing, so it isn't counted: every read is answered, past the limit too.
+// Spec: guide 5, decision 0015, readme rath
+// Since: 1.0.0
+// Source: ai
+// Schema: 1
+// Uses: ratelimit.Limit, rath.App.get, rath.request
+// expect output: 200
+// expect output: 200
+// expect output: 200
+
+use ratelimit
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Menu {
+    items: [String]
+}
+
+fn menu(_: NoInput, _: Ctx<NoState>) -> Menu ! ApiError {
+    Menu(items: ["soda", "muffin"])
+}
+
+fn main() {
+    const app = rath.new()
+        .get("/menu", menu, public: true)
+        .attempt_limit(ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 1))
+        .ready() catch e => panic(`{e}`)
+    for _ in 0..3 {
+        print(app.handle(rath.request("GET", "/menu") with { peer: "203.0.113.7:5000" }).status)
+    }
+}

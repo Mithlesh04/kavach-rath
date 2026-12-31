@@ -17,21 +17,21 @@ One row per group. Cases count hand-written files plus table rows; a matrix coun
 
 | Group | Covers | Items | Cases |
 |---|---|---|---|
-| [rath/](rath/README.md) | The framework: apps, routes, input, answers, sign-in, single sign-on, limits, idempotency, logs, API docs, agent tools, webhooks, retiring routes, tenants | 90 | 1,263 + 8 matrices |
+| [rath/](rath/README.md) | The framework: apps, routes, input, answers, sign-in, single sign-on, limits, idempotency, logs, API docs, agent tools, webhooks, retiring routes, tenants | 91 | 1,270 + 8 matrices |
 | [url/](url/README.md) | Percent-encoding and query strings | 5 | 78 + 1 matrix |
 | [router/](router/README.md) | Route patterns, matching, path tricks refused | 10 | 140 + 1 matrix |
 | [problem/](problem/README.md) | Problem details (RFC 9457) | 8 | 107 + 2 matrices |
 | [cors/](cors/README.md) | CORS policies and preflights | 6 | 85 + 3 matrices |
 | [config/](config/README.md) | Settings from the environment and files; secrets | 20 | 225 + 2 matrices |
 | [auth/](auth/README.md) | JWTs, keys, API keys, OpenID Connect, sessions, passkeys, webhook signatures | 43 | 428 + 4 matrices |
-| [ratelimit/](ratelimit/README.md) | Token buckets, rate-limit headers, client addresses | 10 | 160 + 2 matrices |
+| [ratelimit/](ratelimit/README.md) | Token buckets, rate-limit headers, client addresses, networks | 11 | 168 + 2 matrices |
 | [contract/](contract/README.md) | Service contracts | 5 | 53 + 1 matrix |
 | [client/](client/README.md) | Typed service calls, kept connections, breakers, retry budgets | 28 | 227 + 4 matrices |
-| [realtime/](realtime/README.md) | WebSockets, server-sent events, rooms | 20 | 197 + 2 matrices |
+| [realtime/](realtime/README.md) | WebSockets, server-sent events, rooms | 21 | 205 + 2 matrices |
 | [paging/](paging/README.md) | Capped pages and sealed cursors | 6 | 62 |
 | [files/](files/README.md) | Static files: safe paths, etags, serving | 5 | 123 + 2 matrices |
 | [uploads/](uploads/README.md) | Multipart uploads: size, type sniffing, saving | 11 | 187 + 1 matrix |
 | [jobs/](jobs/README.md) | Background jobs: queues, handlers, retries, leases, cron | 42 | 472 + 4 matrices |
 | [doctor/](doctor/README.md) | A Linux machine's settings, checked for a service | 7 | 89 + 1 matrix |
 | [habits/](habits/README.md) | What people used to Express, FastAPI, Django, Flask, Spring, Gin, Axum, NestJS, Rails and ASP.NET write, and Rath's way | 10 | 34 |
-| **All** | | **326** | **3,930 + 38 matrices** |
+| **All** | | **329** | **3,953 + 38 matrices** |

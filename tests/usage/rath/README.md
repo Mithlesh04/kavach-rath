@@ -31,7 +31,7 @@ Cases counts hand-written files plus table rows; a matrix counts once, as the to
 | [app-run/](app-run/README.md) | method | 14 | `ready`'s errors before listening; places: `main`, a `try` function, a `test`, a task; no `uses Net` refused |
 | [app-auth/](app-auth/README.md) | method | 16 | The sign-in check: the user reaches the handler, 401 on each `AuthError`, public routes skip it |
 | [app-auth-jwt/](app-auth-jwt/README.md) | method | 20 | Bearer JWTs: key rotation, roles from the token, expired, forged and foreign tokens refused |
-| [app-auth-session/](app-auth-session/README.md) | method | 13 | Sealed cookie sign-in, its own cookie name, `require` panics, a cross-site POST refused before sign-in; CSRF and forged cookies are in `signin-session-cookie` |
+| [app-auth-session/](app-auth-session/README.md) | method | 15 | Sealed cookie sign-in, its own cookie name, `still_valid` ending sessions, `require` panics, a cross-site POST refused before sign-in; CSRF and forged cookies are in `signin-session-cookie` |
 | [app-auth-oidc/](app-auth-oidc/README.md) | method | 26 | Single sign-on against the `rath_provider` fixture (`Needs: net`): the sign-in redirect, callback tricks, `require`s |
 | [app-cors/](app-cors/README.md) | method | 34 | Allow headers, preflights 204/403, hostile origins, unsafe policies give `BadCors` |
 | [app-docs/](app-docs/README.md) | method | 14 | OpenAPI at `path/openapi.json`, sign-in unless public, raw routes left out |
@@ -39,6 +39,7 @@ Cases counts hand-written files plus table rows; a matrix counts once, as the to
 | [app-hsts/](app-hsts/README.md) | method | 14 | `max-age` values; 0 or less refused when compiling, or a panic when worked out while running |
 | [app-dev-errors/](app-dev-errors/README.md) | method | 11 | A 5xx's detail and HTML page, 4xx unchanged, secret fields hidden, the audit reports it |
 | [app-rate-limit/](app-rate-limit/README.md) | method | 16 | The burst, then 429; per API key and per address; the `ratelimit-policy` header; attacks are in `throttle-by` |
+| [app-attempt-limit/](app-attempt-limit/README.md) | method | 5 | Attempts per address: public changes and failed sign-ins, 429 past the limit, proxies, IPv6 /64s |
 | [app-idempotency/](app-idempotency/README.md) | method | 24 | A retry runs once; 422 for another body; keys kept to their user and route; the keep-time limits |
 | [app-compress/](app-compress/README.md) | method | 20 | The format by `accept-encoding`, at, under and past `min_bytes`, BREACH `no-transform`, `vary`, a strong etag made weak |
 | [app-limits/](app-limits/README.md) | method | 8 | `ServeLimits` taken; their effect only shows under `run` |

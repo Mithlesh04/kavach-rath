@@ -1,0 +1,33 @@
+// Item: realtime.address_of
+// Category: recipes
+// About: an app without sign-in keys room members by the client's address, so one client's fifth connection drops its own first one, not another client's.
+// Spec: readme realtime, decision 0015
+// Since: 1.0.0
+// Source: ai
+// Schema: 1
+// Uses: realtime.room.new_room, realtime.room.Room.join, realtime.room.Room.size
+// expect output: 5
+// expect output: 5
+// expect output: kept
+
+use realtime
+use realtime.room
+
+type News = Shipped(id: Int)
+
+fn from(peer: String) -> Request {
+    Request(method: "GET", path: "/news", headers: [], body: Bytes([]), peer: peer)
+}
+
+fn main() {
+    const news = room.new_room<News>()
+    const omar = news.join(key: realtime.address_of(from("198.51.100.4:6000")))
+    for port in 5000..5004 {
+        const _ = news.join(key: realtime.address_of(from(`203.0.113.7:{port}`)))
+    }
+    print(news.size())
+    const _ = news.join(key: realtime.address_of(from("203.0.113.7:5004")))
+    print(news.size())
+    const _sent = news.send(News.Shipped(id: 7))
+    print(if omar.inbox.take() == Taken.Item(value: News.Shipped(id: 7)) { "kept" } else { "dropped" })
+}

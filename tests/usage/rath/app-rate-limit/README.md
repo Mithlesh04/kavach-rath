@@ -21,5 +21,6 @@ The buckets use the real clock. Every case uses a window of a minute or more and
 | [../throttle-by/attack-two-tokens-one-user.kav](../throttle-by/attack-two-tokens-one-user.kav) | attack | positive | A second token of one user shares the bucket |
 | [../throttle-by/attack-refused-without-running.kav](../throttle-by/attack-refused-without-running.kav) | attack | positive | 429 before the handler runs |
 | n/a | fails | | the 429 is in `basic` and `attack`; a `Limit` out of range is the `ratelimit` package's invariant |
+| n/a | edges | | the cap of 100,000 buckets needs as many callers; checked in `packages/rath/src/throttle.test.kav` |
 | n/a | places | | no capability; called where the app is built |
 | n/a | stages | | no `require`; the same at every stage |

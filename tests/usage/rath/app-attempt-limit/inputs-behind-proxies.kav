@@ -1,0 +1,38 @@
+// Item: rath.App.attempt_limit
+// Category: inputs
+// About: with proxies listed, x-forwarded-for from them names the client, so each client behind the load balancer has its own count.
+// Spec: guide 5, decision 0015, readme rath
+// Since: 1.0.0
+// Source: ai
+// Schema: 1
+// Uses: ratelimit.Limit, rath.App.post, rath.request
+// expect output: 200
+// expect output: 200
+// expect output: 429
+
+use ratelimit
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Done {
+    ok: Bool
+}
+
+fn subscribe(_: NoInput, _: Ctx<NoState>) -> Done ! ApiError {
+    Done(ok: true)
+}
+
+/// A POST that came through the load balancer 10.0.0.1 for `client`.
+fn through_proxy(client: String) -> Request {
+    rath.request("POST", "/newsletter", headers: [Header(name: "x-forwarded-for", value: client)]) with { peer: "10.0.0.1:443" }
+}
+
+fn main() {
+    const app = rath.new()
+        .post("/newsletter", subscribe, public: true)
+        .attempt_limit(ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 1), proxies: ["10.0.0.1"])
+        .ready() catch e => panic(`{e}`)
+    for client in ["198.51.100.9", "198.51.100.10", "198.51.100.9"] {
+        print(app.handle(through_proxy(client)).status)
+    }
+}

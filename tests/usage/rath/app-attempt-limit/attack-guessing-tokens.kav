@@ -1,0 +1,44 @@
+// Item: rath.App.attempt_limit
+// Category: attack
+// About: each failed sign-in counts against the address, so guessing tokens is 429 past the limit; another address still signs in.
+// Spec: guide 5, decision 0015, readme rath
+// Since: 1.0.0
+// Source: ai
+// Schema: 1
+// Uses: ratelimit.Limit, rath.App.auth, rath.App.get, rath.request, rath.bearer
+// expect output: 401
+// expect output: 401
+// expect output: 429
+// expect output: 200
+
+use ratelimit
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+
+type Me {
+    id: String
+}
+
+fn me(_: NoInput, ctx: Ctx<NoState>) -> Me ! ApiError {
+    Me(id: ctx.user.id)
+}
+
+fn check(r: Request, _: NoState) -> User ! AuthError {
+    const token = reveal(rath.bearer(r) ?? fail AuthError.Missing)
+    if token != "liam-token" {
+        fail AuthError.Invalid(reason: "unknown token")
+    }
+    User(id: "liam")
+}
+
+fn main() {
+    const app = rath.new()
+        .auth(check)
+        .get("/me", me)
+        .attempt_limit(ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 2))
+        .ready() catch e => panic(`{e}`)
+    for guess in ["aaaa", "aaab", "aaac"] {
+        print(app.handle(rath.request("GET", "/me", token: guess) with { peer: "198.51.100.4:5000" }).status)
+    }
+    print(app.handle(rath.request("GET", "/me", token: "liam-token") with { peer: "203.0.113.7:5000" }).status)
+}

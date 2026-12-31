@@ -1,0 +1,47 @@
+// Item: rath.App.auth_session
+// Category: inputs
+// About: with still_valid, a user the app has signed out everywhere is 401 on a cookie made before; another user's cookie still works.
+// Spec: guide 5, decision 0015, readme rath
+// Since: 1.0.0
+// Source: ai
+// Schema: 1
+// Uses: rath.session_cookie, rath.App.get, rath.request
+// expect output: 200
+// expect output: 401
+// expect output: 200
+
+use rath
+use rath.{ApiError, Ctx, NoInput, User}
+
+type Me {
+    id: String
+}
+
+/// The ids of users signed out everywhere.
+type SignedOut = Shared<[String]>
+
+fn me(_: NoInput, ctx: Ctx<SignedOut>) -> Me ! ApiError {
+    Me(id: ctx.user.id)
+}
+
+fn session_key() -> Bytes {
+    "k".repeat(32).bytes()
+}
+
+fn cookie_of(id: String) -> Header {
+    const set = rath.session_cookie(session_key(), User(id: id), 3_600) catch e => panic(`{e}`)
+    Header(name: "cookie", value: set[:set.index_of(";") ?? set.len()])
+}
+
+fn main() {
+    const gone: SignedOut = Shared<[String]>([])
+    const app = rath.app(gone)
+        .auth_session(session_key(), still_valid: (user: User, _made: Int, s: SignedOut) => not s.get().contains(user.id))
+        .get("/me", me)
+        .ready() catch e => panic(`{e}`)
+    const anna = cookie_of("anna")
+    print(app.handle(rath.request("GET", "/me", headers: [anna])).status)
+    const _ = gone.update(all => all + ["anna"])
+    print(app.handle(rath.request("GET", "/me", headers: [anna])).status)
+    print(app.handle(rath.request("GET", "/me", headers: [cookie_of("kenji")])).status)
+}

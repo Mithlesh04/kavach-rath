@@ -1,0 +1,49 @@
+// Item: rath.App.auth_session
+// Category: edges
+// About: still_valid gets when the session was made, in seconds since 1970: sessions made before a cutoff the app sets are 401, sessions made after it work.
+// Spec: guide 5, decision 0015, readme rath
+// Since: 1.0.0
+// Source: ai
+// Schema: 1
+// Uses: rath.session_cookie, rath.App.get, rath.request
+// expect output: 200
+// expect output: 401
+// expect output: 200
+
+use std.time
+use rath
+use rath.{ApiError, Ctx, NoInput, User}
+
+type Me {
+    id: String
+}
+
+/// Sessions made before this moment (seconds) have ended.
+type Cutoff = Shared<Int>
+
+fn me(_: NoInput, ctx: Ctx<Cutoff>) -> Me ! ApiError {
+    Me(id: ctx.user.id)
+}
+
+fn session_key() -> Bytes {
+    "k".repeat(32).bytes()
+}
+
+fn cookie_of(id: String) -> Header {
+    const set = rath.session_cookie(session_key(), User(id: id), 3_600) catch e => panic(`{e}`)
+    Header(name: "cookie", value: set[:set.index_of(";") ?? set.len()])
+}
+
+fn main() {
+    const cutoff: Cutoff = Shared<Int>(0)
+    const app = rath.app(cutoff)
+        .auth_session(session_key(), still_valid: (_user: User, made: Int, s: Cutoff) => made >= s.get())
+        .get("/me", me)
+        .ready() catch e => panic(`{e}`)
+    const old = cookie_of("maria")
+    print(app.handle(rath.request("GET", "/me", headers: [old])).status)
+    const _ = cutoff.update(_ => time.now_ms() / 1_000 + 3_600)
+    print(app.handle(rath.request("GET", "/me", headers: [old])).status)
+    const _ = cutoff.update(_ => 0)
+    print(app.handle(rath.request("GET", "/me", headers: [cookie_of("maria")])).status)
+}

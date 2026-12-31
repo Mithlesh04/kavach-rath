@@ -1,0 +1,24 @@
+// Item: ratelimit.network
+// Category: attack
+// About: every address a home's IPv6 /64 holds is one network, so a client stepping through them gets no fresh bucket; the next /64 is another network.
+// Spec: readme ratelimit, decision 0015
+// Since: 1.0.0
+// Source: ai
+// Schema: 1
+// expect output: 1
+// expect output: false
+
+use ratelimit
+
+fn main() {
+    const stepped = ["2001:db8:1:2::1", "2001:db8:1:2::2", "2001:db8:1:2:ffff:ffff:ffff:ffff", "2001:db8:1:2:0:0:0:abcd"]
+    let seen: [String] = []
+    for a in stepped {
+        const n = ratelimit.network(a)
+        if not seen.contains(n) {
+            seen.push(n)
+        }
+    }
+    print(seen.len())
+    print(ratelimit.network("2001:db8:1:3::1") == seen[0])
+}

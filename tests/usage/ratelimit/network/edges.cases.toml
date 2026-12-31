@@ -1,0 +1,25 @@
+schema = 1
+item = "ratelimit.network"
+category = "edges"
+about = "network counts {name} as {want}."
+spec = "readme ratelimit, decision 0015"
+since = "1.0.0"
+source = "ai"
+template = '''
+use ratelimit
+
+fn main() {
+    print(ratelimit.network("{address}"))
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "address", "want"]
+rows = [
+  ["an IPv4 address",                      "203.0.113.7",                  "203.0.113.7"],
+  ["a full IPv6 address",                  "2001:db8:1:2:aa:bb:cc:dd",     "2001:db8:1:2::/64"],
+  ["upper case with leading zeros",        "2001:DB8:0001:0002:aa::1",     "2001:db8:1:2::/64"],
+  ["a short IPv6 address",                 "2001:db8::1",                  "2001:db8:0:0::/64"],
+  ["IPv6 loopback",                        "::1",                          "0:0:0:0::/64"],
+  ["an IPv4 address written as IPv6",      "::ffff:203.0.113.7",           "::ffff:203.0.113.7"],
+  ["text with two :: (not an address)",    "1::2::3",                      "1::2::3"],
+]

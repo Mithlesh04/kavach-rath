@@ -4,8 +4,6 @@ The next pieces of work, in order. New requests go here first, in their place. R
 
 ## Now
 
-0. **Ready for production** (asked 2026-12-30). Released as 1.0.0 on 2026-12-31 (tag `v1.0.0`). Published at https://github.com/Mithlesh04/kavach-rath, with a documentation site on GitHub Pages, https://mithlesh04.github.io/kavach-rath/ ([decision 0016](decisions/0016-documentation-site.md); asked 2026-12-30). Built: [guide chapter 11](guide/11-production.md), the template's audit test, the review's fixes and [decision 0015](decisions/0015-production-defaults.md)'s defaults, version 1.0.0 with a [changelog](../CHANGELOG.md), Apache-2.0 OR MIT. Left:
-   - Usage cases for what is new: `App.attempt_limit`, `auth_session`'s `still_valid`, `Room.join`'s `key`, `realtime.address_of`, `ratelimit.network`, the caps on buckets and idempotency keys.
 1. **Version 1.1** (features asked 2026-12-31, built: agent tools, webhooks, passkeys, retiring routes, tenants, TypeScript clients; see the [changelog](../CHANGELOG.md)). Left:
    - Release it: waits for a maintainer's yes.
    - Passkeys: a trial with real browsers and devices.
@@ -15,11 +13,11 @@ The next pieces of work, in order. New requests go here first, in their place. R
 3. **Benchmarks on a quiet machine,** load generator on another host, all five servers, then Axum, ASP.NET Core and NestJS ([benchmarks/](../benchmarks/README.md)).
 4. **Single sign-on with real providers:** `app.auth_oidc` is built and tested against a fake provider; try it against Google, Entra ID and Keycloak (needs accounts).
 5. **A `rath` command** for `rath doctor` (its checks are done: [doctor](../packages/doctor/README.md)) and later `rath new`: needs a maintainer's choice of where commands live, a new top-level folder and so a decision record. Until then a three-line program runs the checks.
-6. **Usage tests:** 3,930 cases and 38 matrices over 326 items are written in [tests/usage/](../tests/usage/README.md) ([decision 0014](decisions/0014-usage-test-corpus.md)); the Kavach session ran a sample of 200 on 2026-12-16, on a copy with two missing `use` lines added, and 194 passed. Left:
-   - Run the six that failed again. All are fixed since by reading only, along with every other case making the same mistakes: `expect output` written as a block (21 cases), `if let` with a pattern that may not match (17 places), a panic expected from written values, which is a compile error (6 cases, 6 tables), and a missing `uses` expected to fail in a private function, or marked on the wrong line (12 cases).
+6. **Usage tests:** 3,953 cases and 38 matrices over 329 items are written in [tests/usage/](../tests/usage/README.md) ([decision 0014](decisions/0014-usage-test-corpus.md)); the Kavach session ran a sample of 200 on 2026-12-16, on a copy with two missing `use` lines added, and 194 passed. Left:
+   - The six that failed were fixed by reading only, along with every other case making the same mistakes: `expect output` written as a block (21 cases), `if let` with a pattern that may not match (17 places), a panic expected from written values, which is a compile error (6 cases, 6 tables), and a missing `uses` expected to fail in a private function, or marked on the wrong line (12 cases). Their names weren't recorded, so the full run below checks them.
    - On 2026-12-30, on Kavach 1.1.0, the 53 cases that use `rath.bearer` and the session, rate-limit and room cases ran; all pass but `rath/auth-error/misuse-invalid-without-reason`: Kavach accepts `fail AuthError.Invalid` without its `reason`, a Kavach fault fixed for 1.2 (error code `check`); the case is marked `Known-bug:` until then.
    - On 2026-12-20 Kavach 1.0.2 type-checked the cases about keys (139 files, one row of each table), since `std.crypto` now makes secret keys; two needed a fix. The other cases haven't been compiled on 1.0.2.
-   - Run them all once a maintainer frees the machines, through Kavach's `kavach-usage-corpus` tool (K49, not yet on Kavach's `main`): about 5,116 runs with every table row and matrix combination, about 46 core-hours. A first full run will also find mistakes in the cases themselves, such as error codes the agents weren't sure of.
+   - Run them all once a maintainer frees the machines, through Kavach's `kavach-usage-corpus` tool (K49, not yet on Kavach's `main`): about 5,139 runs with every table row and matrix combination, about 46 core-hours. A first full run will also find mistakes in the cases themselves, such as error codes the agents weren't sure of.
    - Answer each group README's **Open questions**: behaviour the code has but the docs don't state. Each answer goes into the package's README or the guide, then its case is written.
 
 ## Next

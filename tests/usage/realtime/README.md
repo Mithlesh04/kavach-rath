@@ -14,12 +14,13 @@ Most cases need no network. `socket` and `events` answer a `Request` value, `dec
 | [realtime.Socket.close](socket-close/README.md) | method | 3 | goodbye and the end of the socket |
 | [realtime.SocketError](socket-error/README.md) | union | 6 | `Network`, `BadMessage`, `NotText` |
 | [realtime.decode](decode/README.md) | function | 20 | a message as an `I`, every refusal |
+| [realtime.address_of](address-of/README.md) | function | 7 | the client's address without its port, as a member key |
 | [realtime.events](events/README.md) | function | 6 | 200 with `text/event-stream` |
 | [realtime.Events](events-type/README.md) | type | 5 | the feed's parameter; made only by `events` |
 | [realtime.Events.send](events-send/README.md) | method | 7 | variant names as event names, fields as data |
 | [realtime.room.new_room](room-new-room/README.md) | function | 17 | an empty room of at most `most` members |
 | [realtime.room.Room](room-room/README.md) | type | 10 | shared by every task |
-| [realtime.room.Room.join](room-room-join/README.md) | method | 17 | a member and its inbox; capacity edges; a full room |
+| [realtime.room.Room.join](room-room-join/README.md) | method | 18 | a member and its inbox; capacity edges; a full room; one key's members capped |
 | [realtime.room.Room.send](room-room-send/README.md) | method | 14 and 1 matrix | every member, in order; slow and gone members dropped; many senders on many cores |
 | [realtime.room.Room.leave](room-room-leave/README.md) | method | 7 | out of the room, inbox ended; twice is fine |
 | [realtime.room.Room.size](room-room-size/README.md) | method | 7 | how many members |
