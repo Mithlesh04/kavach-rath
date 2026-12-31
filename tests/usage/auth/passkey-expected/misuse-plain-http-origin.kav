@@ -1,0 +1,17 @@
+// Item: auth.passkey.Expected
+// Category: misuse
+// About: an origin over plain http breaks Expected's invariant: passkeys work only over HTTPS, so it is refused at compile time when written.
+// Spec: readme auth, decision 0019
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const e = Expected(challenge: "c", origin: "https://example.com", site: "example.com")
+// expect compile error
+
+use auth.passkey.{Expected}
+
+fn main() {
+    const e = Expected(challenge: "c", origin: "http://example.com", site: "example.com")      // error: invariant
+    print(e.site)
+}

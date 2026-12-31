@@ -23,7 +23,7 @@ One row per group. Cases count hand-written files plus table rows; a matrix coun
 | [problem/](problem/README.md) | Problem details (RFC 9457) | 8 | 107 + 2 matrices |
 | [cors/](cors/README.md) | CORS policies and preflights | 6 | 85 + 3 matrices |
 | [config/](config/README.md) | Settings from the environment and files; secrets | 20 | 225 + 2 matrices |
-| [auth/](auth/README.md) | JWTs, keys, API keys, OpenID Connect, sessions, webhook signatures | 41 | 426 + 4 matrices |
+| [auth/](auth/README.md) | JWTs, keys, API keys, OpenID Connect, sessions, passkeys, webhook signatures | 43 | 428 + 4 matrices |
 | [ratelimit/](ratelimit/README.md) | Token buckets, rate-limit headers, client addresses | 10 | 160 + 2 matrices |
 | [contract/](contract/README.md) | Service contracts | 5 | 53 + 1 matrix |
 | [client/](client/README.md) | Typed service calls, kept connections, breakers, retry budgets | 28 | 227 + 4 matrices |
@@ -34,4 +34,4 @@ One row per group. Cases count hand-written files plus table rows; a matrix coun
 | [jobs/](jobs/README.md) | Background jobs: queues, handlers, retries, leases, cron | 42 | 472 + 4 matrices |
 | [doctor/](doctor/README.md) | A Linux machine's settings, checked for a service | 7 | 89 + 1 matrix |
 | [habits/](habits/README.md) | What people used to Express, FastAPI, Django, Flask, Spring, Gin, Axum, NestJS, Rails and ASP.NET write, and Rath's way | 10 | 34 |
-| **All** | | **322** | **3,919 + 38 matrices** |
+| **All** | | **324** | **3,921 + 38 matrices** |

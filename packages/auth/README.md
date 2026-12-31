@@ -1,6 +1,6 @@
 # auth
 
-Sign-in building blocks: signed tokens, sealed session cookies, API keys, and the checks of single sign-on (OpenID Connect). Pure: no capabilities. Passwords use Kavach's `crypto.hash_password` and `crypto.check_password` (Argon2id) directly.
+Sign-in building blocks: signed tokens, sealed session cookies, passkeys, API keys, webhook signatures, and the checks of single sign-on (OpenID Connect). Pure: no capabilities. Passwords use Kavach's `crypto.hash_password` and `crypto.check_password` (Argon2id) directly.
 
 ## Signed tokens (`auth.jwt`)
 
@@ -56,6 +56,26 @@ const claims = try oidc.check_id_token(id_token, keys, "https://id.example.com",
 
 `jwk.read_set` reads RSA (RS256, PS256; no `alg` means RS256), EC P-256 and Ed25519 keys, and names the ones it skips, such as RSA keys under 2048 bits. Its tests check tokens signed by another implementation (Python's cryptography package). `discovery.read_provider(text, issuer)` reads a provider's settings from the document at `discovery.well_known(issuer)`: the issuer must match exactly (against mix-up attacks), the endpoints must be https (or `http://localhost`), and the provider must offer the code flow and PKCE with S256. These pieces are pure: fetching the documents and exchanging the code are calls to the provider, which `app.auth_oidc(…)` makes ([rath/src/sso.kav](../rath/src/sso.kav), [decision 0011](../../docs/decisions/0011-single-sign-on-in-the-framework.md)).
 
+## Passkeys (`auth.passkey`)
+
+```kavach
+use auth.passkey
+use auth.passkey.{Expected}
+
+const options = passkey.creation_options("example.com", "Shop", user.id, user.id, c)    // to navigator.credentials.create
+const made = try passkey.register(credential, Expected(challenge: c, origin: "https://example.com", site: "example.com"))
+const count = try passkey.sign_in(credential, made, Expected(challenge: c2, origin: "https://example.com", site: "example.com"))
+```
+
+The browser's `credential.toJSON()` is read, so no CBOR is parsed. ES256, Ed25519 and RS256 (Windows Hello); attestation `"none"`. Each challenge must be used once: [guide 14](../../docs/guide/14-passkeys.md) shows the routes ([decision 0019](../../docs/decisions/0019-passkeys.md)).
+
+| Attack | What the checks do |
+|---|---|
+| A look-alike site, or a frame on another site | `WrongSite`, `WrongOrigin` |
+| A recorded response sent again | `WrongChallenge` once the challenge is used |
+| Another device claiming the passkey's id | `BadSignature` |
+| A copied key | `Cloned`, when its sign count goes back |
+
 ## Webhooks (`auth.webhook`)
 
 ```kavach
@@ -91,6 +111,7 @@ Only the hash is stored, so a leaked database leaks no keys. The prefix lets sec
 | [src/jwt.kav](src/jwt.kav) | Signed tokens |
 | [src/session.kav](src/session.kav) | Sealed values, `set-cookie`, reading cookies |
 | [src/apikey.kav](src/apikey.kav) | API keys |
+| [src/passkey.kav](src/passkey.kav), [src/passkey.test.kav](src/passkey.test.kav) | Passkeys (WebAuthn): options, registration, sign-in; a stand-in device, and keys and signatures from another implementation |
 | [src/webhook.kav](src/webhook.kav), [src/webhook.test.kav](src/webhook.test.kav) | Webhook signatures, both ways, and safe addresses to send to; checked against the formats' published samples |
 | [src/jwk.kav](src/jwk.kav), [src/oidc.kav](src/oidc.kav) | Key sets; single sign-on |
 | [src/discovery.kav](src/discovery.kav), [src/discovery.test.kav](src/discovery.test.kav) | A provider's settings, checked; another issuer, plain http and no PKCE refused |

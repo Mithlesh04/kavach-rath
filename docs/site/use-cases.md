@@ -62,6 +62,12 @@ Work that runs after the answer, with retries, and that is safe to run twice: ke
 
 - Read: [background jobs](../guide/10-background-jobs.md), the [jobs API](../../packages/jobs/README.md).
 
+## Passkeys instead of passwords
+
+Users sign in with a fingerprint, a face or a PIN, through a key their device keeps for your site only. Nothing to guess, reuse or phish.
+
+- Read: [passkeys](../guide/14-passkeys.md), the [auth API](../../packages/auth/README.md).
+
 ## Tools for AI agents
 
 Your routes, served as tools that AI agents call over the Model Context Protocol (MCP). You name the routes; each call keeps the route's sign-in, roles, limits and input checks, and each caller sees only the tools it may call.

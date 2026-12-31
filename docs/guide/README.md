@@ -17,3 +17,4 @@ How to write a service with Rath. Each chapter is short and has code that matche
 | 11 | [Running in production](11-production.md) | Building, settings, HTTPS, proxies, limits, stopping, health checks, a container, and a checklist for the first deploy |
 | 12 | [Agent tools](12-agent-tools.md) | Your routes as tools for AI agents (MCP), with their sign-in, roles and limits |
 | 13 | [Webhooks](13-webhooks.md) | Checking the webhooks you receive (replays, forged signatures), signing and sending your own safely |
+| 14 | [Passkeys](14-passkeys.md) | Signing in with a passkey instead of a password: the four routes, the checks |

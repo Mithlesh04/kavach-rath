@@ -6,6 +6,7 @@
 //   auth.apikey    API keys shown once, stored as hashes
 //   auth.jwk       identity providers' key sets (JWKS)
 //   auth.oidc      single sign-on with OpenID Connect (code flow, PKCE)
+//   auth.passkey   passkeys (WebAuthn): options, registration, sign-in
 //   auth.webhook   webhook signatures, both ways; safe addresses to send to
 //
 // Passwords: `crypto.hash_password` and `crypto.check_password` (Argon2id)

@@ -1,0 +1,348 @@
+// Passkeys (WebAuthn), decision 0019: signing in with a key the user's
+// device keeps, unlocked by a fingerprint, a face or a PIN. Nothing to
+// guess or phish: a passkey signs only for the site it was made for.
+//
+// The browser's JSON form of a credential (`credential.toJSON()`) is read:
+// it carries the public key as SPKI, so no CBOR is parsed. Attestation is
+// not asked for (`"none"`), as for most sites.
+
+use std.crypto
+use std.base64
+use std.json
+
+/// Why a passkey's response is refused.
+pub(out) type PasskeyError =
+    Malformed(field: String) |
+    WrongType |
+    WrongChallenge |
+    WrongOrigin |
+    WrongSite |
+    NotPresent |
+    NotVerified |
+    BadSignature |
+    Unsupported(algorithm: Int) |
+    Cloned
+
+/// A passkey a user registered: keep it with the user. `id` finds it
+/// when the user signs in; `sign_count` is updated after each sign-in.
+pub(out) type Passkey {
+    pub id: String
+    pub public_key: Bytes
+    pub algorithm: Int
+    pub sign_count: Int = 0
+    pub transports: [String] = []
+}
+
+/// What a response must match: the challenge this server sent (and keeps
+/// until it is used, once), the site's origin, and its id, the domain
+/// (`example.com` for `https://shop.example.com`).
+pub(out) type Expected {
+    pub challenge: String
+    pub origin: String
+    pub site: String
+    /// Whether the user must have unlocked the key (a fingerprint, a face
+    /// or a PIN), not only touched it.
+    pub verified: Bool = true
+
+    invariant not challenge.is_empty() and origin.starts_with("https://") and not site.is_empty()
+}
+
+/// The algorithms accepted, in the order a server prefers them: Ed25519,
+/// ES256 (P-256) and RS256 (Windows Hello).
+pub(out) const algorithms = [-8, -7, -257]
+
+/// A new challenge: 32 random bytes, base64url. Send it in the options,
+/// keep it with the user's session for a few minutes, and use it once.
+pub(out) fn challenge() -> String
+    ensure result.len() == 43
+{
+    crypto.token()
+}
+
+/// The options for `navigator.credentials.create`, as
+/// `PublicKeyCredential.parseCreationOptionsFromJSON` reads them.
+/// `user_id` is the app's id for the user (never an email address);
+/// `existing` lists the ids of the user's passkeys, so a device isn't
+/// registered twice.
+pub(out) fn creation_options(site: String, site_name: String, user_id: String, user_name: String, challenge: String, existing: [String] = []) -> Json
+    require not site.is_empty() and not user_id.is_empty()
+    example creation_options("example.com", "Shop", "u-1", "anna", "c")["rp"]["id"] == json.of("example.com")
+    example creation_options("example.com", "Shop", "u-1", "anna", "c")["attestation"] == json.of("none")
+{
+    json.of({
+        "challenge": json.of(challenge),
+        "rp": json.of({"id": json.of(site), "name": json.of(site_name)}),
+        "user": json.of({"id": json.of(base64.encode(user_id.bytes(), url: true, pad: false)), "name": json.of(user_name), "displayName": json.of(user_name)}),
+        "pubKeyCredParams": json.of(algorithms.map(a => json.of({"type": json.of("public-key"), "alg": json.of(a)}))),
+        "excludeCredentials": json.of(existing.map(id => json.of({"type": json.of("public-key"), "id": json.of(id)}))),
+        "authenticatorSelection": json.of({"residentKey": json.of("preferred"), "userVerification": json.of("preferred")}),
+        "attestation": json.of("none"),
+        "timeout": json.of(300_000),
+    })
+}
+
+/// The options for `navigator.credentials.get`. Without `allowed`, the
+/// device offers every passkey it has for the site.
+pub(out) fn request_options(site: String, challenge: String, allowed: [String] = []) -> Json
+    example request_options("example.com", "c")["rpId"] == json.of("example.com")
+{
+    json.of({
+        "challenge": json.of(challenge),
+        "rpId": json.of(site),
+        "allowCredentials": json.of(allowed.map(id => json.of({"type": json.of("public-key"), "id": json.of(id)}))),
+        "userVerification": json.of("preferred"),
+        "timeout": json.of(300_000),
+    })
+}
+
+/// The challenge a response answers, as its client data says, to find the
+/// one this server sent and take it from where it is kept, once. Only a
+/// lookup: `register` and `sign_in` check it.
+pub(out) fn challenge_of(credential: Json) -> String? {
+    const raw = bytes_of(credential["response"]["clientDataJSON"], "clientDataJSON") catch _ => return none
+    const doc = json.parse(raw.text() ?? "") catch _ => return none
+    doc["challenge"].text()
+}
+
+/// The passkey a registration response (`credential.toJSON()` of
+/// `navigator.credentials.create`) makes, when it answers `expected`.
+pub(out) fn register(credential: Json, expected: Expected) -> Passkey ! PasskeyError {
+    const r = credential["response"]
+    const _client = try client_data(r, expected, "webauthn.create")
+    const data = try bytes_of(r["authenticatorData"], "authenticatorData")
+    const flags = try check_data(data, expected)
+    if not bit(flags, 0x40) or data.len() < 55 {
+        fail PasskeyError.Malformed(field: "authenticatorData")
+    }
+    const id = credential["id"].text() ?? fail PasskeyError.Malformed(field: "id")
+    const id_len = Int(data[53]) * 256 + Int(data[54])
+    if data.len() < 55 + id_len or base64.encode(data[55:55 + id_len], url: true, pad: false) != id {
+        fail PasskeyError.Malformed(field: "id")
+    }
+    const algorithm = r["publicKeyAlgorithm"].int() ?? fail PasskeyError.Malformed(field: "publicKeyAlgorithm")
+    const spki = try bytes_of(r["publicKey"], "publicKey")
+    const key = try public_key(spki, algorithm)
+    const transports = (r["transports"].list() ?? []).map(t => t.text() ?? "").filter(t => not t.is_empty())
+    Passkey(id: id, public_key: key, algorithm: algorithm, sign_count: count_of(data), transports: transports)
+}
+
+/// The passkey's new sign count, when a sign-in response
+/// (`credential.toJSON()` of `navigator.credentials.get`) is signed by
+/// `passkey` and answers `expected`. Store the count: a count that goes
+/// back means the key was copied (`Cloned`).
+pub(out) fn sign_in(credential: Json, passkey: Passkey, expected: Expected) -> Int ! PasskeyError {
+    if credential["id"].text() != passkey.id {
+        fail PasskeyError.Malformed(field: "id")
+    }
+    const r = credential["response"]
+    const client = try client_data(r, expected, "webauthn.get")
+    const data = try bytes_of(r["authenticatorData"], "authenticatorData")
+    const _flags = try check_data(data, expected)
+    const signature = try bytes_of(r["signature"], "signature")
+    const signed = data + crypto.sha256(client)
+    if not (try verified(passkey, signed, signature)) {
+        fail PasskeyError.BadSignature
+    }
+    const count = count_of(data)
+    if (count != 0 or passkey.sign_count != 0) and count <= passkey.sign_count {
+        fail PasskeyError.Cloned
+    }
+    count
+}
+
+/// The client data's bytes, checked: its type, the challenge (compared in
+/// constant time), the origin, and not from a frame on another site.
+fn client_data(r: Json, expected: Expected, kind: String) -> Bytes ! PasskeyError {
+    const raw = try bytes_of(r["clientDataJSON"], "clientDataJSON")
+    const doc = json.parse(raw.text() ?? "") catch _ => fail PasskeyError.Malformed(field: "clientDataJSON")
+    if doc["type"].text() != kind {
+        fail PasskeyError.WrongType
+    }
+    const given = doc["challenge"].text() ?? ""
+    if not crypto.equal(given.bytes(), expected.challenge.bytes()) {
+        fail PasskeyError.WrongChallenge
+    }
+    if doc["origin"].text() != expected.origin or doc["crossOrigin"].bool() == true {
+        fail PasskeyError.WrongOrigin
+    }
+    raw
+}
+
+/// The authenticator data's flags, once it is for this site, with the
+/// user present, and verified when `expected` asks.
+fn check_data(data: Bytes, expected: Expected) -> Int ! PasskeyError {
+    if data.len() < 37 {
+        fail PasskeyError.Malformed(field: "authenticatorData")
+    }
+    if not crypto.equal(data[:32], crypto.sha256(expected.site.bytes())) {
+        fail PasskeyError.WrongSite
+    }
+    const flags = Int(data[32])
+    if not bit(flags, 0x01) {
+        fail PasskeyError.NotPresent
+    }
+    if expected.verified and not bit(flags, 0x04) {
+        fail PasskeyError.NotVerified
+    }
+    flags
+}
+
+/// Whether `flags` has `mask`'s one bit.
+fn bit(flags: Int, mask: Int) -> Bool
+    require flags >= 0 and mask > 0
+    example bit(0x45, 0x04)
+    example not bit(0x41, 0x04)
+{
+    (flags / mask) % 2 != 0
+}
+
+/// The sign count in authenticator data: four bytes, big-endian.
+fn count_of(data: Bytes) -> Int
+    require data.len() >= 37
+    example count_of(zeros(33) + Bytes([0, 0, 1, 2])) == 258
+{
+    Int(data[33]) * 16_777_216 + Int(data[34]) * 65_536 + Int(data[35]) * 256 + Int(data[36])
+}
+
+/// `n` zero bytes.
+fn zeros(n: Int) -> Bytes
+    require n >= 0 and n <= 1_000
+    example zeros(2) == Bytes([0, 0])
+{
+    let out: [UInt8] = []
+    for _ in 0..n {
+        out.push(0)
+    }
+    Bytes(out)
+}
+
+/// The bytes a base64url field holds.
+fn bytes_of(value: Json, field: String) -> Bytes ! PasskeyError {
+    const text = value.text() ?? fail PasskeyError.Malformed(field: field)
+    base64.decode(text, url: true) catch _ => fail PasskeyError.Malformed(field: field)
+}
+
+/// The key, as `std.crypto` checks with it, from an SPKI document: the
+/// 32 bytes of an Ed25519 key, the 65-byte point of a P-256 key, or an
+/// RSA key's DER (its modulus and exponent are read when checking).
+pub fn public_key(spki: Bytes, algorithm: Int) -> Bytes ! PasskeyError {
+    match algorithm {
+        -8 => {
+            if spki.len() != 44 or spki[:12] != ed25519_prefix {
+                fail PasskeyError.Malformed(field: "publicKey")
+            }
+            spki[12:]
+        },
+        -7 => {
+            if spki.len() != 91 or spki[:26] != p256_prefix or spki[26] != 4 {
+                fail PasskeyError.Malformed(field: "publicKey")
+            }
+            spki[26:]
+        },
+        -257 => {
+            const _parts = rsa_parts(spki) ?? fail PasskeyError.Malformed(field: "publicKey")
+            spki
+        },
+        _ => fail PasskeyError.Unsupported(algorithm: algorithm),
+    }
+}
+
+/// What an Ed25519 key's SPKI document starts with.
+const ed25519_prefix = Bytes([0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00])
+
+/// What a P-256 key's SPKI document starts with.
+const p256_prefix = Bytes([0x30, 0x59, 0x30, 0x13, 0x06, 0x07, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01, 0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07, 0x03, 0x42, 0x00])
+
+/// Whether `signature` is `signed` signed by `passkey`'s key. ES256's
+/// signature comes in DER, and is read into `r` then `s` first.
+fn verified(passkey: Passkey, signed: Bytes, signature: Bytes) -> Bool ! PasskeyError {
+    match passkey.algorithm {
+        -8 => crypto.ed25519_verify(passkey.public_key, signed, signature),
+        -7 => crypto.p256_verify(passkey.public_key, signed, raw_signature(signature) ?? fail PasskeyError.BadSignature),
+        -257 => {
+            const (n, e) = rsa_parts(passkey.public_key) ?? fail PasskeyError.Malformed(field: "publicKey")
+            crypto.rsa_verify(n, e, signed, signature)
+        },
+        _ => fail PasskeyError.Unsupported(algorithm: passkey.algorithm),
+    }
+}
+
+/// One DER element at `at`: its tag, where its content starts, and where
+/// it ends. Lengths up to two bytes long.
+fn element(b: Bytes, at: Int) -> (Int, Int, Int)?
+    require at >= 0 and at <= b.len()
+    example element(Bytes([0x02, 0x01, 0x05]), 0) == (2, 2, 3)
+    example element(Bytes([0x30, 0x81, 0x80]), 0) == none
+{
+    if at + 2 > b.len() {
+        return none
+    }
+    const tag = Int(b[at])
+    const first = Int(b[at + 1])
+    let start = at + 2
+    let len = first
+    if first == 0x81 {
+        len = Int(b.get(at + 2) ?? return none)
+        start = at + 3
+    } else if first == 0x82 {
+        len = Int(b.get(at + 2) ?? return none) * 256 + Int(b.get(at + 3) ?? return none)
+        start = at + 4
+    } else if first > 0x7f {
+        return none
+    }
+    if start + len > b.len() {
+        return none
+    }
+    (tag, start, start + len)
+}
+
+/// A DER INTEGER's value, without the zero DER puts before a high bit.
+fn unsigned(b: Bytes, start: Int, end: Int) -> Bytes
+    require start >= 0 and start < end and end <= b.len()
+{
+    let s = start
+    while s < end - 1 and b[s] == 0 {
+        s += 1
+    }
+    b[s:end]
+}
+
+/// ES256's DER signature (`SEQUENCE { INTEGER r, INTEGER s }`) as `r`
+/// then `s`, 32 bytes each.
+fn raw_signature(der: Bytes) -> Bytes?
+    example raw_signature(Bytes([0x30, 0x06, 0x02, 0x01, 0x01, 0x02, 0x01, 0x02])) == zeros(31) + Bytes([1]) + zeros(31) + Bytes([2])
+    example raw_signature(Bytes([0x30, 0x00])) == none
+{
+    const (tag, start, end) = element(der, 0) ?? return none
+    if tag != 0x30 or end != der.len() {
+        return none
+    }
+    const (rt, rs, re) = element(der, start) ?? return none
+    const (st, ss, se) = element(der, re) ?? return none
+    if rt != 2 or st != 2 or se != end {
+        return none
+    }
+    const r = unsigned(der, rs, re)
+    const s = unsigned(der, ss, se)
+    if r.len() > 32 or s.len() > 32 {
+        return none
+    }
+    zeros(32 - r.len()) + r + zeros(32 - s.len()) + s
+}
+
+/// An RSA SPKI document's modulus and exponent.
+fn rsa_parts(spki: Bytes) -> (Bytes, Bytes)? {
+    const (outer, os, _) = element(spki, 0) ?? return none
+    const (algo, _, ae) = element(spki, os) ?? return none
+    const (bits, bs, be) = element(spki, ae) ?? return none
+    if outer != 0x30 or algo != 0x30 or bits != 0x03 or bs >= be or spki[bs] != 0 {
+        return none
+    }
+    const (seq, qs, _) = element(spki, bs + 1) ?? return none
+    const (nt, ns, ne) = element(spki, qs) ?? return none
+    const (et, es, ee) = element(spki, ne) ?? return none
+    if seq != 0x30 or nt != 2 or et != 2 {
+        return none
+    }
+    (unsigned(spki, ns, ne), unsigned(spki, es, ee))
+}

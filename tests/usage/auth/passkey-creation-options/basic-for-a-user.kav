@@ -1,0 +1,24 @@
+// Item: auth.passkey.creation_options
+// Category: basic
+// About: the options name the site, carry the challenge, ask for no attestation, and offer the three algorithms in order.
+// Spec: readme auth, guide 14
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.passkey.challenge
+// expect output: example.com
+// expect output: true
+// expect output: none
+// expect output: [-8,-7,-257]
+
+use std.json
+use auth.passkey
+
+fn main() {
+    const c = passkey.challenge()
+    const o = passkey.creation_options("example.com", "Shop", "u-1", "anna", c)
+    print(o["rp"]["id"].text() ?? "")
+    print(o["challenge"].text() == c)
+    print(o["attestation"].text() ?? "")
+    print(json.stringify(json.of((o["pubKeyCredParams"].list() ?? []).map(p => p["alg"]))))
+}

@@ -1,0 +1,199 @@
+// Passkeys with a stand-in authenticator: it builds authenticator data and
+// signs as a device does (ES256 in DER, Ed25519 as it is), and answers in
+// the browser's JSON form. The attacks are refused: another site, another
+// origin, an old challenge, a changed message, a copied key.
+
+const site = "example.com"
+const origin = "https://shop.example.com"
+
+fn b64(b: Bytes) -> String {
+    base64.encode(b, url: true, pad: false)
+}
+
+/// A DER INTEGER of the unsigned number `v`.
+fn der_int(v: Bytes) -> Bytes
+    require not v.is_empty() and v.len() <= 100
+{
+    let s = 0
+    while s < v.len() - 1 and v[s] == 0 {
+        s += 1
+    }
+    const body = if Int(v[s]) >= 128 { Bytes([0]) + v[s:] } else { v[s:] }
+    Bytes([2, UInt8(body.len())]) + body
+}
+
+/// An ES256 signature, `r` then `s`, as DER.
+fn der(raw: Bytes) -> Bytes
+    require raw.len() == 64
+{
+    const inner = der_int(raw[:32]) + der_int(raw[32:])
+    Bytes([0x30, UInt8(inner.len())]) + inner
+}
+
+/// A device's key for one site.
+type Device {
+    secret key: Bytes
+    algorithm: Int
+    id: Bytes
+}
+
+fn device(algorithm: Int) -> Device {
+    const key = if algorithm == -8 { crypto.ed25519_secret() } else { crypto.p256_secret() }
+    Device(key: key, algorithm: algorithm, id: "cred-1".bytes())
+}
+
+fn spki(d: Device) -> Bytes {
+    if d.algorithm == -8 {
+        ed25519_prefix + (crypto.ed25519_public(d.key) catch _ => Bytes([]))
+    } else {
+        p256_prefix[:26] + (crypto.p256_public(d.key) catch _ => Bytes([]))
+    }
+}
+
+/// Authenticator data for `for_site`, with `flags` and `count`, and the
+/// credential's id when `with_id`.
+fn auth_data(d: Device, for_site: String, flags: Int, count: Int, with_id: Bool) -> Bytes
+    require flags >= 0 and flags <= 255 and count >= 0 and count < 65_536 and d.id.len() < 256
+{
+    let data = crypto.sha256(for_site.bytes()) + Bytes([UInt8(flags), 0, 0, UInt8(count / 256), UInt8(count % 256)])
+    if with_id {
+        data = data + zeros(16) + Bytes([0, UInt8(d.id.len())]) + d.id + Bytes([0xa0])
+    }
+    data
+}
+
+fn client(kind: String, challenge: String, from: String) -> Bytes {
+    `\{"type":"{kind}","challenge":"{challenge}","origin":"{from}","crossOrigin":false}`.bytes()
+}
+
+fn registration(d: Device, challenge: String, for_site: String = site, from: String = origin, flags: Int = 0x45) -> Json
+    require flags >= 0 and flags <= 255 and d.id.len() < 256
+{
+    json.of({
+        "id": json.of(b64(d.id)),
+        "type": json.of("public-key"),
+        "response": json.of({
+            "clientDataJSON": json.of(b64(client("webauthn.create", challenge, from))),
+            "authenticatorData": json.of(b64(auth_data(d, for_site, flags, 0, true))),
+            "publicKey": json.of(b64(spki(d))),
+            "publicKeyAlgorithm": json.of(d.algorithm),
+            "transports": json.of(["internal"]),
+        }),
+    })
+}
+
+fn assertion(d: Device, challenge: String, count: Int, for_site: String = site, from: String = origin, flags: Int = 0x05, changed: Bool = false) -> Json
+    require flags >= 0 and flags <= 255 and count >= 0 and count < 65_535 and d.id.len() < 256
+{
+    const data = auth_data(d, for_site, flags, count, false)
+    const c = client("webauthn.get", challenge, from)
+    const signed = data + crypto.sha256(c)
+    const signature = if d.algorithm == -8 { crypto.ed25519_sign(d.key, signed) catch _ => Bytes([]) } else { der(crypto.p256_sign(d.key, signed) catch _ => zeros(64)) }
+    const sent = if changed { auth_data(d, for_site, flags, count + 1, false) } else { data }
+    json.of({
+        "id": json.of(b64(d.id)),
+        "type": json.of("public-key"),
+        "response": json.of({
+            "clientDataJSON": json.of(b64(c)),
+            "authenticatorData": json.of(b64(sent)),
+            "signature": json.of(b64(signature)),
+        }),
+    })
+}
+
+fn expect(challenge: String) -> Expected
+    require not challenge.is_empty()
+{
+    Expected(challenge: challenge, origin: origin, site: site)
+}
+
+fn why_register(c: Json, e: Expected) -> PasskeyError? {
+    const _ = register(c, e) catch err => return err
+    none
+}
+
+fn why_sign_in(c: Json, p: Passkey, e: Expected) -> PasskeyError? {
+    const _ = sign_in(c, p, e) catch err => return err
+    none
+}
+
+test "a passkey is registered, then signs in, with ES256 and with Ed25519" {
+    for algorithm in [-7, -8] {
+        const d = device(algorithm)
+        const made = challenge()
+        const passkey = register(registration(d, made), expect(made)) catch e => panic(`{e}`)
+        assert passkey.id == b64(d.id) and passkey.algorithm == algorithm
+        assert passkey.transports == ["internal"]
+        assert challenge_of(registration(d, made)) == made
+        const again = challenge()
+        const count = sign_in(assertion(d, again, 1), passkey, expect(again)) catch e => panic(`{e}`)
+        assert count == 1
+    }
+}
+
+test "a registration for another site, origin or challenge is refused" {
+    const d = device(-7)
+    const made = challenge()
+    assert why_register(registration(d, made, for_site: "evil.example"), expect(made)) == PasskeyError.WrongSite
+    assert why_register(registration(d, made, from: "https://evil.example"), expect(made)) == PasskeyError.WrongOrigin
+    assert why_register(registration(d, challenge()), expect(made)) == PasskeyError.WrongChallenge
+    // Touched but not unlocked, where unlocking is asked for.
+    assert why_register(registration(d, made, flags: 0x41), expect(made)) == PasskeyError.NotVerified
+}
+
+test "a sign-in that was changed, replayed elsewhere or made by a copy is refused" {
+    const d = device(-7)
+    const made = challenge()
+    const passkey = register(registration(d, made), expect(made)) catch e => panic(`{e}`)
+    const now = challenge()
+    assert why_sign_in(assertion(d, now, 5, changed: true), passkey, expect(now)) == PasskeyError.BadSignature
+    assert why_sign_in(assertion(d, now, 5), passkey, expect(challenge())) == PasskeyError.WrongChallenge
+    assert why_sign_in(assertion(d, now, 5, from: "https://evil.example"), passkey, expect(now)) == PasskeyError.WrongOrigin
+    // Another device's key, claiming this passkey's id.
+    assert why_sign_in(assertion(device(-7), now, 5), passkey, expect(now)) == PasskeyError.BadSignature
+    // The count went back: the key was copied.
+    assert why_sign_in(assertion(d, now, 3), passkey with { sign_count: 4 }, expect(now)) == PasskeyError.Cloned
+    // A registration's response can't be used to sign in.
+    assert why_sign_in(registration(d, now), passkey, expect(now)) == PasskeyError.WrongType
+}
+
+test "an algorithm outside the three is refused" {
+    const d = device(-7) with { algorithm: -36 }
+    const made = challenge()
+    assert why_register(registration(d, made), expect(made)) == PasskeyError.Unsupported(algorithm: -36)
+}
+
+/// A 2048-bit RSA key as SPKI, written by Python's cryptography package
+/// from the `r1` key of `jwk.test.kav`, and a message that key signed
+/// with RS256 there: what Windows Hello's passkeys use.
+const rsa_spki = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0FXzddBZFx9hNWMCJz_4QvxOfQmMphoD7546yiKqdSGiZ_LxqoYEXcXV8THlzcgUjVFxJtOKDXp5c_CxUOvFPJF06erTkQ-HflJysQ0XM6Hi2bGNTzTgSaVOGECAQLyk0vckwA033njuRIA6j7uIlEx0vpuK8qsfw2rrCb0xzOTXhrRvUl3101WDxWexGHfrxgHsBDPTmfrhLjTReIcUUW-jPVCUgLPDYwraIfI8Gu6Q41EA2e2PzE6mLz9OqKeUUazUzH08vKjiQZntadnWxe3W_K2F0mXK8bf7Ml5ujyEtJOzuHJPrBbup-ifKkG3dhD2hUWtacSBZOh9WRLPYowIDAQAB"
+const rsa_message = "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InIxIn0.eyJzdWIiOiJhbm5hIiwiaXNzIjoiaHR0cHM6Ly9pZC5leGFtcGxlLmNvbSIsImF1ZCI6Im9yZGVycyIsImV4cCI6MjAwMCwiaWF0IjoxMDAwfQ"
+const rsa_signature = "BO2ngYlU4y2SpSMOFzjaSo2abCrciH3XXdq7IK-yxIVcbmC_zQUiz6JZ1XMaNaanQZxWy0Qlt_ViGV0RHfMxo5am2g0n7LY_2Q7Ka3EXYKRAu7-BpoYpA3ohgPYSciGMrLE4LkZ9G-BMyKdPM7-tRmBwvq-5yQto-5S2VYvfXIluJ0f9Pkg9GIlAAnCCj7RcOUPoHdJUL9JTTqiiqtb_eBp4AZA49-pmZUl-5HLVIElyXAYlkOhby8BVx-3XTbLEvntcw6m_L03jKuvlNSIZZ2kbkotHVPZb3q-_ShC4K_2Ve5Gj6XWowlvOMI-p4a_nGnC9ssRPs_YyWblFzGrOrQ"
+
+test "an RS256 passkey's key is read from its SPKI, and its signature checked" {
+    const spki = base64.decode(rsa_spki, url: true) catch e => panic(`{e}`)
+    const key = public_key(spki, -257) catch e => panic(`{e}`)
+    const passkey = Passkey(id: "c", public_key: key, algorithm: -257)
+    const signature = base64.decode(rsa_signature, url: true) catch e => panic(`{e}`)
+    assert verified(passkey, rsa_message.bytes(), signature) catch _ => false
+    assert not (verified(passkey, `{rsa_message}x`.bytes(), signature) catch _ => true)
+    const cut = public_key(spki[:100], -257) catch e => {
+        assert e == PasskeyError.Malformed(field: "publicKey")
+        Bytes([])
+    }
+    assert cut.is_empty()
+}
+
+/// A P-256 key as SPKI and a DER signature of `es256_message`, both made
+/// by Python's cryptography package: what a device sends.
+const es256_spki = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAETSHqd2mC4Dt0txKPlC2uZQlsUGKCYMyLA-RHX9YpRfZhIxHeQ8SNxcrn2_j7OR8cIvYPKL5sJv3RBlGyTMcoqA"
+const es256_message = "Kenji signs in, Lisbon 08:00"
+const es256_signature = "MEUCIBXHv0NbZTZ5IiEy_iNX1lzY2YhqRpWKS4OkP8s-ffM_AiEAjs05dg4S8qVg4lnsTsJEHv8fHrlyRXQBaaBM0BIJy8k"
+
+test "an ES256 signature in DER from another implementation is checked" {
+    const spki = base64.decode(es256_spki, url: true) catch e => panic(`{e}`)
+    const passkey = Passkey(id: "c", public_key: public_key(spki, -7) catch e => panic(`{e}`), algorithm: -7)
+    const signature = base64.decode(es256_signature, url: true) catch e => panic(`{e}`)
+    assert verified(passkey, es256_message.bytes(), signature) catch _ => false
+    assert not (verified(passkey, `{es256_message}!`.bytes(), signature) catch _ => true)
+}

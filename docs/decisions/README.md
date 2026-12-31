@@ -24,6 +24,7 @@ One file per important decision: what was decided, why, and what was rejected.
 | [0016](0016-documentation-site.md) | A documentation site built from the docs, on GitHub Pages | Accepted |
 | [0017](0017-agent-tools-from-routes.md) | Agent tools from routes: the routes an app names served over MCP, each call through the app | Accepted |
 | [0018](0018-webhooks-both-ways.md) | Webhooks both ways: signatures in `auth.webhook`, `app.webhook` routes, deliveries as jobs | Accepted |
+| [0019](0019-passkeys.md) | Passkeys: registration and sign-in checked from the browser's JSON form, no CBOR; TOTP waits for HMAC-SHA-1 | Accepted |
 
 ## Template
 
