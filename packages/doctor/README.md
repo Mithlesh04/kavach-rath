@@ -33,7 +33,7 @@ Run it as the service runs (the same user, the same systemd unit): the open-file
 | Half-open connections | `net.ipv4.tcp_max_syn_backlog` | At least 4,096 | New connections past it wait or are dropped |
 | Ports for calls out | `net.ipv4.ip_local_port_range` | At least 28,000 ports | Each call out to a service or database holds one. Widening the range? Reserve your services' own ports (`ip_local_reserved_ports`) |
 | Clock source | `clocksource0/current_clocksource` | The processor's own counter: `tsc`, `kvm-clock` or Hyper-V's on x86, `arch_sys_counter` on ARM, and RISC-V's, POWER's and IBM Z's | Every request reads the clock, for logs and metrics |
-| CPU security fixes | `cpu/vulnerabilities/*` and `/proc/cmdline` | On: no weakness the kernel calls `Vulnerable`, and no option that turns a fix off (`mitigations=off`, `pti=off`, `spectre_v2=off`, …); otherwise a problem | Another program could read this one's memory. Rath never turns them off for speed |
+| CPU security fixes | `cpu/vulnerabilities/*` and `/proc/cmdline` | On: no weakness the kernel calls `Vulnerable`, and no option that turns a fix off (`mitigations=off`, `pti=off`, `spectre_v2=off`, …); otherwise a problem | Another program could read this one's memory. Rath never turns them off for speed. Kernel options are matched exactly, as the kernel reads them: `MITIGATIONS=OFF` turns nothing off, so it isn't counted |
 
 With `latency: true`, for systems where microseconds count ([the fast lane](../../docs/design/performance.md#the-fast-lane)):
 

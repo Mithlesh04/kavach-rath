@@ -46,8 +46,15 @@ const _id = try jobs.add(queue, "receipt", Receipt(order: "o-1"))
 | `Policy(attempts: 5, base_ms: 1_000, most_ms: 3_600_000, within_ms: 60_000, lease_ms: 300_000, batch: 8, idle_ms: 1_000)` | How a worker runs jobs. `batch` jobs run at once |
 | `Queue` | `add` (with a priority), `claim` (only the worker's kinds, with the limits per kind), `finish`, `again`, `retry`, `bury`, `buried`, `revive`: implement it on your database |
 | `Buried` | A buried job and why (`queue.buried(most)`, oldest first) |
-| `memory.new() -> MemoryQueue` | A queue in memory; `size()` counts the jobs not buried |
+| `memory.new(most: 100_000) -> MemoryQueue` | A queue in memory of at most `most` jobs (past it, `add` fails with `Unavailable`); buried jobs past a tenth of `most` drop the oldest; `size()` counts the jobs not buried |
 | `JobFailed`, `JobBuried`, `ScheduledRunFailed`, `QueueFailed` | Log events: a try failed, a job was given up, a scheduled run failed its last try (the schedule goes on), the queue couldn't be reached |
+
+**Details.**
+- A `Policy` or `on(at_once:)` written with a value its rules refuse (`Policy(attempts: 0)`, `at_once: 0`) is a compile error. A rule on a method's result, such as `kind.len() <= 100`, is checked when it runs: a kind of 101 written characters panics there.
+- `finish`, `again`, `retry` and `bury` with an id the queue doesn't hold do nothing, in the memory queue; a queue of your own should do the same.
+- A payload that isn't JSON, or gives a key twice, can't be decoded, so its job is buried at once.
+- The memory queue refuses `claim` with `most` or `lease_ms` below 1, and `buried` with `most` below 1 (`JobError.Invalid`); a queue of your own should too.
+- A cron expression's names and macros are read in any case: `mon`, `MON`, `jan`, `@daily`, `@DAILY`.
 
 | File | What |
 |---|---|

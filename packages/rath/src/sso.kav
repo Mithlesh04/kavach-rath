@@ -23,9 +23,16 @@ pub(out) type SsoError =
     Refused(what: String, status: Int) |
     BadAnswer(what: String, reason: String)
 
+/// How much a provider's answers may take: discovery documents, key sets
+/// and token answers are a few kilobytes, so a provider that sends more,
+/// or slowly, can't hold a sign-in, or memory, for long.
+fn provider_limits() -> FetchLimits {
+    FetchLimits(max_header_bytes: 32_768, max_body_bytes: 1_048_576, max_redirects: 3, connect_timeout: 5.seconds, read_timeout: 10.seconds, total_timeout: 15.seconds)
+}
+
 /// The text of a `GET` of `address`, which must answer 200.
 fn fetch(address: String, what: String) -> String ! SsoError uses Net {
-    const answer = http.request("GET", address, headers: [Header(name: "accept", value: "application/json")]) catch _ => fail SsoError.Unreachable(what: what)
+    const answer = http.request("GET", address, headers: [Header(name: "accept", value: "application/json")], limits: provider_limits()) catch _ => fail SsoError.Unreachable(what: what)
     if answer.status != 200 {
         fail SsoError.Refused(what: what, status: answer.status)
     }
@@ -100,7 +107,7 @@ pub fn exchange(provider: Provider, client_id: String, secret client_secret: Str
         Header(name: "authorization", value: `Basic {basic}`),
     ]
     const body = oidc.token_form(code, redirect_uri, client_id, verifier).bytes()
-    const answer = http.request("POST", provider.token_endpoint, headers: headers, body: body) catch _ => fail SsoError.Unreachable(what: "token")
+    const answer = http.request("POST", provider.token_endpoint, headers: headers, body: body, limits: provider_limits()) catch _ => fail SsoError.Unreachable(what: "token")
     if answer.status != 200 {
         fail SsoError.Refused(what: "token", status: answer.status)
     }

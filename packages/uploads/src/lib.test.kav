@@ -72,14 +72,15 @@ test "a script dressed as an image, too much data, or too many files saves nothi
     try fs.remove_all(".kavach/upload-test")
 }
 
-test "many fields of one name, or a field too large, are refused" uses Net, Fs {
+test "a field given twice, too many fields, or a field too large, are refused" uses Net, Fs {
     const dir = ".kavach/upload-test/fields"
     try fs.create_dir(dir)
-    let same: [Item] = []
-    for _ in 0..60 {
-        same.push(Item(name: "a", data: "x".bytes()))
+    assert refused(form_request([Item(name: "a", data: "x".bytes()), Item(name: "a", data: "y".bytes())]), dir) == UploadError.Twice(field: "a")
+    let many: [Item] = []
+    for i in 0..60 {
+        many.push(Item(name: `a{i}`, data: "x".bytes()))
     }
-    assert refused(form_request(same), dir, Rules(max_fields: 50)) == UploadError.TooMany
+    assert refused(form_request(many), dir, Rules(max_fields: 50)) == UploadError.TooMany
     const big = Item(name: "note", data: "y".repeat(100).bytes())
     assert refused(form_request([big]), dir, Rules(max_field_bytes: 99)) == UploadError.TooLarge
     assert refused(form_request([big]), dir, Rules(max_bytes: 99)) == UploadError.TooLarge

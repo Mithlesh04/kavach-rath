@@ -10,7 +10,27 @@ What changed in each version of Rath. Every package in this repository has the s
 - **Retiring routes** ([guide chapter 4](docs/guide/04-api-docs.md#retire-a-route)): `app.deprecate(route, since_ms:, sunset_ms:, link:)` adds the `deprecation`, `sunset` and `link` headers, marks the route in OpenAPI, and logs each call as `RetiredCalled`.
 - **Tenants** ([decision 0020](docs/decisions/0020-tenants.md), [guide chapter 5](docs/guide/05-security.md#tenants)): `app.tenants(Tenancy.Subdomain(base:) | Tenancy.Header(name:), known:)` names each request's tenant (`ctx.tenant`); a user of another tenant gets 403; `throttle.By.Tenant` limits each tenant on its own.
 - **TypeScript clients** ([guide chapter 4](docs/guide/04-api-docs.md#a-typescript-client)): Rath's OpenAPI document checked with openapi-typescript and openapi-fetch, end to end against a running app.
-- **Fixes:** examples use time zones from no one country.
+- **Attacks from other stacks' bug reports:** 121 usage cases ([tests/usage/known-bugs](tests/usage/known-bugs/README.md)) send Rath what broke Node.js, PHP and Java servers. Rath now refuses:
+  - a header value with a line break, from `ctx.set_header` (`rath.header_ok`);
+  - control characters in path pieces (`PathError.ControlChar`);
+  - look-alike, listed or non-UTF-8 JSON content types (415);
+  - a query field given twice (400);
+  - Windows device names with a space and Windows wildcards, in `files.safe_path`;
+  - a form field given twice, in `uploads.save` (`UploadError.Twice`, 400).
+- **Bounded resources:**
+  - Idempotency answers are kept up to 64 KiB each and 64 MiB in all; a full store is scanned only once a key may have expired.
+  - `jobs.memory.new(most:)` caps the queue, and its buried jobs.
+  - Single sign-on's calls to the provider take at most 1 MiB and 15 seconds.
+  - Passkey RSA keys take 2048 to 8192 bits.
+- **Fixes:**
+  - Examples use time zones from no one country.
+  - A slow rate limit asked very often now refills; its parts of a token were lost.
+  - A `204` answer has no body.
+  - `post(status:)` takes 200 to 299.
+  - `rath.request` sends one `content-type`.
+  - `ratelimit` policy names are checked (`name_ok`).
+  - `uploads.save` skips a file input left empty instead of refusing the form.
+  - `realtime.origin_ok` takes a default port written out (`chat.example.com:443`).
 
 ## 1.0.0 (2026-12-31)
 

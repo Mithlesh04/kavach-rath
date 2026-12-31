@@ -21,5 +21,6 @@ rows = [
   ["TooLarge",      "UploadError.TooLarge",                      "413"],
   ["TooMany",       "UploadError.TooMany",                       "413"],
   ["NotAllowed",    'UploadError.NotAllowed(field: "avatar")',   "415"],
+  ["Twice",         "UploadError.Twice(field: \"caption\")",     "400"],
   ["CantSave",      "UploadError.CantSave",                      "500"],
 ]

@@ -66,7 +66,7 @@ Everything else in the error reaches the caller, so turn it on from a setting, n
 
 ## Ready-made errors
 
-For small services, `ApiError` saves writing a type: `BadRequest(reason)`, `Unauthorized`, `Forbidden`, `NotFound`, `Conflict(reason)`, `Unavailable`.
+For small services, `ApiError` saves writing a type: `BadRequest(reason)` (400), `Unauthorized` (401), `Forbidden` (403), `NotFound` (404), `Conflict(reason)` (409) and `Unavailable` (503). Your own error types give any status from 400 to 599; one outside that range is answered 500.
 
 ```kavach
 fn greet(input: Greet, ctx: Ctx<NoState>) -> Hello ! ApiError {

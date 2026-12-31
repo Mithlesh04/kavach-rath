@@ -138,7 +138,7 @@ fn operation(op: Operation) -> Json {
         "tags": json.of([tag_of(op.pattern)]),
         "parameters": json.of(params),
         "responses": json.of({
-            `{op.status}`: json.of({"description": json.of("Success."), "content": json.of({"application/json": json.of({"schema": op.output})})}),
+            `{op.status}`: if op.status == 204 { json.of({"description": json.of("Success.")}) } else { json.of({"description": json.of("Success."), "content": json.of({"application/json": json.of({"schema": op.output})})}) },
             "default": json.of({"description": json.of(problem_text), "content": json.of({"application/problem+json": json.of({"schema": json.of({"$ref": "#/components/schemas/Problem"})})})}),
         }),
     }

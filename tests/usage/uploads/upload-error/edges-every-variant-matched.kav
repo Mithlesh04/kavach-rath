@@ -1,6 +1,6 @@
 // Item: uploads.UploadError
 // Category: edges
-// About: A match naming all six variants covers UploadError, as a handler's own messages need.
+// About: A match naming all seven variants covers UploadError, as a handler's own messages need.
 // Spec: readme uploads, contract
 // Since: 0.1.0
 // Source: ai
@@ -10,6 +10,7 @@
 // expect output: too large
 // expect output: too many parts
 // expect output: photo: not an allowed kind
+// expect output: caption: given twice
 // expect output: the form was cut off
 // expect output: try again later
 
@@ -21,13 +22,14 @@ fn message(e: UploadError) -> String {
         UploadError.TooLarge => "too large",
         UploadError.TooMany => "too many parts",
         UploadError.NotAllowed(field) => `{field}: not an allowed kind`,
+        UploadError.Twice(field) => `{field}: given twice`,
         UploadError.CutOff => "the form was cut off",
         UploadError.CantSave => "try again later",
     }
 }
 
 fn main() {
-    for e in [UploadError.NotAForm, UploadError.TooLarge, UploadError.TooMany, UploadError.NotAllowed(field: "photo"), UploadError.CutOff, UploadError.CantSave] {
+    for e in [UploadError.NotAForm, UploadError.TooLarge, UploadError.TooMany, UploadError.NotAllowed(field: "photo"), UploadError.Twice(field: "caption"), UploadError.CutOff, UploadError.CantSave] {
         print(message(e))
     }
 }

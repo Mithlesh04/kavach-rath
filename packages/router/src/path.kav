@@ -12,6 +12,7 @@ pub(out) type PathError =
     DotSegment |
     EncodedSlash |
     Backslash |
+    ControlChar |
     BadEscape(error: UrlError)
 
 /// The segments of `path`, without its query or fragment, each
@@ -29,6 +30,9 @@ pub(out) fn segments(path: String) -> [String] ! PathError
     example segments("/files/..%5Csecret") fails PathError.Backslash
     example segments("/files/a%00b") fails PathError.BadEscape(error: UrlError.NulByte)
     example segments(`/files/a\u{0}b`) fails PathError.BadEscape(error: UrlError.NulByte)
+    example segments("/files/a%0d%0aset-cookie:x=1") fails PathError.ControlChar
+    example segments("/files/a%7Fb") fails PathError.ControlChar
+    example segments("/files/a%09b") fails PathError.ControlChar
 {
     let end = path.len()
     if let q = path.index_of("?") {
@@ -59,6 +63,11 @@ pub(out) fn segments(path: String) -> [String] ! PathError
         const seg = url.decode(raw) catch e => fail PathError.BadEscape(error: e)
         if seg == "." or seg == ".." {
             fail PathError.DotSegment
+        }
+        // A line break or other control character in a piece is never a
+        // name, and a handler could copy it into a header or a log line.
+        if seg.bytes().to_list().any(b => b < UInt8(32) or b == UInt8(127)) {
+            fail PathError.ControlChar
         }
         out.push(seg)
     }

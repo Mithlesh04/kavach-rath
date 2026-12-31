@@ -1,6 +1,6 @@
 // Item: uploads.save
 // Category: attack
-// About: A thousand plain fields of one name count one by one, so the form is refused as TooMany and nothing is kept.
+// About: A thousand plain fields of one name are refused at the second, as Twice, and nothing is kept.
 // Spec: readme uploads, contract
 // Since: 0.1.0
 // Source: ai
@@ -9,7 +9,7 @@
 // Needs: files
 // Fixture: uploads_form
 // File: uploads/
-// expect output: TooMany 413
+// expect output: Twice(field: "a") 400
 
 use uploads
 use uploads_form

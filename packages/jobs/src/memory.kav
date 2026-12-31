@@ -23,20 +23,30 @@ type Entry {
 pub(out) type MemoryQueue: Queue {
     entries: Shared<[Entry]>
     ids: Shared<Int>
+    most: Int = 100_000
+
+    invariant most >= 1 and most <= 10_000_000
 
     fn add(self, kind: String, payload: String, at_ms: Int, key: String, priority: Int) -> String ! JobError {
         const n = self.ids.update(i => i + 1)
         const entry = Entry(job: Job(id: `job-{n}`, kind: kind, payload: payload, attempt: 0), key: key, priority: priority, at_ms: at_ms, until_ms: 0, buried: false, error: "")
-        self.entries.update_with(all => {
+        const most = self.most
+        const id = self.entries.update_with(all => {
             const kept = if key.is_empty() { [] } else { all.filter(e => e.key == key) }
             if not kept.is_empty() {
                 (all, kept[0].job.id)
+            } else if all.len() >= most {
+                (all, "")
             } else {
                 let more = all
                 more.push(entry)
                 (more, entry.job.id)
             }
         })
+        if id.is_empty() {
+            fail JobError.Unavailable(reason: `the queue holds its most jobs, {most}`)
+        }
+        id
     }
 
     fn claim(self, now_ms: Int, lease_ms: Int, most: Int, kinds: [String], limits: {String: Int}) -> [Job] ! JobError {
@@ -93,7 +103,26 @@ pub(out) type MemoryQueue: Queue {
     }
 
     fn bury(self, id: String, error: String) ! JobError {
-        const _ = self.entries.update(all => all.map(e => if e.job.id == id { e with { buried: true, error: error } } else { e }))
+        const most_buried = (self.most / 10).max(1)
+        const _ = self.entries.update(all => {
+            const marked = all.map(e => if e.job.id == id { e with { buried: true, error: error } } else { e })
+            // Past a tenth of the queue, the oldest buried jobs go, so
+            // failures can't fill memory.
+            const over = marked.count(e => e.buried) - most_buried
+            if over <= 0 {
+                return marked
+            }
+            let kept: [Entry] = []
+            let dropped = 0
+            for e in marked {
+                if e.buried and dropped < over {
+                    dropped += 1
+                } else {
+                    kept.push(e)
+                }
+            }
+            kept
+        })
     }
 
     fn buried(self, most: Int) -> [Buried] ! JobError {
@@ -140,9 +169,11 @@ fn waiting(priority: Int, at_ms: Int) -> Entry {
     Entry(job: Job(id: "j", kind: "k", payload: "", attempt: 0), key: "", priority: priority, at_ms: at_ms, until_ms: 0, buried: false, error: "")
 }
 
-/// An empty queue.
-pub(out) fn new() -> MemoryQueue
+/// An empty queue of at most `most` jobs: past it, `add` fails with
+/// `Unavailable`. Buried jobs past a tenth of `most` drop the oldest.
+pub(out) fn new(most: Int = 100_000) -> MemoryQueue
+    require most >= 1 and most <= 10_000_000
     example new().size() == 0
 {
-    MemoryQueue(entries: Shared([]), ids: Shared(0))
+    MemoryQueue(entries: Shared([]), ids: Shared(0), most: most)
 }

@@ -34,6 +34,8 @@ settings are not right:
 
 A wrong value is shown quoted, cut to 40 characters, with a line break written as `\n`: a setting can't add a line to the log.
 
+A `text` setting set but empty is `""`, with no problem: check it yourself if empty is wrong. A secret set but empty is a problem, as an empty key or password is never right. `done` reports every problem noted so far each time it is called, so call it once, after the last getter.
+
 | Getter | Reads |
 |---|---|
 | `text(name, default:)` | Text |

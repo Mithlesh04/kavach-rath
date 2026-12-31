@@ -13,13 +13,34 @@ fn many(count: Int, expires: Int) -> {String: Stored}
 }
 
 test "a full store of live keys refuses a new one" {
-    const (kept, claim) = decide(many(most_keys, 1_000), "new", Bytes([1]), 10, 60)
+    const (kept, claim) = decide(Store(entries: many(most_keys, 1_000)), "new", Bytes([1]), 10, 60)
     assert claim is Claim.Full
-    assert kept.len() == most_keys
+    assert kept.entries.len() == most_keys
 }
 
 test "a full store of expired keys drops them and takes the new one" {
-    const (kept, claim) = decide(many(most_keys, 5), "new", Bytes([1]), 10, 60)
+    const (kept, claim) = decide(Store(entries: many(most_keys, 5)), "new", Bytes([1]), 10, 60)
     assert claim is Claim.Run
-    assert kept.len() == 1
+    assert kept.entries.len() == 1
+}
+
+test "a full store is scanned again only once a key may have expired" {
+    const (full, first) = decide(Store(entries: many(most_keys, 1_000)), "new", Bytes([1]), 10, 60)
+    assert first is Claim.Full
+    assert full.earliest == 1_000
+    // Before 1,000 nothing can have expired: refused without a scan.
+    const (_, again) = decide(full, "other", Bytes([1]), 500, 60)
+    assert again is Claim.Full
+    const (later, taken) = decide(full, "other", Bytes([1]), 1_000, 60)
+    assert taken is Claim.Run
+    assert later.entries.len() == 1
+}
+
+test "answers over the byte budget keep their key but not their body" {
+    let store = Store(entries: {:}, bytes: most_bytes - 10)
+    const (claimed, _) = decide(store, "k", Bytes([1]), 0, 60)
+    const done = finished(claimed, "k", Response(status: 201, headers: [], body: "a".repeat(20).bytes()))
+    assert done.bytes == most_bytes - 10
+    const (_, repeat) = decide(done, "k", Bytes([1]), 1, 60)
+    assert repeat is Claim.TooLarge
 }

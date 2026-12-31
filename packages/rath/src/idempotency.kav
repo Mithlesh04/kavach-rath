@@ -11,7 +11,8 @@ use std.crypto
 use std.http
 use problem
 
-/// A key's answer, or that its request is still running.
+/// A key's answer, or that its request is still running. `kept` is false
+/// for an answer too large to keep: its repeats are refused, never run.
 type Stored {
     done: Bool
     fingerprint: Bytes
@@ -19,17 +20,30 @@ type Stored {
     status: Int
     headers: [Header]
     body: Bytes
+    kept: Bool = true
+}
+
+/// Every key, the bytes their answers hold, and the earliest moment one
+/// expires (0: not known), so a full store isn't scanned on every request.
+type Store {
+    entries: {String: Stored}
+    bytes: Int = 0
+    earliest: Int = 0
 }
 
 /// What a request with a key should do: run (it claimed the key), give the
 /// stored answer, wait (the first is still running: 409), be refused (the
-/// key was used for another request: 422), or try later (the store is
-/// full: 503).
-pub type Claim = Run | Replay(response: Response) | Running | Mismatch | Full
+/// key was used for another request: 422; its answer was too large to
+/// keep: 409), or try later (the store is full: 503).
+pub type Claim = Run | Replay(response: Response) | Running | Mismatch | TooLarge | Full
 
 /// The most keys kept at once. Past it, expired keys are dropped; if none
 /// has expired, a new key is refused, so a flood of keys can't fill memory.
 const most_keys = 100_000
+
+/// The largest answer kept, and the most bytes all kept answers hold.
+const most_answer = 65_536
+const most_bytes = 67_108_864
 
 /// Whether `key` can be an idempotency key: 1 to 255 visible ASCII
 /// characters.
@@ -46,7 +60,7 @@ pub fn valid_key(key: String) -> Bool
 
 /// The keys an app has seen, with how long each is kept.
 pub type Keys {
-    entries: Shared<{String: Stored}>
+    entries: Shared<Store>
     seconds: Int
 
     /// Claims `scope` for a request whose body hashes to `fingerprint`.
@@ -59,28 +73,50 @@ pub type Keys {
 
     /// Keeps `answer` for the scope's repeats; a server error frees the key.
     pub fn finish(self, scope: String, answer: Response) {
-        const _ = self.entries.update(all => {
-            let fresh = all
-            if answer.status >= 500 {
-                fresh.remove(scope)
-            } else if let s = fresh.get(scope) {
-                fresh[scope] = s with { done: true, status: answer.status, headers: answer.headers, body: answer.body }
-            }
-            fresh
-        })
+        const _ = self.entries.update(all => finished(all, scope, answer))
     }
 }
 
-/// The new entries and the claim, for one request.
-fn decide(all: {String: Stored}, scope: String, fingerprint: Bytes, now: Int, seconds: Int) -> ({String: Stored}, Claim)
+/// The bytes an answer takes in the store.
+fn size_of(headers: [Header], body: Bytes) -> Int {
+    body.len() + headers.sum(h => h.name.bytes().len() + h.value.bytes().len())
+}
+
+/// The store once `scope`'s request gave `answer`: a server error frees
+/// the key; an answer that is streamed, over `most_answer`, or past
+/// `most_bytes` in all keeps the key without its answer.
+fn finished(all: Store, scope: String, answer: Response) -> Store
+    example finished(Store(entries: {"k": Stored(done: false, fingerprint: Bytes([]), expires: 9, status: 0, headers: [], body: Bytes([]))}), "k", Response(status: 503, headers: [], body: Bytes([]))).entries.len() == 0
+    example finished(Store(entries: {"k": Stored(done: false, fingerprint: Bytes([]), expires: 9, status: 0, headers: [], body: Bytes([]))}), "k", Response(status: 201, headers: [], body: "ok".bytes())).bytes == 2
+    example finished(Store(entries: {"k": Stored(done: false, fingerprint: Bytes([]), expires: 9, status: 0, headers: [], body: Bytes([]))}), "k", Response(status: 201, headers: [], body: "a".repeat(65_537).bytes())).bytes == 0
+{
+    let fresh = all
+    if answer.status >= 500 {
+        fresh.entries.remove(scope)
+        return fresh
+    }
+    const s = fresh.entries.get(scope) ?? return fresh
+    const size = size_of(answer.headers, answer.body)
+    if answer.stream != none or size > most_answer or fresh.bytes + size > most_bytes {
+        fresh.entries[scope] = s with { done: true, status: answer.status, kept: false }
+        return fresh
+    }
+    fresh.entries[scope] = s with { done: true, status: answer.status, headers: answer.headers, body: answer.body }
+    fresh.bytes += size
+    fresh
+}
+
+/// The new store and the claim, for one request.
+fn decide(all: Store, scope: String, fingerprint: Bytes, now: Int, seconds: Int) -> (Store, Claim)
     require now >= 0 and now <= 253_402_300_799
     require seconds > 0 and seconds <= 604_800
-    example decide({:}, "k", Bytes([1]), 0, 60).1 is Claim.Run
-    example decide({"k": Stored(done: true, fingerprint: Bytes([2]), expires: 100, status: 201, headers: [], body: Bytes([]))}, "k", Bytes([1]), 50, 60).1 is Claim.Mismatch
-    example decide({"k": Stored(done: false, fingerprint: Bytes([1]), expires: 100, status: 201, headers: [], body: Bytes([]))}, "k", Bytes([1]), 50, 60).1 is Claim.Running
-    example decide({"k": Stored(done: true, fingerprint: Bytes([2]), expires: 100, status: 201, headers: [], body: Bytes([]))}, "k", Bytes([1]), 100, 60).1 is Claim.Run
+    example decide(Store(entries: {:}), "k", Bytes([1]), 0, 60).1 is Claim.Run
+    example decide(Store(entries: {"k": Stored(done: true, fingerprint: Bytes([2]), expires: 100, status: 201, headers: [], body: Bytes([]))}), "k", Bytes([1]), 50, 60).1 is Claim.Mismatch
+    example decide(Store(entries: {"k": Stored(done: false, fingerprint: Bytes([1]), expires: 100, status: 201, headers: [], body: Bytes([]))}), "k", Bytes([1]), 50, 60).1 is Claim.Running
+    example decide(Store(entries: {"k": Stored(done: true, fingerprint: Bytes([1]), expires: 100, status: 201, headers: [], body: Bytes([]), kept: false)}), "k", Bytes([1]), 50, 60).1 is Claim.TooLarge
+    example decide(Store(entries: {"k": Stored(done: true, fingerprint: Bytes([2]), expires: 100, status: 201, headers: [], body: Bytes([]))}), "k", Bytes([1]), 100, 60).1 is Claim.Run
 {
-    if let s = all.get(scope) {
+    if let s = all.entries.get(scope) {
         if s.expires > now {
             if not crypto.equal(s.fingerprint, fingerprint) {
                 return (all, Claim.Mismatch)
@@ -88,30 +124,43 @@ fn decide(all: {String: Stored}, scope: String, fingerprint: Bytes, now: Int, se
             if not s.done {
                 return (all, Claim.Running)
             }
+            if not s.kept {
+                return (all, Claim.TooLarge)
+            }
             let headers = s.headers
             headers.push(Header(name: "idempotent-replayed", value: "true"))
             return (all, Claim.Replay(response: Response(status: s.status, headers: headers, body: s.body)))
         }
     }
     let more = all
-    if more.len() >= most_keys {
+    if more.entries.len() >= most_keys or more.bytes >= most_bytes {
+        // Scanned only once a key may have expired since the last scan.
+        if more.earliest > now {
+            return (more, Claim.Full)
+        }
         more = unexpired(more, now)
-        if more.len() >= most_keys {
+        if more.entries.len() >= most_keys or more.bytes >= most_bytes {
             return (more, Claim.Full)
         }
     }
-    more[scope] = Stored(done: false, fingerprint: fingerprint, expires: now + seconds, status: 0, headers: [], body: Bytes([]))
+    more.entries[scope] = Stored(done: false, fingerprint: fingerprint, expires: now + seconds, status: 0, headers: [], body: Bytes([]))
     (more, Claim.Run)
 }
 
-/// The entries of `all` still kept at `now`.
-fn unexpired(all: {String: Stored}, now: Int) -> {String: Stored}
-    example unexpired({"a": Stored(done: true, fingerprint: Bytes([]), expires: 10, status: 201, headers: [], body: Bytes([])), "b": Stored(done: true, fingerprint: Bytes([]), expires: 30, status: 201, headers: [], body: Bytes([]))}, 20).keys() == ["b"]
+/// The keys of `all` still kept at `now`, their bytes, and when the first
+/// of them expires.
+fn unexpired(all: Store, now: Int) -> Store
+    example unexpired(Store(entries: {"a": Stored(done: true, fingerprint: Bytes([]), expires: 10, status: 201, headers: [], body: Bytes([])), "b": Stored(done: true, fingerprint: Bytes([]), expires: 30, status: 201, headers: [], body: Bytes([]))}), 20).entries.keys() == ["b"]
+    example unexpired(Store(entries: {"b": Stored(done: true, fingerprint: Bytes([]), expires: 30, status: 201, headers: [], body: "ok".bytes())}), 20).earliest == 30
 {
-    let out: {String: Stored} = {:}
-    for (k, s) in all {
+    let out = Store(entries: {:})
+    for (k, s) in all.entries {
         if s.expires > now {
-            out[k] = s
+            out.entries[k] = s
+            if s.kept and s.done {
+                out.bytes += size_of(s.headers, s.body)
+            }
+            out.earliest = if out.earliest == 0 { s.expires } else { out.earliest.min(s.expires) }
         }
     }
     out
@@ -121,7 +170,7 @@ fn unexpired(all: {String: Stored}, now: Int) -> {String: Stored}
 pub fn new_keys(seconds: Int) -> Keys
     require seconds > 0 and seconds <= 604_800
 {
-    Keys(entries: Shared({:}), seconds: seconds)
+    Keys(entries: Shared(Store(entries: {:})), seconds: seconds)
 }
 
 /// The scope of a key: who sent it, to which route.
@@ -163,6 +212,7 @@ pub fn around(keys: Keys?, user: String, r: Request, now: Int, run: fn() -> Resp
         Claim.Replay(response) => response,
         Claim.Running => problem.response(problem.of_status(409, detail: "A request with this idempotency key is still running.")),
         Claim.Mismatch => problem.response(problem.of_status(422, detail: "This idempotency key was used for a different request.")),
+        Claim.TooLarge => problem.response(problem.of_status(409, detail: "This idempotency key's request has run; its answer was too large to keep.")),
         Claim.Full => {
             let answer = problem.response(problem.of_status(503, detail: "Too many idempotency keys are kept: try again later."))
             answer.headers.push(Header(name: "retry-after", value: "60"))

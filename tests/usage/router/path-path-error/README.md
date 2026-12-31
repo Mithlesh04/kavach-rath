@@ -1,11 +1,11 @@
 # router.path.PathError
 
-`PathError = NotAbsolute | EmptySegment | DotSegment | EncodedSlash | Backslash | BadEscape(error: UrlError)`, in the module `path` of the `router` package: why a request's path can't be matched to a route. `Found.BadPath` carries it. Documented in [src/path.kav](../../../../packages/router/src/path.kav) and the [router README](../../../../packages/router/README.md#refused-when-matching). The paths that cause each one are in [segments](../path-segments/README.md).
+`PathError = NotAbsolute | EmptySegment | DotSegment | EncodedSlash | Backslash | ControlChar | BadEscape(error: UrlError)`, in the module `path` of the `router` package: why a request's path can't be matched to a route. `Found.BadPath` carries it. Documented in [src/path.kav](../../../../packages/router/src/path.kav) and the [router README](../../../../packages/router/README.md#refused-when-matching). The paths that cause each one are in [segments](../path-segments/README.md).
 
 | Case | Category | Check | About |
 |---|---|---|---|
 | [basic-why-refused](basic-why-refused.kav) | basic | positive | a match turns it into a reason |
-| [forms-each-variant](forms-each-variant.kav) | forms | positive | the six variants written by hand |
+| [forms-each-variant](forms-each-variant.kav) | forms | positive | the seven variants written by hand |
 | n/a | layout | | Made by the tool from the other cases |
 | n/a | inputs | | A union: its variants are shown in forms |
 | n/a | types | | No generics |

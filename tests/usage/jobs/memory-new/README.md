@@ -1,6 +1,6 @@
 # jobs.memory.new
 
-`memory.new() -> MemoryQueue`: an empty queue kept in this process's memory, shared by every task. For tests, and for an app with one instance that may lose its waiting jobs when it stops. Documented in [readme jobs](../../../../packages/jobs/README.md) and [guide 10](../../../../docs/guide/10-background-jobs.md#keep-jobs-in-your-database).
+`memory.new(most: 100_000) -> MemoryQueue`: an empty queue kept in this process's memory, shared by every task. For tests, and for an app with one instance that may lose its waiting jobs when it stops. Documented in [readme jobs](../../../../packages/jobs/README.md) and [guide 10](../../../../docs/guide/10-background-jobs.md#keep-jobs-in-your-database).
 
 | Case | Category | Check | About |
 |---|---|---|---|
@@ -11,6 +11,6 @@
 | [chain-add-then-count](chain-add-then-count.kav) | chain | positive | the new queue takes jobs at once |
 | [places-in-the-apps-state](places-in-the-apps-state.kav) | places | positive | kept in a record the app shares |
 | [edges-two-queues-share-nothing](edges-two-queues-share-nothing.kav) | edges | positive | each call gives a queue of its own |
-| [misuse-a-size-given](misuse-a-size-given.kav) | misuse | negative | it takes no capacity |
+| [misuse-room-for-no-jobs](misuse-room-for-no-jobs.kav) | misuse | negative | `most: 0` breaks the `require` |
 | n/a | fails | | nothing documented can fail: it only makes an empty queue |
 | [recipes-a-queue-per-test](recipes-a-queue-per-test.kav) | recipes | positive | each test starts from an empty queue |

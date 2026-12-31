@@ -5,7 +5,7 @@
 use std.http
 use auth.webhook
 use rath
-use rath.{NoState}
+use rath.{ApiError, Ctx, NoState}
 
 const now = 1_800_000_000
 
@@ -43,4 +43,24 @@ test "forged deliveries are refused and counted as attempts" {
     }
     assert statuses[0] == 401
     assert statuses[#1] == 429
+}
+
+type Note {
+    text: String
+}
+
+type Saved {
+    ok: Bool
+}
+
+fn save(_: Note, _: Ctx<NoState>) -> Saved ! ApiError {
+    Saved(ok: true)
+}
+
+test "a 204 answer has no body and no content-type" {
+    const app = rath.new().post("/notes", save, public: true, status: 204).ready() catch e => panic(`{e}`)
+    const r = app.handle(rath.request("POST", "/notes", body: `\{"text":"bonjour"}`))
+    assert r.status == 204
+    assert r.body.len() == 0
+    assert r.header("content-type") == none
 }

@@ -18,6 +18,7 @@ fn reason(e: PathError) -> String {
         PathError.DotSegment => "the path climbs with . or ..",
         PathError.EncodedSlash => "the path hides a / in an escape",
         PathError.Backslash => "the path holds a backslash",
+        PathError.ControlChar => "the path holds a control character",
         PathError.BadEscape(_) => "the path has a bad escape",
     }
 }

@@ -63,6 +63,7 @@ pub(out) type UploadError =
     TooLarge |
     TooMany |
     NotAllowed(field: String) |
+    Twice(field: String) |
     CutOff |
     CantSave
 
@@ -76,6 +77,7 @@ pub(out) fn status(e: UploadError) -> Int
         UploadError.TooLarge => 413,
         UploadError.TooMany => 413,
         UploadError.NotAllowed(_) => 415,
+        UploadError.Twice(_) => 400,
         UploadError.CutOff => 400,
         UploadError.CantSave => 500,
     }
@@ -156,6 +158,22 @@ fn turns_text(c: Char) -> Bool
     c == '\u{61C}' or c == '\u{200E}' or c == '\u{200F}' or (c >= '\u{202A}' and c <= '\u{202E}') or (c >= '\u{2066}' and c <= '\u{2069}')
 }
 
+/// The text of a plain field, and its size, refused past
+/// `max_field_bytes` or once the form passes `max_bytes` (`used` so far).
+fn field_text(part: FormPart, rules: Rules, used: Int) -> (String, Int) ! UploadError uses Net {
+    let pieces: [Bytes] = []
+    let size = 0
+    while true {
+        const piece = (part.read() catch _ => fail UploadError.CutOff) ?? break
+        size += piece.len()
+        if size > rules.max_field_bytes or used + size > rules.max_bytes {
+            fail UploadError.TooLarge
+        }
+        pieces.push(piece)
+    }
+    (joined(pieces).text() ?? fail UploadError.NotAllowed(field: part.name), size)
+}
+
 /// `pieces` joined into one, two at a time, so a large file costs about
 /// as much copying as its size times the depth, not its size squared.
 pub fn joined(pieces: [Bytes]) -> Bytes
@@ -196,18 +214,14 @@ pub(out) fn save(r: Request, dir: String, rules: Rules = Rules()) -> Upload ! Up
             if field_parts > rules.max_fields {
                 fail UploadError.TooMany
             }
-            let pieces: [Bytes] = []
-            let size = 0
-            while true {
-                const piece = (part.read() catch _ => fail UploadError.CutOff) ?? break
-                size += piece.len()
-                total += piece.len()
-                if size > rules.max_field_bytes or total > rules.max_bytes {
-                    fail UploadError.TooLarge
-                }
-                pieces.push(piece)
+            // One value a name: a second is refused, not picked, as a check
+            // in front may have read the other (as for queries in Rath).
+            if fields.contains_key(part.name) {
+                fail UploadError.Twice(field: part.name)
             }
-            fields[part.name] = joined(pieces).text() ?? fail UploadError.NotAllowed(field: part.name)
+            const (text, size) = try field_text(part, rules, total)
+            total += size
+            fields[part.name] = text
             continue
         }
         if saved.len() >= rules.max_files {
@@ -222,6 +236,10 @@ pub(out) fn save(r: Request, dir: String, rules: Rules = Rules()) -> Upload ! Up
                 fail UploadError.TooLarge
             }
             head = head + piece
+        }
+        // A file input left empty: the browser sends no name and no bytes.
+        if filename.is_empty() and head.is_empty() {
+            continue
         }
         const kind = sniff(head[:16]) ?? fail UploadError.NotAllowed(field: part.name)
         if not rules.kinds.contains(kind) {

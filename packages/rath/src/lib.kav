@@ -68,8 +68,12 @@ pub(out) type Ctx<S> {
     /// The app's `dev_errors`: show server errors to the caller.
     dev: Bool = false
 
-    /// Adds a header to the answer: `set-cookie`, `location`, caching.
-    pub fn set_header(self, name: String, value: String) {
+    /// Adds a header to the answer: `set-cookie`, `location`, caching. A
+    /// header set twice is sent twice. Neither may hold a line break, or a
+    /// value from a request could add headers of its own.
+    pub fn set_header(self, name: String, value: String)
+        require header_ok(name, value)
+    {
         self.added.update(all => {
             let more = all
             more.push(Header(name: name.lower(), value: value))
@@ -227,6 +231,7 @@ pub(out) fn context<S>(state: S, user: User, request_id: String = "test-request"
 pub(out) fn request(method: String, path: String, body: String = "", token: String = "", headers: [Header] = []) -> Request
     example request("POST", "/orders", body: "{}", token: "t").header("authorization") == "Bearer t"
     example request("GET", "/").header("content-type") == none
+    example request("POST", "/notes", body: "hi", headers: [Header(name: "content-type", value: "text/plain")]).headers_named("content-type") == ["text/plain"]
     example request("GET", "/orders?page=2").path == "/orders"
     example request("GET", "/orders?page=2").query == "page=2"
 {
@@ -234,7 +239,7 @@ pub(out) fn request(method: String, path: String, body: String = "", token: Stri
     if not token.is_empty() {
         all.push(Header(name: "authorization", value: `Bearer {token}`))
     }
-    if not body.is_empty() {
+    if not body.is_empty() and not headers.any(h => h.name.lower() == "content-type") {
         all.push(Header(name: "content-type", value: "application/json"))
     }
     all += headers
@@ -279,4 +284,19 @@ pub(out) fn cookie_ok(name: String) -> Bool
     example not cookie_ok("__Host-a b")
 {
     name.starts_with("__Host-") and name.len() > 7 and session.cookie_safe(name) and not name.contains("=")
+}
+
+/// Whether `name: value` can be a header a handler adds: a name of letters,
+/// digits and `!#$%&'*+-.^_`|~`, and a value with no line break or NUL, so
+/// it can't end the header and start another (header injection).
+pub(out) fn header_ok(name: String, value: String) -> Bool
+    example header_ok("location", "/orders/7")
+    example not header_ok("x-note", `a\r\nset-cookie: evil=1`)
+    example not header_ok("x note", "a")
+    example not header_ok("", "a")
+{
+    if name.is_empty() or not name.bytes().to_list().all(b => b > UInt8(32) and b < UInt8(127) and not [34, 40, 41, 44, 47, 58, 59, 60, 61, 62, 63, 64, 91, 92, 93, 123, 125].contains(Int(b))) {
+        return false
+    }
+    not value.bytes().to_list().any(b => b == UInt8(13) or b == UInt8(10) or b == UInt8(0))
 }

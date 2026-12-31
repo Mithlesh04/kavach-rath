@@ -43,9 +43,46 @@ How to use it is in the [guide](../../docs/guide/README.md); how it works is in 
 | `NoInput`, `NoState` | For handlers with no input, apps with no state |
 | `rath.context(state, user, request_id: "test-request")` | A context for calling a handler directly, in tests and jobs |
 | `rath.request(method, path, body: "", token: "", headers: [])` | A request for testing a ready app with `app.handle`: `body` sent as JSON, `token` as a bearer token; what follows a `?` in `path` becomes its `query` |
+| `rath.header_ok(name, value)` | Whether a handler may add the header: no line breaks (`set_header` `require`s it) |
 | `rath.bearer(request) -> secret String?` | The token of `authorization: Bearer …`, as a secret |
 | `rath.session_cookie(key, user, seconds)`, `rath.end_session_cookie()` | The `set-cookie` values that sign a user in and out |
 | `rath.typed.entry<P, R, E, S>(…)` | A typed route built by hand; what `get` and the others call |
+
+## Details
+
+How Rath behaves where the guide doesn't go into it. Each point has a usage case in [tests/usage/rath/](../../tests/usage/rath/README.md).
+
+**Routes and methods**
+- `allow` on a 405 lists the path's methods in the order their routes were added. Methods match exactly: `get` is not `GET`, so it gets 405.
+- `post(status:)` and `serve(status:)` take 200 to 299. With 204 the handler's result is not sent, and the answer has no `content-type`.
+- A path is decoded once: `/files/%252e%252e` is the plain piece `%2e%2e`, never `..`. A piece with a control character (`%0D%0A`, `%09`, `%7F`) is 400.
+- `auth` called twice: the last one counts. `tls` keeps a `max-age` an earlier `hsts` gave (two years otherwise); `hsts` after `tls` sets it.
+- `Entry.documented` says whether a route is in the API docs; `raw` routes are not.
+
+**Input**
+- A field given in both the body and the query takes the body's value. A path piece must agree with the body (422 otherwise). A field given twice in the query is 400, as a proxy in front may read the other value; a list field takes every value.
+- `content-type` is matched without regard to case; it must be `application/json` or `application/<name>+json`, with any `charset` UTF-8. A look-alike (`application/jsonx`), a list of types or UTF-16 is 415.
+- A body with a key twice, or nested deeper than Kavach's JSON reader allows, is 400.
+
+**Answers and headers**
+- An error whose `status()` is outside 400 to 599 is answered 500.
+- `ctx.set_header` sends a header set twice twice. Headers a handler set stay on its error answer, so a sign-out cookie still goes out. A name or value with a line break breaks its `require` (`header_ok`): written out, a compile error; from a request, a panic, which the server answers 500, never a forged header.
+- Compression covers every `text/*` type, JSON, JavaScript, XML, NDJSON and `+json`/`+xml` types, but not `text/event-stream`.
+- The `dev_errors` page keeps the problem's status.
+
+**Sign-in, callers and keys**
+- `rath.bearer` takes the scheme in any case (`bearer abc`) and trims spaces around the token.
+- `callers:` names match exactly, case included, against the internal token's service and the client certificate.
+- `rath.session_cookie` with a key that isn't 32 bytes fails with `CryptoError.BadKey`.
+- An `idempotency-key` that isn't 1 to 255 visible ASCII characters is 400. Answers are kept up to 64 KiB each and 64 MiB in all; a repeat of one too large to keep, or streamed, is 409, and the handler doesn't run again.
+- A CORS origin is matched without regard to case and echoed as the browser sent it.
+
+**Test helpers and ids**
+- `rath.context` gives the handler `GET /` with no headers.
+- `rath.request` with a body adds `content-type: application/json`, unless `headers` has a `content-type` of its own.
+- A request id the caller sends is kept when it is 8 to 64 ASCII letters, digits, `-` or `_`; otherwise Rath makes one. A negative `x-timeout-ms` counts as a deadline already passed. A request that matched no route is logged with the route `-`.
+
+**Modules users may `use`**: `rath.typed`, `rath.sso`, `rath.input`, `rath.openapi`, `rath.devpage`, `rath.throttle` and `rath.tenants`, besides `rath` itself.
 
 | File | What |
 |---|---|

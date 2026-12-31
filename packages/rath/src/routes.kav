@@ -23,8 +23,11 @@ extend<S> App<S> {
         self.with_route(typed.entry<P, R, E, S>("GET", pattern, handler, public, 200, roles: roles) with { callers: callers })
     }
 
-    /// `POST pattern` answered by `handler`; `status` is the success status.
-    pub fn post<P, R, E: Status>(self, pattern: String, handler: fn(P, Ctx<S>) -> R ! E, public: Bool = false, status: Int = 200, roles: [String] = [], callers: [String] = []) -> App<S> {
+    /// `POST pattern` answered by `handler`; `status` is the success status,
+    /// 200 to 299. With 204 the handler's result is not sent.
+    pub fn post<P, R, E: Status>(self, pattern: String, handler: fn(P, Ctx<S>) -> R ! E, public: Bool = false, status: Int = 200, roles: [String] = [], callers: [String] = []) -> App<S>
+        require status >= 200 and status <= 299
+    {
         self.with_route(typed.entry<P, R, E, S>("POST", pattern, handler, public, status, roles: roles) with { callers: callers })
     }
 
@@ -45,7 +48,9 @@ extend<S> App<S> {
 
     /// The contract route `route` (package `contract`) answered by `handler`.
     /// With `callers`, only those services may call it (internal tokens).
-    pub fn serve<P, R, E: Status>(self, route: Route<P, R, E>, handler: fn(P, Ctx<S>) -> R ! E, public: Bool = false, status: Int = 200, roles: [String] = [], callers: [String] = []) -> App<S> {
+    pub fn serve<P, R, E: Status>(self, route: Route<P, R, E>, handler: fn(P, Ctx<S>) -> R ! E, public: Bool = false, status: Int = 200, roles: [String] = [], callers: [String] = []) -> App<S>
+        require status >= 200 and status <= 299
+    {
         self.with_route(typed.entry<P, R, E, S>(route.method, route.pattern, handler, public, status, roles: roles) with { callers: callers })
     }
 

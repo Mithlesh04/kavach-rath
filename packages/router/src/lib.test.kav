@@ -61,6 +61,7 @@ test "unsafe paths are refused, never matched" {
     assert r.find("GET", "/files/../etc/passwd") == Found.BadPath(error: PathError.DotSegment)
     assert r.find("GET", "/files/a%2Fb") == Found.BadPath(error: PathError.EncodedSlash)
     assert r.find("GET", "/orders//7") == Found.BadPath(error: PathError.EmptySegment)
+    assert r.find("GET", "/files/a%0d%0aset-cookie:x=1") == Found.BadPath(error: PathError.ControlChar)
 }
 
 test "conflicting routes are refused when they are added" {

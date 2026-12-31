@@ -20,6 +20,9 @@ Rath is secure by default: an app gets these protections without asking for them
 | Mass assignment (`"is_admin": true` in a body) | Body fields the input record doesn't have are refused (422) |
 | A body contradicting the path (`{"id": 9}` to `/orders/7`) | Refused (422) |
 | Path traversal and route bypass (`..`, `%2e%2e`, `%2F`, `\`, `//`) | Refused (400) before routing |
+| Response splitting (a line break from a request in a header) | Path pieces with control characters are 400; `ctx.set_header` refuses a line break (a panic the server answers 500) |
+| Parameter pollution (`?qty=1&qty=2`) | A field given twice in the query is 400 |
+| Memory or CPU exhausted through Rath's stores | Every store is capped: rate-limit buckets, idempotency keys and their bytes, room members, the memory job queue; full stores aren't scanned on every request |
 | CORS misconfiguration | Exact origin matching; `null` never allowed; `*` with credentials stops the app from starting |
 | Internals in error answers | Problem details only; a 5xx answer carries its code and request id, never its data |
 | Slow or huge requests | Size, time and count limits on every connection (Kavach `ServeLimits`) |

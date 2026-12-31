@@ -23,6 +23,7 @@ pub type InputError =
     UnknownField(name: String) |
     NotJsonType(got: String) |
     PathTwice(name: String) |
+    QueryTwice(name: String) |
     BadQuery(error: UrlError) |
     BadValue(name: String, value: String, expected: String)
 
@@ -73,12 +74,45 @@ pub fn convert(name: String, value: String, field: Json) -> Json ! InputError
     }
 }
 
+/// Whether a `content-type` names JSON: `application/json` or
+/// `application/<name>+json`, in any case, with parameters after `;`, and
+/// a `charset` only of UTF-8 (RFC 8259). A look-alike (`application/jsonx`)
+/// or a list of types is not JSON.
+pub fn json_type(content_type: String) -> Bool
+    example json_type("application/json")
+    example json_type("Application/JSON; charset=UTF-8")
+    example json_type("application/merge-patch+json")
+    example json_type("application/json;")
+    example not json_type("application/jsonx")
+    example not json_type("application/json, text/plain")
+    example not json_type("application/json; charset=utf-16")
+    example not json_type("text/plain")
+    example not json_type("application/+json")
+{
+    const parts = content_type.lower().split(";")
+    const kind = parts[0].trim()
+    const subtype = if kind.starts_with("application/") { kind[12:] } else { return false }
+    const name_ok = (t: String) => not t.is_empty() and t.bytes().to_list().all(b => (b >= UInt8(97) and b <= UInt8(122)) or (b >= UInt8(48) and b <= UInt8(57)) or b == UInt8(45) or b == UInt8(46) or b == UInt8(95))
+    if subtype != "json" and not (subtype.ends_with("+json") and name_ok(subtype[:subtype.len() - 5])) {
+        return false
+    }
+    for param in parts[1:] {
+        const p = param.trim()
+        if p.starts_with("charset=") and p[8:].trim().replace(`"`, "") != "utf-8" {
+            return false
+        }
+    }
+    true
+}
+
 /// The input object for a request: the JSON body's fields, then the
 /// query's fields the schema has (a repeated one makes a list), then
 /// the path's named pieces, which win and must not be contradicted.
 pub fn gather(schema: Json, params: {String: String}, query: String, body: Bytes, content_type: String?) -> Json ! InputError
     example gather(json.of({"properties": {"id": {"type": "integer"}}}), {"id": "7"}, "", Bytes([]), none) == json.of({"id": 7})
     example gather(json.of({"properties": {"q": {"type": "string"}}}), {:}, "q=pen&utm=x", Bytes([]), none) == json.of({"q": "pen"})
+    example gather(json.of({"properties": {"q": {"type": "string"}}}), {:}, "q=pen&q=cup", Bytes([]), none) fails InputError.QueryTwice(name: "q")
+    example gather(json.of({"properties": {"tag": {"type": json.of("array"), "items": json.of({"type": "string"})}}}), {:}, "tag=a&tag=b", Bytes([]), none) == json.of({"tag": ["a", "b"]})
     example gather(json.of({"type": "object"}), {:}, "", "[1]".bytes(), "application/json") fails InputError.NotObject
     example gather(json.of({"properties": {"item": {"type": "string"}}}), {:}, "", `\{"item":"pen","price":0}`.bytes(), "application/json") fails InputError.UnknownField(name: "price")
     example gather(json.of({"type": "object"}), {:}, "", "x=1".bytes(), "text/plain") fails InputError.NotJsonType(got: "text/plain")
@@ -86,8 +120,7 @@ pub fn gather(schema: Json, params: {String: String}, query: String, body: Bytes
     const known = fields(schema)
     let doc: {String: Json} = {:}
     if not body.is_empty() {
-        const ct = (content_type ?? "").lower()
-        if not ct.starts_with("application/json") and not (ct.starts_with("application/") and ct.contains("+json")) {
+        if not json_type(content_type ?? "") {
             fail InputError.NotJsonType(got: content_type ?? "")
         }
         const text = body.text() ?? fail InputError.NotJson
@@ -100,9 +133,18 @@ pub fn gather(schema: Json, params: {String: String}, query: String, body: Bytes
         }
     }
     const pairs = url.query(query) catch e => fail InputError.BadQuery(error: e)
+    let seen: [String] = []
     for pair in pairs {
         const field = known.get(pair.name) ?? continue
         const value = try convert(pair.name, pair.value, field)
+        // One value given twice is refused, not picked: a proxy or a check
+        // in front may read the other one (parameter pollution).
+        if kind(field) != "array" {
+            if seen.contains(pair.name) {
+                fail InputError.QueryTwice(name: pair.name)
+            }
+            seen.push(pair.name)
+        }
         if kind(field) == "array" {
             let items = (doc.get(pair.name) ?? json.of(0)).list() ?? []
             items += value.list() ?? []
@@ -131,6 +173,7 @@ pub fn problem_of(err: InputError) -> Problem
 {
     match err {
         InputError.NotJsonType(got) => problem.of_status(415, detail: `Send the body as application/json, not {got}.`),
+        InputError.QueryTwice(name) => problem.of_status(400, detail: `\`{name}\` is given more than once in the query.`),
         InputError.PathTwice(name) => problem.of_status(422, detail: `\`{name}\` is given by the path; the body must not give another.`),
         InputError.BadValue(name, _, expected) => problem.of_status(422, detail: `\`{name}\` must be {expected}.`),
         InputError.BadQuery(_) => problem.of_status(400, detail: "The query string can't be decoded."),

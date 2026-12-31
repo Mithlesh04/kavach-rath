@@ -118,3 +118,26 @@ test "a worker claims only the kinds it runs: the rest wait for another" {
     assert (q.claim(0, 1_000, 10, ["a"], {:}) catch e => panic(`{e}`)).map(j => j.kind) == ["a"]
     assert (q.claim(0, 1_000, 10, ["a", "invoice"], {:}) catch e => panic(`{e}`)).map(j => j.kind) == ["invoice"]
 }
+
+test "a full queue refuses a job instead of growing" {
+    const q = new(most: 2)
+    const _a = q.add("mail", "a", 0, "", 0) catch e => panic(`{e}`)
+    const _b = q.add("mail", "b", 0, "", 0) catch e => panic(`{e}`)
+    const refused = q.add("mail", "c", 0, "", 0) catch e => `refused {e}`
+    assert refused.starts_with("refused Unavailable")
+    assert q.size() == 2
+}
+
+test "buried jobs past a tenth of the queue drop the oldest" {
+    const q = new(most: 20)
+    let ids: [String] = []
+    for i in 0..4 {
+        ids.push(q.add("mail", `p{i}`, i, "", 0) catch e => panic(`{e}`))
+    }
+    for id in ids {
+        q.bury(id, "failed") catch e => panic(`{e}`)
+    }
+    const left = q.buried(10) catch e => panic(`{e}`)
+    assert left.len() == 2
+    assert left[0].job.payload == "p2"
+}

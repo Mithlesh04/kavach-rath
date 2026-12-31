@@ -330,7 +330,8 @@ fn raw_signature(der: Bytes) -> Bytes?
     zeros(32 - r.len()) + r + zeros(32 - s.len()) + s
 }
 
-/// An RSA SPKI document's modulus and exponent.
+/// An RSA public key's modulus and exponent, from its SPKI; `none` for
+/// one that isn't 2048 to 8192 bits.
 fn rsa_parts(spki: Bytes) -> (Bytes, Bytes)? {
     const (outer, os, _) = element(spki, 0) ?? return none
     const (algo, _, ae) = element(spki, os) ?? return none
@@ -344,5 +345,12 @@ fn rsa_parts(spki: Bytes) -> (Bytes, Bytes)? {
     if seq != 0x30 or nt != 2 or et != 2 {
         return none
     }
-    (unsigned(spki, ns, ne), unsigned(spki, es, ee))
+    const n = unsigned(spki, ns, ne)
+    const e = unsigned(spki, es, ee)
+    // 2048 to 8192 bits, as for JWKs: a larger key makes every sign-in
+    // slow to check; a smaller one is weak.
+    if n.len() < 256 or n.len() > 1_024 or e.is_empty() or e.len() > 4 {
+        return none
+    }
+    (n, e)
 }

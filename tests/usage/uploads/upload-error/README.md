@@ -1,6 +1,6 @@
 # uploads.UploadError
 
-`UploadError = NotAForm | TooLarge | TooMany | NotAllowed(field: String) | CutOff | CantSave`: why an upload was refused. Not a form; too large (all together, or one field); too many files or fields; a file of a kind not allowed, with its field; a form cut off; a file that couldn't be saved ([package README](../../../../packages/uploads/README.md), [src/lib.kav](../../../../packages/uploads/src/lib.kav)). [`status`](../status/README.md) gives each its HTTP status; [`save`](../save/README.md) gives each when its rule is broken.
+`UploadError = NotAForm | TooLarge | TooMany | NotAllowed(field: String) | Twice(field: String) | CutOff | CantSave`: why an upload was refused. Not a form; too large (all together, or one field); too many files or fields; a file of a kind not allowed, with its field; a field given twice; a form cut off; a file that couldn't be saved ([package README](../../../../packages/uploads/README.md), [src/lib.kav](../../../../packages/uploads/src/lib.kav)). [`status`](../status/README.md) gives each its HTTP status; [`save`](../save/README.md) gives each when its rule is broken.
 
 | Case | Category | Check | About |
 |---|---|---|---|

@@ -48,6 +48,10 @@ fn call<P, R, E: Status, S>(handler: fn(P, Ctx<S>) -> R ! E, r: Request, params:
         const p = problem.of_error(code, json.of(name_of(printed, variants))) with { instance: ctx.request_id }
         return if ctx.dev_errors() { devpage.answer(r, p with { detail: printed }) } else { problem.response(p) }
     }
+    // A 204 has no content (RFC 9110 15.3.5): the handler's result is not sent.
+    if status == 204 {
+        return Response(status: 204, headers: [], body: Bytes([]))
+    }
     http.json_response(status, json.of(out))
 }
 

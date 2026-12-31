@@ -34,7 +34,7 @@ A pattern without a leading `/`, with an empty piece (`/orders/`, `/a//b`), a na
 
 ## Refused when matching
 
-Paths are split first, then each segment decoded. `.` and `..` (also as `%2e%2e`), `%2F`, `\` and `%5C`, empty segments, bad escapes and a byte 0 give `BadPath`: they are refused, never normalised, because that is how traversal and route-check bypasses start.
+Paths are split first, then each segment decoded. `.` and `..` (also as `%2e%2e`), `%2F`, `\` and `%5C`, empty segments, bad escapes, a byte 0 and other control characters (`%0D`, `%0A`, `%09`, `%7F`) give `BadPath`: they are refused, never normalised, because that is how traversal and route-check bypasses start.
 
 | File | What |
 |---|---|

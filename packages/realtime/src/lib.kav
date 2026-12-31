@@ -54,6 +54,10 @@ pub(out) fn origin_ok(origin: String?, host: String, trusted: [String]) -> Bool
     example origin_ok(none, "chat.example.com", [])
     example origin_ok("https://chat.example.com", "chat.example.com", [])
     example not origin_ok("https://evil.example", "chat.example.com", [])
+    example origin_ok("https://chat.example.com", "chat.example.com:443", [])
+    example origin_ok("https://chat.example.com:443", "chat.example.com", [])
+    example not origin_ok("https://chat.example.com:8443", "chat.example.com", [])
+    example not origin_ok("http://chat.example.com:8080", "chat.example.com", [])
     example origin_ok("https://app.example.com", "api.example.com", ["https://app.example.com"])
     example not origin_ok("null", "chat.example.com", ["*"])
     example not origin_ok("http://chat.example.com", "chat.example.com", [])
@@ -63,8 +67,10 @@ pub(out) fn origin_ok(origin: String?, host: String, trusted: [String]) -> Bool
     const o = origin ?? return true
     const at = o.index_of("://") ?? return false
     const scheme = o[:at].lower()
-    const at_host = o[at + 3:].lower()
-    if at_host == host.lower() and (scheme == "https" or (scheme == "http" and loopback(at_host))) {
+    // The default port written out (`:443`) is the same site.
+    const plain = (h: String) => if scheme == "https" and h.ends_with(":443") { h[:h.len() - 4] } else if scheme == "http" and h.ends_with(":80") { h[:h.len() - 3] } else { h }
+    const at_host = plain(o[at + 3:].lower())
+    if at_host == plain(host.lower()) and (scheme == "https" or (scheme == "http" and loopback(at_host))) {
         return true
     }
     cors.allows(cors.Policy(origins: trusted), o)
