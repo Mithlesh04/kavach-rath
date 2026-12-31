@@ -8,17 +8,9 @@ Usage cases for Rath's `paging` package: pages of results, done safely ([package
 | [size](size/README.md) | function | 13 | a page size from what a client asks: capped, with a default |
 | [page](page/README.md) | type | 6 | `Page<T>`: items and the next cursor |
 | [cursor-error](cursor-error/README.md) | type | 4 | why a cursor is refused |
-| [next-cursor](next-cursor/README.md) | function | 15 | a sealed cursor; `now` at and past its limits |
-| [read](read/README.md) | function | 19 | where a cursor resumes; changed, forged, foreign, old and oversized cursors refused |
+| [next-cursor](next-cursor/README.md) | function | 19 | a sealed cursor; `now` and the position at and past their limits |
+| [read](read/README.md) | function | 23 | where a cursor resumes; changed, forged, foreign, old and oversized cursors refused |
 
 ## Open questions
 
-Cases left out until the package's README, the guide or a decision answers these:
-
-1. `read` with an empty cursor (`?cursor=` in a query): the first page, as for no cursor, or `Bad`? The doc says `""` comes back for *no* cursor.
-2. `next_cursor` with an empty position: `read` then gives `""`, the same as "first page". Should an empty position be refused?
-3. `read` refuses a cursor over 2,048 characters, but the limit is in no README. Once it is documented, cases at the limit (2,048) and one past it can be written; today's oversized case passes whatever the limit is.
-4. `read` with a key that isn't 32 bytes: `Bad`, or should the key's mistake show (a `CryptoError`)?
-5. A position holding a line break comes back whole. Is that promised?
-6. `now` earlier than the time a cursor was made (a server whose clock is behind): accepted?
-7. Is a cursor's text safe in a query string as it is (URL-safe base64, no `+`, `/` or `=`)? The notes example puts it in `?cursor=…`; the case that sends it in a query assumes so.
+Answered 2027-01-01 in the [package README](../../../packages/paging/README.md#details): an empty cursor is the first page, an empty position is refused and purpose and position hold at most 1,024 bytes ([next-cursor/misuse-empty-position](next-cursor/misuse-empty-position.kav), [next-cursor/misuse-position-too-long](next-cursor/misuse-position-too-long.kav)), `read` refuses text over 2,048 characters, a wrong key of any length is `Bad`, a line break in a position comes back, a clock behind still reads a cursor, and the cursor is URL-safe ([read/edges-details](read/edges-details.cases.toml), [next-cursor/edges](next-cursor/edges.cases.toml)). None are left.

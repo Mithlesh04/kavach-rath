@@ -25,4 +25,6 @@ rows = [
   ["long",        '"x".repeat(1_000)',   "1_000",              "1000", "A long position, well under the cursor's size limit, comes back."],
   ["now-zero",    '"o-1"',               "0",                  "3",    "now at its smallest, 0, is allowed."],
   ["now-largest", '"o-1"',               "253_402_300_799",    "3",    "now at its largest, the last second of year 9999, is allowed."],
+  ["line-break",  '`line one\nline two`', "1_000",            "17",   "A position holding a line break comes back whole."],
+  ["at-the-limit", '"x".repeat(1_018)',  "1_000",              "1018", "Purpose and position at 1,024 bytes together, the most allowed."],
 ]

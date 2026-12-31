@@ -16,6 +16,7 @@
 | n/a | mix | | Shown with parts in [parts/recipes-build-a-client-request](../parts/recipes-build-a-client-request.kav) |
 | [edges-same-path-two-routes](edges-same-path-two-routes.kav) | edges | positive | one pattern, two methods, own types |
 | [misuse-wrong-input-type](misuse-wrong-input-type.kav) | misuse | negative | a caller expecting another input type |
+| [misuse-literal-checked-too](misuse-literal-checked-too.cases.toml) | misuse | negative, 3 rows | a route written out with a bad method or pattern: a compile error |
 | n/a | fails | | Making one can't fail |
 | n/a | recipes | | Shown in [parts/recipes-build-a-client-request](../parts/recipes-build-a-client-request.kav) |
 | n/a | stages | | Nothing in it is checked while compiling beyond its types |

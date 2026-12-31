@@ -20,4 +20,5 @@ rows = [
   ["another-case",      "Xb3kQ9", "xb3kq9"],
   ["with-a-space",      "Xb3kQ9", "Xb3kQ9 "],
   ["empty",             "Xb3kQ9", ""],
+  ["both-empty",        "",       ""],
 ]

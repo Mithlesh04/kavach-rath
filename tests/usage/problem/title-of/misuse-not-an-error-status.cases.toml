@@ -1,0 +1,29 @@
+schema = 1
+item = "problem.title_of"
+category = "misuse"
+about = "title_of({status}) always breaks its require: {says}."
+spec = "readme problem, contract, kavach 7.7, kavach 13.6"
+since = "1.1.0"
+source = "ai"
+template = '''
+use problem
+
+fn main() {
+    print(problem.title_of({status}))      // error: always-fails
+}
+'''
+fix = '''
+use problem
+
+fn main() {
+    print(problem.title_of(404))
+}
+'''
+expect_compile_error = true
+columns = ["status", "says"]
+rows = [
+  ["200", "a success has no problem title"],
+  ["302", "nor has a redirect"],
+  ["399", "one below the error statuses"],
+  ["600", "one past them"],
+]

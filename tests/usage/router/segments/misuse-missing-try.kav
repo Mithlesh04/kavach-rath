@@ -1,4 +1,4 @@
-// Item: router.path.segments
+// Item: router.segments
 // Category: misuse
 // About: segments can fail, so its result needs try or catch.
 // Spec: readme router, kavach 5.2, kavach 13.6
@@ -9,7 +9,7 @@
 //     const pieces = try segments("/a/b")
 // expect compile error
 
-use router.path.{PathError, segments}
+use router.{PathError, segments}
 
 fn main() ! PathError {
     const pieces = segments("/a/b")      // error: can-fail

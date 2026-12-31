@@ -1,0 +1,32 @@
+schema = 1
+item = "paging.read"
+category = "edges"
+about = "{says}"
+spec = "readme paging, details"
+since = "1.1.0"
+source = "ai"
+template = '''
+use paging
+
+fn main() {
+    const key = "k".repeat(32).bytes()
+    const cursor = paging.next_cursor(key, "orders", "o-41", 10_000) catch e => panic(`{{e}}`)
+    const safe = cursor.chars().all(c => (c >= "a" and c <= "z") or (c >= "A" and c <= "Z") or (c >= "0" and c <= "9") or c == "-" or c == "_")
+    if not safe {
+        print("not URL-safe")
+    }
+    const after = paging.read({cursor}, {key}, "orders", {now}) catch e => {
+        print(e)
+        return
+    }
+    print(if after.is_empty() { "first page" } else { `after {{after}}` })
+}
+'''
+expect_output = ["{out}"]
+columns = ["case", "cursor", "key", "now", "out", "says"]
+rows = [
+  ["empty-cursor",  '""',      "key",                        "10_000", "first page",  "An empty cursor, as ?cursor= gives, is the first page."],
+  ["url-safe",      "cursor",  "key",                        "10_000", "after o-41",  "A cursor is URL-safe base64 without padding, so it goes in a query string as it is."],
+  ["clock-behind",  "cursor",  "key",                        "5_000",  "after o-41",  "A clock behind the one that made the cursor still reads it: only the expiry is checked."],
+  ["short-key",     "cursor",  '"k".repeat(16).bytes()',     "10_000", "Bad",         "A key of another length is taken as a wrong key: Bad, nothing more."],
+]

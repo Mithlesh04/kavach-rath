@@ -1,0 +1,16 @@
+// Item: client.retryable
+// Category: edges
+// About: Methods are compared in capitals, as contract routes write them: "get" is not taken for GET.
+// Spec: readme client, details
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// expect output: true
+// expect output: false
+
+use client
+
+fn main() {
+    print(client.retryable("GET", 503, false))
+    print(client.retryable("get", 503, false))
+}

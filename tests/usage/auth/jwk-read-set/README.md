@@ -12,7 +12,7 @@
 | n/a | nest | | covered by chain |
 | [chain-kids-of-the-set](chain-kids-of-the-set.kav) | chain | positive | `.keys.map(…).join(…)` |
 | n/a | places | | pure, no capability |
-| [edges-skipped-keys.cases.toml](edges-skipped-keys.cases.toml) | edges | positive, 3 rows | an encryption key, a short Ed25519 key, a tiny RSA key |
+| [edges-skipped-keys.cases.toml](edges-skipped-keys.cases.toml) | edges | positive, 9 rows | an encryption key, a short Ed25519 key, a tiny RSA key, keys missing x, y, n or e, a short point, another curve |
 | [edges-keys-only-check](edges-keys-only-check.kav) | edges | failure | a key read can't sign |
 | [misuse-the-set-for-the-keys](misuse-the-set-for-the-keys.kav) | misuse | negative | a `KeySet` where `[Key]` goes |
 | [misuse-without-try](misuse-without-try.kav) | misuse | negative | the error left unhandled |

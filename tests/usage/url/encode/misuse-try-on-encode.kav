@@ -1,19 +1,17 @@
 // Item: url.encode
 // Category: misuse
-// About: encode never fails, so try in front of it is refused.
+// About: encode never fails, so try in front of it does nothing: Kavach warns, and the program runs as if it weren't there.
 // Spec: readme url, kavach 5.2, kavach 13.6
 // Since: 0.1.0
 // Source: ai
 // Schema: 1
 // Fix:
-//     fn main() {
-//         print(url.encode("a b"))
-//     }
-// expect compile error
+//     print(url.encode("a b"))
+// expect warning
+// expect output: a%20b
 
 use url
-use url.{UrlError}
 
-fn main() ! UrlError {
-    print(try url.encode("a b"))      // error: can-fail
+fn main() {
+    print(try url.encode("a b"))      // warning: can-fail
 }

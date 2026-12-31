@@ -1,0 +1,23 @@
+// Item: problem.to_json
+// Category: edges
+// About: The members come in one order: type, title, status, code, then detail, instance, errors and data when set.
+// Spec: readme problem, details, guide 3
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Uses: problem.of_status, std.json.stringify
+// expect output: {"type":"about:blank","title":"Conflict","status":409,"code":"OutOfStock","detail":"No pens left.","instance":"r-7","errors":[{"path":"qty","problem":"expected a number"}],"data":{"item":"pen"}}
+
+use std.json
+use problem
+use problem.{FieldError}
+
+fn main() {
+    const p = problem.of_status(409, detail: "No pens left.") with {
+        code: "OutOfStock",
+        instance: "r-7",
+        errors: [FieldError(path: "qty", problem: "expected a number")],
+        data: json.of({"item": "pen"}),
+    }
+    print(json.stringify(problem.to_json(p), 0))
+}

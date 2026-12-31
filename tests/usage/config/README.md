@@ -31,5 +31,4 @@ Usage cases for the `config` package: typed settings from the environment and th
 
 Answered 2026-12-31 in the [package README](../../../packages/config/README.md): an empty `text` setting is `""` with no problem, and `done` reports every problem noted so far each time.
 
-- **Where `main`'s error goes.** Kavach 5 says a `ConfigError` returned from `main` is printed as `error: …`, but not on which stream, so [fails-the-error-value](reader-done/fails-the-error-value.kav) checks the exit code only.
-- **Matrices that span items.** The two matrices take `item` from an axis field (`{type.item}`), which the format documents for tables only.
+Answered 2027-01-01 from Kavach: a `ConfigError` returned from `main` goes to standard error as `error: …`, with exit code 1 (spec 5.8), and [reader-done/fails-the-error-value](reader-done/fails-the-error-value.kav) now checks the text; and a matrix's `item` may name an axis field, since the format replaces `{name}` for "a column or an axis field" everywhere. None are left.

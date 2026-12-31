@@ -1,4 +1,4 @@
-// Item: router.path.PathError
+// Item: router.PathError
 // Category: edges
 // About: The PathError inside Found.BadPath is matched in the same pattern, down to the UrlError.
 // Spec: readme router, contract
@@ -11,7 +11,7 @@
 
 use router
 use router.{Found}
-use router.path.{PathError}
+use router.{PathError}
 use url.{UrlError}
 
 fn say(found: Found) -> String {

@@ -1,0 +1,34 @@
+// Item: jobs.Handlers.on
+// Category: edges
+// About: A payload type whose fields are private to the caller's module works: Kavach checks the decoding where the type parameter gets its real type, the module that may make the value itself. The memory queue's ids are job-1, job-2, ….
+// Spec: readme jobs, details, kavach 2.12, kavach 10.1
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.add, jobs.handlers, jobs.step, jobs.memory.new
+// expect output: job-1
+// expect output: 1
+// expect output: o-1 for anna
+
+use jobs
+use jobs.{Job}
+use jobs.memory
+
+/// Private fields: only this module makes or reads a Receipt.
+type Receipt {
+    order: String
+    to: String
+}
+
+type MailError = Down
+
+fn main() {
+    const queue = memory.new()
+    const sent: Shared<[String]> = Shared([])
+    const work = jobs.handlers().on<Receipt, MailError>("receipt", (r: Receipt, _: Job) => {
+        const _all = sent.update(all => all + [`{r.order} for {r.to}`])
+    })
+    print(jobs.add(queue, "receipt", Receipt(order: "o-1", to: "anna")) catch e => panic(`{e}`))
+    print(jobs.step(queue, work) catch e => panic(`{e}`))
+    print(sent.get().join(", "))
+}

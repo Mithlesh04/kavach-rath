@@ -7,7 +7,7 @@
 | [basic-read-a-header](basic-read-a-header.kav) | basic | positive | two cookies |
 | n/a | forms | | one function form |
 | n/a | layout | | made by the tool from other cases |
-| [inputs-headers.cases.toml](inputs-headers.cases.toml) | inputs | positive, 6 rows | spaces, no space, an empty value, `=` in a value, empty |
+| [inputs-headers.cases.toml](inputs-headers.cases.toml) | inputs | positive, 8 rows | spaces, no space, an empty value, `=` in a value, empty, a piece without `=`, a name twice |
 | n/a | types | | takes `String`, gives `{String: String}` |
 | n/a | nest | | covered by chain |
 | [chain-get-with-a-default](chain-get-with-a-default.kav) | chain | positive | `.get(…) ?? default` |

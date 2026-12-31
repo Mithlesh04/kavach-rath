@@ -1,12 +1,12 @@
 schema = 1
-item = "router.path.segments"
+item = "router.segments"
 category = "attack"
 about = "The {name} path {path} is refused, never cleaned up."
 spec = "readme router, design security-model, decision 0003"
 since = "0.1.0"
 source = "ai"
 template = '''
-use router.path.{segments}
+use router.{segments}
 
 fn main() {
     const pieces = segments("{path}") catch _ => {

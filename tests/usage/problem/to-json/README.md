@@ -14,6 +14,7 @@
 | n/a | places | | Pure: no capability |
 | n/a | mix | | Shown with Kavach's JSON in nest and chain |
 | [edges-unset-members-left-out](edges-unset-members-left-out.kav) | edges | positive | unset members are not written |
+| [edges-member-order](edges-member-order.kav) | edges | positive | every member set, in their order |
 | [misuse-method-form](misuse-method-form.kav) | misuse | negative | called as a method |
 | n/a | fails | | It can't fail |
 | [attack-a-server-error-keeps-its-data-inside](attack-a-server-error-keeps-its-data-inside.kav) | attack | positive | a 5xx made by hand is written without its `data` |

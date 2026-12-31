@@ -15,6 +15,7 @@
 | n/a | chain | | gives a `Bool`; covered by nest |
 | n/a | places | | pure, no capability |
 | n/a | edges | | every status that matters is a matrix value |
+| [edges-methods-in-capitals](edges-methods-in-capitals.kav) | edges | positive | `get` is not `GET` |
 | [misuse-status-as-text](misuse-status-as-text.kav) | misuse | negative | `"503"` |
 | n/a | fails | | never fails |
 | n/a | attack | | a POST retried without a key is `call/mix-retries-only-what-is-safe` |

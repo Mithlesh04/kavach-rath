@@ -15,6 +15,7 @@
 | n/a | mix | | Shown with Kavach's `json.decode` in every case here |
 | [edges-every-problem-listed](edges-every-problem-listed.kav) | edges | positive | every problem, in the document's order |
 | [edges-no-problems](edges-no-problems.kav) | edges | positive | no problems: still 422, no errors member |
+| [edges-other-errors](edges-other-errors.cases.toml) | edges | positive, 4 rows | `Syntax`, `TooDeep`, `TooLarge`, `DuplicateKey`: one problem at path `""` |
 | [misuse-not-a-json-error](misuse-not-a-json-error.kav) | misuse | negative | a sentence where a JsonError goes |
 | n/a | fails | | It can't fail |
 | [attack-mass-assignment](attack-mass-assignment.kav) | attack | positive | a smuggled is_admin is named and refused |

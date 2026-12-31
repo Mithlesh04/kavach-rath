@@ -1,0 +1,26 @@
+schema = 1
+item = "problem.invalid"
+category = "edges"
+about = "{says}"
+spec = "readme problem, details"
+since = "1.1.0"
+source = "ai"
+template = '''
+use std.json
+use std.json.{JsonError}
+use problem
+
+fn main() {
+    const p = problem.invalid({error})
+    print(p.status, p.errors.len())
+    print(`[{{p.errors[0].path}}] {{p.errors[0].problem}}`)
+}
+'''
+expect_output = ["422 1", "[] {printed}"]
+columns = ["case", "error", "printed", "says"]
+rows = [
+  ["syntax",    'JsonError.Syntax(line: 1, column: 3, message: "a value")', 'Syntax(line: 1, column: 3, message: "a value")', "A syntax error gives one field error with the path empty and the error as printed."],
+  ["too-deep",  "JsonError.TooDeep(limit: 64)",                             "TooDeep(limit: 64)",                             "Too deep: the same form."],
+  ["too-large", "JsonError.TooLarge(limit: 1_048_576)",                     "TooLarge(limit: 1048576)",                       "Too large: the same form."],
+  ["duplicate", 'JsonError.DuplicateKey(key: "qty", line: 1, column: 9)',  'DuplicateKey(key: "qty", line: 1, column: 9)',  "A key given twice: the same form, the key named in the text."],
+]

@@ -1,4 +1,4 @@
-// Item: router.path.segments
+// Item: router.segments
 // Category: misuse
 // About: segments takes one path, not a list of them.
 // Spec: readme router, kavach 13.6
@@ -9,7 +9,7 @@
 //     print(try segments("/a"))
 // expect compile error
 
-use router.path.{PathError, segments}
+use router.{PathError, segments}
 
 fn main() ! PathError {
     print(try segments(["/a", "/b"]))      // error: type-mismatch

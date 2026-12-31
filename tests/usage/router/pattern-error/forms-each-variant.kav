@@ -1,4 +1,4 @@
-// Item: router.pattern.PatternError
+// Item: router.PatternError
 // Category: forms
 // About: Each of the five variants written by hand; each holds the pattern it is about.
 // Spec: readme router, decision 0004, kavach 2.6
@@ -11,7 +11,7 @@
 // expect output: RestNotLast(pattern: "/*a/b")
 // expect output: SameNameTwice(pattern: "/:a/:a", name: "a")
 
-use router.pattern.{PatternError}
+use router.{PatternError}
 
 fn main() {
     print(PatternError.NoLeadingSlash(pattern: "x"))

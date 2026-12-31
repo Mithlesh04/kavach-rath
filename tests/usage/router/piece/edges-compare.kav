@@ -1,4 +1,4 @@
-// Item: router.pattern.Piece
+// Item: router.Piece
 // Category: edges
 // About: Pieces of different kinds with the same text are not equal.
 // Spec: readme router, kavach 2.6
@@ -8,7 +8,7 @@
 // expect output: false
 // expect output: true
 
-use router.pattern.{Piece}
+use router.{Piece}
 
 fn main() {
     print(Piece.Param(name: "id") == Piece.Rest(name: "id"))

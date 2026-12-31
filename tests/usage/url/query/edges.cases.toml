@@ -26,4 +26,7 @@ rows = [
   ["unicode-value", "city=%E6%97%A5",     '[Pair(name: "city", value: "日")]',                               "Escapes of Unicode text decode to it."],
   ["escaped-amp",   "q=salt%26pepper",    '[Pair(name: "q", value: "salt&pepper")]',                        "An escaped & is part of the value: it doesn't start a new pair."],
   ["escaped-equals", "eq=a%3Db",          '[Pair(name: "eq", value: "a=b")]',                               "An escaped = is part of the value."],
+  ["several-equals", "a=1=2",             '[Pair(name: "a", value: "1=2")]',                                "A piece splits at its first =; the rest is the value."],
+  ["no-name",        "=v",                '[Pair(name: "", value: "v")]',                                   "A piece with nothing before = is kept, with an empty name."],
+  ["leading-question", "?a=1",            '[Pair(name: "?a", value: "1")]',                                 "A leading ? is not cut off: it is part of the first name."],
 ]

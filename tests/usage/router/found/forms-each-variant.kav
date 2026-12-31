@@ -5,14 +5,14 @@
 // Since: 0.1.0
 // Source: ai
 // Schema: 1
-// Uses: router.path.PathError
+// Uses: router.PathError
 // expect output: Matched(route: 2, params: {"id": "7"})
 // expect output: NotAllowed(allowed: ["GET"])
 // expect output: NotFound
 // expect output: BadPath(error: DotSegment)
 
 use router.{Found}
-use router.path.{PathError}
+use router.{PathError}
 
 fn main() {
     const all = [

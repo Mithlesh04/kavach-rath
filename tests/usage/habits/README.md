@@ -6,7 +6,7 @@ A case's `Item:` is the Rath item the habit is about (`rath.App.post`, `rath.Sta
 
 | Item | Kind | Cases | About |
 |---|---|---|---|
-| [express](express/README.md) | misuse, recipes | 5 | A module-level array as a store, open routes, `req.query`, route order, stacks in 500s |
+| [express](express/README.md) | misuse, recipes | 6 | A module-level array as a store, open routes, `req.body` as any object, `req.query`, route order, stacks in 500s |
 | [fastapi](fastapi/README.md) | misuse, recipes | 4 | One parameter per value, `{item_id}` paths, `Depends(get_current_user)`, extra fields dropped |
 | [django](django/README.md) | misuse, recipes | 4 | `is_authenticated`, trailing slashes in patterns and requests, `DEBUG = True` |
 | [flask](flask/README.md) | misuse, recipes | 3 | `return body, 201`, `<int:id>`, `request.form` |
@@ -29,15 +29,11 @@ ORM habits (Active Record, Django's ORM, JPA, Entity Framework) are out of scope
 
 ## Open questions
 
-The docs don't yet say what Rath or Kavach does with these habits. Each has a proposed answer; cases wait for the decision.
+Answered 2027-01-01: a habit case names the Rath item ([format.md](../format.md)); an input that isn't a record, `Json`, a dict or a lone `Int`, is refused when the app starts with `StartError.NotARecord` ([express/recipes-req-body-is-a-record](express/recipes-req-body-is-a-record.kav), guide 2); `{id}`, `<int:id>` and `[id]` pieces are refused with `BadName` ([fastapi/recipes-braces-in-the-path-are-refused](fastapi/recipes-braces-in-the-path-are-refused.kav)); an invariant's path is `""` (guide 2 corrected); and guide 5 says a preflight to an app with no policy gets 403.
 
-- **Which `Item:` a habit case names.** Kavach's own habits group names `habits.<language>`; [format.md](../format.md) doesn't say for Rath. These cases name the Rath item. Proposed: say so in format.md.
-- **An untyped input** (`req.body`, `request.json()`, `c.ShouldBindJSON(&map)`, `@RequestBody Map<String, Object>`): a handler whose input is `Json` or `{String: Json}`. The guide covers records only; `input.gather` reads the fields from the schema's `properties`, so every body field would seem unknown (422). Proposed: guide 2 says the input must be a record, and `ready()` refuses another type with a `StartError`.
-- **A handler whose input is one scalar** (`fn get_item(item_id: Int, ctx)` with `/items/:item_id`): the code suggests `StartError.NoSuchField`; the guide doesn't say. Proposed: as above.
+The rest wait for Kavach's spec or a maintainer. Each has a proposed answer; cases wait for the decision.
+
 - **A handler without `! E`** (`fn hello(_: NoInput, ctx) -> Hello`, as Express and Flask views never declare errors): Kavach's spec doesn't say whether it fits `fn(P, Ctx<S>) -> R ! E`, or which code refuses it.
-- **Pattern pieces in other frameworks' syntax.** `"/items/{item_id}"`, `"/products/<int:id>"` and `"[id]"` compile (a quoted string is plain text since Kavach decision 0131) and make fixed-text routes, so a request for `/items/7` is 404 ([fastapi/recipes-braces-in-the-path-are-text](fastapi/recipes-braces-in-the-path-are-text.kav) records this). Proposed: `ready()` refuses a piece starting with `{` or `<` with a `StartError` that names `:item_id`; then the case changes. [Decision 0004](../../../docs/decisions/0004-route-patterns-with-colon.md)'s context still says `{id}` would be interpolation, which is no longer true.
-- **An invariant's `path` in a 422.** [Guide 2](../../../docs/guide/02-handlers-and-input.md#validation-is-the-records-invariants) shows `"path":"qty"`; Kavach spec 2.12 says an invariant's problem has the record's path, `""` for the whole body. [gin/recipes-binding-tags-are-invariants](gin/recipes-binding-tags-are-invariants.kav) prints only `problem`. Proposed: correct the guide's example.
-- **A CORS preflight to an app with no policy.** `answers.preflight` answers 403; [guide 3](../../../docs/guide/03-errors.md#errors-rath-answers-itself) names 403 for an origin the policy doesn't allow, and guide 5 says CORS is off. [gin/recipes-cors-default-is-off](gin/recipes-cors-default-is-off.kav) expects 403. Proposed: guide 5 says it.
 - **Exceptions:** `raise HTTPException(404)`, `throw new NotFoundException()`, `throw ResponseStatusException(…)`. Kavach has no exceptions, but its spec gives no code for `throw` and `raise` (an open question in Kavach's own habits group). Proposed `not-kavach`, "`fail` with the handler's error type".
 - **Decorators and attributes:** `@app.get("/")`, `@Get(':id')`, `@login_required`, `[HttpGet("{id}")]`, `[Authorize]`. Kavach's spec gives no code for them. Proposed `not-kavach`, "list the route with `.get(…)` where the app is built".
 - **`async` handlers** (`async def`, NestJS and ASP.NET `async` methods): Kavach's spec says there is no `async`, but not what writing it gives (an open question in Kavach's own habits group).

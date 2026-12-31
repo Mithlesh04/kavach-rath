@@ -1,0 +1,20 @@
+// Item: router.Piece
+// Category: inputs
+// About: router.parse, offered to other packages, gives a pattern's pieces; a pattern it refuses gives a PatternError.
+// Spec: readme router, details
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Uses: router.parse, router.PatternError
+// expect output: [Static(text: "orders"), Param(name: "id"), Rest(name: "rest")]
+// expect output: BadName(pattern: "/orders/{id}", name: "{id}")
+
+use router
+
+fn main() {
+    print(router.parse("/orders/:id/*rest") catch e => panic(`{e}`))
+    const _pieces = router.parse("/orders/{id}") catch e => {
+        print(e)
+        return
+    }
+}

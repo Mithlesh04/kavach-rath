@@ -1,6 +1,6 @@
 # habits/axum
 
-What people used to Axum write in Rath, and Rath's way. An Axum handler takes extractors (`Path`, `Query`, `Json`, `State`) and returns `Result<Json<T>, StatusCode>`; shared data is `Arc<Mutex<…>>`. A Rath handler takes one input record and the context, fails with a value of its error type, and keeps changing data in a `Shared` field of the app's state. Axum 0.8's `/{id}` paths are written `/:id` ([fastapi/recipes-braces-in-the-path-are-text](../fastapi/recipes-braces-in-the-path-are-text.kav)).
+What people used to Axum write in Rath, and Rath's way. An Axum handler takes extractors (`Path`, `Query`, `Json`, `State`) and returns `Result<Json<T>, StatusCode>`; shared data is `Arc<Mutex<…>>`. A Rath handler takes one input record and the context, fails with a value of its error type, and keeps changing data in a `Shared` field of the app's state. Axum 0.8's `/{id}` paths are written `/:id` ([fastapi/recipes-braces-in-the-path-are-refused](../fastapi/recipes-braces-in-the-path-are-refused.kav)).
 
 | Case | Category | Check | About |
 |---|---|---|---|

@@ -13,8 +13,8 @@
 | [chain-then-read-a-param](chain-then-read-a-param.kav) | chain | positive | a named piece read and used as a number |
 | n/a | places | | Pure: no capability |
 | n/a | mix | | Shown with cors in [cors/preflight/inputs-methods-from-the-router](../../cors/preflight/inputs-methods-from-the-router.kav) |
-| [edges.cases.toml](edges.cases.toml) | edges | positive, 21 rows | precedence, fallback, decoding, rest pieces, HEAD, 405, 404 |
-| [misuse-try-on-find](misuse-try-on-find.kav) | misuse | negative | try on a call that can't fail |
+| [edges.cases.toml](edges.cases.toml) | edges | positive, 23 rows | precedence, fallback, decoding once, rest pieces, HEAD, lowercase methods, 405, 404 |
+| [misuse-try-on-find](misuse-try-on-find.kav) | misuse | warning | try on a call that can't fail: a warning |
 | [misuse-found-as-a-number](misuse-found-as-a-number.kav) | misuse | negative | the result used as the route's number |
 | n/a | fails | | It can't fail: refusals are `Found` values |
 | [attack.matrix.toml](attack.matrix.toml) | attack | positive, matrix (pairwise) | 18 path tricks × 3 route shapes × 4 methods: each `BadPath` |

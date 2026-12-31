@@ -1,0 +1,26 @@
+// Item: router.Found
+// Category: forms
+// About: PathError, segments, PatternError, Piece and parse are offered from the root too, the same as their long names.
+// Spec: readme router, details
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Uses: router.new, router.Router.find, router.PathError, router.segments, router.parse, router.Piece
+// expect output: dot segment
+// expect output: ["orders", "7"]
+// expect output: 2
+// expect output: true
+
+use router
+use router.{Found, PathError, Piece}
+
+fn main() {
+    match router.new().find("GET", "/a/../b") {
+        Found.BadPath(PathError.DotSegment) => print("dot segment"),
+        other => print(`{other}`),
+    }
+    print(router.segments("/orders/7") catch _ => [])
+    const pieces = router.parse("/orders/:id") catch _ => []
+    print(pieces.len())
+    print(pieces[1] == Piece.Param(name: "id"))
+}

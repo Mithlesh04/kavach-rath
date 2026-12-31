@@ -22,4 +22,6 @@ rows = [
   ["an-empty-value",          "sid=",                    "",       "1"],
   ["a-value-with-equals",     "sid=abc==",               "abc==",  "1"],
   ["an-empty-header",         "",                        "",       "0"],
+  ["a-piece-without-equals", "flag; sid=abc",         "abc",    "1"],
+  ["a-name-given-twice",      "sid=first; sid=second",  "first",  "1"],
 ]

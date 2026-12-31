@@ -14,6 +14,7 @@
 | [edges-unreadable.cases.toml](edges-unreadable.cases.toml) | edges | positive, 6 rows | readings that aren't what Linux writes are `Unknown` |
 | [edges-a-tuned-server](edges-a-tuned-server.kav) | edges | positive | every setting fine, no why and no fix |
 | [edges-not-linux](edges-not-linux.kav) | edges | positive | one `Unknown` finding naming the system |
+| [edges-the-names-in-order](edges-the-names-in-order.kav) | edges | positive | every finding's name, exactly, in order |
 | [misuse-latency-as-text](misuse-latency-as-text.kav) | misuse | negative | `latency` is a `Bool` |
 | [misuse-facts-left-out](misuse-facts-left-out.kav) | misuse | negative | it checks the facts it is given; it reads nothing itself |
 | n/a | fails | | it never fails: what can't be read is `Unknown` |

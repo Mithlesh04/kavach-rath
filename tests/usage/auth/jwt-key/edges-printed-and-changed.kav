@@ -1,0 +1,18 @@
+// Item: auth.jwt.Key
+// Category: edges
+// About: A key printed shows its secret signing as <secret>; with may change its pub fields outside its module.
+// Spec: readme auth, details, kavach 8.7, kavach 10.1
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.jwt.hs256_key
+// expect output: Key(kid: "k1", alg: HS256, signing: <secret>, checking: Bytes(), exponent: Bytes())
+// expect output: k2
+
+use auth.jwt
+
+fn main() {
+    const key = jwt.hs256_key("k1", "s".repeat(32).bytes())
+    print(key)
+    print((key with { kid: "k2" }).kid)
+}

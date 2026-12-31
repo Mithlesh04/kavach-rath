@@ -1,0 +1,20 @@
+// Item: paging.next_cursor
+// Category: misuse
+// About: Purpose and position over 1,024 bytes together break next_cursor's require: the cursor would pass read's 2,048 characters.
+// Spec: readme paging, details, kavach 7.4
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(cursor_after("x".repeat(1_018)).len() < 2_048)
+// expect panic: contract failed: require purpose.bytes().len() + position.bytes().len() <= 1_024
+
+use paging
+
+fn cursor_after(position: String) -> String {
+    paging.next_cursor("k".repeat(32).bytes(), "orders", position, 1_000) catch e => panic(`{e}`)
+}
+
+fn main() {
+    print(cursor_after("x".repeat(1_019)).len() < 2_048)
+}

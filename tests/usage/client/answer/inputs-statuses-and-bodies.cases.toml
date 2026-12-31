@@ -41,4 +41,5 @@ rows = [
   ["a-problem-not-the-routes", "401", '\{"code":"Unauthorized"}',                             "Refused 401 Unauthorized"],
   ["a-server-error",           "500", '\{"code":"ServerError","request_id":"r-1"}',           "Refused 500 ServerError"],
   ["a-result-missing-a-field", "200", '\{"id":"o-1","item":"pen"}',                           "BadAnswer"],
+  ["the-routes-code-other-data", "409", '\{"code":"OutOfStock","data":\{"sku":7}}',          "Refused 409 OutOfStock"],
 ]

@@ -13,5 +13,5 @@
 | [edges-plans-schedules-when-it-starts](edges-plans-schedules-when-it-starts.kav) | edges | positive | a schedule's job is added as the worker starts |
 | [edges-stops-when-cancelled](edges-stops-when-cancelled.kav) | edges | positive | an idle worker stops when cancelled |
 | [fails-a-queue-error-is-logged-and-it-goes-on](fails-a-queue-error-is-logged-and-it-goes-on.kav) | fails | positive | a queue that fails at first: the worker goes on and runs the job |
-| [misuse-handled-as-if-it-could-fail](misuse-handled-as-if-it-could-fail.kav) | misuse | negative | `work` never fails: `try` on it is refused |
+| n/a | misuse | | `try` on `work`, which never fails, is only a warning (Kavach 5.2), and a case running it would never end |
 | [misuse-its-result-kept](misuse-its-result-kept.kav) | misuse | negative | `work` gives no value |

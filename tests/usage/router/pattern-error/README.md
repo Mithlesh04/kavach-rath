@@ -1,4 +1,4 @@
-# router.pattern.PatternError
+# router.PatternError
 
 `PatternError = NoLeadingSlash(pattern) | EmptyPiece(pattern) | BadName(pattern, name) | RestNotLast(pattern) | SameNameTwice(pattern, name)`, in the module `pattern` of the `router` package: why a route pattern can't be used. `RouteError.BadPattern` carries it. Documented in [src/pattern.kav](../../../../packages/router/src/pattern.kav), the [router README](../../../../packages/router/README.md#refused-when-added) and [decision 0004](../../../../docs/decisions/0004-route-patterns-with-colon.md). The patterns that cause each one are in [router-route/misuse-bad-pattern.cases.toml](../router-route/misuse-bad-pattern.cases.toml).
 

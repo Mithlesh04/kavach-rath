@@ -5,10 +5,10 @@
 // Since: 0.1.0
 // Source: ai
 // Schema: 1
-// expect output: [MissingPiece(name: "id"), NotInQuery(name: "filter"), NotARecord]
+// expect output: [MissingPiece(name: "id"), BadPiece(name: "id"), NotInQuery(name: "filter"), NotARecord]
 
 use contract.{ContractError}
 
 fn main() {
-    print([ContractError.MissingPiece(name: "id"), ContractError.NotInQuery(name: "filter"), ContractError.NotARecord])
+    print([ContractError.MissingPiece(name: "id"), ContractError.BadPiece(name: "id"), ContractError.NotInQuery(name: "filter"), ContractError.NotARecord])
 }

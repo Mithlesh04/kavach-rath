@@ -15,6 +15,7 @@
 | n/a | mix | | Shown with url in inputs-cursor-from-query |
 | [edges-lifetime.cases.toml](edges-lifetime.cases.toml) | edges | positive, 3 rows | made now, half a day, one second before a day |
 | [edges-lifetime-past.cases.toml](edges-lifetime-past.cases.toml) | edges | failure, 3 rows | at a day, one second past, months later: Expired |
+| [edges-details.cases.toml](edges-details.cases.toml) | edges | positive, 4 rows | an empty cursor, URL-safe text, a clock behind, a key of another length |
 | [misuse-missing-try](misuse-missing-try.kav) | misuse | negative | a result that can fail used without try |
 | [misuse-key-as-text](misuse-key-as-text.kav) | misuse | negative | a password where the key's bytes go |
 | n/a | fails | | Every refusal is a hostile or old cursor: listed as edges and attack |

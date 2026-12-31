@@ -13,6 +13,7 @@
 | [edges-at-once.cases.toml](edges-at-once.cases.toml) | edges | positive, 3 rows | `at_once` of 1, 10,000, and left out |
 | [edges-past-limits.cases.toml](edges-past-limits.cases.toml) | edges | failure, 4 rows | an empty kind, 101 characters, `at_once` 0 and 10,001 break the `require` |
 | [edges-a-handler-error-is-tried-again](edges-a-handler-error-is-tried-again.kav) | edges | positive | an error from the handler is not buried at once |
+| [edges-a-payload-with-private-fields](edges-a-payload-with-private-fields.kav) | edges | positive | a payload type with private fields, from the caller's module; ids `job-1`, … |
 | [misuse-job-first](misuse-job-first.kav) | misuse | negative | the payload comes first, then the `Job` |
 | [misuse-a-handler-without-the-job](misuse-a-handler-without-the-job.kav) | misuse | negative | a handler for `on` takes the `Job` too |
 | n/a | fails | | `on` itself fails only by breaking its `require`: those are in the past-limits table |

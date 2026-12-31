@@ -1,4 +1,4 @@
-# router.path.segments
+# router.segments
 
 `segments(path: String) -> [String] ! PathError`, in the module `path` of the `router` package: the segments of a request's path, without its query or fragment, each percent-decoded; `/` has none. `.` and `..` (also escaped), `%2F`, `\` and `%5C`, empty segments, bad escapes and a byte 0 are refused, never normalised. `Router.find` calls it first. Documented in the [router README](../../../../packages/router/README.md#refused-when-matching), [src/path.kav](../../../../packages/router/src/path.kav) and [design/security-model.md](../../../../docs/design/security-model.md#input). Its `example` clauses are not copied here.
 

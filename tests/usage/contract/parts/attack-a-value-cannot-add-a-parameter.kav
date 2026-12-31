@@ -1,0 +1,23 @@
+// Item: contract.parts
+// Category: attack
+// About: A query value holding & and = can't add a parameter: both are percent-encoded, so the server reads one value.
+// Spec: readme contract, details
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Uses: url.query
+// expect output: /orders?status=Paid%26owner%3Dliam
+// expect output: 1 status Paid&owner=liam
+
+use std.json
+use url
+use contract
+
+fn main() {
+    const asked = "Paid&owner=liam"
+    const parts = contract.parts("GET", "/orders", json.of({"status": asked})) catch e => panic(`{e}`)
+    print(parts.path)
+    const at = (parts.path.index_of("?") ?? 0) + 1
+    const pairs = url.query(parts.path[at:]) catch e => panic(`{e}`)
+    print(pairs.len(), pairs[0].name, pairs[0].value)
+}

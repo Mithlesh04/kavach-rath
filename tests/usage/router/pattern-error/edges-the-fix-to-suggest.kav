@@ -1,4 +1,4 @@
-// Item: router.pattern.PatternError
+// Item: router.PatternError
 // Category: edges
 // About: Every variant's fields are enough to tell the developer what to write instead.
 // Spec: readme router, decision 0004
@@ -12,7 +12,7 @@
 // expect output: move the rest piece of "/*p/x" to the end
 // expect output: give the second :id another name
 
-use router.pattern.{PatternError}
+use router.{PatternError}
 
 fn advice(e: PatternError) -> String {
     match e {

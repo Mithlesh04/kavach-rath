@@ -15,7 +15,7 @@
 | n/a | mix | | Shown with contract in [contract/parts](../../contract/parts/README.md) |
 | [edges.matrix.toml](edges.matrix.toml) | edges | positive, matrix (full) | 17 kinds of character × 4 places in the text |
 | [misuse-number](misuse-number.kav) | misuse | negative | a number passed where text goes |
-| [misuse-try-on-encode](misuse-try-on-encode.kav) | misuse | negative | try on a call that can't fail |
+| [misuse-try-on-encode](misuse-try-on-encode.kav) | misuse | warning | try on a call that can't fail: a warning |
 | n/a | fails | | It can't fail |
 | [attack-query-injection](attack-query-injection.kav) | attack | positive | & and = can't add a query pair; ../ can't add a segment |
 | [attack-nul-byte](attack-nul-byte.kav) | attack | positive | a byte 0 is written %00 |

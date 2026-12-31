@@ -1,0 +1,26 @@
+schema = 1
+item = "problem.of_error"
+category = "edges"
+about = "{says}"
+spec = "readme problem, details"
+since = "1.1.0"
+source = "ai"
+template = '''
+use std.json
+use problem
+
+fn main() {
+    const error = json.parse(`{error}`) catch _ => json.of(0)
+    const p = problem.of_error(409, error)
+    print(p.code, p.data)
+}
+'''
+expect_output = ["Conflict null"]
+columns = ["case", "error", "says"]
+rows = [
+  ["number",      "7",                           "A number is no variant: the code is the status's, and there is no data."],
+  ["list",        "[\"OutOfStock\"]",            "A list is no variant either."],
+  ["two-keys",    "\\{\"A\": 1, \"B\": 2}",      "An object with two keys is no variant: which would be the name?"],
+  ["empty-object", "\\{}",                        "An empty object names no variant."],
+  ["empty-text",  "\"\"",                        "Empty text gives the status's code."],
+]

@@ -5,12 +5,12 @@
 // Since: 0.1.0
 // Source: ai
 // Schema: 1
-// Uses: router.new, router.Router.route, router.pattern.PatternError, match
+// Uses: router.new, router.Router.route, router.PatternError, match
 // expect output: rename :OrderId to lowercase
 
 use router
 use router.{RouteError}
-use router.pattern.{PatternError}
+use router.{PatternError}
 
 fn main() {
     const routes = router.new().route("GET", "/orders/:OrderId", 1) catch e => {

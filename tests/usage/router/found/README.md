@@ -6,6 +6,7 @@
 |---|---|---|---|
 | [basic-match-every-variant](basic-match-every-variant.kav) | basic | positive | a match handles all four |
 | [forms-each-variant](forms-each-variant.kav) | forms | positive | each variant written by hand |
+| [forms-names-from-the-root](forms-names-from-the-root.kav) | forms | positive | `PathError`, `segments`, `Piece` and `parse` from the root |
 | n/a | layout | | Made by the tool from the other cases |
 | n/a | inputs | | A union: its variants are shown in forms |
 | n/a | types | | No generics |

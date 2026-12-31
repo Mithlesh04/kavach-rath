@@ -1,0 +1,28 @@
+// Item: auth.jwt.verify
+// Category: edges
+// About: A token without a kid is checked with the one key when verify is given one, and refused with UnknownKey when it is given several.
+// Spec: readme auth, details
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.jwt.ed25519_key, auth.jwt.sign, auth.jwt.Check
+// expect output: anna
+// expect output: UnknownKey
+
+use std.crypto
+use auth.jwt
+
+fn main() {
+    const no_kid = jwt.ed25519_key("", crypto.ed25519_secret()) catch e => panic(`{e}`)
+    const other = jwt.ed25519_key("k-2", crypto.ed25519_secret()) catch e => panic(`{e}`)
+    const token = jwt.sign(jwt.Claims(sub: "anna", iss: "https://id.example.com", aud: ["orders"], exp: 2_000), no_kid) catch e => panic(`{e}`)
+    const check = jwt.Check(issuer: "https://id.example.com", audience: "orders", now: 1_000)
+    const one = no_kid with { kid: "k-1" }
+    const claims = jwt.verify(token, [one], check) catch e => panic(`{e}`)
+    print(claims.sub)
+    const _two = jwt.verify(token, [one, other], check) catch e => {
+        print(e)
+        return
+    }
+    print("accepted")
+}

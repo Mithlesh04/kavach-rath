@@ -8,6 +8,7 @@
 | [forms-every-maker.cases.toml](forms-every-maker.cases.toml) | forms | positive, 7 rows | each function that makes a key, each algorithm |
 | n/a | layout | | made by the tool from other cases |
 | [edges-same-kid-in-two-algorithms](edges-same-kid-in-two-algorithms.kav) | edges | failure | one kid, two algorithms |
+| [edges-printed-and-changed](edges-printed-and-changed.kav) | edges | positive | printed with `<secret>`; `with` on its `pub` fields |
 | [misuse-a-key-literal](misuse-a-key-literal.kav) | misuse | negative | `jwt.Key(...)` outside its module |
 | [misuse-signing-read-from-outside](misuse-signing-read-from-outside.kav) | misuse | negative | `signing` is private |
 | n/a | attack | | an HS256 key's secret never shows: `jwt-hs256-key/attack-the-secret-never-shows` |

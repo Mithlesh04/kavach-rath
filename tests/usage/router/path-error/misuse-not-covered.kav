@@ -1,4 +1,4 @@
-// Item: router.path.PathError
+// Item: router.PathError
 // Category: misuse
 // About: A match on PathError must handle every variant; Backslash and BadEscape are missing here.
 // Spec: readme router, kavach 13.6
@@ -16,7 +16,7 @@
 //     }
 // expect compile error
 
-use router.path.{PathError}
+use router.{PathError}
 
 fn code(e: PathError) -> Int {
     match e {      // error: not-covered

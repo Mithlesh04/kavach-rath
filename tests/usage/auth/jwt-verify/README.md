@@ -19,6 +19,7 @@
 | [edges-token-size.cases.toml](edges-token-size.cases.toml) | edges | failure, 4 rows | 8,191, 8,192, 8,193 and 9,000 characters |
 | [edges-malformed.cases.toml](edges-malformed.cases.toml) | edges | failure, 6 rows | empty, two or four parts, a header that isn't base64url, JSON or an object |
 | [edges-no-keys](edges-no-keys.kav) | edges | failure | an empty key list |
+| [edges-a-token-without-kid](edges-a-token-without-kid.kav) | edges | positive | no `kid`: one key checks it, several refuse it |
 | [misuse-without-try](misuse-without-try.kav) | misuse | negative | the error left unhandled |
 | [misuse-one-key-not-a-list](misuse-one-key-not-a-list.kav) | misuse | negative | a `Key` where `[Key]` goes |
 | [misuse-check-without-audience](misuse-check-without-audience.kav) | misuse | negative | a `Check` without its audience |

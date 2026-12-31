@@ -14,7 +14,7 @@ Cases counts hand-written files plus table rows; a matrix counts once, as the to
 | [new/](new/README.md) | function | 5 | `rath.new()`: an app with no state |
 | [app-type/](app-type/README.md) | type | 11 | `rath.App`: its forms, copies, and a whole shop with sign-in, roles, a rate limit and CORS |
 | [app-get/](app-get/README.md) | method | 53 | GET routes: input from path and query, roles, path tricks refused, bad pieces 422 |
-| [app-post/](app-post/README.md) | method | 33 + 1 matrix | POST routes: JSON body, `status:`, bad bodies 400/415/422, mass assignment refused |
+| [app-post/](app-post/README.md) | method | 34 + 1 matrix | POST routes: JSON body, `status:`, bad bodies 400/415/422, mass assignment refused |
 | [app-put/](app-put/README.md) | method | 16 | PUT routes: id from the path, a body contradicting the path refused |
 | [app-patch/](app-patch/README.md) | method | 19 | PATCH with optional fields, unknown fields refused |
 | [app-delete/](app-delete/README.md) | method | 14 | DELETE by id and query, 405 with `allow`, admin-only removal |

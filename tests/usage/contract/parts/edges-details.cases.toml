@@ -1,0 +1,26 @@
+schema = 1
+item = "contract.parts"
+category = "edges"
+about = "{says}"
+spec = "readme contract, details"
+since = "1.1.0"
+source = "ai"
+template = '''
+use std.json
+use contract
+use contract.{ContractError}
+
+fn main() ! ContractError {
+    const input = json.parse(`{input}`) catch _ => json.of(0)
+    print((try contract.parts("{method}", "{pattern}", input)).path)
+}
+'''
+expect_output = ["{path}"]
+columns = ["case", "method", "pattern", "input", "path", "says"]
+rows = [
+  ["rest-keeps-slashes", "GET",    "/files/*path", '\{"path": "a/b c"}',               "/files/a/b%20c",            "A rest piece keeps its / and encodes each segment."],
+  ["null-left-out",      "GET",    "/orders",      '\{"status": null, "page": 2}',      "/orders?page=2",            "A null field (an optional left none) is left out of the query string."],
+  ["space-in-query",     "GET",    "/search",      '\{"q": "green tea"}',               "/search?q=green%20tea",     "A space in a query value is %20."],
+  ["name-encoded",       "DELETE", "/carts",       '\{"item id": "m-1"}',               "/carts?item%20id=m-1",      "A query name is encoded too."],
+  ["unicode-in-query",   "GET",    "/search",      '\{"city": "日本"}',                 "/search?city=%E6%97%A5%E6%9C%AC", "Unicode is encoded byte by byte."],
+]

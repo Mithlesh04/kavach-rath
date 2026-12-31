@@ -12,7 +12,7 @@
 | [nest-in-a-guard](nest-in-a-guard.kav) | nest | positive | inside `if not` |
 | n/a | chain | | gives a `Bool`; covered by nest |
 | n/a | places | | pure, no capability |
-| [edges-near-misses.cases.toml](edges-near-misses.cases.toml) | edges | positive, 5 rows | a prefix, a longer copy, another case, a space, empty |
+| [edges-near-misses.cases.toml](edges-near-misses.cases.toml) | edges | positive, 6 rows | a prefix, a longer copy, another case, a space, empty, both empty |
 | [misuse-one-state-only](misuse-one-state-only.kav) | misuse | negative | an argument left out |
 | n/a | fails | | never fails |
 | [attack-another-sign-ins-state](attack-another-sign-ins-state.kav) | attack | positive | an attacker's own state |

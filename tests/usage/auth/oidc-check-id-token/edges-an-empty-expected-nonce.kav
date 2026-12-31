@@ -1,0 +1,28 @@
+// Item: auth.oidc.check_id_token
+// Category: edges
+// About: An empty expected nonce matches nothing, not even a token whose nonce is empty: WrongNonce.
+// Spec: readme auth, details
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Fixture: auth_ec_provider
+// Uses: auth.jwk.read_set, auth.jwt.es256_key, auth.jwt.sign
+// expect output: WrongNonce
+
+use std.crypto
+use auth.jwt
+use auth.jwk
+use auth.oidc
+use auth_ec_provider
+
+fn main() {
+    const provider = jwt.es256_key("p-1", crypto.p256_secret()) catch e => panic(`{e}`)
+    const claims = jwt.Claims(sub: "user-7", iss: "https://id.example.com", aud: ["shop"], exp: 2_000, nonce: "")
+    const id_token = jwt.sign(claims, provider) catch e => panic(`{e}`)
+    const keys = (jwk.read_set(auth_ec_provider.jwks_of(provider)) catch e => panic(`{e}`)).keys
+    const _claims = oidc.check_id_token(id_token, keys, "https://id.example.com", "shop", "", 1_500) catch e => {
+        print(e)
+        return
+    }
+    print("accepted")
+}

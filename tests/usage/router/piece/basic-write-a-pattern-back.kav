@@ -1,4 +1,4 @@
-// Item: router.pattern.Piece
+// Item: router.Piece
 // Category: basic
 // About: A match on each Piece writes a route pattern back as text.
 // Spec: readme router, decision 0004
@@ -8,7 +8,7 @@
 // Uses: match, list.map, list.join
 // expect output: /orders/:id/*rest
 
-use router.pattern.{Piece}
+use router.{Piece}
 
 fn text(piece: Piece) -> String {
     match piece {

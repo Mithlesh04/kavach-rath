@@ -1,0 +1,30 @@
+// Item: client.call
+// Category: edges
+// About: With no time left and an open breaker, the deadline is checked first: the call fails with TimedOut, not Open.
+// Spec: readme client, details
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Fixture: client_routes
+// Uses: client.breaker.new_breaker, client.breaker.Breaker.record
+// expect output: true
+// expect output: TimedOut
+
+use std.time
+use client
+use client.{Target}
+use client.breaker
+use client_routes
+use client_routes.{Ask}
+
+fn main() {
+    const b = breaker.new_breaker(failures: 1, open_ms: 3_600_000)
+    b.record(false, time.now_ms())
+    print(b.is_open())
+    const orders = Target(address: "orders.internal:8443")
+    const _seen = client.call(orders, client_routes.seen_at("/seen"), Ask(n: 1), breaker: b, deadline_ms: 0) catch e => {
+        print(e)
+        return
+    }
+    print("answered")
+}

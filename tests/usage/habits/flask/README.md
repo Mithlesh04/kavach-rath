@@ -7,7 +7,7 @@ What people used to Flask write in Rath, and Rath's way. A Flask view reads `req
 | [misuse-return-a-status-tuple](misuse-return-a-status-tuple.kav) | misuse | negative | `return note, 201`: return the result, and say `status: 201` on the route |
 | [recipes-int-converter-is-the-field-type](recipes-int-converter-is-the-field-type.kav) | recipes | positive | `<int:id>` becomes `:id` with an `Int` field; text is 422, not 404 |
 | [recipes-request-form-is-refused](recipes-request-form-is-refused.kav) | recipes | failure | A form body on a typed route is 415; send JSON |
-| [usage: fastapi/recipes-braces-in-the-path-are-text](../fastapi/recipes-braces-in-the-path-are-text.kav) | recipes | usage | A pattern piece in another framework's syntax is fixed text: `<int:id>` as `{item_id}` is |
+| [usage: fastapi/recipes-braces-in-the-path-are-refused](../fastapi/recipes-braces-in-the-path-are-refused.kav) | recipes | usage | A pattern piece in another framework's syntax is refused when the app starts: `<int:id>` as `{item_id}` is |
 | [usage: express/misuse-module-array-as-store](../express/misuse-module-array-as-store.kav) | misuse | usage | A module-level list or `g` as a store: the app's state |
 | [usage: gin/recipes-cors-default-is-off](../gin/recipes-cors-default-is-off.kav) | recipes | usage | `CORS(app)` from Flask-CORS allows every origin; Rath's CORS is off until a policy |
 | [usage: django/recipes-debug-is-dev-errors](../django/recipes-debug-is-dev-errors.kav) | recipes | usage | `app.run(debug=True)`: `dev_errors(on)` from a setting |

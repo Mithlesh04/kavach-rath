@@ -16,6 +16,7 @@
 | n/a | places | | Pure: no capability |
 | n/a | mix | | Shown with url in inputs-url-error, with contract in [contract/contract-error](../../contract/contract-error/README.md) |
 | [edges-4xx.matrix.toml](edges-4xx.matrix.toml) | edges | positive, matrix (full) | 6 client statuses × 3 error shapes: code and data kept |
+| [edges-not-a-variant](edges-not-a-variant.cases.toml) | edges | positive, 5 rows | a number, a list, two keys, `{}`, empty text: the status's code, no data |
 | [misuse-not-an-error-status](misuse-not-an-error-status.kav) | misuse | negative | a status below 400 |
 | [misuse-arguments-swapped](misuse-arguments-swapped.kav) | misuse | negative | the error and status swapped |
 | n/a | fails | | A status worked out while running is shown in [of-status/stages-status-worked-out](../of-status/stages-status-worked-out.kav) |

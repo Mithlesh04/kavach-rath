@@ -25,7 +25,7 @@ Usage cases for the `jobs` package: background jobs on a `Queue` interface, type
 | [next-type](next-type/README.md) | union | 4 | `jobs.Next`: finish, again or bury |
 | [handlers](handlers/README.md) | function | 5 | `jobs.handlers`: handlers for no kind yet |
 | [handlers-type](handlers-type/README.md) | type | 5 | `jobs.Handlers` |
-| [handlers-on](handlers-on/README.md) | method | 26 | `jobs.Handlers.on`: a typed handler, `at_once`; payload attacks |
+| [handlers-on](handlers-on/README.md) | method | 27 | `jobs.Handlers.on`: a typed handler, `at_once`; payload attacks |
 | [handlers-every](handlers-every/README.md) | method | 17 | `jobs.Handlers.every`: a schedule every so often |
 | [handlers-cron](handlers-cron/README.md) | method | 10 | `jobs.Handlers.cron`: a schedule by a cron expression, in a zone |
 | [handlers-kinds](handlers-kinds/README.md) | method | 5 | `jobs.Handlers.kinds`: the kinds a worker claims |
@@ -33,7 +33,7 @@ Usage cases for the `jobs` package: background jobs on a `Queue` interface, type
 | [plan](plan/README.md) | function | 8 | `jobs.plan`: one job per schedule |
 | [revive](revive/README.md) | function | 12 | `jobs.revive`: a buried job tried again now |
 | [step](step/README.md) | function | 17 | `jobs.step`: one round of the worker |
-| [work](work/README.md) | function | 9 | `jobs.work`: the worker, until cancelled |
+| [work](work/README.md) | function | 8 | `jobs.work`: the worker, until cancelled |
 | [job-failed](job-failed/README.md) | log event | 4 | `jobs.JobFailed` |
 | [job-buried](job-buried/README.md) | log event | 4 | `jobs.JobBuried` |
 | [scheduled-run-failed](scheduled-run-failed/README.md) | log event | 4 | `jobs.ScheduledRunFailed` |
@@ -51,9 +51,7 @@ Usage cases for the `jobs` package: background jobs on a `Queue` interface, type
 
 ## Open questions
 
-Answered 2026-12-31 in the [package README](../../../packages/jobs/README.md) (its Details): written values against invariants and `require`s, ids no job has, a payload with a key twice, claims that ask for nothing, and the case of cron names.
+Answered 2026-12-31 in the [package README](../../../packages/jobs/README.md) (its Details): written values against invariants and `require`s, ids no job has, a payload with a key twice, claims that ask for nothing, and the case of cron names. Answered 2027-01-01 there too: the memory queue's ids (`job-1`, …), and a payload type with private fields from the caller's own module ([handlers-on/edges-a-payload-with-private-fields](handlers-on/edges-a-payload-with-private-fields.kav)).
 
-- **Time limits on a frozen clock.** Does `spawn … within` (each try's `within_ms`) measure the frozen clock of `time.freeze`? No case shows a try stopped for taking too long; the package's own test does it on the real clock.
-- **Job ids and the worker's own log lines.** The memory queue's id form (`job-1`) isn't documented, and `step` logs `JobFailed` and `JobBuried` with the id, so no case checks a line the worker writes; the log-event cases log events made by hand.
-- **Payload types the handler can't decode.** Kavach 2.12 makes `json.decode<T>` of a type with private fields, or private to its module, a compile error. Is `on<T>` with such a `T` refused where it is called, and with which code? Every case declares `pub type … { pub … }`.
-
+- **Time limits on a frozen clock.** Does `spawn … within` (each try's `within_ms`) measure the frozen clock of `time.freeze`? That is Kavach's (spec 9.6, 11). No case shows a try stopped for taking too long; the package's own test does it on the real clock.
+- **The worker's own log lines.** `step` logs `JobFailed` and `JobBuried`, but no case can catch a log event yet (a fake log sink, a Kavach question); the log-event cases log events made by hand.

@@ -1,0 +1,15 @@
+// Item: auth.oidc.start
+// Category: edges
+// About: An authorize endpoint with its own query string keeps it: start adds its query after a &.
+// Spec: readme auth, details
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// expect output: true
+
+use auth.oidc
+
+fn main() {
+    const s = oidc.start("https://id.example.com/authorize?tenant=berlin", "shop", "https://shop.example.com/back")
+    print(s.url.starts_with("https://id.example.com/authorize?tenant=berlin&response_type=code&"))
+}

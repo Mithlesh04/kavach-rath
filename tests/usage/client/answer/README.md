@@ -7,12 +7,13 @@
 | [basic-an-order-back](basic-an-order-back.kav) | basic | positive | a 201 answer |
 | n/a | forms | | one function form, with its type arguments |
 | n/a | layout | | made by the tool from other cases |
-| [inputs-statuses-and-bodies.cases.toml](inputs-statuses-and-bodies.cases.toml) | inputs | positive, failure; 8 rows | 200, 201, an extra field, the route's errors, other problems, a missing field |
+| [inputs-statuses-and-bodies.cases.toml](inputs-statuses-and-bodies.cases.toml) | inputs | positive, failure; 9 rows | 200, 201, an extra field, the route's errors, other problems, the route's code with data that doesn't fit, a missing field |
 | n/a | types | | generic over the route's `R` and `E`, covered by every case |
 | n/a | nest | | covered by chain |
 | [chain-a-field-of-the-result](chain-a-field-of-the-result.kav) | chain | positive | `.item` of the result |
 | n/a | places | | pure, no capability |
 | [edges-not-text](edges-not-text.kav) | edges | failure | bytes that aren't UTF-8 |
+| [edges-not-json](edges-not-json.kav) | edges | positive | an HTML error page: `Refused` with an empty code |
 | [misuse-without-try](misuse-without-try.kav) | misuse | negative | the error left unhandled |
 | n/a | fails | | every failure is an inputs, edges or attack row |
 | [attack-a-hostile-answer.cases.toml](attack-a-hostile-answer.cases.toml) | attack | positive, 3 rows | a wrong type, a list, an error code the route doesn't have |

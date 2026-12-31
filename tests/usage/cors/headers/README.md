@@ -13,7 +13,7 @@
 | [chain-names-only](chain-names-only.kav) | chain | positive | the names taken with map |
 | n/a | places | | Pure: no capability |
 | n/a | mix | | Shown with `std.http` in inputs-optional-origin |
-| [edges.cases.toml](edges.cases.toml) | edges | positive, 6 rows | `*`, credentials, both at once, expose, patterns, a refused origin |
+| [edges.cases.toml](edges.cases.toml) | edges | positive, 8 rows | `*`, credentials, both at once, expose, patterns, a refused origin, the origin as sent, the order |
 | [misuse-origin-as-a-list](misuse-origin-as-a-list.kav) | misuse | negative | a list where one origin goes |
 | n/a | fails | | It can't fail |
 | [attack.cases.toml](attack.cases.toml) | attack | positive, 5 rows | the shared hostile origins of [values.toml](../../values.toml): never echoed |

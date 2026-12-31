@@ -1,0 +1,56 @@
+// Item: rath.App.post
+// Category: recipes
+// About: Express reads `req.body` as any object, Spring a `Map<String, Object>`; a Rath route whose input is Json or a dict is refused when the app starts (NotARecord), since the record's fields are how Rath reads the body. A lone Int, as FastAPI's `item_id: int` would be, is refused the same way.
+// Spec: guide 2, readme rath
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.ready, rath.StartError, rath.request
+// expect output: NotARecord /notes
+// expect output: NotARecord /tags
+// expect output: NotARecord /items/:item_id
+// expect output: 201
+
+use rath
+use rath.{App, ApiError, Ctx, NoState, StartError}
+
+/// The fields a client sends: the record says which, and their types.
+type NewNote {
+    text: String
+}
+
+type Saved {
+    ok: Bool
+}
+
+fn save_any(_: Json, _: Ctx<NoState>) -> Saved ! ApiError {
+    Saved(ok: true)
+}
+
+fn save_dict(_: {String: Json}, _: Ctx<NoState>) -> Saved ! ApiError {
+    Saved(ok: true)
+}
+
+fn read_item(_: Int, _: Ctx<NoState>) -> Saved ! ApiError {
+    Saved(ok: true)
+}
+
+fn save_note(_: NewNote, _: Ctx<NoState>) -> Saved ! ApiError {
+    Saved(ok: true)
+}
+
+fn why(app: App<NoState>) -> String {
+    const _ready = app.ready() catch e => return match e {
+        StartError.NotARecord(pattern) => `NotARecord {pattern}`,
+        other => `{other}`,
+    }
+    "started"
+}
+
+fn main() {
+    print(why(rath.new().post("/notes", save_any, public: true)))
+    print(why(rath.new().post("/tags", save_dict, public: true)))
+    print(why(rath.new().get("/items/:item_id", read_item, public: true)))
+    const app = rath.new().post("/notes", save_note, public: true, status: 201).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("POST", "/notes", body: `\{"text":"bonjour"}`)).status)
+}

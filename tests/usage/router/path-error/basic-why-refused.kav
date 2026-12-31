@@ -1,15 +1,15 @@
-// Item: router.path.PathError
+// Item: router.PathError
 // Category: basic
 // About: A match on PathError turns a refused path into a reason a person can read.
 // Spec: readme router, contract
 // Since: 0.1.0
 // Source: ai
 // Schema: 1
-// Uses: router.path.segments, match
+// Uses: router.segments, match
 // expect output: the path climbs with . or ..
 // expect output: the path hides a / in an escape
 
-use router.path.{PathError, segments}
+use router.{PathError, segments}
 
 fn reason(e: PathError) -> String {
     match e {

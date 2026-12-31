@@ -21,4 +21,10 @@ rows = [
   ["an-encryption-key",   '\{"kid":"k1","use":"enc"}',                                        "k1: not for signatures"],
   ["a-short-ed25519-key", '\{"kid":"k2","kty":"OKP","crv":"Ed25519","x":"AQAB"}',              "k2: an Ed25519 key has 32 bytes"],
   ["a-tiny-rsa-key",      '\{"kid":"k3","kty":"RSA","n":"AQAB","e":"AQAB"}',                   "k3: RSA keys of 2048 to 8192 bits are taken"],
+  ["an-ec-key-without-x",  '\{"kid":"k4","kty":"EC","crv":"P-256","y":"AQAB"}',               "k4: no x"],
+  ["an-ec-key-without-y",  '\{"kid":"k5","kty":"EC","crv":"P-256","x":"AQAB"}',               "k5: no y"],
+  ["a-short-ec-point",     '\{"kid":"k6","kty":"EC","crv":"P-256","x":"AQAB","y":"AQAB"}',    "k6: a P-256 point has 32-byte coordinates"],
+  ["an-rsa-key-without-n", '\{"kid":"k7","kty":"RSA","e":"AQAB"}',                            "k7: no n"],
+  ["an-rsa-key-without-e", '\{"kid":"k8","kty":"RSA","n":"AQAB"}',                            "k8: no e"],
+  ["an-unsupported-curve", '\{"kid":"k9","kty":"EC","crv":"P-384","x":"AQAB","y":"AQAB"}',    "k9: EC P-384  keys aren't supported"],
 ]

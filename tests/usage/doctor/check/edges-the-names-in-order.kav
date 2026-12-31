@@ -1,0 +1,28 @@
+// Item: doctor.check
+// Category: edges
+// About: The findings' names, exactly as the README lists them, in their order; latency adds five at the end.
+// Spec: readme doctor
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Uses: doctor.Facts
+// expect output: open files (this process)
+// expect output: listen backlog (net.core.somaxconn)
+// expect output: half-open connections (net.ipv4.tcp_max_syn_backlog)
+// expect output: ports for calls out (net.ipv4.ip_local_port_range)
+// expect output: clock source
+// expect output: CPU security fixes
+// expect output: CPU frequency governor
+// expect output: isolated cores
+// expect output: busy polling (net.core.busy_read, busy_poll)
+// expect output: swappiness (vm.swappiness)
+// expect output: transparent huge pages
+
+use doctor
+use doctor.{Facts}
+
+fn main() {
+    for finding in doctor.check(Facts(os: "linux"), latency: true) {
+        print(finding.name)
+    }
+}

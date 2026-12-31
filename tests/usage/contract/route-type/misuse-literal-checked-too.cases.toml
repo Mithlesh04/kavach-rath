@@ -1,0 +1,42 @@
+schema = 1
+item = "contract.Route"
+category = "misuse"
+about = "Route(method: \"{method}\", pattern: \"{pattern}\") written out always breaks an invariant, so it is refused while compiling: {says}."
+spec = "readme contract, details, kavach 7.7, kavach 13.6"
+since = "1.1.0"
+source = "ai"
+template = '''
+use contract.{Route}
+
+type Thing {
+    id: String
+}
+
+type ThingError = NotFound
+
+fn main() {
+    const r = Route<Thing, Thing, ThingError>(method: "{method}", pattern: "{pattern}")      // error: always-fails
+    print(r.pattern)
+}
+'''
+fix = '''
+use contract.{Route}
+
+type Thing {
+    id: String
+}
+
+type ThingError = NotFound
+
+fn main() {
+    const r = Route<Thing, Thing, ThingError>(method: "GET", pattern: "/things")
+    print(r.pattern)
+}
+'''
+expect_compile_error = true
+columns = ["case", "method", "pattern", "says"]
+rows = [
+  ["lowercase-method", "get",  "/things", "a route written by hand is checked as one from contract.route is"],
+  ["head",             "HEAD", "/things", "HEAD is not one of the five methods"],
+  ["no-leading-slash", "GET",  "things",  "a pattern starts with /"],
+]

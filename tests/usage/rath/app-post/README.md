@@ -6,6 +6,7 @@
 |---|---|---|---|
 | [basic-created-with-201](basic-created-with-201.kav) | basic | positive | A JSON body in, the result back with 201 |
 | [edges-the-body-wins-over-the-query](edges-the-body-wins-over-the-query.kav) | edges | positive | a field in body and query: the body's |
+| [edges-an-invariant-has-no-field-path](edges-an-invariant-has-no-field-path.kav) | edges | positive | an invariant's problem at path `""`, a wrong type at its field |
 | [misuse-a-status-outside-2xx](misuse-a-status-outside-2xx.kav) | misuse | negative | `status: 302` breaks the `require` |
 | n/a | forms | | `post` is a method with one form; its named arguments are shown in `inputs` |
 | [inputs-status.cases.toml](inputs-status.cases.toml) | inputs | positive, 6 rows | The status left out, a literal, a const, a call, an expression |

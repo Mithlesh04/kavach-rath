@@ -1,0 +1,33 @@
+schema = 1
+item = "url.UrlError"
+category = "edges"
+about = "{says}"
+spec = "readme url, details"
+since = "0.1.0"
+source = "ai"
+template = '''
+use url
+use url.{UrlError}
+
+fn main() {
+    const got = url.{call} catch e => {
+        match e {
+            UrlError.BadEscape(at) => print(`BadEscape at {at}`),
+            UrlError.NotText => print("NotText"),
+            UrlError.NulByte => print("NulByte"),
+        }
+        return
+    }
+    print(got)
+}
+'''
+expect_output = ["{out}"]
+columns = ["case", "call", "out", "says"]
+rows = [
+  ["ascii",        'decode("ab%zz")',  "BadEscape at 2", "at is the index of the %."],
+  ["after-accent", 'decode("é%zz")',   "BadEscape at 2", "at counts bytes: é is two bytes, so the % is at 2."],
+  ["after-cjk",    'decode("日%zz")',  "BadEscape at 3", "日 is three bytes in UTF-8."],
+  ["query-value",  'query("q=%zz")',   "BadEscape at 0", "In query, at counts from the start of the value, not the query string."],
+  ["query-later",  'query("a=1&b=x%z")', "BadEscape at 1", "A later pair counts from its own value's start."],
+  ["query-name",   'query("ab%zz=1")', "BadEscape at 2", "An escape in a name counts from the name's start."],
+]

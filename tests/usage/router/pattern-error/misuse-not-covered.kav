@@ -1,4 +1,4 @@
-// Item: router.pattern.PatternError
+// Item: router.PatternError
 // Category: misuse
 // About: A match on PatternError must handle every variant.
 // Spec: readme router, kavach 13.6
@@ -15,7 +15,7 @@
 //     }
 // expect compile error
 
-use router.pattern.{PatternError}
+use router.{PatternError}
 
 fn kind(e: PatternError) -> String {
     match e {      // error: not-covered

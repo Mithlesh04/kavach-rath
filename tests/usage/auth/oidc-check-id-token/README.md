@@ -13,6 +13,7 @@
 | [chain-the-subject](chain-the-subject.kav) | chain | positive | `.sub.len()` |
 | n/a | places | | pure, no capability |
 | [edges-unverified-email](edges-unverified-email.kav) | edges | positive | `email_verified: false` |
+| [edges-an-empty-expected-nonce](edges-an-empty-expected-nonce.kav) | edges | positive | an empty expected nonce: `WrongNonce` |
 | [misuse-empty-client-id](misuse-empty-client-id.kav) | misuse | failure | the `require` panics |
 | [misuse-without-try](misuse-without-try.kav) | misuse | negative | the error left unhandled |
 | n/a | fails | | every refusal is an attack row |

@@ -14,6 +14,7 @@
 | [chain-header-names](chain-header-names.kav) | chain | positive | `.headers.filter(…).len()` |
 | n/a | places | | pure, no capability |
 | n/a | edges | | a GET without a body: `built/edges-a-get-has-no-body`; no token: a matrix value |
+| [edges-no-request-id](edges-no-request-id.kav) | edges | positive | an empty request id sends no header |
 | [misuse-a-record-for-the-input](misuse-a-record-for-the-input.kav) | misuse | negative | a record, not `Json` |
 | [misuse-without-try](misuse-without-try.kav) | misuse | negative | the error left unhandled |
 | [fails-inputs-that-cant-be-sent.cases.toml](fails-inputs-that-cant-be-sent.cases.toml) | fails | failure, 2 rows | a path piece missing |

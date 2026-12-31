@@ -18,6 +18,7 @@
 | [mix-retries-only-what-is-safe](mix-retries-only-what-is-safe.kav) | mix | positive | `Retry` and `idempotency_key` against a 503 (`Needs: net`) |
 | [mix-a-breaker-through-an-outage](mix-a-breaker-through-an-outage.kav) | mix | failure | a breaker opening (`Needs: net`) |
 | [edges-a-deadline-already-past](edges-a-deadline-already-past.kav) | edges | failure | a negative deadline |
+| [edges-the-deadline-before-the-breaker](edges-the-deadline-before-the-breaker.kav) | edges | positive | no time left and an open breaker: `TimedOut` |
 | [misuse-the-wrong-input](misuse-the-wrong-input.kav) | misuse | negative | another type for the route's input |
 | [misuse-without-try](misuse-without-try.kav) | misuse | negative | the error left unhandled |
 | [fails-no-service-there](fails-no-service-there.kav) | fails | failure | `Network` (`Needs: net`) |

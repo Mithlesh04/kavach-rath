@@ -1,6 +1,6 @@
-# router.path.PathError
+# router.PathError
 
-`PathError = NotAbsolute | EmptySegment | DotSegment | EncodedSlash | Backslash | ControlChar | BadEscape(error: UrlError)`, in the module `path` of the `router` package: why a request's path can't be matched to a route. `Found.BadPath` carries it. Documented in [src/path.kav](../../../../packages/router/src/path.kav) and the [router README](../../../../packages/router/README.md#refused-when-matching). The paths that cause each one are in [segments](../path-segments/README.md).
+`PathError = NotAbsolute | EmptySegment | DotSegment | EncodedSlash | Backslash | ControlChar | BadEscape(error: UrlError)`, in the module `path` of the `router` package: why a request's path can't be matched to a route. `Found.BadPath` carries it. Documented in [src/path.kav](../../../../packages/router/src/path.kav) and the [router README](../../../../packages/router/README.md#refused-when-matching). The paths that cause each one are in [segments](../segments/README.md).
 
 | Case | Category | Check | About |
 |---|---|---|---|
@@ -17,6 +17,6 @@
 | [misuse-not-covered](misuse-not-covered.kav) | misuse | negative | a match missing two variants |
 | [misuse-escape-as-text](misuse-escape-as-text.kav) | misuse | negative | text where a UrlError goes |
 | n/a | fails | | Making one can't fail |
-| n/a | attack | | The refusals are made by [segments](../path-segments/README.md) and [router-find](../router-find/README.md) |
-| n/a | recipes | | Shown in [segments/recipes-file-name-of-a-download](../path-segments/recipes-file-name-of-a-download.kav) |
+| n/a | attack | | The refusals are made by [segments](../segments/README.md) and [router-find](../router-find/README.md) |
+| n/a | recipes | | Shown in [segments/recipes-file-name-of-a-download](../segments/recipes-file-name-of-a-download.kav) |
 | n/a | stages | | Nothing in it is checked while compiling |

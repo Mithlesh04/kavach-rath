@@ -1,0 +1,31 @@
+schema = 1
+item = "cors.PolicyError"
+category = "edges"
+about = "{says}"
+spec = "readme cors, details"
+since = "0.1.0"
+source = "ai"
+template = '''
+use cors
+use cors.{PolicyError}
+
+fn main() {
+    const policy = cors.check(cors.Policy(origins: ["{origin}"])) catch e => {
+        match e {
+            PolicyError.BadOrigin(_, reason) => print(reason),
+            other => print(other),
+        }
+        return
+    }
+    print(policy.origins)
+}
+'''
+expect_output = ["{out}"]
+columns = ["case", "origin", "out", "says"]
+rows = [
+  ["star-alone-after-scheme", "https://*",          "a pattern is *. followed by a domain", "A star with no domain after it is refused."],
+  ["star-in-the-middle",      "https://a.*.com",    "a pattern is *. followed by a domain", "A star may only start the host."],
+  ["no-host",                 "https://",           "a pattern is *. followed by a domain", "A scheme with no host is refused with the same reason."],
+  ["no-scheme",               "shop.example",       "an origin starts with https:// or http://", "An origin names its scheme."],
+  ["null",                    "null",               "the origin null is never allowed: sandboxed pages and files send it", "null is refused with why."],
+]

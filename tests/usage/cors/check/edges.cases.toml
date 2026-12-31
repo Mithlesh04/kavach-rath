@@ -27,4 +27,5 @@ rows = [
   ["max-age-day",      '"https://shop.example"',                            "false", "86400",  "1", "A long max_age is accepted."],
   ["many-sites",       '"https://a.example", "https://b.example", "https://c.example"', "true", "7200", "3", "Several exact sites with credentials."],
   ["capitals",         '"HTTPS://SHOP.EXAMPLE"',                            "true",  "7200",   "1", "An origin may be written in capitals: matching ignores case."],
+  ["no-origins",       '',                                                  "false", "7200",   "0", "An empty list is accepted: no site may call."],
 ]

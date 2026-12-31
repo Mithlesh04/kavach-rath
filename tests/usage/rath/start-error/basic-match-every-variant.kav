@@ -22,11 +22,13 @@ fn show(input: ItemRef, _: Ctx<NoState>) -> ItemRef ! ApiError {
 fn explain(e: StartError) -> String {
     match e {
         StartError.BadRoute(error) => `a bad route: {error}`,
+        StartError.NotARecord(pattern) => `{pattern} takes an input that isn't a record`,
         StartError.NoSuchField(pattern, name) => `{pattern} names {name}, which the input has no field for`,
         StartError.NoAuth(pattern) => `{pattern} needs sign-in, and the app has no auth`,
         StartError.PublicWithRoles(pattern) => `{pattern} is public and names roles`,
         StartError.PublicWithCallers(pattern) => `{pattern} is public and names callers`,
         StartError.BadCors(error) => `an unsafe CORS policy: {error}`,
+        StartError.NoSuchRoute(route) => `{route} is no route of the app`,
         StartError.Listen(error) => `can't listen: {error}`,
         StartError.Serve(error) => `stopped serving: {error}`,
     }

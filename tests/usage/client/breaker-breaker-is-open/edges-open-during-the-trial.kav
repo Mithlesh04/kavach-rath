@@ -1,0 +1,22 @@
+// Item: client.breaker.Breaker.is_open
+// Category: edges
+// About: While its one trial call is out, a breaker still says open; a trial that succeeds closes it.
+// Spec: readme client, details
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.breaker.Breaker.allow, client.breaker.Breaker.record
+// expect output: true
+// expect output: true
+// expect output: false
+
+use client.breaker
+
+fn main() {
+    const b = breaker.new_breaker(failures: 1, open_ms: 10_000)
+    b.record(false, 0)
+    print(b.allow(10_000))
+    print(b.is_open())
+    b.record(true, 10_050)
+    print(b.is_open())
+}

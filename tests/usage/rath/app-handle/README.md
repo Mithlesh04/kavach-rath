@@ -13,7 +13,7 @@
 | [edges-head-as-get](edges-head-as-get.kav) | edges | positive | HEAD answered as GET, the same body |
 | [edges-deadline.cases.toml](edges-deadline.cases.toml) | edges | positive, 4 rows | `x-timeout-ms` spent, left, past the five-minute cap, not a number |
 | [misuse-path-for-a-request](misuse-path-for-a-request.kav) | misuse | negative | A path where a `Request` goes |
-| [misuse-try-on-an-answer](misuse-try-on-an-answer.kav) | misuse | negative | `try` on `handle`, which never fails |
+| [misuse-try-on-an-answer](misuse-try-on-an-answer.kav) | misuse | warning | `try` on `handle`, which never fails: a warning |
 | [fails-rath-answers.cases.toml](fails-rath-answers.cases.toml) | fails | failure, 14 rows | 404, 405 with `allow`, 400, 401 with `www-authenticate`, 403, 422, 504, before the handler |
 | [fails-body-not-sent-as-json](fails-body-not-sent-as-json.kav) | fails | failure | A form body: 415 |
 | [attack-path-tricks-raw.cases.toml](attack-path-tricks-raw.cases.toml) | attack | failure, 6 rows | Path tricks refused with 400 before a raw rest route |

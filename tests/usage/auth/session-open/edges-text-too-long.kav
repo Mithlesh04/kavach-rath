@@ -1,0 +1,24 @@
+// Item: auth.session.open
+// Category: edges
+// About: Text over 8,192 characters is refused with Malformed before any work.
+// Spec: readme auth, details
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// expect output: Malformed
+
+use std.crypto
+use auth.session
+use auth.session.{SessionError}
+
+fn main() {
+    const key = crypto.aes_key()
+    const _value = session.open(key, "__Host-sid", "A".repeat(8_193), 1_000) catch e => {
+        print(match e {
+            SessionError.Malformed => "Malformed",
+            other => `{other}`,
+        })
+        return
+    }
+    print("opened")
+}

@@ -11,18 +11,18 @@ Cases count hand-written files plus table rows; a matrix counts once.
 | [target](target/README.md) | type | 8 | `client.Target`: address, TLS, secret token and key |
 | [call-error](call-error/README.md) | union | 4 | `client.CallError<E>` |
 | [retry](retry/README.md) | type | 14 | `client.Retry` and its invariants |
-| [retryable](retryable/README.md) | function | 6 | `client.retryable`: only what is safe to repeat |
+| [retryable](retryable/README.md) | function | 7 | `client.retryable`: only what is safe to repeat |
 | [backoff-cap](backoff-cap/README.md) | function | 14 | `client.backoff_cap` |
 | [built](built/README.md) | type | 4 | `client.Built` |
-| [build](build/README.md) | function | 14 | `client.build`, and a call through `app.handle` |
-| [answer](answer/README.md) | function | 15 | `client.answer<R, E>`: typed results and errors |
-| [call](call/README.md) | function | 15 | `client.call`: deadlines, breaker, retries, places |
+| [build](build/README.md) | function | 15 | `client.build`, and a call through `app.handle` |
+| [answer](answer/README.md) | function | 17 | `client.answer<R, E>`: typed results and errors |
+| [call](call/README.md) | function | 16 | `client.call`: deadlines, breaker, retries, places |
 | [breaker-state](breaker-state/README.md) | type | 4 | `client.breaker.State` |
 | [breaker-after](breaker-after/README.md) | function | 13 | `client.breaker.after` |
 | [breaker-breaker](breaker-breaker/README.md) | type | 4 | `client.breaker.Breaker` |
 | [breaker-breaker-allow](breaker-breaker-allow/README.md) | method | 9 | `Breaker.allow` |
 | [breaker-breaker-record](breaker-breaker-record/README.md) | method | 9 | `Breaker.record` |
-| [breaker-breaker-is-open](breaker-breaker-is-open/README.md) | method | 5 | `Breaker.is_open` |
+| [breaker-breaker-is-open](breaker-breaker-is-open/README.md) | method | 6 | `Breaker.is_open` |
 | [breaker-new-breaker](breaker-new-breaker/README.md) | function | 16 | `client.breaker.new_breaker` |
 | [budget-retry](budget-retry/README.md) | function | 12 | `client.budget.retry` |
 | [budget-budget](budget-budget/README.md) | type | 4 | `client.budget.Budget` |
@@ -37,13 +37,4 @@ Cases count hand-written files plus table rows; a matrix counts once.
 
 ## Open questions
 
-Each is left out of the cases until the package's README or the guide answers it.
-
-1. **An answer that isn't JSON.** `answer` gives `Refused(status, "")` for a non-2xx body that isn't JSON (the code); the docs say only "a problem that isn't one of them".
-2. **A problem whose code is the route's but whose data doesn't fit.** `answer` gives `Refused(status, code)` (the code); not documented.
-3. **An empty request id.** `build` sends no `x-request-id` when it is empty (the code); the docs say only that it goes along.
-4. **Which check comes first in `call`.** With no time left and an open breaker, the code answers `TimedOut`; the docs don't order them.
-5. **`Breaker.is_open` during a trial call.** The code says open while the one trial is out; the docs say only "open now".
-6. **`Links.find` after a client closes its own connection.** Does `going_away()` become true, so `find` gives `none`? Kavach 14.11 speaks of the server going away or the connection breaking.
-7. **`retryable` and lowercase methods.** `retryable("get", 503, false)` is `false` in the code; methods are documented in capitals only.
-8. **Error codes** (Kavach 13.6): the cases use `private` for a `Breaker`, `Budget` or `Links` literal outside its module, `no-value` for keeping the result of `Budget.success`, and `arguments` for an argument a method doesn't take.
+Answered 2027-01-01 in the [package README](../../../packages/client/README.md#details), each with a case: an answer that isn't JSON ([answer/edges-not-json](answer/edges-not-json.kav)) and the route's code with data that doesn't fit ([answer/inputs-statuses-and-bodies](answer/inputs-statuses-and-bodies.cases.toml)) are `Refused`, an empty request id sends no header ([build/edges-no-request-id](build/edges-no-request-id.kav)), the deadline comes before the breaker ([call/edges-the-deadline-before-the-breaker](call/edges-the-deadline-before-the-breaker.kav)), a breaker is open during its trial ([breaker-breaker-is-open/edges-open-during-the-trial](breaker-breaker-is-open/edges-open-during-the-trial.kav)), methods are capitals ([retryable/edges-methods-in-capitals](retryable/edges-methods-in-capitals.kav)), and `Links` owns its connections. The error codes the cases use, `private`, `no-value` and `arguments`, are the ones Kavach 13.6 names for those mistakes. None are left.

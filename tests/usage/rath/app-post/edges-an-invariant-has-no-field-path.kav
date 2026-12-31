@@ -1,0 +1,42 @@
+// Item: rath.App.post
+// Category: edges
+// About: An invariant belongs to the whole input record, so its problem in the 422 has the path "", while a field of the wrong type has its own path.
+// Spec: guide 2, readme problem, details, kavach 2.12
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.request, std.json.parse
+// expect output: 422 [] expected invariant `qty >= 1 and qty <= 100`
+// expect output: 422 [qty] expected a whole number that fits `Int`
+
+use std.json
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type NewOrder {
+    item: String
+    qty: Int
+
+    invariant qty >= 1 and qty <= 100
+}
+
+type Order {
+    item: String
+    qty: Int
+}
+
+fn place(input: NewOrder, _: Ctx<NoState>) -> Order ! ApiError {
+    Order(item: input.item, qty: input.qty)
+}
+
+fn first(r: Response) -> String {
+    const p = json.parse(r.body.text() ?? "") catch _ => json.of(0)
+    const e = p["errors"][0]
+    `{r.status} [{e["path"].text() ?? "?"}] {e["problem"].text() ?? "?"}`
+}
+
+fn main() {
+    const app = rath.new().post("/orders", place, public: true).ready() catch e => panic(`{e}`)
+    print(first(app.handle(rath.request("POST", "/orders", body: `\{"item":"pen","qty":0}`))))
+    print(first(app.handle(rath.request("POST", "/orders", body: `\{"item":"pen","qty":"two"}`))))
+}

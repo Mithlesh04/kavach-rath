@@ -1,4 +1,4 @@
-// Item: router.pattern.PatternError
+// Item: router.PatternError
 // Category: basic
 // About: A pattern route refuses comes back as a PatternError inside RouteError.BadPattern.
 // Spec: readme router, decision 0004

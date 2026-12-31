@@ -1,0 +1,20 @@
+// Item: client.build
+// Category: edges
+// About: An empty request id sends no x-request-id header; a request id that isn't empty goes along.
+// Spec: readme client, details
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Uses: client.Built
+// expect output: false
+// expect output: r-7
+
+use std.json
+use client
+
+fn main() {
+    const none_given = client.build("GET", "/orders", json.of({:}), "orders.internal:8443", "", "") catch e => panic(`{e}`)
+    print(none_given.headers.any(h => h.name == "x-request-id"))
+    const given = client.build("GET", "/orders", json.of({:}), "orders.internal:8443", "", "r-7") catch e => panic(`{e}`)
+    print(given.headers.filter(h => h.name == "x-request-id").map(h => h.value).join(""))
+}

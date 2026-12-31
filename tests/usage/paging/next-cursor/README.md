@@ -13,9 +13,11 @@
 | [chain-cursor-is-sealed](chain-cursor-is-sealed.kav) | chain | positive | the text shows neither list nor position |
 | n/a | places | | Pure: no capability |
 | n/a | mix | | Shown with read in every positive case |
-| [edges.cases.toml](edges.cases.toml) | edges | positive, 5 rows | Unicode, `/`, a long position; `now` at both limits |
+| [edges.cases.toml](edges.cases.toml) | edges | positive, 7 rows | Unicode, `/`, a line break, a long position and one at the 1,024-byte limit; `now` at both limits |
 | [misuse-now-out-of-range.cases.toml](misuse-now-out-of-range.cases.toml) | misuse | negative, 3 rows | `now` one past each limit: a compile error |
 | [misuse-newline-in-purpose](misuse-newline-in-purpose.kav) | misuse | failure | a list name with a line break: a panic |
+| [misuse-empty-position](misuse-empty-position.kav) | misuse | negative | an empty position: a compile error |
+| [misuse-position-too-long](misuse-position-too-long.kav) | misuse | failure | over 1,024 bytes with the purpose: a panic |
 | [misuse-missing-try](misuse-missing-try.kav) | misuse | negative | a result that can fail used without try |
 | [fails-short-key](fails-short-key.kav) | fails | failure | a 16-byte key: BadKey |
 | n/a | attack | | Forged and changed cursors are refused by [read](../read/README.md) |

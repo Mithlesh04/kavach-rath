@@ -14,6 +14,7 @@
 | n/a | places | | Pure: no capability |
 | [mix-as-json](mix-as-json.kav) | mix | positive | written to JSON as every union is |
 | [edges-compare](edges-compare.kav) | edges | positive | equal only at the same place; `is` checks the variant |
+| [edges-where](edges-where.cases.toml) | edges | positive | `at` counts bytes, from the start of the name or value (6 rows) |
 | [misuse-match-misses-a-variant](misuse-match-misses-a-variant.kav) | misuse | negative | a match that misses NulByte |
 | [misuse-variant-without-type](misuse-variant-without-type.kav) | misuse | negative | a variant written without its type |
 | n/a | fails | | Making one can't fail |

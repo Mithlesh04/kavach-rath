@@ -1,4 +1,4 @@
-// Item: router.path.segments
+// Item: router.segments
 // Category: recipes
 // About: Take the last piece of a download path as the file name, refusing a path that tries to climb.
 // Spec: readme router, contract
@@ -9,7 +9,7 @@
 // expect output: 2026 report.pdf
 // expect output: refused: DotSegment
 
-use router.path.{PathError, segments}
+use router.{PathError, segments}
 
 fn file_name(target: String) -> String ! PathError {
     const pieces = try segments(target)

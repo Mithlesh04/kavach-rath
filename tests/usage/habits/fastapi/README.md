@@ -5,7 +5,7 @@ What people used to FastAPI write in Rath, and Rath's way. FastAPI is the closes
 | Case | Category | Check | About |
 |---|---|---|---|
 | [misuse-parameters-instead-of-a-record](misuse-parameters-instead-of-a-record.kav) | misuse | negative | `read_item(item_id, q, ctx)`: a handler takes one input record and the context |
-| [recipes-braces-in-the-path-are-text](recipes-braces-in-the-path-are-text.kav) | recipes | positive | `/items/{item_id}` is fixed text, so `/items/7` is 404; write `/items/:item_id` |
+| [recipes-braces-in-the-path-are-refused](recipes-braces-in-the-path-are-refused.kav) | recipes | positive | `/items/{item_id}`, `<int:item_id>` and `[item_id]` are refused when the app starts; write `/items/:item_id` |
 | [recipes-depends-current-user-is-ctx-user](recipes-depends-current-user-is-ctx-user.kav) | recipes | positive | `Depends(get_current_user)` becomes the app's `auth` and `ctx.user`; no token is 401 |
 | [recipes-extra-fields-are-refused](recipes-extra-fields-are-refused.kav) | recipes | failure | Pydantic drops `is_admin`; Rath refuses it with 422 naming the field |
 | [usage: gin/recipes-binding-tags-are-invariants](../gin/recipes-binding-tags-are-invariants.kav) | recipes | usage | `Field(ge=1, le=100)`: the record's invariants are the validation |

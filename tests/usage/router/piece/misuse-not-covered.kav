@@ -1,4 +1,4 @@
-// Item: router.pattern.Piece
+// Item: router.Piece
 // Category: misuse
 // About: A match on Piece must handle Rest too.
 // Spec: readme router, kavach 13.6
@@ -13,7 +13,7 @@
 //     }
 // expect compile error
 
-use router.pattern.{Piece}
+use router.{Piece}
 
 fn kind(piece: Piece) -> String {
     match piece {      // error: not-covered

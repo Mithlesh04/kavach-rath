@@ -1,4 +1,4 @@
-// Item: router.path.PathError
+// Item: router.PathError
 // Category: misuse
 // About: BadEscape holds a UrlError, not text.
 // Spec: readme router, kavach 13.6
@@ -9,7 +9,7 @@
 //     const e = PathError.BadEscape(error: UrlError.NotText)
 // expect compile error
 
-use router.path.{PathError}
+use router.{PathError}
 
 fn main() {
     const e = PathError.BadEscape(error: "not text")      // error: type-mismatch

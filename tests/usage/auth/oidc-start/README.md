@@ -14,6 +14,7 @@
 | n/a | places | | no capability: random values need none (kavach 14.19) |
 | [edges-every-sign-in-differs](edges-every-sign-in-differs.kav) | edges | positive | two sign-ins |
 | [edges-local-endpoints.cases.toml](edges-local-endpoints.cases.toml) | edges | positive, 4 rows | https, `localhost` and `127.0.0.1` |
+| [edges-an-endpoint-with-a-query](edges-an-endpoint-with-a-query.kav) | edges | positive | the endpoint's own query kept, `&` after it |
 | [misuse-endpoints-not-secure.cases.toml](misuse-endpoints-not-secure.cases.toml) | misuse | failure, 3 rows | plain http, a lookalike host, no scheme: the `require` panics |
 | [misuse-redirect-left-out](misuse-redirect-left-out.kav) | misuse | negative | an argument left out |
 | n/a | fails | | never fails |

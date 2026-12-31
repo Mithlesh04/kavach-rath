@@ -1,0 +1,17 @@
+// Item: paging.next_cursor
+// Category: misuse
+// About: An empty position always breaks next_cursor's require, so it is refused while compiling: read would take it for the first page and start the list again.
+// Spec: readme paging, details, kavach 7.7, kavach 13.6
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     print(paging.next_cursor(key, "orders", "o-1", 1_000) catch _ => "no cursor")
+// expect compile error
+
+use paging
+
+fn main() {
+    const key = "k".repeat(32).bytes()
+    print(paging.next_cursor(key, "orders", "", 1_000) catch _ => "no cursor")      // error: always-fails
+}

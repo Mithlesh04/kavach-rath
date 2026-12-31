@@ -14,6 +14,7 @@
 | n/a | places | | Pure: no capability |
 | n/a | mix | | Shown in [check](../check/README.md) |
 | [edges-reason-text](edges-reason-text.kav) | edges | positive | the origin as written, and its reason |
+| [edges-pattern-reason](edges-pattern-reason.cases.toml) | edges | positive, 5 rows | each reason text, bad patterns too |
 | [misuse-not-covered](misuse-not-covered.kav) | misuse | negative | a match without BadMaxAge |
 | n/a | fails | | Making one can't fail |
 | n/a | recipes | | Shown in basic-match |

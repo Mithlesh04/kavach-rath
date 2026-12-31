@@ -1,12 +1,12 @@
 schema = 1
-item = "router.path.segments"
+item = "router.segments"
 category = "edges"
 about = "{says}"
 spec = "readme router, contract"
 since = "0.1.0"
 source = "ai"
 template = '''
-use router.path.{PathError, segments}
+use router.{PathError, segments}
 
 fn main() ! PathError {
     print(try segments("{path}"))

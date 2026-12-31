@@ -13,6 +13,7 @@
 | [chain-the-text-inside](chain-the-text-inside.kav) | chain | positive | `.text()`, then `split` |
 | n/a | places | | pure, no capability |
 | [edges-expiry.cases.toml](edges-expiry.cases.toml) | edges | positive, failure; 5 rows | before, at and after the expiry |
+| [edges-text-too-long](edges-text-too-long.kav) | edges | positive | over 8,192 characters: `Malformed` |
 | [misuse-without-try](misuse-without-try.kav) | misuse | negative | the error left unhandled |
 | [misuse-text-for-the-key](misuse-text-for-the-key.kav) | misuse | negative | a password instead of the key |
 | n/a | fails | | every refusal is an attack or edges row |

@@ -1,6 +1,6 @@
 # contract.ContractError
 
-`contract.ContractError = MissingPiece(name: String) | NotInQuery(name: String) | NotARecord`: why an input can't be sent: a named piece of the path it has no value for, a value that can't go in a query string, or an input that isn't a record. Documented in [src/lib.kav](../../../../packages/contract/src/lib.kav). The inputs that cause each one are in [parts](../parts/README.md).
+`contract.ContractError = MissingPiece(name: String) | BadPiece(name: String) | NotInQuery(name: String) | NotARecord`: why an input can't be sent: a named piece of the path it has no value for, a piece of `.`, `..` or with an empty segment, a value that can't go in a query string, or an input that isn't a record. Documented in [src/lib.kav](../../../../packages/contract/src/lib.kav). The inputs that cause each one are in [parts](../parts/README.md).
 
 | Case | Category | Check | About |
 |---|---|---|---|

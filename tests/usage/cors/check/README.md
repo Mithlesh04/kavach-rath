@@ -13,7 +13,7 @@
 | n/a | chain | | Shown in nest-allows-after-check |
 | n/a | places | | Pure: no capability |
 | n/a | mix | | Shown in inputs-from-a-setting |
-| [edges.cases.toml](edges.cases.toml) | edges | positive, 10 rows | ports, local http, patterns, `*` alone, max_age at and inside its limit |
+| [edges.cases.toml](edges.cases.toml) | edges | positive, 11 rows | no origins, ports, local http, patterns, `*` alone, max_age at and inside its limit |
 | [misuse-unsafe.cases.toml](misuse-unsafe.cases.toml) | misuse | failure, 8 rows | `*` with credentials, `null`, paths, schemes, max_age past its limit |
 | [misuse-bad-pattern.cases.toml](misuse-bad-pattern.cases.toml) | misuse | failure, 6 rows | subdomain patterns that aren't `*.` and a domain |
 | [misuse-missing-try](misuse-missing-try.kav) | misuse | negative | a result that can fail used without try |

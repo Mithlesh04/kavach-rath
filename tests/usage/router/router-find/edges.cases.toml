@@ -45,4 +45,6 @@ rows = [
   ["options",           "OPTIONS", "/users",                  'NotAllowed(allowed: ["GET", "POST"])',               "OPTIONS with no route of its own is another method: 405 with the methods."],
   ["not-found",         "GET",     "/orders",                 'NotFound',                                           "A path no route takes."],
   ["too-deep",          "GET",     "/users/42/posts/9",       'NotFound',                                           "More segments than any route takes."],
+  ["lowercase-method",  "get",     "/users/me",               'NotAllowed(allowed: ["GET"])',                       "A lowercase method finds no route; the path's methods come back."],
+  ["double-encoded",    "GET",     "/assets/%252e%252e/secret", 'Matched(route: 7, params: {"file": "%2e%2e/secret"})', "A path is decoded once: %252e%252e is the text %2e%2e, no dot segment."],
 ]

@@ -1,0 +1,28 @@
+// Item: client.answer
+// Category: edges
+// About: An error answer that isn't JSON, such as a proxy's HTML page, is Refused with its status and an empty code.
+// Spec: readme client, details
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// expect output: Refused 502 []
+
+use client
+use client.{CallError}
+
+type Order {
+    pub id: String
+}
+
+type OrderError = NotFound
+
+fn main() {
+    const _order = client.answer<Order, OrderError>(502, "<html>Bad Gateway</html>".bytes()) catch e => {
+        match e {
+            CallError.Refused(status, code) => print(`Refused {status} [{code}]`),
+            other => print(other),
+        }
+        return
+    }
+    print("ok")
+}

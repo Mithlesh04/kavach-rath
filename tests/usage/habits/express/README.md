@@ -8,6 +8,7 @@ Some Express habits work in Rath as they are: `/orders/:id` patterns ([decision 
 |---|---|---|---|
 | [misuse-module-array-as-store](misuse-module-array-as-store.kav) | misuse | negative | `const subscribers = []` pushed to by a handler: `cannot-change`; the list goes in the app's state as a `Shared` |
 | [recipes-routes-need-sign-in](recipes-routes-need-sign-in.kav) | recipes | failure | A route without `public: true` in an app with no `auth`: the app refuses to start |
+| [recipes-req-body-is-a-record](recipes-req-body-is-a-record.kav) | recipes | failure | `req.body` as any object, or one scalar: the input is a record, or the app refuses to start |
 | [recipes-req-query-into-the-record](recipes-req-query-into-the-record.kav) | recipes | positive | `req.query` becomes the input record: typed, with defaults, other parameters ignored |
 | [recipes-route-order-does-not-matter](recipes-route-order-does-not-matter.kav) | recipes | positive | `/products/featured` wins over `/products/:id` whatever the order |
 | [recipes-error-handler-hides-the-stack](recipes-error-handler-hides-the-stack.kav) | recipes | failure | A server error is answered with its code only, never its fields or a stack |

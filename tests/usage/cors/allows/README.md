@@ -13,7 +13,7 @@
 | n/a | chain | | Gives a `Bool`; nest covers it |
 | n/a | places | | Pure: no capability |
 | n/a | mix | | Shown with `std.http` in recipes |
-| [edges.cases.toml](edges.cases.toml) | edges | positive, 8 rows | case, ports, lists, `*`, deep subdomains, no origins |
+| [edges.cases.toml](edges.cases.toml) | edges | positive, 10 rows | case, ports (a default port written out too), lists, `*`, deep subdomains, no origins |
 | [misuse-arguments-swapped](misuse-arguments-swapped.kav) | misuse | negative | origin and policy swapped |
 | n/a | fails | | It can't fail |
 | [attack-exact.matrix.toml](attack-exact.matrix.toml) | attack | positive, matrix (full) | 11 origins × 2 lists × credentials: only the exact origin passes |

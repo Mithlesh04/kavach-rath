@@ -1,16 +1,19 @@
 // Item: rath.App.get
 // Category: recipes
-// About: FastAPI writes a path parameter `/items/{item_id}`; in Rath a named piece is `:item_id`, and `{item_id}` in a quoted string is plain text, so that route answers only the literal path and `/items/7` is 404.
+// About: FastAPI writes a path parameter `/items/{item_id}`; in Rath a named piece is `:item_id`, and a piece written `{item_id}`, Flask's `<int:item_id>` or Next.js's `[item_id]` is refused when the app starts, naming the piece, so the habit can't become a route that answers only the literal path.
 // Spec: decision 0004, readme router, kavach 1.7
 // Since: 0.1.0
 // Source: ai
 // Schema: 1
 // Uses: rath.App.ready, rath.App.handle, rath.request, rath.new
-// expect output: 404
+// expect output: BadName {item_id}
+// expect output: BadName <int:item_id>
+// expect output: BadName [item_id]
 // expect output: 200 {"item_id":7}
 
 use rath
-use rath.{ApiError, Ctx, NoState}
+use rath.{ApiError, Ctx, NoState, StartError}
+use router.{RouteError, PatternError}
 
 /// The `:item_id` piece of the path.
 type ItemRef {
@@ -26,8 +29,16 @@ fn read_item(input: ItemRef, _: Ctx<NoState>) -> Item ! ApiError {
 }
 
 fn main() {
-    const braces = rath.new().get("/items/{item_id}", read_item, public: true).ready() catch e => panic(`{e}`)
-    print(braces.handle(rath.request("GET", "/items/7")).status)
+    for pattern in ["/items/{item_id}", "/items/<int:item_id>", "/items/[item_id]"] {
+        const _app = rath.new().get(pattern, read_item, public: true).ready() catch e => {
+            print(match e {
+                StartError.BadRoute(RouteError.BadPattern(PatternError.BadName(_, name))) => `BadName {name}`,
+                other => `{other}`,
+            })
+            continue
+        }
+        print("started")
+    }
     const colon = rath.new().get("/items/:item_id", read_item, public: true).ready() catch e => panic(`{e}`)
     const answer = colon.handle(rath.request("GET", "/items/7"))
     print(answer.status, answer.body.text() ?? "")

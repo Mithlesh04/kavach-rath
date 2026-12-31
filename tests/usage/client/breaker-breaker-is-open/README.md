@@ -13,6 +13,7 @@
 | n/a | chain | | gives a `Bool`; covered by nest |
 | n/a | places | | pure, no capability |
 | [edges-a-failed-trial](edges-a-failed-trial.kav) | edges | positive | after a failed trial |
+| [edges-open-during-the-trial](edges-open-during-the-trial.kav) | edges | positive | open while the trial is out, closed after it succeeds |
 | [misuse-given-a-time](misuse-given-a-time.kav) | misuse | negative | an argument it doesn't take |
 | n/a | fails | | never fails |
 | n/a | attack | | nothing to attack |

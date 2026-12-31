@@ -23,4 +23,6 @@ rows = [
   ["star-any-site",   '"*"',                                       "https://blog.example",       "true",  "* lets any site in."],
   ["deep-subdomain",  '"https://*.shop.example"',                  "https://x.y.z.shop.example", "true",  "A pattern matches subdomains at any depth."],
   ["empty-list",      '',                                          "https://shop.example",       "false", "No origins: no site."],
+  ["default-port-written", '"https://shop.example"',              "https://shop.example:443",   "false", "A default port written out is another origin: browsers never send it, and the match is exact."],
+  ["default-port-listed", '"https://shop.example:443"',               "https://shop.example",       "false", "And the other way round: the policy's :443 is not the bare origin."],
 ]
