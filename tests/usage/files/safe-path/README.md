@@ -15,3 +15,5 @@
 | [attack.cases.toml](attack.cases.toml) | attack | positive, 21 rows | climbing, hidden, absolute, drives, streams, devices, short names |
 | [attack-control-characters.cases.toml](attack-control-characters.cases.toml) | attack | positive, 5 rows | NUL, line breaks, tab, DEL |
 | [attack.matrix.toml](attack.matrix.toml) | attack | positive, matrix (pairwise) | each trick as the whole path, the first, a middle or the last piece |
+| [edges-length-limits.cases.toml](edges-length-limits.cases.toml) | edges | positive, 7 rows | at and past 32 pieces, 255 a piece, 1,024 in all |
+| [edges-names-past-ascii.cases.toml](edges-names-past-ascii.cases.toml) | edges | positive, 5 rows | accents, Japanese, look-alike dots, an upper-case extension |

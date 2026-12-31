@@ -1,0 +1,43 @@
+// Item: rath.App.webhook
+// Category: attack
+// About: signed deliveries from one sender all pass, past the attempt limit too; a forger's deliveries are 401, counted as attempts, then 429.
+// Spec: decision 0018, guide 13
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.webhook.verify, auth.webhook.headers, auth.webhook.new_secret, auth.webhook.key_of, rath.request
+// expect output: 15
+// expect output: 401
+// expect output: 429
+
+use std.http
+use auth.webhook
+use rath
+
+const now = 1_800_000_000
+
+fn delivery(secret key: Bytes, id: String, peer: String) -> Request {
+    const body = `\{"payment":"p-1","status":"paid"}`
+    Request(method: "POST", path: "/hooks/payments", headers: webhook.headers(key, id, now, body.bytes()), body: body.bytes(), peer: peer)
+}
+
+fn main() {
+    const key = webhook.key_of(webhook.new_secret()) catch e => panic(`{e}`)
+    const forger = webhook.key_of(webhook.new_secret()) catch e => panic(`{e}`)
+    const app = rath.new()
+        .webhook("/hooks/payments", r => try webhook.verify(r, key, now), (_, id, _) => http.text(200, id))
+        .ready() catch e => panic(`{e}`)
+    let passed = 0
+    for i in 0..15 {
+        if app.handle(delivery(key, `msg_{i}`, "203.0.113.5:4000")).status == 200 {
+            passed += 1
+        }
+    }
+    print(passed)
+    let statuses: [Int] = []
+    for i in 0..12 {
+        statuses.push(app.handle(delivery(forger, `msg_f{i}`, "198.51.100.9:5000")).status)
+    }
+    print(statuses[0])
+    print(statuses[#1])
+}

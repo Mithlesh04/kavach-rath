@@ -6,7 +6,7 @@ Most cases need no network. `socket` and `events` answer a `Request` value, `dec
 
 | Item | Kind | Cases | About |
 |---|---|---|---|
-| [realtime.origin_ok](origin-ok/README.md) | function | 21 | same host, trusted origins and patterns; hostile origins refused |
+| [realtime.origin_ok](origin-ok/README.md) | function | 28 | same host, trusted origins and patterns; hostile origins refused |
 | [realtime.socket](socket/README.md) | function | 11 and 1 matrix | 101, 400, 403; origins × trusted lists × upgrade or not |
 | [realtime.Socket](socket-type/README.md) | type | 5 | the session's parameter; made only by `socket` |
 | [realtime.Socket.next](socket-next/README.md) | method | 10 | typed messages in; bad and binary ones; `none` when closed |
@@ -32,8 +32,7 @@ Most cases need no network. `socket` and `events` answer a `Request` value, `dec
 
 ## Open questions
 
-- **The same host with another port.** `origin_ok` compares the origin's host and port with the `host` header. Is `http://chat.example.com:8080` refused for host `chat.example.com`? Is the comparison case-blind (`HTTPS://CHAT.EXAMPLE.COM`)? The README says "the same host" only; cases use an exact match.
+Answered 2026-12-31, in the [package README](../../../packages/realtime/README.md): `origin_ok` compares host and port without regard to case, a default port written out (`:443`, `:80`) is the same site, and another port is refused ([origin-ok/edges-ports-and-case](origin-ok/edges-ports-and-case.cases.toml)); `decode` refuses a message with a field `I` doesn't have, as Rath refuses unknown body fields. A broken `require` of a method with known values (`news.join(capacity: 0)`) is refused while compiling, as for functions (Kavach 7.7), so the misuse cases hold.
+
 - **The event stream's wire form.** The order of the `id:`, `event:` and `data:` lines inside one event, and whether `event: message` is written for a record, are Kavach's, and its spec doesn't fix them. Cases read events line by line, so they hold either way.
-- **Unknown JSON fields.** Does `decode` refuse a message with a field `I` doesn't have (`{"Say":{"text":"hi","admin":true}}`), as Rath refuses unknown body fields? No case says, since the docs don't.
 - **A slow follower.** How many messages may a `follow` stream lose when its client reads slower than the room sends? The README says the member is dropped and the client reconnects, but a case can't make a client slow on purpose without timing.
-- **Invariants and known values.** As in the `ratelimit` group: is a broken `require` of a method (`news.join(capacity: 0)`) refused while compiling, as Kavach 7.7 says of functions? The misuse cases assume it is.

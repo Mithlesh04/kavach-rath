@@ -1,0 +1,15 @@
+// Item: rath.session_cookie
+// Category: fails
+// About: a key that isn't 32 bytes fails with CryptoError.BadKey, not a panic.
+// Spec: readme rath
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// expect output: BadKey(reason: "an AES key is 32 bytes")
+
+use rath
+use rath.{User}
+
+fn main() {
+    print(rath.session_cookie("k".repeat(16).bytes(), User(id: "anna"), 60) catch e => `{e}`)
+}

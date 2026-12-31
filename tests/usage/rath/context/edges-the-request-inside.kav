@@ -1,0 +1,18 @@
+// Item: rath.context
+// Category: edges
+// About: a context from rath.context holds GET / with no headers, for handlers called directly in tests and jobs.
+// Spec: readme rath
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// expect output: GET /
+// expect output: 0
+
+use rath
+use rath.{NoState, User}
+
+fn main() {
+    const ctx = rath.context(NoState(), User(id: "anna"))
+    print(`{ctx.request.method} {ctx.request.path}`)
+    print(ctx.request.headers.len())
+}

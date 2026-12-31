@@ -13,5 +13,6 @@
 | [edges-a-query-in-its-own-field](edges-a-query-in-its-own-field.kav) | edges | positive | What follows `?` is in `query`, not in `path` |
 | [misuse-record-as-body](misuse-record-as-body.kav) | misuse | negative | A record where the body's text goes |
 | [misuse-without-a-path](misuse-without-a-path.kav) | misuse | negative | No path |
+| [edges-its-own-content-type](edges-its-own-content-type.kav) | edges | positive | its own `content-type` is the only one |
 | n/a | fails | | It builds a value and can't fail |
 | n/a | attack | | It makes requests; what Rath refuses is in [app-handle](../app-handle/README.md) |

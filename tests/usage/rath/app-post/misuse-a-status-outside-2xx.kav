@@ -1,0 +1,26 @@
+// Item: rath.App.post
+// Category: misuse
+// About: a success status outside 200 to 299 breaks post's require: a compile error when it is written.
+// Spec: readme rath
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const app = rath.new().post("/items", add, public: true, status: 201)
+// expect compile error
+
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type Item {
+    name: String
+}
+
+fn add(input: Item, _: Ctx<NoState>) -> Item ! ApiError {
+    input
+}
+
+fn main() {
+    const app = rath.new().post("/items", add, public: true, status: 302)      // error: require
+    print(app.ready() catch _ => app)
+}

@@ -1,0 +1,46 @@
+schema = 1
+item = "files.safe_path"
+category = "attack"
+about = "a file name behind bugs in other servers, {name}, is refused."
+spec = "readme files"
+since = "1.1.0"
+source = "ai"
+template = '''
+use files
+
+fn main() {{
+    print(files.safe_path(`{path}`) ?? "refused")
+}}
+'''
+expect_output = ["refused"]
+columns = ["name", "path"]
+rows = [
+  ["`..;` (Tomcat)", "..;/x"],
+  ["`..;` inside", "a/..;/b"],
+  ["a trailing dot (Windows drops it)", "secret.txt."],
+  ["a trailing space", "secret.txt "],
+  ["an NTFS stream (IIS source disclosure)", "secret.txt::$DATA"],
+  ["a short name (Windows 8.3)", "SECRET~1.TXT"],
+  ["a device", "con"],
+  ["a device with an extension", "CON.txt"],
+  ["a device with a space before the extension", "con .txt"],
+  ["a device written with ¹", "COM¹"],
+  ["a printer", "lpt1.log"],
+  ["a hidden folder", ".git/config"],
+  ["a hidden file", "a/.env"],
+  ["a division slash", "..∕x"],
+  ["a full-width slash", "..／x"],
+  ["home", "~/x"],
+  ["a variable", "$HOME/x"],
+  ["an absolute path", "/etc/passwd"],
+  ["a drive", "C:/x"],
+  ["a drive without a slash", "c:x"],
+  ["a share", "//server/share"],
+  ["a wildcard ?", "a?b"],
+  ["a wildcard *", "a*b"],
+  ["<", "a<b"],
+  ["|", "a|b"],
+  ["a quote", "a\"b"],
+  ["three dots", "..."],
+  ["four dots and slashes", "....//x"],
+]

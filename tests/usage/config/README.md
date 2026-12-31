@@ -29,7 +29,7 @@ Usage cases for the `config` package: typed settings from the environment and th
 
 ## Open questions
 
-- **An empty text setting.** A secret set but empty is a problem; is a `text` setting set but empty one too? The docs don't say (the code gives `""` with no problem). No case is written.
-- **`done` called twice.** Its notes aren't cleared, so a second call fails again; this isn't documented. No case is written.
+Answered 2026-12-31 in the [package README](../../../packages/config/README.md): an empty `text` setting is `""` with no problem, and `done` reports every problem noted so far each time.
+
 - **Where `main`'s error goes.** Kavach 5 says a `ConfigError` returned from `main` is printed as `error: …`, but not on which stream, so [fails-the-error-value](reader-done/fails-the-error-value.kav) checks the exit code only.
 - **Matrices that span items.** The two matrices take `item` from an axis field (`{type.item}`), which the format documents for tables only.

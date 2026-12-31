@@ -1,0 +1,23 @@
+schema = 1
+item = "files.safe_path"
+category = "edges"
+about = "{name}: {path} is {want}."
+spec = "readme files"
+since = "1.1.0"
+source = "ai"
+template = '''
+use files
+
+fn main() {
+    print(if files.safe_path("{path}") == none {{ "refused" }} else {{ "taken" }})
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "path", "want"]
+rows = [
+  ["an accent",                                  "café.css",          "taken"],
+  ["Japanese letters",                           "日本語/こんにちは.txt", "taken"],
+  ["full-width dots, plain letters to the disk", "．．/x",             "taken"],
+  ["a piece starting with a dot, then a division slash", "..∕x",      "refused"],
+  ["an upper-case extension",                    "page.HTML",         "taken"],
+]

@@ -7,6 +7,7 @@ It covers the keys themselves too, through an app with `idempotency()`: the type
 | Case | Category | Check | About |
 |---|---|---|---|
 | [basic-retry-runs-once](basic-retry-runs-once.kav) | basic | positive | A retried POST runs once and gets the first answer |
+| [edges-a-bad-key-is-400](edges-a-bad-key-is-400.kav) | edges | positive | a key with a space, or of 256 characters: 400 |
 | n/a | forms | | a method with one form |
 | n/a | inputs | | one number; its values are the `edges` and `misuse` rows; the methods it covers are in [attack-methods](attack-methods.cases.toml) |
 | n/a | chain | | `idempotency` gives the app; every case chains it |

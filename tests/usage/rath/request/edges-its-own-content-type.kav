@@ -1,0 +1,17 @@
+// Item: rath.request
+// Category: edges
+// About: with a body and a content-type of its own in headers, rath.request sends only that one.
+// Spec: readme rath
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// expect output: text/plain
+// expect output: 1
+
+use rath
+
+fn main() {
+    const r = rath.request("POST", "/notes", body: "bonjour", headers: [Header(name: "content-type", value: "text/plain")])
+    print(r.header("content-type") ?? "")
+    print(r.headers_named("content-type").len())
+}

@@ -1,0 +1,68 @@
+schema = 1
+item = "rath.App.post"
+category = "attack"
+about = "a body sent as {name} ({type}) is {want}."
+spec = "guide 2, readme rath"
+since = "1.1.0"
+source = "ai"
+uses = "rath.App.handle, rath.request"
+template = '''
+use std.http
+use rath
+use rath.{{App, ApiError, AuthError, Ctx, NoInput, NoState, User}}
+
+type Item {{
+    name: String
+    qty: Int
+}}
+
+type Secret {{
+    who: String
+}}
+
+fn admin(_: NoInput, _: Ctx<NoState>) -> Secret ! ApiError {{
+    Secret(who: "ADMIN")
+}}
+
+fn add(input: Item, _: Ctx<NoState>) -> Item ! ApiError {{
+    input
+}}
+
+fn check(r: Request, _: NoState) -> User ! AuthError {{
+    const token = reveal(rath.bearer(r) ?? fail AuthError.Missing)
+    if token != "anna-admin" {{
+        fail AuthError.Invalid(reason: "unknown token")
+    }}
+    User(id: "anna", roles: ["admin"])
+}}
+
+fn shop() -> App<NoState> {{
+    rath.new()
+        .auth(check)
+        .get("/admin/users", admin, roles: ["admin"])
+        .post("/items", add, public: true)
+        .get("/items", add, public: true)
+        .raw("GET", "/public/*path", (_, p, _) => http.text(200, `public {{p["path"] ?? ""}}`), public: true)
+        .ready() catch e => panic(`{{e}}`)
+}}
+
+fn main() {{
+    const r = rath.request("POST", "/items", body: `\{{"name":"a","qty":1}}`, headers: [Header(name: "content-type", value: "{type}")])
+    print(shop().handle(r).status)
+}}
+'''
+expect_output = ["{want}"]
+columns = ["name", "type", "want"]
+rows = [
+  ["text/plain, a form's type that skips a preflight (CSRF with JSON)", "text/plain", "415"],
+  ["a form", "application/x-www-form-urlencoded", "415"],
+  ["multipart", "multipart/form-data; boundary=x", "415"],
+  ["a look-alike type", "application/jsonx", "415"],
+  ["a list of types", "application/json, text/plain", "415"],
+  ["UTF-16, which JSON never is", "application/json; charset=utf-16", "415"],
+  ["a space before the type, which HTTP drops", " application/json", "200"],
+  ["JSON with UTF-8 named", "application/json; charset=UTF-8", "200"],
+  ["upper case", "APPLICATION/JSON", "200"],
+  ["a +json type", "application/vnd.api+json", "200"],
+  ["an empty +json name", "application/+json", "415"],
+]

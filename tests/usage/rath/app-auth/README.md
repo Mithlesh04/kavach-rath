@@ -5,6 +5,7 @@
 | Case | Category | Check | About |
 |---|---|---|---|
 | [basic-token-check](basic-token-check.kav) | basic | positive | A fake token check; the handler sees the user it found |
+| [edges-the-last-auth-counts](edges-the-last-auth-counts.kav) | edges | positive | `auth` twice: the last counts |
 | n/a | forms | | a method with one form |
 | [inputs-lambda](inputs-lambda.kav) | inputs | positive | The check as a lambda calling a function with `try` |
 | [inputs-check-reads-state](inputs-check-reads-state.kav) | inputs | positive | The check looks the token up in the app's state |

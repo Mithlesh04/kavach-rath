@@ -13,3 +13,4 @@
 | [attack.cases.toml](attack.cases.toml) | attack | positive, 5 rows | hostile origins from [values.toml](../../values.toml) |
 | [attack-pattern-lookalikes.cases.toml](attack-pattern-lookalikes.cases.toml) | attack | positive, 4 rows | names that only look like a listed pattern |
 | [attack-null-even-with-a-star](attack-null-even-with-a-star.kav) | attack | positive | `null` with `*` listed |
+| [edges-ports-and-case.cases.toml](edges-ports-and-case.cases.toml) | edges | positive, 7 rows | the default port written out; other ports; case; a trailing dot |

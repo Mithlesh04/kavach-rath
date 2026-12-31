@@ -1,0 +1,22 @@
+// Item: jobs.memory.new
+// Category: attack
+// About: a memory queue holds at most most jobs: past it, add fails with Unavailable instead of growing until memory runs out.
+// Spec: readme jobs
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Uses: jobs.memory.MemoryQueue.add
+// expect output: true
+// expect output: 2
+
+use jobs.memory
+
+fn main() {
+    const q = memory.new(most: 2)
+    for i in 0..2 {
+        const _ = q.add("mail", `p{i}`, 0, "", 0) catch e => panic(`{e}`)
+    }
+    const third = q.add("mail", "p2", 0, "", 0) catch e => `refused {e}`
+    print(third.starts_with("refused Unavailable"))
+    print(q.size())
+}

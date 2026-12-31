@@ -6,6 +6,7 @@
 |---|---|---|---|
 | [basic-location](basic-location.kav) | basic | positive | A `location` header on a 201 |
 | [inputs.cases.toml](inputs.cases.toml) | inputs | positive, 5 rows | Values written out, from a template, a call, an expression; a cookie |
+| [edges-kept-on-an-error](edges-kept-on-an-error.kav) | edges | positive | set twice, sent twice; kept on an error |
 | n/a | nest, chain | | It gives no value |
 | [edges-own-security-header-wins](edges-own-security-header-wins.kav) | edges | positive | The handler's `x-frame-options` kept; the other safety headers still added |
 | [edges-no-transform-keeps-it-uncompressed](edges-no-transform-keeps-it-uncompressed.kav) | edges | positive | `no-transform` keeps a long answer uncompressed |

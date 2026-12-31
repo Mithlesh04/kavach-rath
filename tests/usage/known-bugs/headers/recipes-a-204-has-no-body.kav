@@ -1,0 +1,30 @@
+// Item: rath.App.post
+// Category: recipes
+// About: with status 204 the handler's result is not sent and there is no content-type, as HTTP requires; some frameworks send the body anyway, which breaks the next answer on a kept connection.
+// Spec: readme rath
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.request
+// expect output: 204
+// expect output: 0
+// expect output: true
+
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type Note {
+    text: String
+}
+
+fn save(input: Note, _: Ctx<NoState>) -> Note ! ApiError {
+    input
+}
+
+fn main() {
+    const app = rath.new().post("/notes", save, public: true, status: 204).ready() catch e => panic(`{e}`)
+    const r = app.handle(rath.request("POST", "/notes", body: `\{"text":"bonjour"}`))
+    print(r.status)
+    print(r.body.len())
+    print(r.header("content-type") == none)
+}

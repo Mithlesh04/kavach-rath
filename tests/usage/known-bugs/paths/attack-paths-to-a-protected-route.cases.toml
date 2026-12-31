@@ -1,0 +1,80 @@
+schema = 1
+item = "rath.App.handle"
+category = "attack"
+about = "a path trick reported against other frameworks, {name}: {path} is {want}, and never reaches the admin route without sign-in."
+spec = "readme router, design security-model"
+since = "1.1.0"
+source = "ai"
+uses = "rath.App.get, rath.App.raw, rath.request"
+template = '''
+use std.http
+use rath
+use rath.{{App, ApiError, AuthError, Ctx, NoInput, NoState, User}}
+
+type Item {{
+    name: String
+    qty: Int
+}}
+
+type Secret {{
+    who: String
+}}
+
+fn admin(_: NoInput, _: Ctx<NoState>) -> Secret ! ApiError {{
+    Secret(who: "ADMIN")
+}}
+
+fn add(input: Item, _: Ctx<NoState>) -> Item ! ApiError {{
+    input
+}}
+
+fn check(r: Request, _: NoState) -> User ! AuthError {{
+    const token = reveal(rath.bearer(r) ?? fail AuthError.Missing)
+    if token != "anna-admin" {{
+        fail AuthError.Invalid(reason: "unknown token")
+    }}
+    User(id: "anna", roles: ["admin"])
+}}
+
+fn shop() -> App<NoState> {{
+    rath.new()
+        .auth(check)
+        .get("/admin/users", admin, roles: ["admin"])
+        .post("/items", add, public: true)
+        .get("/items", add, public: true)
+        .raw("GET", "/public/*path", (_, p, _) => http.text(200, `public {{p["path"] ?? ""}}`), public: true)
+        .ready() catch e => panic(`{{e}}`)
+}}
+
+fn main() {{
+    const r = shop().handle(rath.request("GET", "{path}"))
+    const leaked = (r.body.text() ?? "").contains("ADMIN")
+    print(`{{r.status}} {{if leaked {{ "leaked" }} else {{ "safe" }}}}`)
+}}
+'''
+expect_output = ["{want} safe"]
+columns = ["name", "path", "want"]
+rows = [
+  ["the route itself, signed out", "/admin/users", "401"],
+  ["another case (Spring's case-blind matching)", "/Admin/users", "404"],
+  ["upper case", "/ADMIN/USERS", "404"],
+  ["a trailing slash (Spring's trailing-slash match)", "/admin/users/", "400"],
+  ["a matrix parameter on a piece (Tomcat, Spring)", "/admin;x/users", "404"],
+  ["a session id after a semicolon (Java servlets)", "/admin/users;jsessionid=1", "404"],
+  ["`..;/` past a public route (Tomcat behind a proxy)", "/public/..;/admin/users", "200"],
+  ["encoded dots (Node.js, Express static)", "/public/%2e%2e/admin/users", "400"],
+  ["encoded dots in mixed case", "/public/%2E%2e/admin/users", "400"],
+  ["an encoded slash", "/admin%2fusers", "400"],
+  ["a double-encoded slash", "/admin%252fusers", "404"],
+  ["an encoded backslash (IIS, Windows Node.js)", "/public/..%5cadmin/users", "400"],
+  ["a backslash", "/public/..\\admin", "400"],
+  ["a NUL byte (PHP's NUL truncation)", "/admin/users%00", "400"],
+  ["a trailing space", "/admin/users%20", "404"],
+  ["two leading slashes", "//admin/users", "400"],
+  ["an empty piece", "/admin//users", "400"],
+  ["a dot piece", "/./admin/users", "400"],
+  ["an encoded letter, the same route", "/%61dmin/users", "401"],
+  ["overlong UTF-8 dots (old Java and PHP decoders)", "/public/%c0%ae%c0%ae/admin", "400"],
+  ["full-width dots, a plain name", "/public/．．/admin", "200"],
+  ["an encoded fragment mark", "/admin/users%23x", "404"],
+]

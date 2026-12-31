@@ -5,6 +5,7 @@
 | Case | Category | Check | About |
 |---|---|---|---|
 | [basic-answer-one-request](basic-answer-one-request.kav) | basic | positive | One GET answered with 200, JSON and the result |
+| [edges-allow-in-the-order-added](edges-allow-in-the-order-added.kav) | edges | positive | `allow` lists methods in the order added |
 | n/a | forms | | a method with one form |
 | [inputs.cases.toml](inputs.cases.toml) | inputs | positive, 6 rows | The request made by `rath.request`, as a `Request` record, changed with `with`, with a charset, over lines |
 | [chain-body-to-json](chain-body-to-json.kav) | chain | positive | The body parsed to read a problem's `code` and `data` |

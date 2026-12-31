@@ -1,0 +1,30 @@
+schema = 1
+item = "files.safe_path"
+category = "edges"
+about = "a path of {count} pieces of {size} characters, {name}: {want}."
+spec = "readme files"
+since = "1.1.0"
+source = "ai"
+template = '''
+use files
+
+fn main() {
+    let pieces: [String] = []
+    for _ in 0..{count} {
+        pieces.push("a".repeat({size}))
+    }
+    const path = pieces.join("/")
+    print(if files.safe_path(path) == path {{ "taken" }} else {{ "refused" }})
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "count", "size", "want"]
+rows = [
+  ["32 pieces, the most",                    "32", "1",   "taken"],
+  ["33 pieces, one too many",                "33", "1",   "refused"],
+  ["a piece of 255, the longest",            "1",  "255", "taken"],
+  ["a piece of 256",                         "1",  "256", "refused"],
+  ["1,024 characters in all, the most",      "5",  "204", "taken"],
+  ["four of the longest pieces, 1,023 in all", "4",  "255", "taken"],
+  ["1,029 characters in all",                "5",  "205", "refused"],
+]

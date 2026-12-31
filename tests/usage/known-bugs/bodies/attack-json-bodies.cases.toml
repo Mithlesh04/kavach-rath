@@ -1,0 +1,80 @@
+schema = 1
+item = "rath.App.post"
+category = "attack"
+about = "a JSON body behind bugs in other frameworks, {name}, is {want}; the handler never sees it."
+spec = "guide 2, readme rath"
+since = "1.1.0"
+source = "ai"
+uses = "rath.App.handle, rath.request"
+template = '''
+use std.http
+use rath
+use rath.{{App, ApiError, AuthError, Ctx, NoInput, NoState, User}}
+
+type Item {{
+    name: String
+    qty: Int
+}}
+
+type Secret {{
+    who: String
+}}
+
+fn admin(_: NoInput, _: Ctx<NoState>) -> Secret ! ApiError {{
+    Secret(who: "ADMIN")
+}}
+
+fn add(input: Item, _: Ctx<NoState>) -> Item ! ApiError {{
+    input
+}}
+
+fn check(r: Request, _: NoState) -> User ! AuthError {{
+    const token = reveal(rath.bearer(r) ?? fail AuthError.Missing)
+    if token != "anna-admin" {{
+        fail AuthError.Invalid(reason: "unknown token")
+    }}
+    User(id: "anna", roles: ["admin"])
+}}
+
+fn shop() -> App<NoState> {{
+    rath.new()
+        .auth(check)
+        .get("/admin/users", admin, roles: ["admin"])
+        .post("/items", add, public: true)
+        .get("/items", add, public: true)
+        .raw("GET", "/public/*path", (_, p, _) => http.text(200, `public {{p["path"] ?? ""}}`), public: true)
+        .ready() catch e => panic(`{{e}}`)
+}}
+
+fn main() {{
+    print(shop().handle(rath.request("POST", "/items", body: `{body}`)).status)
+}}
+'''
+expect_output = ["{want}"]
+columns = ["name", "body", "want"]
+rows = [
+  ["`__proto__` (prototype pollution in Node.js body parsers)", "\\{\"name\":\"a\",\"qty\":1,\"__proto__\":\\{\"admin\":true} }", "422"],
+  ["`constructor.prototype`", "\\{\"name\":\"a\",\"qty\":1,\"constructor\":\\{\"prototype\":\\{\"x\":1} } }", "422"],
+  ["a number sent as text (PHP type juggling)", "\\{\"name\":\"a\",\"qty\":\"5\"}", "422"],
+  ["a whole number written with a fraction", "\\{\"name\":\"a\",\"qty\":5.0}", "422"],
+  ["an exponent", "\\{\"name\":\"a\",\"qty\":5e0}", "422"],
+  ["a number past every float (a parser DoS in Java)", "\\{\"name\":\"a\",\"qty\":1e400}", "422"],
+  ["a number past 64 bits", "\\{\"name\":\"a\",\"qty\":99999999999999999999}", "422"],
+  ["a Bool for a number", "\\{\"name\":\"a\",\"qty\":true}", "422"],
+  ["null for a number", "\\{\"name\":\"a\",\"qty\":null}", "422"],
+  ["a list for text (PHP's strcmp bypass)", "\\{\"name\":[\"a\"],\"qty\":1}", "422"],
+  ["an operator object (NoSQL injection)", "\\{\"name\":\\{\"$ne\":\"\"},\"qty\":1}", "422"],
+  ["a key given twice (parsers disagree on which wins)", "\\{\"name\":\"a\",\"name\":\"b\",\"qty\":1}", "400"],
+  ["a byte-order mark first", "\\u{feff}\\{\"name\":\"a\",\"qty\":1}", "400"],
+  ["text after the object", "\\{\"name\":\"a\",\"qty\":1}x", "400"],
+  ["two objects", "\\{\"name\":\"a\",\"qty\":1} \\{\"name\":\"b\",\"qty\":2}", "400"],
+  ["a comment", "\\{\"name\":\"a\",/*c*/\"qty\":1}", "400"],
+  ["single quotes", "\\{'name':'a','qty':1}", "400"],
+  ["NaN", "\\{\"name\":\"a\",\"qty\":NaN}", "400"],
+  ["a lone surrogate", "\\{\"name\":\"\\\\ud800\",\"qty\":1}", "400"],
+  ["a hex number", "\\{\"name\":\"a\",\"qty\":0x10}", "400"],
+  ["a plus sign", "\\{\"name\":\"a\",\"qty\":+1}", "400"],
+  ["a leading zero", "\\{\"name\":\"a\",\"qty\":01}", "400"],
+  ["a list, not an object", "[]", "422"],
+  ["nesting 200 deep, past what Kavach's JSON reader takes", "\\{\"name\":\"a\",\"qty\":1,\"x\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}", "400"],
+]

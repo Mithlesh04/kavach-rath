@@ -1,0 +1,36 @@
+// Item: rath.App.tenants
+// Category: inputs
+// About: with rate_limit(by: throttle.By.Tenant), each tenant has its own bucket: acme past its limit is 429 while globex is still answered.
+// Spec: decision 0020, guide 5
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.rate_limit, rath.throttle.By, rath.request
+// expect output: 200
+// expect output: 429
+// expect output: 200
+
+use ratelimit
+use rath
+use rath.throttle
+use rath.tenants.{Tenancy}
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Where {
+    tenant: String
+}
+
+fn where(_: NoInput, ctx: Ctx<NoState>) -> Where ! ApiError {
+    Where(tenant: ctx.tenant)
+}
+
+fn main() {
+    const app = rath.new()
+        .tenants(Tenancy.Header(name: "x-tenant"))
+        .rate_limit(ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 1), by: throttle.By.Tenant)
+        .get("/open", where, public: true)
+        .ready() catch e => panic(`{e}`)
+    for name in ["acme", "acme", "globex"] {
+        print(app.handle(rath.request("GET", "/open", headers: [Header(name: "x-tenant", value: name)])).status)
+    }
+}

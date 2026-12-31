@@ -14,6 +14,7 @@ Usage cases for the `doctor` package: what a Linux machine's settings mean for a
 
 ## Open questions
 
+Answered 2026-12-31 in the [package README](../../../packages/doctor/README.md): kernel options are matched exactly, so `MITIGATIONS=OFF` isn't counted.
+
 - **Testing `read` itself.** No case may read the machine it runs on. A fake of `/proc` and `/sys` would let `read` be checked end to end; until then its cases only compile.
 - **Names in the report.** Some cases print a finding's name as the code writes it (`swappiness (vm.swappiness)`, `listen backlog (net.core.somaxconn)`); the README's tables use shorter names. Should the README list the names exactly?
-- **Option names in other cases.** Kernel options are case-sensitive, and `check` matches them exactly, so `MITIGATIONS=OFF` is not counted as a fix turned off. The README doesn't say; no case relies on it.

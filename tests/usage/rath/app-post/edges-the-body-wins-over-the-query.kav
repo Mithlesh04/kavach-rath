@@ -1,0 +1,25 @@
+// Item: rath.App.post
+// Category: edges
+// About: a field given in both the body and the query takes the body's value.
+// Spec: readme rath, guide 2
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.request
+// expect output: {"name":"muffin"}
+
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type Item {
+    name: String
+}
+
+fn add(input: Item, _: Ctx<NoState>) -> Item ! ApiError {
+    input
+}
+
+fn main() {
+    const app = rath.new().post("/items", add, public: true).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("POST", "/items?name=soda", body: `\{"name":"muffin"}`)).body.text() ?? "")
+}

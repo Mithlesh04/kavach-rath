@@ -1,0 +1,30 @@
+// Item: rath.Ctx.set_header
+// Category: attack
+// About: a handler copying request text into a header (response splitting, reported in Node.js and PHP) breaks set_header's require: the server answers 500, and no forged set-cookie goes out.
+// Spec: readme rath
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.post, rath.request
+// expect panic: contract failed: require header_ok(name, value)
+
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type Note {
+    text: String
+}
+
+type Saved {
+    ok: Bool
+}
+
+fn save(input: Note, ctx: Ctx<NoState>) -> Saved ! ApiError {
+    ctx.set_header("x-note", input.text)
+    Saved(ok: true)
+}
+
+fn main() {
+    const app = rath.new().post("/notes", save, public: true).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("POST", "/notes", body: `\{"text":"hi\\r\\nset-cookie: sid=evil"}`)).status)
+}

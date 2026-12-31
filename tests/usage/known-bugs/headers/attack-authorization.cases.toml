@@ -1,0 +1,63 @@
+schema = 1
+item = "rath.bearer"
+category = "attack"
+about = "authorization: {value}, {name}, is {want}."
+spec = "guide 5, readme rath"
+since = "1.1.0"
+source = "ai"
+uses = "rath.App.auth, rath.App.get, rath.request"
+template = '''
+use std.http
+use rath
+use rath.{{App, ApiError, AuthError, Ctx, NoInput, NoState, User}}
+
+type Item {{
+    name: String
+    qty: Int
+}}
+
+type Secret {{
+    who: String
+}}
+
+fn admin(_: NoInput, _: Ctx<NoState>) -> Secret ! ApiError {{
+    Secret(who: "ADMIN")
+}}
+
+fn add(input: Item, _: Ctx<NoState>) -> Item ! ApiError {{
+    input
+}}
+
+fn check(r: Request, _: NoState) -> User ! AuthError {{
+    const token = reveal(rath.bearer(r) ?? fail AuthError.Missing)
+    if token != "anna-admin" {{
+        fail AuthError.Invalid(reason: "unknown token")
+    }}
+    User(id: "anna", roles: ["admin"])
+}}
+
+fn shop() -> App<NoState> {{
+    rath.new()
+        .auth(check)
+        .get("/admin/users", admin, roles: ["admin"])
+        .post("/items", add, public: true)
+        .get("/items", add, public: true)
+        .raw("GET", "/public/*path", (_, p, _) => http.text(200, `public {{p["path"] ?? ""}}`), public: true)
+        .ready() catch e => panic(`{{e}}`)
+}}
+
+fn main() {{
+    print(shop().handle(rath.request("GET", "/admin/users", headers: [Header(name: "authorization", value: "{value}")])).status)
+}}
+'''
+expect_output = ["{want}"]
+columns = ["name", "value", "want"]
+rows = [
+  ["the right token", "Bearer anna-admin", "200"],
+  ["the scheme in lower case (RFC 6750 allows it)", "bearer anna-admin", "200"],
+  ["two spaces", "Bearer  anna-admin", "200"],
+  ["two tokens in one header", "Bearer anna-admin, Bearer x", "401"],
+  ["Basic, not Bearer", "Basic YW5uYTphZG1pbg==", "401"],
+  ["the scheme alone", "Bearer", "401"],
+  ["an encoded NUL after the token", "Bearer anna-admin%00", "401"],
+]

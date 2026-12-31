@@ -15,4 +15,5 @@ The sealed value is random; cases print only its name, `Max-Age` and flags.
 | [fails-cookie-name-without-host-prefix](fails-cookie-name-without-host-prefix.kav) | fails | failure | `cookie: "sid"`: a contract panic |
 | [misuse-without-catch](misuse-without-catch.kav) | misuse | negative | No `try` or `catch` |
 | [misuse-key-as-text](misuse-key-as-text.kav) | misuse | negative | Text where the key's bytes go |
+| [fails-a-short-key](fails-a-short-key.kav) | fails | failure | a 16-byte key: `BadKey` |
 | n/a | attack | | A forged or tampered cookie is refused by `auth_session`: see [app-auth-session](../app-auth-session/README.md) |

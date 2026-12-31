@@ -8,7 +8,4 @@
 | [attack-forged](attack-forged.kav) | attack | negative | Another key's signature: 401, the handler doesn't run |
 | [edges-only-post](edges-only-post.kav) | edges | negative | `GET` is 405 |
 | n/a | places | | no capability; called where the app is built |
-
-## Open questions
-
-- Many deliveries from one address passing, and forged ones turning into 429, are tested in `packages/rath/src/routes.test.kav`: a case would need the peer address, which `rath.request` doesn't set.
+| [attack-a-forger-is-counted](attack-a-forger-is-counted.kav) | attack | positive | 15 signed deliveries from one sender pass; a forger gets 401, then 429 |

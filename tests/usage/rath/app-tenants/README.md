@@ -6,7 +6,4 @@
 |---|---|---|---|
 | [attack-tenant-hopping.cases.toml](attack-tenant-hopping.cases.toml) | attack | both, 7 rows | Her own tenant, another's, unknown ones and look-alike hosts |
 | n/a | places | | no capability; called where the app is built |
-
-## Open questions
-
-- The rate limit per tenant (`throttle.By.Tenant`) is tested in `packages/rath/src/tenants.test.kav`.
+| [inputs-a-limit-per-tenant](inputs-a-limit-per-tenant.kav) | inputs | positive | `By.Tenant`: each tenant its own bucket |

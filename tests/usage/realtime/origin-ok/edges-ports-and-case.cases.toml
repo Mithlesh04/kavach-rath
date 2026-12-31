@@ -1,0 +1,25 @@
+schema = 1
+item = "realtime.origin_ok"
+category = "edges"
+about = "origin {origin} against host {host}, {name}: {want}."
+spec = "readme realtime"
+since = "1.1.0"
+source = "ai"
+template = '''
+use realtime
+
+fn main() {
+    print(realtime.origin_ok("{origin}", "{host}", []))
+}
+'''
+expect_output = ["{want}"]
+columns = ["name", "origin", "host", "want"]
+rows = [
+  ["the default port in the host",      "https://chat.example.com",      "chat.example.com:443",  "true"],
+  ["the default port in the origin",    "https://chat.example.com:443",  "chat.example.com",      "true"],
+  ["another port",                      "https://chat.example.com:8443", "chat.example.com",      "false"],
+  ["plain http on another port",        "http://chat.example.com:8080",  "chat.example.com",      "false"],
+  ["upper case origin",                 "HTTPS://CHAT.EXAMPLE.COM",      "chat.example.com",      "true"],
+  ["upper case host",                   "https://chat.example.com",      "CHAT.example.com",      "true"],
+  ["a trailing dot",                    "https://chat.example.com.",     "chat.example.com",      "false"],
+]

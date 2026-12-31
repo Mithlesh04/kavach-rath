@@ -21,5 +21,6 @@ Every case that runs gives itself an empty `uploads/` folder with `File: uploads
 | [attack-a-name-that-climbs.cases.toml](attack-a-name-that-climbs.cases.toml) | attack | positive, 6 rows | a path in the file name is never a path |
 | [attack-not-a-form.cases.toml](attack-not-a-form.cases.toml) | attack | positive, 5 rows | not `multipart/form-data`, or no boundary: 400 |
 | [attack-a-form-cut-off](attack-a-form-cut-off.kav) | attack | positive | cut off midway: 400, the part deleted |
-| [attack-a-thousand-fields-of-one-name](attack-a-thousand-fields-of-one-name.kav) | attack | positive | every part counts |
+| [attack-a-thousand-fields-of-one-name](attack-a-thousand-fields-of-one-name.kav) | attack | positive | refused at the second, as `Twice` |
+| [edges-an-empty-file-input-is-skipped](edges-an-empty-file-input-is-skipped.kav) | edges | positive | no file chosen: skipped, the caption kept |
 | [recipes-save-then-serve](recipes-save-then-serve.kav) | recipes | positive | saved by `uploads`, served by `files` |

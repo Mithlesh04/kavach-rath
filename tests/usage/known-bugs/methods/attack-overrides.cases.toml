@@ -1,0 +1,62 @@
+schema = 1
+item = "rath.App.handle"
+category = "attack"
+about = "{header}: {value}, {name}, changes nothing: the request keeps its own method and path."
+spec = "readme rath"
+since = "1.1.0"
+source = "ai"
+uses = "rath.App.raw, rath.request"
+template = '''
+use std.http
+use rath
+use rath.{{App, ApiError, AuthError, Ctx, NoInput, NoState, User}}
+
+type Item {{
+    name: String
+    qty: Int
+}}
+
+type Secret {{
+    who: String
+}}
+
+fn admin(_: NoInput, _: Ctx<NoState>) -> Secret ! ApiError {{
+    Secret(who: "ADMIN")
+}}
+
+fn add(input: Item, _: Ctx<NoState>) -> Item ! ApiError {{
+    input
+}}
+
+fn check(r: Request, _: NoState) -> User ! AuthError {{
+    const token = reveal(rath.bearer(r) ?? fail AuthError.Missing)
+    if token != "anna-admin" {{
+        fail AuthError.Invalid(reason: "unknown token")
+    }}
+    User(id: "anna", roles: ["admin"])
+}}
+
+fn shop() -> App<NoState> {{
+    rath.new()
+        .auth(check)
+        .get("/admin/users", admin, roles: ["admin"])
+        .post("/items", add, public: true)
+        .get("/items", add, public: true)
+        .raw("GET", "/public/*path", (_, p, _) => http.text(200, `public {{p["path"] ?? ""}}`), public: true)
+        .ready() catch e => panic(`{{e}}`)
+}}
+
+fn main() {{
+    const r = shop().handle(rath.request("{method}", "{path}", headers: [Header(name: "{header}", value: "{value}")]))
+    const t = r.body.text() ?? ""
+    print(if r.status == 200 {{ `200 {{t}}` }} else {{ `{{r.status}}` }})
+}}
+'''
+expect_output = ["{want}"]
+columns = ["name", "method", "path", "header", "value", "want"]
+rows = [
+  ["x-http-method-override (Express's method-override)", "POST", "/admin/users", "x-http-method-override", "GET", "405"],
+  ["x-method-override", "POST", "/admin/users", "x-method-override", "GET", "405"],
+  ["x-original-url (rewrites in IIS and Symfony)", "GET", "/public/x", "x-original-url", "/admin/users", "200 public x"],
+  ["x-rewrite-url", "GET", "/public/x", "x-rewrite-url", "/admin/users", "200 public x"],
+]

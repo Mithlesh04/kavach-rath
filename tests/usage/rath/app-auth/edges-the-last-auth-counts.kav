@@ -1,0 +1,33 @@
+// Item: rath.App.auth
+// Category: edges
+// About: auth called twice: the last check given is the one that signs requests in.
+// Spec: readme rath
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.get, rath.request
+// expect output: {"id":"second"}
+
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+
+type Me {
+    id: String
+}
+
+fn me(_: NoInput, ctx: Ctx<NoState>) -> Me ! ApiError {
+    Me(id: ctx.user.id)
+}
+
+fn first(_: Request, _: NoState) -> User ! AuthError {
+    User(id: "first")
+}
+
+fn second(_: Request, _: NoState) -> User ! AuthError {
+    User(id: "second")
+}
+
+fn main() {
+    const app = rath.new().auth(first).auth(second).get("/me", me).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/me")).body.text() ?? "")
+}

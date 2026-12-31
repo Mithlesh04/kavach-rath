@@ -1,0 +1,62 @@
+schema = 1
+item = "rath.App.handle"
+category = "attack"
+about = "a request to a GET route with {name} is {want}, never answered as a GET."
+spec = "guide 3, readme rath"
+since = "1.1.0"
+source = "ai"
+uses = "rath.App.get, rath.request"
+template = '''
+use std.http
+use rath
+use rath.{{App, ApiError, AuthError, Ctx, NoInput, NoState, User}}
+
+type Item {{
+    name: String
+    qty: Int
+}}
+
+type Secret {{
+    who: String
+}}
+
+fn admin(_: NoInput, _: Ctx<NoState>) -> Secret ! ApiError {{
+    Secret(who: "ADMIN")
+}}
+
+fn add(input: Item, _: Ctx<NoState>) -> Item ! ApiError {{
+    input
+}}
+
+fn check(r: Request, _: NoState) -> User ! AuthError {{
+    const token = reveal(rath.bearer(r) ?? fail AuthError.Missing)
+    if token != "anna-admin" {{
+        fail AuthError.Invalid(reason: "unknown token")
+    }}
+    User(id: "anna", roles: ["admin"])
+}}
+
+fn shop() -> App<NoState> {{
+    rath.new()
+        .auth(check)
+        .get("/admin/users", admin, roles: ["admin"])
+        .post("/items", add, public: true)
+        .get("/items", add, public: true)
+        .raw("GET", "/public/*path", (_, p, _) => http.text(200, `public {{p["path"] ?? ""}}`), public: true)
+        .ready() catch e => panic(`{{e}}`)
+}}
+
+fn main() {{
+    print(shop().handle(rath.request("{method}", "/admin/users")).status)
+}}
+'''
+expect_output = ["{want}"]
+columns = ["name", "method", "want"]
+rows = [
+  ["TRACE (cross-site tracing)", "TRACE", "405"],
+  ["CONNECT", "CONNECT", "405"],
+  ["TRACK (IIS)", "TRACK", "405"],
+  ["a WebDAV method", "PROPFIND", "405"],
+  ["lower case (methods match exactly)", "get", "405"],
+  ["a trailing space", "GET ", "405"],
+]

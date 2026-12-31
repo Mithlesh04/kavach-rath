@@ -51,13 +51,9 @@ Usage cases for the `jobs` package: background jobs on a `Queue` interface, type
 
 ## Open questions
 
-- **Written values that break an invariant.** Kavach spec 7.7 makes a `require` broken by a written number a compile error, but says nothing of invariants. Is `Policy(attempts: 0)` with the 0 written in the code a compile error or a panic? [policy](policy/README.md) has only the value worked out while running.
-- **Requires on a parameter's method.** Is `require kind.len() <= 100` (and `key.len() <= 200`, `(at_once ?? 1) >= 1`) checked when compiling for a written value, as 7.7 does for a parameter compared with a number? The past-limit cases hide their values in a list, so they hold either way.
+Answered 2026-12-31 in the [package README](../../../packages/jobs/README.md) (its Details): written values against invariants and `require`s, ids no job has, a payload with a key twice, claims that ask for nothing, and the case of cron names.
+
 - **Time limits on a frozen clock.** Does `spawn … within` (each try's `within_ms`) measure the frozen clock of `time.freeze`? No case shows a try stopped for taking too long; the package's own test does it on the real clock.
-- **Ids no job has.** What `finish`, `again`, `retry` and `bury` do with an id the queue doesn't hold isn't documented (the memory queue ignores it). No case is written.
 - **Job ids and the worker's own log lines.** The memory queue's id form (`job-1`) isn't documented, and `step` logs `JobFailed` and `JobBuried` with the id, so no case checks a line the worker writes; the log-event cases log events made by hand.
 - **Payload types the handler can't decode.** Kavach 2.12 makes `json.decode<T>` of a type with private fields, or private to its module, a compile error. Is `on<T>` with such a `T` refused where it is called, and with which code? Every case declares `pub type … { pub … }`.
-- **A payload with a duplicate key.** Is `{"item":"pen","qty":2,"qty":9}` refused by `json.decode` (and so buried at once)? The values row `duplicate-key` is left out of [attack-bodies](handlers-on/attack-bodies.cases.toml).
-- **Claims that ask for nothing.** The memory queue refuses `claim` with `most` below 1 or `lease_ms` below 1 with `JobError.Invalid`, and `buried` with `most` below 1. Only `most` 0 is asserted by the package's tests; the other rows follow memory.kav's code. Should `Queue`'s docs say it for every queue?
-- **Names and macros in other cases.** The checker reads `mon`, `jan` and `@DAILY` too; the docs write them in one case only. No case relies on it.
 

@@ -5,6 +5,8 @@
 | Case | Category | Check | About |
 |---|---|---|---|
 | [basic-created-with-201](basic-created-with-201.kav) | basic | positive | A JSON body in, the result back with 201 |
+| [edges-the-body-wins-over-the-query](edges-the-body-wins-over-the-query.kav) | edges | positive | a field in body and query: the body's |
+| [misuse-a-status-outside-2xx](misuse-a-status-outside-2xx.kav) | misuse | negative | `status: 302` breaks the `require` |
 | n/a | forms | | `post` is a method with one form; its named arguments are shown in `inputs` |
 | [inputs-status.cases.toml](inputs-status.cases.toml) | inputs | positive, 6 rows | The status left out, a literal, a const, a call, an expression |
 | [inputs-places.matrix.toml](inputs-places.matrix.toml) | inputs | matrix | Each field from the body, the query or the path, with and without `status` |

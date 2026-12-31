@@ -1,0 +1,64 @@
+schema = 1
+item = "rath.App.get"
+category = "attack"
+about = "a query behind bugs in other frameworks, {name}, is {want}."
+spec = "guide 2, readme rath"
+since = "1.1.0"
+source = "ai"
+uses = "rath.App.handle, rath.request"
+template = '''
+use std.http
+use rath
+use rath.{{App, ApiError, AuthError, Ctx, NoInput, NoState, User}}
+
+type Item {{
+    name: String
+    qty: Int
+}}
+
+type Secret {{
+    who: String
+}}
+
+fn admin(_: NoInput, _: Ctx<NoState>) -> Secret ! ApiError {{
+    Secret(who: "ADMIN")
+}}
+
+fn add(input: Item, _: Ctx<NoState>) -> Item ! ApiError {{
+    input
+}}
+
+fn check(r: Request, _: NoState) -> User ! AuthError {{
+    const token = reveal(rath.bearer(r) ?? fail AuthError.Missing)
+    if token != "anna-admin" {{
+        fail AuthError.Invalid(reason: "unknown token")
+    }}
+    User(id: "anna", roles: ["admin"])
+}}
+
+fn shop() -> App<NoState> {{
+    rath.new()
+        .auth(check)
+        .get("/admin/users", admin, roles: ["admin"])
+        .post("/items", add, public: true)
+        .get("/items", add, public: true)
+        .raw("GET", "/public/*path", (_, p, _) => http.text(200, `public {{p["path"] ?? ""}}`), public: true)
+        .ready() catch e => panic(`{{e}}`)
+}}
+
+fn main() {{
+    print(shop().handle(rath.request("GET", "/items?{query}")).status)
+}}
+'''
+expect_output = ["{want}"]
+columns = ["name", "query", "want"]
+rows = [
+  ["a field twice (parameter pollution: PHP takes the last, Java the first)", "qty=1&qty=2&name=a", "400"],
+  ["the name twice", "name=a&qty=1&name=b", "400"],
+  ["PHP's list syntax", "name[]=a&qty=1", "422"],
+  ["an operator in brackets (qs objects in Express)", "name[$ne]=&qty=1", "422"],
+  ["`__proto__` in brackets, a field the record lacks", "__proto__[admin]=1&name=a&qty=1", "200"],
+  ["an exponent", "name=a&qty=1e3", "422"],
+  ["a NUL byte", "name=a%00&qty=1", "400"],
+  ["a bad escape", "name=a%zz&qty=1", "400"],
+]

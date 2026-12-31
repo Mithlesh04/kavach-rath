@@ -1,0 +1,30 @@
+// Item: rath.Ctx.set_header
+// Category: edges
+// About: a header set twice is sent twice, and headers a handler set stay on its error answer.
+// Spec: readme rath
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.get, rath.request
+// expect output: 404
+// expect output: one,two
+
+use rath
+use rath.{ApiError, Ctx, NoInput, NoState}
+
+type Done {
+    ok: Bool
+}
+
+fn find(_: NoInput, ctx: Ctx<NoState>) -> Done ! ApiError {
+    ctx.set_header("x-note", "one")
+    ctx.set_header("x-note", "two")
+    fail ApiError.NotFound
+}
+
+fn main() {
+    const app = rath.new().get("/notes", find, public: true).ready() catch e => panic(`{e}`)
+    const r = app.handle(rath.request("GET", "/notes"))
+    print(r.status)
+    print(r.headers_named("x-note").join(","))
+}

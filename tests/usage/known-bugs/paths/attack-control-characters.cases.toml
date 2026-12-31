@@ -1,0 +1,63 @@
+schema = 1
+item = "rath.App.handle"
+category = "attack"
+about = "a control character in a path piece, {name}, is refused with 400 before any handler sees it."
+spec = "readme router"
+since = "1.1.0"
+source = "ai"
+uses = "rath.App.raw, rath.request"
+template = '''
+use std.http
+use rath
+use rath.{{App, ApiError, AuthError, Ctx, NoInput, NoState, User}}
+
+type Item {{
+    name: String
+    qty: Int
+}}
+
+type Secret {{
+    who: String
+}}
+
+fn admin(_: NoInput, _: Ctx<NoState>) -> Secret ! ApiError {{
+    Secret(who: "ADMIN")
+}}
+
+fn add(input: Item, _: Ctx<NoState>) -> Item ! ApiError {{
+    input
+}}
+
+fn check(r: Request, _: NoState) -> User ! AuthError {{
+    const token = reveal(rath.bearer(r) ?? fail AuthError.Missing)
+    if token != "anna-admin" {{
+        fail AuthError.Invalid(reason: "unknown token")
+    }}
+    User(id: "anna", roles: ["admin"])
+}}
+
+fn shop() -> App<NoState> {{
+    rath.new()
+        .auth(check)
+        .get("/admin/users", admin, roles: ["admin"])
+        .post("/items", add, public: true)
+        .get("/items", add, public: true)
+        .raw("GET", "/public/*path", (_, p, _) => http.text(200, `public {{p["path"] ?? ""}}`), public: true)
+        .ready() catch e => panic(`{{e}}`)
+}}
+
+fn main() {{
+    print(shop().handle(rath.request("GET", "{path}")).status)
+}}
+'''
+expect_output = ["400"]
+columns = ["name", "path"]
+rows = [
+  ["CR LF, a header after it (response splitting in Node.js and PHP)", "/public/a%0d%0aset-cookie:x=1"],
+  ["LF alone", "/public/a%0ab"],
+  ["CR alone", "/public/a%0db"],
+  ["a tab", "/public/a%09b"],
+  ["DEL", "/public/a%7fb"],
+  ["ESC, which colours a terminal reading the log", "/public/a%1b[31mb"],
+  ["a NUL byte", "/public/a%00b"],
+]

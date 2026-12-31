@@ -13,4 +13,5 @@
 | [fails-handler-error-caught](fails-handler-error-caught.kav) | fails | failure | The handler's `NotFound` comes back to the caller |
 | [misuse-without-a-user](misuse-without-a-user.kav) | misuse | negative | No user |
 | [misuse-user-id-as-text](misuse-user-id-as-text.kav) | misuse | negative | The id where a `User` goes |
+| [edges-the-request-inside](edges-the-request-inside.kav) | edges | positive | `GET /` with no headers |
 | n/a | attack | | It is for tests and jobs; nothing from outside reaches it |

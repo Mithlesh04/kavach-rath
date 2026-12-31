@@ -1,0 +1,26 @@
+// Item: uploads.save
+// Category: edges
+// About: a file input left empty (no file name, no bytes, as a browser sends it) is skipped, so a form with an optional photo is saved with its caption alone.
+// Spec: readme uploads
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Needs: files
+// Fixture: uploads_form
+// File: uploads/
+// expect output: my cat
+// expect output: 0
+
+use uploads
+use uploads_form
+use uploads_form.{FormItem}
+
+fn main() {
+    const r = uploads_form.form_request([
+        FormItem(name: "caption", data: "my cat".bytes()),
+        FormItem(name: "photo", filename: "", data: Bytes([])),
+    ])
+    const got = uploads.save(r, "uploads") catch e => panic(`{e}`)
+    print(got.fields.get("caption") ?? "")
+    print(got.files.len())
+}

@@ -1,0 +1,32 @@
+// Item: rath.App.handle
+// Category: edges
+// About: a 405's allow header lists the path's methods in the order their routes were added.
+// Spec: readme rath
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.get, rath.App.post, rath.App.delete, rath.request
+// expect output: 405
+// expect output: DELETE, GET, POST
+
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type Named {
+    name: String
+}
+
+fn same(input: Named, _: Ctx<NoState>) -> Named ! ApiError {
+    input
+}
+
+fn main() {
+    const app = rath.new()
+        .delete("/things/:name", same, public: true)
+        .get("/things/:name", same, public: true)
+        .post("/things/:name", same, public: true)
+        .ready() catch e => panic(`{e}`)
+    const r = app.handle(rath.request("PUT", "/things/soda"))
+    print(r.status)
+    print(r.header("allow") ?? "")
+}
