@@ -1,0 +1,74 @@
+// Webhook signatures checked against the formats' own published samples,
+// and the attacks refused: a changed body, a replay, a forged signature.
+
+/// A request carrying `body` and `headers`, as a server would hand it on.
+fn delivered(body: String, headers: [Header]) -> Request {
+    Request(method: "POST", path: "/hooks", headers: headers, body: body.bytes())
+}
+
+/// Why `verify` refuses `r`, or `none` when it accepts it.
+fn refused(r: Request, secret key: Bytes, now: Int) -> WebhookError? {
+    const _ = verify(r, key, now) catch e => return e
+    none
+}
+
+fn refused_github(r: Request, secret key: Bytes) -> WebhookError? {
+    const _ = verify_github(r, key) catch e => return e
+    none
+}
+
+fn refused_stripe(r: Request, secret key: Bytes, now: Int) -> WebhookError? {
+    verify_stripe(r, key, now) catch e => return e
+    none
+}
+
+test "a delivery matches the Standard Webhooks sample" {
+    const key = key_of("whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw") catch e => panic(`{e}`)
+    const body = `\{"test": 2432232314}`
+    assert sign(key, "msg_p5jXN8AQM9LWM0D4loKWxJek", 1614265330, body.bytes()) == "v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE="
+}
+
+test "a signed delivery is accepted once, and refused when changed or late" {
+    const key = key_of(new_secret()) catch e => panic(`{e}`)
+    const now = 1_800_000_000
+    const body = `\{"order":"o-7","status":"paid"}`
+    const signed = headers(key, "msg_1", now, body.bytes())
+    assert (verify(delivered(body, signed), key, now + 10) catch _ => "") == "msg_1"
+    // Another body with the same headers: a changed message.
+    assert refused(delivered(`\{"order":"o-7","status":"refunded"}`, signed), key, now) == WebhookError.BadSignature
+    // The same request, sent again ten minutes later: a replay.
+    assert refused(delivered(body, signed), key, now + 600) == WebhookError.OutOfWindow
+    // Signed with another subscriber's secret.
+    const other = key_of(new_secret()) catch e => panic(`{e}`)
+    assert refused(delivered(body, headers(other, "msg_1", now, body.bytes())), key, now) == WebhookError.BadSignature
+    assert refused(delivered(body, []), key, now) == WebhookError.Missing(header: "webhook-id")
+}
+
+test "while a secret is rotated, either signature is accepted" {
+    const old = key_of(new_secret()) catch e => panic(`{e}`)
+    const fresh = key_of(new_secret()) catch e => panic(`{e}`)
+    const body = "{}"
+    const both = `{sign(old, "msg_2", 5, body.bytes())} {sign(fresh, "msg_2", 5, body.bytes())}`
+    const r = delivered(body, [Header(name: "webhook-id", value: "msg_2"), Header(name: "webhook-timestamp", value: "5"), Header(name: "webhook-signature", value: both)])
+    assert (verify(r, fresh, 5) catch _ => "") == "msg_2"
+    assert (verify(r, old, 5) catch _ => "") == "msg_2"
+}
+
+test "a GitHub delivery matches GitHub's sample" {
+    const key = "It's a Secret to Everybody".bytes()
+    const good = delivered("Hello, World!", [Header(name: "x-hub-signature-256", value: "sha256=757107ea0eb2509fc211221cce984b8a37570b6d7586c22c46f4379c8b043e17"), Header(name: "x-github-delivery", value: "d-1")])
+    assert (verify_github(good, key) catch _ => "") == "d-1"
+    const changed = delivered("Hello, World?", good.headers)
+    assert refused_github(changed, key) == WebhookError.BadSignature
+}
+
+test "a Stripe delivery is checked with its timestamp" {
+    const key = "whsec_test".bytes()
+    const body = `\{"id":"evt_1"}`
+    const at = 1_800_000_000
+    const v1 = apikey.hex(crypto.hmac_sha256(key, `{at}.{body}`.bytes()))
+    const r = delivered(body, [Header(name: "stripe-signature", value: `t={at},v1={v1}`)])
+    assert refused_stripe(r, key, at + 5) == none
+    assert refused_stripe(r, key, at + 301) == WebhookError.OutOfWindow
+    assert refused_stripe(delivered("{}", r.headers), key, at) == WebhookError.BadSignature
+}

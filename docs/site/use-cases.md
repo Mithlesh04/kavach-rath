@@ -62,6 +62,18 @@ Work that runs after the answer, with retries, and that is safe to run twice: ke
 
 - Read: [background jobs](../guide/10-background-jobs.md), the [jobs API](../../packages/jobs/README.md).
 
+## Tools for AI agents
+
+Your routes, served as tools that AI agents call over the Model Context Protocol (MCP). You name the routes; each call keeps the route's sign-in, roles, limits and input checks, and each caller sees only the tools it may call.
+
+- Read: [agent tools](../guide/12-agent-tools.md).
+
+## Webhooks
+
+Receive webhooks from Stripe, GitHub or any Standard Webhooks sender, with forged and replayed ones refused. Send your own, signed, retried as jobs, and never to an address on your own network.
+
+- Read: [webhooks](../guide/13-webhooks.md), the [auth API](../../packages/auth/README.md).
+
 ## Files and uploads
 
 Static files with safe paths, and uploads of any size streamed to disk, with their kind checked from their first bytes.

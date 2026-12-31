@@ -1,0 +1,35 @@
+// Item: rath.App.mcp
+// Category: attack
+// About: a route the app didn't name is no tool: calling it through the endpoint is refused with -32602, and it isn't listed.
+// Spec: guide 12, decision 0017
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.get, rath.App.delete, rath.request
+// expect output: 1
+// expect output: -32602
+
+use std.json
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type OrderId {
+    id: Int
+}
+
+fn find(input: OrderId, _: Ctx<NoState>) -> OrderId ! ApiError {
+    input
+}
+
+fn main() {
+    const app = rath.new()
+        .get("/orders/:id", find, public: true)
+        .delete("/orders/:id", find, public: true)
+        .mcp(["GET /orders/:id"])
+        .ready() catch e => panic(`{e}`)
+    const listed = json.parse(app.handle(rath.request("POST", "/mcp", body: `\{"jsonrpc":"2.0","id":1,"method":"tools/list"}`)).body.text() ?? "") catch _ => json.of(0)
+    print((listed["result"]["tools"].list() ?? []).len())
+    const r = app.handle(rath.request("POST", "/mcp", body: `\{"jsonrpc":"2.0","id":2,"method":"tools/call","params":\{"name":"delete_orders_id","arguments":\{"id":7}}}`))
+    const answer = json.parse(r.body.text() ?? "") catch _ => json.of(0)
+    print(answer["error"]["code"].int() ?? 0)
+}

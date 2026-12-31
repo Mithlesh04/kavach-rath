@@ -1,0 +1,19 @@
+// Item: rath.App.webhook
+// Category: edges
+// About: a webhook route takes only POST: a GET to it is 405.
+// Spec: readme rath
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.request
+// expect output: 405
+
+use std.http
+use auth.webhook
+use rath
+
+fn main() {
+    const key = webhook.key_of(webhook.new_secret()) catch e => panic(`{e}`)
+    const app = rath.new().webhook("/hooks", r => try webhook.verify(r, key, 0), (_, _, _) => http.text(200, "ok")).ready() catch e => panic(`{e}`)
+    print(app.handle(rath.request("GET", "/hooks")).status)
+}

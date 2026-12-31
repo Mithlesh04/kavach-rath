@@ -14,6 +14,7 @@ use openapi.{Operation}
 use signin
 use idempotency
 use throttle
+use mcp
 // The files that add App's, Auth's and Ctx's methods: used here, the
 // methods are there wherever the types are (Kavach's spec 2.5).
 use pipeline
@@ -126,7 +127,7 @@ pub(out) type AuthError = Missing | Invalid(reason: String) | Expired
 /// Why the app can't start: a bad or clashing route; a route whose path
 /// names a piece its input record has no field for; routes that need
 /// sign-in in an app with no `auth`; a public route that names roles; a
-/// CORS policy that is unsafe; or the address can't be listened on.
+/// CORS policy that is unsafe; an MCP tool that is no typed route; or the address can't be listened on.
 pub(out) type StartError =
     BadRoute(error: RouteError) |
     NoSuchField(pattern: String, name: String) |
@@ -134,6 +135,7 @@ pub(out) type StartError =
     PublicWithRoles(pattern: String) |
     PublicWithCallers(pattern: String) |
     BadCors(error: PolicyError) |
+    NoSuchTool(route: String) |
     Listen(error: NetError) |
     Serve(error: NetError)
 
@@ -152,6 +154,10 @@ pub(out) type Entry<S> {
     pub run: fn(Request, {String: String}, Ctx<S>) -> Response
     pub op: Operation
     pub documented: Bool = true
+    /// The MCP endpoint `App.mcp` adds.
+    pub mcp: Bool = false
+    /// A route `App.webhook` adds: proved by its signature, not sign-in.
+    pub webhook: Bool = false
 }
 
 /// A web app being put together, with `S` its shared state.
@@ -177,6 +183,7 @@ pub(out) type App<S> {
     attempts: throttle.Throttle
     compress_min: Int = 0
     dev_errors: Bool = false
+    tools: mcp.Tools? = none
 }
 
 /// A new app with shared state `state`: the database pool, clients and

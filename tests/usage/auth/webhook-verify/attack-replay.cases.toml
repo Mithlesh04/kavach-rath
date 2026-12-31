@@ -1,0 +1,27 @@
+schema = 1
+item = "auth.webhook.verify"
+category = "attack"
+about = "The same signed request checked {after} seconds after it was sent: {want}; past five minutes it is a replay."
+spec = "readme auth, decision 0018"
+since = "1.1.0"
+source = "ai"
+uses = "auth.webhook.headers, auth.webhook.key_of"
+template = '''
+use auth.webhook
+
+fn main() {
+    const key = webhook.key_of("whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw") catch e => panic(`{{e}}`)
+    const body = "{{}}".bytes()
+    const r = Request(method: "POST", path: "/", headers: webhook.headers(key, "msg_1", 1_000, body), body: body)
+    print(webhook.verify(r, key, 1_000 + {after}) catch e => `{{e}}`)
+}
+'''
+expect_output = ["{want}"]
+columns = ["after", "want"]
+rows = [
+  ["0", "msg_1"],
+  ["300", "msg_1"],
+  ["301", "OutOfWindow"],
+  ["-301", "OutOfWindow"],
+  ["86400", "OutOfWindow"],
+]

@@ -15,3 +15,5 @@ How to write a service with Rath. Each chapter is short and has code that matche
 | 9 | [Settings and data](09-settings-and-data.md) | Typed settings from the environment; PostgreSQL with typed rows; logs, traces and metrics |
 | 10 | [Background jobs](10-background-jobs.md) | Jobs with retries, safe to repeat, kept in your database with the change they are about |
 | 11 | [Running in production](11-production.md) | Building, settings, HTTPS, proxies, limits, stopping, health checks, a container, and a checklist for the first deploy |
+| 12 | [Agent tools](12-agent-tools.md) | Your routes as tools for AI agents (MCP), with their sign-in, roles and limits |
+| 13 | [Webhooks](13-webhooks.md) | Checking the webhooks you receive (replays, forged signatures), signing and sending your own safely |

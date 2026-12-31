@@ -2,11 +2,19 @@
 // routes, and raw routes for files, uploads and sockets.
 
 use std.json
+use problem
+use auth.webhook.{WebhookError}
 use contract.{Route}
 use input
 use openapi.{Operation}
 use typed
 use rath.{App, Ctx, Entry, Status}
+
+/// A webhook's answer: the handler's when `check` accepts the request.
+fn signed<S>(check: fn(Request) -> String ! WebhookError, handler: fn(Request, String, Ctx<S>) -> Response, r: Request, ctx: Ctx<S>) -> Response {
+    const id = check(r) catch _ => return problem.response(problem.of_status(401, detail: "The webhook's signature is not good.") with { instance: ctx.request_id })
+    handler(r, id, ctx)
+}
 
 extend<S> App<S> {
     /// `GET pattern` answered by `handler`. With `roles`, the user needs one
@@ -47,6 +55,17 @@ extend<S> App<S> {
     pub fn raw(self, method: String, pattern: String, handler: fn(Request, {String: String}, Ctx<S>) -> Response, public: Bool = false, roles: [String] = [], callers: [String] = []) -> App<S> {
         const op = Operation(method: method, pattern: pattern, public: public, status: 200, input: json.of(0), output: json.of(0), error: json.of(0))
         self.with_route(Entry(method: method, pattern: pattern, public: public, roles: roles, callers: callers, run: handler, op: op, documented: false))
+    }
+
+    /// `POST pattern` for webhooks from another service (decision 0018):
+    /// `check`, such as `webhook.verify` with the sender's key, proves who
+    /// sent each request, so it needs no sign-in, and its requests aren't
+    /// counted as attempts. When `check` fails, the answer is 401, and that
+    /// is counted. `handler` gets the request and the message id `check`
+    /// gave, to drop repeats. It is not in the API description.
+    pub fn webhook(self, pattern: String, check: fn(Request) -> String ! WebhookError, handler: fn(Request, String, Ctx<S>) -> Response) -> App<S> {
+        const op = Operation(method: "POST", pattern: pattern, public: true, status: 200, input: json.of(0), output: json.of(0), error: json.of(0))
+        self.with_route(Entry(method: "POST", pattern: pattern, public: true, roles: [], run: (r, _, ctx) => signed<S>(check, handler, r, ctx), op: op, documented: false, webhook: true))
     }
 
     /// The app with a route built by `rath.typed.entry<P, R, E, S>(…)`.

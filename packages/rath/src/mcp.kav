@@ -1,0 +1,260 @@
+// Agent tools from routes (decision 0017): the routes an app names served
+// as tools for AI agents over the Model Context Protocol (MCP), on one
+// endpoint that takes JSON-RPC by `POST`. A tool call becomes a request to
+// its route, sent through the app itself, so the route's sign-in, roles,
+// limits and input checks hold for an agent as for any other caller.
+
+use std.http
+use std.json
+use url
+use cors
+use openapi
+use openapi.{Operation}
+use signin
+use rath.{App, Ctx, Entry, StartError}
+
+/// The MCP versions this server speaks, newest first.
+pub const versions = ["2025-11-25", "2025-06-18", "2025-03-26"]
+
+/// The tools an app serves and where: set by `App.mcp`.
+pub type Tools {
+    pub path: String
+    pub routes: [String]
+    pub name: String
+}
+
+/// The name of a route as `App.mcp` lists it: `"GET /orders/:id"`.
+pub fn route_name(method: String, pattern: String) -> String
+    example route_name("GET", "/orders/:id") == "GET /orders/:id"
+{
+    `{method} {pattern}`
+}
+
+/// The version to answer `initialize` with: the client's when this server
+/// speaks it, otherwise the newest (the MCP spec's version negotiation).
+pub fn version_for(asked: String) -> String
+    example version_for("2025-06-18") == "2025-06-18"
+    example version_for("2024-11-05") == "2025-11-25"
+{
+    if versions.contains(asked) { asked } else { versions[0] }
+}
+
+/// An MCP tool's description of a route: its name (the OpenAPI operation
+/// id), what it does, its input schema, its output schema when that is an
+/// object (MCP asks for one), and hints that say whether it changes things.
+pub fn tool(op: Operation) -> Json
+    example tool(Operation(method: "GET", pattern: "/orders/:id", public: false, status: 200, input: json.of(0), output: json.of(0), error: json.of(0)))["name"] == json.of("get_orders_id")
+    example tool(Operation(method: "GET", pattern: "/a", public: false, status: 200, input: json.of(0), output: json.of(0), error: json.of(0)))["annotations"]["readOnlyHint"] == json.of(true)
+    example tool(Operation(method: "DELETE", pattern: "/a", public: false, status: 200, input: json.of(0), output: json.of(0), error: json.of(0)))["annotations"]["destructiveHint"] == json.of(true)
+    example tool(Operation(method: "POST", pattern: "/a", public: false, status: 200, input: json.of(0), output: json.of({"type": "string"}), error: json.of(0)))["outputSchema"].is_null()
+{
+    const input = if op.input["type"].text() == "object" { op.input } else { json.of({"type": json.of("object"), "properties": json.of({:})}) }
+    const summary = if op.summary.is_empty() { route_name(op.method, op.pattern) } else { op.summary }
+    let doc: {String: Json} = {
+        "name": json.of(openapi.operation_id(op.method, op.pattern)),
+        "title": json.of(summary),
+        "description": json.of(if op.description.is_empty() { summary } else { op.description }),
+        "inputSchema": input,
+        "annotations": json.of({
+            "readOnlyHint": json.of(op.method == "GET"),
+            "destructiveHint": json.of(op.method == "DELETE" or op.method == "PUT"),
+            "idempotentHint": json.of(op.method == "GET" or op.method == "PUT" or op.method == "DELETE"),
+            "openWorldHint": json.of(false),
+        }),
+    }
+    if op.output["type"].text() == "object" {
+        doc["outputSchema"] = op.output
+    }
+    json.of(doc)
+}
+
+/// A tool call's arguments as the route's request: the path with its named
+/// pieces filled in, then the query (`GET`, `DELETE`) or the JSON body
+/// (`POST`, `PUT`, `PATCH`) with the rest. `none` names a missing piece.
+pub fn call_parts(method: String, pattern: String, args: Json) -> CallParts
+    example call_parts("GET", "/orders/:id", json.of((id: 7))).path == "/orders/7"
+    example call_parts("GET", "/orders", json.of((page: 2, q: "a b"))).query == "page=2&q=a%20b"
+    example call_parts("POST", "/orders/:id/notes", json.of((id: "x/y", text: "hi"))).path == "/orders/x%2Fy/notes"
+    example call_parts("POST", "/orders/:id/notes", json.of((id: 1, text: "hi"))).body == `\{"text":"hi"}`
+    example call_parts("POST", "/ping", json.of({:})).body == ""
+    example call_parts("GET", "/orders/:id", json.of({:})).missing == "id"
+{
+    const given = args.object() ?? {:}
+    const named = openapi.names_in(pattern)
+    let pieces: [String] = []
+    for piece in pattern.split("/") {
+        if piece.starts_with(":") or piece.starts_with("*") {
+            const value = given.get(piece[1:]) ?? return CallParts(missing: piece[1:])
+            pieces.push(if piece.starts_with("*") { value_text(value).split("/").map(p => url.encode(p)).join("/") } else { url.encode(value_text(value)) })
+        } else {
+            pieces.push(piece)
+        }
+    }
+    let rest: {String: Json} = {:}
+    for (name, value) in given {
+        if not named.contains(name) {
+            rest[name] = value
+        }
+    }
+    const path = pieces.join("/")
+    if method == "POST" or method == "PUT" or method == "PATCH" {
+        return CallParts(path: path, body: if rest.is_empty() { "" } else { json.stringify(json.of(rest)) })
+    }
+    let pairs: [String] = []
+    for (name, value) in rest.to_list().sort_by(p => p.0) {
+        pairs.push(`{url.encode(name)}={url.encode(value_text(value))}`)
+    }
+    CallParts(path: path, query: pairs.join("&"))
+}
+
+/// The parts of a route's request made from a tool call.
+pub type CallParts {
+    pub path: String = ""
+    pub query: String = ""
+    pub body: String = ""
+    pub missing: String = ""
+}
+
+/// A JSON value as the text a path or query carries: text as it is, other
+/// values as JSON (`7`, `true`).
+fn value_text(value: Json) -> String
+    example value_text(json.of("a b")) == "a b"
+    example value_text(json.of(7)) == "7"
+{
+    value.text() ?? json.stringify(value)
+}
+
+/// A JSON-RPC answer to request `id`.
+fn reply(id: Json, result: Json) -> Response {
+    http.json_response(200, json.of({"jsonrpc": json.of("2.0"), "id": id, "result": result}))
+}
+
+/// A JSON-RPC error answer: `-32700` the body isn't JSON, `-32600` not a
+/// request, `-32601` no such method, `-32602` bad parameters.
+fn refusal(status: Int, id: Json, code: Int, message: String) -> Response {
+    http.json_response(status, json.of({"jsonrpc": json.of("2.0"), "id": id, "error": json.of({"code": json.of(code), "message": json.of(message)})}))
+}
+
+/// The headers of the request an agent's call sends to the route: the
+/// agent's own (its sign-in, its address's forwarding, its request id),
+/// without those that describe the MCP request's body or its answer.
+fn passed(headers: [Header], body: String) -> [Header]
+    example passed([Header(name: "authorization", value: "Bearer t"), Header(name: "content-type", value: "application/json")], "").len() == 2
+    example passed([Header(name: "idempotency-key", value: "k")], "{}").len() == 2
+{
+    const dropped = ["content-type", "content-length", "accept", "accept-encoding", "idempotency-key", "mcp-protocol-version", "mcp-session-id"]
+    let out = headers.filter(h => not dropped.contains(h.name))
+    out.push(Header(name: "accept", value: "application/json"))
+    if not body.is_empty() {
+        out.push(Header(name: "content-type", value: "application/json"))
+    }
+    out
+}
+
+extend<S> App<S> {
+    /// The app serving the routes named in `tools` (`"GET /orders/:id"`)
+    /// as MCP tools for AI agents, at `path`. Only the routes named are
+    /// served, each with its own sign-in, roles and limits. The endpoint
+    /// needs sign-in unless every tool's route is public, and `tools/list`
+    /// shows each caller only the tools it may call.
+    pub fn mcp(self, tools: [String], path: String = "/mcp", name: String = "") -> App<S>
+        require not tools.is_empty()
+        require path.starts_with("/") and not path.contains(":") and not path.contains("*")
+    {
+        const server = if name.is_empty() { self.title } else { name }
+        const at = Tools(path: path, routes: tools, name: server)
+        (self with { tools: at }).with_route(Entry(method: "POST", pattern: path, public: false, roles: [], run: (_, _, _) => http.text(500, ""),
+            op: Operation(method: "POST", pattern: path, public: false, status: 200, input: json.of(0), output: json.of(0), error: json.of(0)),
+            documented: false, mcp: true))
+    }
+
+    /// The entries with the MCP endpoint made public when every tool it
+    /// serves is, or why the tools can't be served: a name that is no
+    /// typed route of the app.
+    fn with_tools(self) -> [Entry<S>] ! StartError {
+        const at = self.tools ?? return self.entries
+        let all_public = true
+        for wanted in at.routes {
+            const e = self.entries.find(e => e.documented and route_name(e.method, e.pattern) == wanted) ?? fail StartError.NoSuchTool(route: wanted)
+            all_public = all_public and e.public
+        }
+        self.entries.map(e => if e.mcp { e with { public: all_public } } else { e })
+    }
+
+    /// The routes served as tools that `ctx`'s caller may call.
+    fn callable(self, ctx: Ctx<S>) -> [Entry<S>] {
+        const at = self.tools ?? return []
+        self.entries.filter(e => e.documented and at.routes.contains(route_name(e.method, e.pattern))
+            and (e.public or ctx.user.signed_in())
+            and (e.roles.is_empty() or e.roles.any(role => ctx.user.has(role)))
+            and (e.callers.is_empty() or signin.caller_ok(e.callers, ctx.user.via, ctx.request.client_cert)))
+    }
+
+    /// The answer to one MCP request: `initialize`, `ping`, `tools/list`
+    /// and `tools/call`; a notification or a client's answer gets 202.
+    fn mcp_answer(self, r: Request, ctx: Ctx<S>) -> Response {
+        // A page on another site must not reach a server on the user's own
+        // machine through the browser (DNS rebinding): MCP asks servers to
+        // check the origin.
+        if let origin = r.header("origin") {
+            const p = self.policy ?? return refusal(403, json.of(none), -32600, "requests from web pages need a CORS policy that allows their origin")
+            if not cors.allows(p, origin) {
+                return refusal(403, json.of(none), -32600, "this origin may not call the server")
+            }
+        }
+        if let v = r.header("mcp-protocol-version") {
+            if not versions.contains(v) {
+                return refusal(400, json.of(none), -32600, `MCP version {v} is not supported`)
+            }
+        }
+        const msg = json.parse(r.body.text() ?? "") catch _ => return refusal(400, json.of(none), -32700, "the body is not JSON")
+        if msg.object() == none or msg["jsonrpc"].text() != "2.0" {
+            return refusal(400, json.of(none), -32600, "not a JSON-RPC 2.0 message")
+        }
+        const id = msg["id"]
+        const method = msg["method"].text() ?? return Response(status: 202, headers: [], body: Bytes([]))
+        if id.is_null() {
+            return Response(status: 202, headers: [], body: Bytes([]))
+        }
+        match method {
+            "initialize" => reply(id, json.of({
+                "protocolVersion": json.of(version_for(msg["params"]["protocolVersion"].text() ?? "")),
+                "capabilities": json.of({"tools": json.of({"listChanged": json.of(false)})}),
+                "serverInfo": json.of({"name": json.of((self.tools ?? Tools(path: "", routes: [], name: "")).name), "version": json.of(self.version)}),
+            })),
+            "ping" => reply(id, json.of({:})),
+            "tools/list" => reply(id, json.of({"tools": json.of(self.callable(ctx).map(e => tool(e.op)))})),
+            "tools/call" => self.call_tool(r, ctx, id, msg["params"]),
+            _ => refusal(200, id, -32601, `no method {method}`),
+        }
+    }
+
+    /// The answer to `tools/call`: the route's answer, as text and, for a
+    /// JSON object, as structured content; `isError` when it failed.
+    fn call_tool(self, r: Request, ctx: Ctx<S>, id: Json, params: Json) -> Response {
+        const wanted = params["name"].text() ?? return refusal(200, id, -32602, "a tool call needs the tool's name")
+        const e = self.callable(ctx).find(e => openapi.operation_id(e.method, e.pattern) == wanted) ?? return refusal(200, id, -32602, `no tool {wanted}`)
+        const args = if params["arguments"].is_null() { json.of({:}) } else { params["arguments"] }
+        if args.object() == none {
+            return refusal(200, id, -32602, "a tool's arguments are an object")
+        }
+        const parts = call_parts(e.method, e.pattern, args)
+        if not parts.missing.is_empty() {
+            return refusal(200, id, -32602, `the tool needs {parts.missing}`)
+        }
+        const inner = r with { method: e.method, path: parts.path, query: parts.query, headers: passed(r.headers, parts.body), body: parts.body.bytes(), stream: none }
+        const answer = self.handle(inner)
+        const text = answer.body.text() ?? ""
+        let result: {String: Json} = {
+            "content": json.of([json.of({"type": json.of("text"), "text": json.of(text)})]),
+            "isError": json.of(answer.status >= 400),
+        }
+        if answer.status < 400 and e.op.output["type"].text() == "object" {
+            const doc = json.parse(text) catch _ => json.of(0)
+            if doc.object() != none {
+                result["structuredContent"] = doc
+            }
+        }
+        reply(id, json.of(result))
+    }
+}

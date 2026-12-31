@@ -35,6 +35,9 @@ Rath is secure by default: an app gets these protections without asking for them
 | A client choosing its trace, or tracing everything | Each request starts a trace of its own unless the app follows its gateway's |
 | One client pushing everyone out of a room | A room keeps at most 4 members with one key |
 | A bearer token in a log | `rath.bearer` gives it as a secret |
+| A forged or replayed webhook | `auth.webhook` checks signatures in constant time and refuses timestamps more than five minutes away; `app.webhook` counts refused ones as attempts |
+| A webhook address on the sender's own network (SSRF) | `webhook.target_ok` refuses plain HTTP, `localhost`, private, loopback and link-local addresses, and numbers that hide one; deliveries don't follow redirects |
+| An AI agent reaching more than it was given | `app.mcp` serves only the routes it names; each tool call goes through the route's sign-in, roles and limits; `tools/list` shows a caller only its own tools; a web page's request needs the CORS policy to allow its origin (DNS rebinding) |
 
 To check your own app, add one test that asserts `app.audit()` is empty: it sends the common attacks through the app ([guide chapter 8](docs/guide/08-testing.md#a-security-audit-in-one-line)).
 

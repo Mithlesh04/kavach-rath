@@ -1,0 +1,17 @@
+// Item: rath.App.mcp
+// Category: misuse
+// About: mcp with an empty list breaks its contract, require not tools.is_empty(): a compile error when the list is written.
+// Spec: readme rath
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const app = rath.new().mcp(["GET /orders/:id"])
+// expect compile error
+
+use rath
+
+fn main() {
+    const app = rath.new().mcp([])      // error: require
+    print(app.ready() catch _ => app)
+}

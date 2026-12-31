@@ -53,12 +53,6 @@ pub(out) fn end_session_cookie(cookie: String) -> String
     session.clear_cookie(cookie)
 }
 
-/// The user a request's session cookie names, when the cookie is good.
-pub fn session_user(r: Request, secret key: Bytes, cookie: String) -> User ! AuthError {
-    const (user, _) = try session_made(r, key, cookie)
-    user
-}
-
 /// The user a request's session cookie signs in, and when the session was
 /// made (seconds since 1970; 0 for a cookie that doesn't say).
 pub fn session_made(r: Request, secret key: Bytes, cookie: String) -> (User, Int) ! AuthError {

@@ -58,7 +58,7 @@ pub type Keys {
     }
 
     /// Keeps `answer` for the scope's repeats; a server error frees the key.
-    pub fn finish(self, scope: String, answer: Response, now: Int) {
+    pub fn finish(self, scope: String, answer: Response) {
         const _ = self.entries.update(all => {
             let fresh = all
             if answer.status >= 500 {
@@ -157,7 +157,7 @@ pub fn around(keys: Keys?, user: String, r: Request, now: Int, run: fn() -> Resp
     match k.claim(scope, fingerprint(r), now) {
         Claim.Run => {
             const answer = run()
-            k.finish(scope, answer, now)
+            k.finish(scope, answer)
             answer
         },
         Claim.Replay(response) => response,

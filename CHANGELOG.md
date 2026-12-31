@@ -2,6 +2,12 @@
 
 What changed in each version of Rath. Every package in this repository has the same version.
 
+## Unreleased
+
+- **Agent tools** ([decision 0017](docs/decisions/0017-agent-tools-from-routes.md), [guide chapter 12](docs/guide/12-agent-tools.md)): `app.mcp(["GET /orders/:id", …])` serves the routes it names as tools for AI agents over the Model Context Protocol. Each call goes through the app as a request to its route, so sign-in, roles, limits and input checks hold. `StartError` has a new variant, `NoSuchTool(route:)`.
+- **Webhooks** ([decision 0018](docs/decisions/0018-webhooks-both-ways.md), [guide chapter 13](docs/guide/13-webhooks.md)): `auth.webhook` signs and checks the Standard Webhooks format, checks GitHub's and Stripe's, and refuses addresses on the sender's own network (`target_ok`). `app.webhook(pattern, check, handler)` takes signed deliveries without sign-in or attempt counting; forged ones are 401 and counted.
+- **Fixes:** examples use time zones from no one country.
+
 ## 1.0.0 (2026-12-31)
 
 The first release, for Kavach 1.1.0.

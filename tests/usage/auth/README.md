@@ -45,6 +45,8 @@ Cases count hand-written files plus table rows; a matrix counts once.
 | [apikey-new-key-type](apikey-new-key-type/README.md) | type | 4 | `apikey.NewKey` (the folder name differs from `new_key`'s) |
 | [apikey-new-key](apikey-new-key/README.md) | function | 11 | `apikey.new_key` |
 | [apikey-check](apikey-check/README.md) | function | 13 | `apikey.check` |
+| [webhook-verify](webhook-verify/README.md) | function | 6 | `webhook.verify`: the published sample, replays refused |
+| [webhook-target-ok](webhook-target-ok/README.md) | function | 14 | `webhook.target_ok`: addresses on the sender's own network refused |
 
 ## Open questions
 

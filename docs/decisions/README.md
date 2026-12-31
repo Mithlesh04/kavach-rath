@@ -22,6 +22,8 @@ One file per important decision: what was decided, why, and what was rejected.
 | [0014](0014-usage-test-corpus.md) | Usage tests: every way to use every item, in Kavach's corpus format | Accepted |
 | [0015](0015-production-defaults.md) | Production defaults: attempt limits, a session check, own traces, room caps, a secret bearer token | Accepted |
 | [0016](0016-documentation-site.md) | A documentation site built from the docs, on GitHub Pages | Accepted |
+| [0017](0017-agent-tools-from-routes.md) | Agent tools from routes: the routes an app names served over MCP, each call through the app | Accepted |
+| [0018](0018-webhooks-both-ways.md) | Webhooks both ways: signatures in `auth.webhook`, `app.webhook` routes, deliveries as jobs | Accepted |
 
 ## Template
 

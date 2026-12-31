@@ -1,0 +1,33 @@
+schema = 1
+item = "auth.webhook.target_ok"
+category = "attack"
+about = "target_ok({url}) is {want}: a sender may post only to public HTTPS addresses."
+spec = "readme auth, guide 13"
+since = "1.1.0"
+source = "ai"
+uses = ""
+template = '''
+use auth.webhook
+
+fn main() {
+    print(webhook.target_ok("{url}"))
+}
+'''
+expect_output = ["{want}"]
+columns = ["url", "want"]
+rows = [
+  ["https://hooks.example.com/in", "true"],
+  ["https://203.0.113.9:8443/in", "true"],
+  ["http://hooks.example.com/in", "false"],
+  ["https://localhost/", "false"],
+  ["https://api.localhost/", "false"],
+  ["https://printer.local/", "false"],
+  ["https://169.254.169.254/latest/meta-data", "false"],
+  ["https://127.0.0.1/", "false"],
+  ["https://192.168.0.1/", "false"],
+  ["https://100.64.0.1/", "false"],
+  ["https://[::1]/", "false"],
+  ["https://2130706433/", "false"],
+  ["https://0177.0.0.1/", "false"],
+  ["https://user:pw@hooks.example.com/", "false"],
+]

@@ -1,0 +1,213 @@
+// Webhooks, both ways (decision 0018). Sending: each delivery signed in
+// the Standard Webhooks format (`webhook-id`, `webhook-timestamp`,
+// `webhook-signature`), to an address checked first. Receiving: a request's
+// signature checked in constant time, and refused outside a five-minute
+// window, so a recorded request can't be sent again later. GitHub's and
+// Stripe's formats are checked too.
+
+use std.crypto
+use std.base64
+use apikey
+
+/// Why a webhook's request is refused: a header it lacks, one that doesn't
+/// read, a signature that isn't the sender's, or a timestamp outside the
+/// window (a replay, or a sender's clock far off).
+pub(out) type WebhookError =
+    Missing(header: String) |
+    Malformed(header: String) |
+    BadSignature |
+    OutOfWindow
+
+/// How far, in seconds, a timestamp may be from now: five minutes.
+pub(out) const window = 300
+
+/// A new signing secret for one subscriber: `whsec_` and 32 random bytes in
+/// base64. Shown to the subscriber once; the sender keeps it to sign with.
+pub(out) fn new_secret() -> String
+    ensure result.starts_with("whsec_") and result.len() == 50
+{
+    const bytes = crypto.random_bytes(32) catch _ => panic("the system gave no random bytes")
+    `whsec_{base64.encode(bytes)}`
+}
+
+/// The key a `whsec_` secret holds.
+pub(out) fn key_of(text: String) -> secret Bytes ! WebhookError
+    example (key_of("whsec_AAAA") catch _ => Bytes([1])).len() == 3
+    example key_of("AAAA") fails WebhookError.Malformed(header: "secret")
+{
+    if not text.starts_with("whsec_") {
+        fail WebhookError.Malformed(header: "secret")
+    }
+    base64.decode(text[6:]) catch _ => fail WebhookError.Malformed(header: "secret")
+}
+
+/// The `webhook-signature` value of a message: `v1,` and the HMAC-SHA-256
+/// of `id.timestamp.body`, in base64.
+pub(out) fn sign(secret key: Bytes, id: String, timestamp: Int, body: Bytes) -> String
+    example sign("k".bytes(), "msg_1", 1, "{}".bytes()).starts_with("v1,")
+    example sign("k".bytes(), "msg_1", 1, "{}".bytes()).len() == 47
+{
+    `v1,{base64.encode(crypto.hmac_sha256(key, `{id}.{timestamp}.`.bytes() + body))}`
+}
+
+/// The three headers a delivery sends, for the message `id` (the same on
+/// every retry, so the receiver can drop repeats) sent at `timestamp`
+/// (seconds since 1970).
+pub(out) fn headers(secret key: Bytes, id: String, timestamp: Int, body: Bytes) -> [Header]
+    require not id.is_empty() and not id.contains(".") and not id.contains(" ")
+    example headers("k".bytes(), "msg_1", 7, Bytes([])).len() == 3
+{
+    [
+        Header(name: "webhook-id", value: id),
+        Header(name: "webhook-timestamp", value: `{timestamp}`),
+        Header(name: "webhook-signature", value: sign(key, id, timestamp, body)),
+    ]
+}
+
+/// The message id of a request signed with `key` in the Standard Webhooks
+/// format, when its signature is good and its timestamp within `window`
+/// of `now`. Keep the ids seen for ten minutes to drop repeats.
+pub(out) fn verify(r: Request, secret key: Bytes, now: Int) -> String ! WebhookError {
+    const id = r.header("webhook-id") ?? fail WebhookError.Missing(header: "webhook-id")
+    const stamp = r.header("webhook-timestamp") ?? fail WebhookError.Missing(header: "webhook-timestamp")
+    const given = r.header("webhook-signature") ?? fail WebhookError.Missing(header: "webhook-signature")
+    const at = seconds(stamp) ?? fail WebhookError.Malformed(header: "webhook-timestamp")
+    if (now - at).abs() > window {
+        fail WebhookError.OutOfWindow
+    }
+    const wanted = sign(key, id, at, r.body)
+    // Several signatures, space-separated, while a secret is rotated.
+    for one in given.split(" ") {
+        if one.starts_with("v1,") and crypto.equal(one.bytes(), wanted.bytes()) {
+            return id
+        }
+    }
+    fail WebhookError.BadSignature
+}
+
+/// The delivery id of a request GitHub signed with `key`
+/// (`x-hub-signature-256`). GitHub sends no timestamp, so keep the
+/// delivery ids seen (`x-github-delivery`) to drop repeats.
+pub(out) fn verify_github(r: Request, secret key: Bytes) -> String ! WebhookError {
+    const given = r.header("x-hub-signature-256") ?? fail WebhookError.Missing(header: "x-hub-signature-256")
+    const wanted = `sha256={apikey.hex(crypto.hmac_sha256(key, r.body))}`
+    if not crypto.equal(given.lower().bytes(), wanted.bytes()) {
+        fail WebhookError.BadSignature
+    }
+    r.header("x-github-delivery") ?? ""
+}
+
+/// Whether a request Stripe signed (`stripe-signature: t=…,v1=…`) is good:
+/// `key` is the endpoint's whole secret, `whsec_…`, as bytes, and its
+/// timestamp must be within `window` of `now`.
+pub(out) fn verify_stripe(r: Request, secret key: Bytes, now: Int) ! WebhookError {
+    const given = r.header("stripe-signature") ?? fail WebhookError.Missing(header: "stripe-signature")
+    let at: Int? = none
+    let signatures: [String] = []
+    for part in given.split(",") {
+        const piece = part.trim()
+        if piece.starts_with("t=") {
+            at = seconds(piece[2:])
+        } else if piece.starts_with("v1=") {
+            signatures.push(piece[3:].lower())
+        }
+    }
+    const stamp = at ?? fail WebhookError.Malformed(header: "stripe-signature")
+    if (now - stamp).abs() > window {
+        fail WebhookError.OutOfWindow
+    }
+    const wanted = apikey.hex(crypto.hmac_sha256(key, `{stamp}.`.bytes() + r.body))
+    if not signatures.any(s => crypto.equal(s.bytes(), wanted.bytes())) {
+        fail WebhookError.BadSignature
+    }
+}
+
+/// A timestamp's seconds: digits only, at most 12 of them.
+fn seconds(text: String) -> Int?
+    example seconds("1614265330") == 1614265330
+    example seconds("-5") == none
+    example seconds("1e9") == none
+{
+    if text.is_empty() or text.len() > 12 or not text.chars().all(c => "0123456789".contains(`{c}`)) {
+        return none
+    }
+    Int(text) catch _ => none
+}
+
+/// Whether a subscriber's `url` may be sent webhooks: `https://`, no
+/// user name or password, and a host that names no machine of the
+/// sender's own network. Refused: `localhost` and `.localhost`, `.local`,
+/// `.internal`, IPv4 addresses that are private, loopback, link-local
+/// (the cloud's metadata at 169.254.169.254) or shared, every IPv6
+/// address written out, and numbers that aren't plain dotted addresses
+/// (`2130706433`, `0x7f.1`). A host name that resolves to such an address
+/// isn't caught (decision 0018).
+pub(out) fn target_ok(url: String) -> Bool
+    example target_ok("https://hooks.example.com/in")
+    example target_ok("https://203.0.113.9:8443/in")
+    example not target_ok("http://hooks.example.com/in")
+    example not target_ok("https://localhost/in")
+    example not target_ok("https://169.254.169.254/latest")
+    example not target_ok("https://10.1.2.3/")
+    example not target_ok("https://172.20.0.1/")
+    example not target_ok("https://[::1]/")
+    example not target_ok("https://2130706433/")
+    example not target_ok("https://0x7f.1/")
+    example not target_ok("https://user@hooks.example.com/")
+    example not target_ok("https://hooks.internal/")
+{
+    if not url.starts_with("https://") {
+        return false
+    }
+    let rest = url[8:]
+    for stop in ["/", "?", "#"] {
+        if let i = rest.index_of(stop) {
+            rest = rest[:i]
+        }
+    }
+    if rest.is_empty() or rest.contains("@") or rest.starts_with("[") {
+        return false
+    }
+    const named = (if let i = rest.index_of(":") { rest[:i] } else { rest }).lower()
+    const host = if named.ends_with(".") { named[:#1] } else { named }
+    if host == "localhost" or [".localhost", ".local", ".internal"].any(end => host.ends_with(end)) {
+        return false
+    }
+    const labels = host.split(".")
+    const last = labels[#1]
+    if not last.is_empty() and (last.chars().all(c => "0123456789".contains(`{c}`)) or last.starts_with("0x")) {
+        return public_ipv4(labels)
+    }
+    not host.is_empty()
+}
+
+/// Whether four labels are a plain dotted IPv4 address outside the
+/// private, loopback, link-local, shared and reserved ranges.
+fn public_ipv4(labels: [String]) -> Bool
+    example public_ipv4(["203", "0", "113", "9"])
+    example not public_ipv4(["192", "168", "1", "1"])
+    example not public_ipv4(["127", "0", "0", "01"])
+{
+    if labels.len() != 4 {
+        return false
+    }
+    let n: [Int] = []
+    for label in labels {
+        if label.is_empty() or label.len() > 3 or (label.len() > 1 and label.starts_with("0")) {
+            return false
+        }
+        const v = seconds(label) ?? return false
+        if v > 255 {
+            return false
+        }
+        n.push(v)
+    }
+    const private = n[0] == 0 or n[0] == 10 or n[0] == 127 or n[0] >= 224 or
+        (n[0] == 169 and n[1] == 254) or
+        (n[0] == 172 and n[1] >= 16 and n[1] <= 31) or
+        (n[0] == 192 and n[1] == 168) or
+        (n[0] == 100 and n[1] >= 64 and n[1] <= 127) or
+        (n[0] == 192 and n[1] == 0 and n[2] == 0) or
+        (n[0] == 198 and (n[1] == 18 or n[1] == 19))
+    not private
+}

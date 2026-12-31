@@ -56,6 +56,24 @@ const claims = try oidc.check_id_token(id_token, keys, "https://id.example.com",
 
 `jwk.read_set` reads RSA (RS256, PS256; no `alg` means RS256), EC P-256 and Ed25519 keys, and names the ones it skips, such as RSA keys under 2048 bits. Its tests check tokens signed by another implementation (Python's cryptography package). `discovery.read_provider(text, issuer)` reads a provider's settings from the document at `discovery.well_known(issuer)`: the issuer must match exactly (against mix-up attacks), the endpoints must be https (or `http://localhost`), and the provider must offer the code flow and PKCE with S256. These pieces are pure: fetching the documents and exchanging the code are calls to the provider, which `app.auth_oidc(…)` makes ([rath/src/sso.kav](../rath/src/sso.kav), [decision 0011](../../docs/decisions/0011-single-sign-on-in-the-framework.md)).
 
+## Webhooks (`auth.webhook`)
+
+```kavach
+use auth.webhook
+
+const id = try webhook.verify(r, key, now)                  // a Standard Webhooks request; its message id
+const signed = webhook.headers(key, "msg_1", now, body)     // the headers of a delivery you send
+webhook.target_ok("https://hooks.example.com/in")           // false for localhost, 10.0.0.5, 169.254.169.254
+```
+
+| Attack | What the checks do |
+|---|---|
+| A forged or changed request | `BadSignature`, compared in constant time |
+| A recorded request sent again later | `OutOfWindow` past five minutes; drop repeats by message id within them |
+| A subscriber's address on the sender's own network (SSRF) | `target_ok` is false |
+
+`verify_github` and `verify_stripe` check those senders' formats. With Rath, `app.webhook(pattern, check, handler)` ([decision 0018](../../docs/decisions/0018-webhooks-both-ways.md)).
+
 ## API keys (`auth.apikey`)
 
 ```kavach
@@ -73,6 +91,7 @@ Only the hash is stored, so a leaked database leaks no keys. The prefix lets sec
 | [src/jwt.kav](src/jwt.kav) | Signed tokens |
 | [src/session.kav](src/session.kav) | Sealed values, `set-cookie`, reading cookies |
 | [src/apikey.kav](src/apikey.kav) | API keys |
+| [src/webhook.kav](src/webhook.kav), [src/webhook.test.kav](src/webhook.test.kav) | Webhook signatures, both ways, and safe addresses to send to; checked against the formats' published samples |
 | [src/jwk.kav](src/jwk.kav), [src/oidc.kav](src/oidc.kav) | Key sets; single sign-on |
 | [src/discovery.kav](src/discovery.kav), [src/discovery.test.kav](src/discovery.test.kav) | A provider's settings, checked; another issuer, plain http and no PKCE refused |
 | [src/jwk.test.kav](src/jwk.test.kav) | RSA key sets and tokens from another implementation; small keys and changed tokens refused |

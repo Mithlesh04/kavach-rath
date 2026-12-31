@@ -1,0 +1,25 @@
+// Item: rath.App.webhook
+// Category: basic
+// About: a delivery signed with the sender's key reaches the handler with its message id, without sign-in.
+// Spec: guide 13, readme rath
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.webhook.verify, auth.webhook.headers, auth.webhook.key_of, auth.webhook.new_secret
+// expect output: 200
+// expect output: paid msg_1
+
+use std.http
+use auth.webhook
+use rath
+
+fn main() {
+    const key = webhook.key_of(webhook.new_secret()) catch e => panic(`{e}`)
+    const app = rath.new()
+        .webhook("/hooks", r => try webhook.verify(r, key, 1_800_000_000), (r, id, _) => http.text(200, `paid {id}`))
+        .ready() catch e => panic(`{e}`)
+    const body = `\{"status":"paid"}`
+    const r = app.handle(Request(method: "POST", path: "/hooks", headers: webhook.headers(key, "msg_1", 1_800_000_000, body.bytes()), body: body.bytes()))
+    print(r.status)
+    print(r.body.text() ?? "")
+}

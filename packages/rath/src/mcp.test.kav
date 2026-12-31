@@ -1,0 +1,153 @@
+// Agent tools (decision 0017): an agent's session through the app, and the
+// attacks it refuses: tools it may not see, routes it wasn't given, other
+// sites, and versions it doesn't speak.
+
+use rath
+use rath.{ApiError, AuthError, Ctx, NoState, StartError, User}
+
+type OrderId {
+    id: Int
+}
+
+type Order {
+    id: Int
+    item: String
+    owner: String
+}
+
+type NewOrder {
+    item: String
+    qty: Int
+
+    invariant qty > 0
+}
+
+type Refund {
+    id: Int
+}
+
+/// Finds an order by its id.
+fn find_order(input: OrderId, ctx: Ctx<NoState>) -> Order ! ApiError {
+    if input.id != 7 {
+        fail ApiError.NotFound
+    }
+    Order(id: 7, item: "muffin", owner: ctx.user.id)
+}
+
+/// Places an order.
+fn place_order(input: NewOrder, ctx: Ctx<NoState>) -> Order ! ApiError {
+    Order(id: 8, item: input.item, owner: ctx.user.id)
+}
+
+fn refund(input: Refund, _: Ctx<NoState>) -> Refund ! ApiError {
+    input
+}
+
+fn check_token(r: Request, _: NoState) -> User ! AuthError {
+    const token = reveal(rath.bearer(r) ?? fail AuthError.Missing)
+    match token {
+        "t-anna" => User(id: "anna"),
+        "t-liam" => User(id: "liam", roles: ["support"]),
+        _ => fail AuthError.Invalid(reason: "unknown token"),
+    }
+}
+
+fn shop() -> App<NoState> {
+    rath.new()
+        .auth(check_token)
+        .get("/orders/:id", find_order)
+        .post("/orders", place_order, status: 201)
+        .post("/refunds", refund, roles: ["support"])
+        .delete("/orders/:id", find_order)
+        .mcp(["GET /orders/:id", "POST /orders", "POST /refunds"], name: "shop")
+        .ready() catch e => panic(`{e}`)
+}
+
+/// An MCP message from the caller of `token`.
+fn rpc(body: String, token: String = "t-anna", headers: [Header] = []) -> Request {
+    rath.request("POST", "/mcp", body: body, token: token, headers: headers)
+}
+
+fn result(r: Response) -> Json {
+    (json.parse(r.body.text() ?? "") catch _ => json.of(0))["result"]
+}
+
+fn error_code(r: Response) -> Int {
+    (json.parse(r.body.text() ?? "") catch _ => json.of(0))["error"]["code"].int() ?? 0
+}
+
+fn call(name: String, args: String, token: String = "t-anna") -> Response {
+    shop().handle(rpc(`\{"jsonrpc":"2.0","id":3,"method":"tools/call","params":\{"name":"{name}","arguments":{args}}}`, token: token))
+}
+
+test "an agent starts a session, lists the tools and calls one" {
+    const app = shop()
+    const hello = app.handle(rpc(`\{"jsonrpc":"2.0","id":1,"method":"initialize","params":\{"protocolVersion":"2025-06-18","capabilities":\{},"clientInfo":\{"name":"t","version":"1"}}}`))
+    assert hello.status == 200
+    assert result(hello)["protocolVersion"] == json.of("2025-06-18")
+    assert result(hello)["serverInfo"]["name"] == json.of("shop")
+    assert app.handle(rpc(`\{"jsonrpc":"2.0","method":"notifications/initialized"}`)).status == 202
+    const listed = result(app.handle(rpc(`\{"jsonrpc":"2.0","id":2,"method":"tools/list"}`)))["tools"].list() ?? []
+    assert listed.map(t => t["name"].text() ?? "") == ["get_orders_id", "post_orders"]
+    assert listed[0]["description"] == json.of("Finds an order by its id.")
+    assert listed[0]["outputSchema"]["type"] == json.of("object")
+    const found = result(call("get_orders_id", `\{"id":7}`))
+    assert found["isError"] == json.of(false)
+    assert found["structuredContent"]["owner"] == json.of("anna")
+    const placed = result(call("post_orders", `\{"item":"soda","qty":2}`))
+    assert placed["structuredContent"]["item"] == json.of("soda")
+}
+
+test "a tool call is checked as a request to its route" {
+    const missing = result(call("get_orders_id", `\{"id":9}`))
+    assert missing["isError"] == json.of(true)
+    assert (missing["content"][0]["text"].text() ?? "").contains("NotFound")
+    // The route's input checks hold: the invariant, and unknown fields.
+    assert result(call("post_orders", `\{"item":"soda","qty":0}`))["isError"] == json.of(true)
+    assert result(call("post_orders", `\{"item":"soda","qty":1,"price":0}`))["isError"] == json.of(true)
+    assert error_code(call("get_orders_id", `\{}`)) == -32602
+}
+
+test "an agent sees and calls only the tools its caller may" {
+    const app = shop()
+    const for_liam = result(app.handle(rpc(`\{"jsonrpc":"2.0","id":2,"method":"tools/list"}`, token: "t-liam")))["tools"].list() ?? []
+    assert for_liam.len() == 3
+    assert error_code(call("post_refunds", `\{"id":7}`)) == -32602
+    assert result(call("post_refunds", `\{"id":7}`, token: "t-liam"))["isError"] == json.of(false)
+    // A route the app didn't name is no tool, whoever asks.
+    assert error_code(call("delete_orders_id", `\{"id":7}`, token: "t-liam")) == -32602
+}
+
+test "the endpoint needs sign-in, and refuses other sites and unknown versions" {
+    const app = shop()
+    assert app.handle(rpc(`\{"jsonrpc":"2.0","id":1,"method":"ping"}`, token: "")).status == 401
+    assert app.handle(rpc(`\{"jsonrpc":"2.0","id":1,"method":"ping"}`, headers: [Header(name: "origin", value: "https://evil.example")])).status == 403
+    const allowed = shop().cors(cors.Policy(origins: ["https://shop.example.com"])).ready() catch e => panic(`{e}`)
+    assert allowed.handle(rpc(`\{"jsonrpc":"2.0","id":1,"method":"ping"}`, headers: [Header(name: "origin", value: "https://shop.example.com")])).status == 200
+    assert app.handle(rpc(`\{"jsonrpc":"2.0","id":1,"method":"ping"}`, headers: [Header(name: "mcp-protocol-version", value: "1999-01-01")])).status == 400
+    assert error_code(app.handle(rpc("not json"))) == -32700
+    assert error_code(app.handle(rpc(`\{"jsonrpc":"2.0","id":1,"method":"resources/list"}`))) == -32601
+    assert app.handle(rath.request("GET", "/mcp", token: "t-anna")).status == 405
+}
+
+test "an app can't serve a tool that is no typed route" {
+    const bad = rath.new().auth(check_token).get("/orders/:id", find_order).mcp(["GET /orders"])
+    let refused = false
+    const _ = bad.ready() catch e => {
+        assert e == StartError.NoSuchTool(route: "GET /orders")
+        refused = true
+        bad
+    }
+    assert refused
+}
+
+test "the endpoint is public when every tool is" {
+    const open = rath.new().get("/orders/:id", find_order, public: true).mcp(["GET /orders/:id"]).ready() catch e => panic(`{e}`)
+    const r = open.handle(rath.request("POST", "/mcp", body: `\{"jsonrpc":"2.0","id":1,"method":"tools/list"}`))
+    assert r.status == 200
+    assert (result(r)["tools"].list() ?? []).len() == 1
+}
+
+test "the app's own audit finds nothing to report on the endpoint" {
+    assert shop().audit().is_empty()
+}

@@ -12,6 +12,7 @@ How to use it is in the [guide](../../docs/guide/README.md); how it works is in 
 | `App.get / post / put / patch / delete(pattern, handler, public: false, roles: [])` | A typed route; `post` also takes `status:`; with `roles`, the user needs one of them; with `callers`, only those services may call it |
 | `App.serve(route, handler, public: false, status: 200, roles: [], callers: [])` | A contract route (package `contract`), answered by `handler` |
 | `App.with_route(entry)` | A route built by hand with `rath.typed.entry<P, R, E, S>(…)` |
+| `App.webhook(pattern, check, handler)` | A public `POST` route for webhooks ([decision 0018](../../docs/decisions/0018-webhooks-both-ways.md)): `check(request) -> String ! WebhookError` (such as `webhook.verify`) proves the sender and gives the message id; `handler(request, id, ctx) -> Response`. Its requests aren't counted as attempts; a refused one is 401, and counted |
 | `App.raw(method, pattern, handler, public: false, roles: [], callers: [])` | A route over the raw request: files, uploads, WebSockets |
 | `App.auth(check)` | Who a request is from: `fn(Request, S) -> User ! AuthError` |
 | `App.auth_jwt(keys, issuer, audience)` | Sign-in with bearer JWTs (package `auth`): `sub` is the user, `roles` the roles |
@@ -21,6 +22,7 @@ How to use it is in the [guide](../../docs/guide/README.md); how it works is in 
 | `App.trace(follow: Bool)` | Whether a request continues its caller's W3C trace, as services behind your gateway should, or starts a new one (the default, so a client can't choose its trace; decision 0015) |
 | `App.cors(policy)` | Cross-origin calls from browsers (package `cors`) |
 | `App.docs(path, public: false, title:, version:)` | Swagger UI at `path`, OpenAPI at `path/openapi.json` |
+| `App.mcp(tools, path: "/mcp", name: "")` | The routes named in `tools` (`"GET /orders/:id"`) served as MCP tools for AI agents ([decision 0017](../../docs/decisions/0017-agent-tools-from-routes.md)): each call goes through the app as a request to its route, so its sign-in, roles and limits hold; `tools/list` shows each caller only the tools it may call |
 | `App.limits(limits)` | Kavach `ServeLimits` for every client |
 | `App.rate_limit(limit, by: throttle.By.User)` | A token bucket per signed-in user, per API key header (`By.Header(name:)`), or per client address (`By.Address(proxies: [...])`, believing `x-forwarded-for` only from the proxies listed): 429 with `retry-after`, `RateLimit` headers on every answer. IPv6 clients count by their /64. At most 100,000 buckets are kept, so a flood of new names can't fill memory |
 | `App.idempotency(seconds: 86_400)` | A repeated `POST`/`PATCH` with the same `idempotency-key` gets the first answer (`idempotent-replayed: true`); the key with another body is 422, while the first still runs 409. At most 100,000 keys are kept: past that, expired ones make room, and with none expired a new key gets 503 with `retry-after` |
@@ -46,7 +48,8 @@ How to use it is in the [guide](../../docs/guide/README.md); how it works is in 
 | File | What |
 |---|---|
 | [src/lib.kav](src/lib.kav) | The public types: `App`, `Ctx`, `User`, errors; helpers |
-| [src/routes.kav](src/routes.kav) | `App`'s route methods: `get`, `post`, …, `serve`, `raw` |
+| [src/routes.kav](src/routes.kav), [src/routes.test.kav](src/routes.test.kav) | `App`'s route methods: `get`, `post`, …, `serve`, `raw`, `webhook`; webhooks from one sender, and forged ones, tested |
+| [src/mcp.kav](src/mcp.kav), [src/mcp.test.kav](src/mcp.test.kav) | `App.mcp`: routes as MCP tools for AI agents; an agent's session and the attacks it refuses tested |
 | [src/setup.kav](src/setup.kav) | `App`'s setup: sign-in (`auth_oidc` too), CORS, docs, TLS, limits, tracing, compression |
 | [src/pipeline.kav](src/pipeline.kav), [src/pipeline.test.kav](src/pipeline.test.kav) | `ready`, `handle`, `run` and `audit`: the request pipeline; deadlines, trace context, HEAD and compression tested |
 | [src/signon.kav](src/signon.kav) | Single sign-on's two routes |

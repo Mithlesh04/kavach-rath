@@ -1,0 +1,22 @@
+// Item: auth.webhook.verify
+// Category: basic
+// About: the Standard Webhooks sample request is accepted, with its message id.
+// Spec: readme auth, decision 0018
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Uses: auth.webhook.key_of
+// expect output: msg_p5jXN8AQM9LWM0D4loKWxJek
+
+use auth.webhook
+
+fn main() {
+    const key = webhook.key_of("whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw") catch e => panic(`{e}`)
+    const body = `\{"test": 2432232314}`
+    const r = Request(method: "POST", path: "/", body: body.bytes(), headers: [
+        Header(name: "webhook-id", value: "msg_p5jXN8AQM9LWM0D4loKWxJek"),
+        Header(name: "webhook-timestamp", value: "1614265330"),
+        Header(name: "webhook-signature", value: "v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE="),
+    ])
+    print(webhook.verify(r, key, 1614265330) catch e => `{e}`)
+}

@@ -1,0 +1,38 @@
+// Item: rath.App.mcp
+// Category: basic
+// About: an agent lists the one tool named and calls it; the answer is the route's, as structured content.
+// Spec: guide 12, readme rath
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.get, rath.request
+// expect output: get_orders_id
+// expect output: muffin
+
+use std.json
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type OrderId {
+    id: Int
+}
+
+type Order {
+    id: Int
+    item: String
+}
+
+/// Finds an order.
+fn find(input: OrderId, _: Ctx<NoState>) -> Order ! ApiError {
+    Order(id: input.id, item: "muffin")
+}
+
+fn main() {
+    const app = rath.new().get("/orders/:id", find, public: true).mcp(["GET /orders/:id"]).ready() catch e => panic(`{e}`)
+    const listed = app.handle(rath.request("POST", "/mcp", body: `\{"jsonrpc":"2.0","id":1,"method":"tools/list"}`))
+    const tools = json.parse(listed.body.text() ?? "") catch _ => json.of(0)
+    print(tools["result"]["tools"][0]["name"].text() ?? "")
+    const called = app.handle(rath.request("POST", "/mcp", body: `\{"jsonrpc":"2.0","id":2,"method":"tools/call","params":\{"name":"get_orders_id","arguments":\{"id":7}}}`))
+    const result = json.parse(called.body.text() ?? "") catch _ => json.of(0)
+    print(result["result"]["structuredContent"]["item"].text() ?? "")
+}

@@ -1,0 +1,46 @@
+// Webhook routes (decision 0018): a signed delivery reaches its handler
+// without sign-in, however many come from one sender; forged ones are
+// refused and counted as attempts.
+
+use std.http
+use auth.webhook
+use rath
+use rath.{NoState}
+
+const now = 1_800_000_000
+
+fn hooks(secret key: Bytes) -> App<NoState> {
+    rath.new()
+        .webhook("/hooks/payments", r => try webhook.verify(r, key, now), (r, id, _) => http.text(200, `got {id}`))
+        .ready() catch e => panic(`{e}`)
+}
+
+fn delivery(secret key: Bytes, id: String, peer: String = "203.0.113.5:4000") -> Request
+    require id.starts_with("msg_") and not id.contains(".") and not id.contains(" ")
+{
+    const body = `\{"payment":"p-1","status":"paid"}`
+    Request(method: "POST", path: "/hooks/payments", headers: webhook.headers(key, id, now, body.bytes()), body: body.bytes(), peer: peer)
+}
+
+test "a signed delivery reaches its handler, many times from one sender" {
+    const key = webhook.key_of(webhook.new_secret()) catch e => panic(`{e}`)
+    const app = hooks(key)
+    // More than the attempt limit's burst of 10, all from one address.
+    for i in 0..15 {
+        const r = app.handle(delivery(key, `msg_{i}`))
+        assert r.status == 200
+        assert (r.body.text() ?? "") == `got msg_{i}`
+    }
+}
+
+test "forged deliveries are refused and counted as attempts" {
+    const key = webhook.key_of(webhook.new_secret()) catch e => panic(`{e}`)
+    const forger = webhook.key_of(webhook.new_secret()) catch e => panic(`{e}`)
+    const app = hooks(key)
+    let statuses: [Int] = []
+    for i in 0..12 {
+        statuses.push(app.handle(delivery(forger, `msg_{i}`, peer: "198.51.100.9:5000")).status)
+    }
+    assert statuses[0] == 401
+    assert statuses[#1] == 429
+}
