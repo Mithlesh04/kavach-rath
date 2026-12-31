@@ -174,8 +174,8 @@ Never put a secret in a URL, a query string or a log line. Keep `.env` out of gi
 Grant each dependency only what it needs:
 
 ```toml
-rath = { git = "https://github.com/Mithlesh04/kavach-rath", dir = "packages/rath", can = ["Net"] }
-cors = { git = "https://github.com/Mithlesh04/kavach-rath", dir = "packages/cors" }   # pure: nothing granted
+rath = { git = "https://github.com/Mithlesh04/kavach-rath", tag = "v1.0.0", dir = "packages/rath", can = ["Net"] }
+cors = { git = "https://github.com/Mithlesh04/kavach-rath", tag = "v1.0.0", dir = "packages/cors" }   # pure: nothing granted
 ```
 
 A package that tries to use more doesn't compile.

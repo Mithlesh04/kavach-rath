@@ -25,5 +25,5 @@ Use one from another project with a git dependency and its folder:
 
 ```toml
 [dependencies]
-router = { git = "https://github.com/Mithlesh04/kavach-rath", dir = "packages/router" }
+router = { git = "https://github.com/Mithlesh04/kavach-rath", tag = "v1.0.0", dir = "packages/router" }
 ```

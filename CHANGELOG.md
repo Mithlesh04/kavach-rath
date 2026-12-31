@@ -2,7 +2,7 @@
 
 What changed in each version of Rath. Every package in this repository has the same version.
 
-## 1.0.0 (not yet published)
+## 1.0.0 (2026-12-31)
 
 The first release, for Kavach 1.1.0.
 

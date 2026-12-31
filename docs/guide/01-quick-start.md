@@ -15,7 +15,7 @@ In `kavach.toml`, add Rath and grant it the network, which it needs to serve:
 
 ```toml
 [dependencies]
-rath = { git = "https://github.com/Mithlesh04/kavach-rath", dir = "packages/rath", can = ["Net"] }
+rath = { git = "https://github.com/Mithlesh04/kavach-rath", tag = "v1.0.0", dir = "packages/rath", can = ["Net"] }
 ```
 
 Kavach grants a dependency only the capabilities in its `can` list (Kavach spec 10.12), so you see exactly what Rath may do.
