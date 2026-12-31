@@ -112,6 +112,18 @@ extend<S> App<S> {
         }
     }
 
+    /// The user of an optional route's request, or no user: a missing
+    /// token is no one, and a bad or expired one is logged and no one too.
+    fn optional_user(self, r: Request) -> User {
+        const a = self.auth_with ?? return User(id: "")
+        a.user(r, self.state) catch err => {
+            if err != AuthError.Missing {
+                logs.sign_in_failed(`{err}`)
+            }
+            User(id: "")
+        }
+    }
+
     fn run_route(self, e: Entry<S>, r: Request, params: {String: String}, id: String) -> Answer {
         let user = User(id: "")
         if e.public and not e.mcp and not e.webhook and e.method != "GET" and e.method != "HEAD" and e.method != "OPTIONS" {
@@ -120,14 +132,7 @@ extend<S> App<S> {
             }
         }
         if e.optional {
-            if let a = self.auth_with {
-                user = a.user(r, self.state) catch err => {
-                    if err != AuthError.Missing {
-                        logs.sign_in_failed(`{err}`)
-                    }
-                    User(id: "")
-                }
-            }
+            user = self.optional_user(r)
             if user.signed_in() and self.sessions and signin.cross_site(r, self.policy, https: not self.tls_cert.is_empty() or self.hsts_age > 0) {
                 return fail_with(403, id, detail: "This request came from another site.") with { route: e.pattern }
             }
