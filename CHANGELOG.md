@@ -9,6 +9,7 @@ What changed in each version of Rath. Every package in this repository has the s
 - **Passkeys** ([decision 0019](docs/decisions/0019-passkeys.md), [guide chapter 14](docs/guide/14-passkeys.md)): `auth.passkey` makes the browser's options and checks registrations and sign-ins (ES256, Ed25519, RS256), from the browser's JSON form.
 - **Retiring routes** ([guide chapter 4](docs/guide/04-api-docs.md#retire-a-route)): `app.deprecate(route, since_ms:, sunset_ms:, link:)` adds the `deprecation`, `sunset` and `link` headers, marks the route in OpenAPI, and logs each call as `RetiredCalled`.
 - **Tenants** ([decision 0020](docs/decisions/0020-tenants.md), [guide chapter 5](docs/guide/05-security.md#tenants)): `app.tenants(Tenancy.Subdomain(base:) | Tenancy.Header(name:), known:)` names each request's tenant (`ctx.tenant`); a user of another tenant gets 403; `throttle.By.Tenant` limits each tenant on its own.
+- **TypeScript clients** ([guide chapter 4](docs/guide/04-api-docs.md#a-typescript-client)): Rath's OpenAPI document checked with openapi-typescript and openapi-fetch, end to end against a running app.
 - **Fixes:** examples use time zones from no one country.
 
 ## 1.0.0 (2026-12-31)

@@ -50,6 +50,29 @@ Here the summary is "Places an order." and the description is the whole comment.
   curl -s http://127.0.0.1:8080/docs/openapi.json > api/openapi.json
   ```
 
+## A TypeScript client
+
+A web or Node.js frontend gets typed calls from the same document, with two common packages: [openapi-typescript](https://openapi-ts.dev/) makes the types, and `openapi-fetch` makes the calls with them.
+
+```
+npm install openapi-fetch
+npm install --save-dev openapi-typescript@7 typescript@5
+npx openapi-typescript api/openapi.json -o src/shop.d.ts
+```
+
+```ts
+import createClient from "openapi-fetch";
+import type { paths } from "./shop";
+
+const shop = createClient<paths>({ baseUrl: "https://api.example.com" });
+
+const placed = await shop.POST("/orders", { body: { item: "soda", qty: 2 } });
+if (placed.error) throw new Error(placed.error.code);   // problem details, typed
+const found = await shop.GET("/orders/{id}", { params: { path: { id: placed.data.id } } });
+```
+
+Each route's input and output types come from your Kavach types: `qty: "two"` doesn't compile, and a union such as `Placed | Shipped` is `"Placed" | "Shipped"`. Make the types again whenever the document changes, for example in the same pull request. This was checked with openapi-typescript 7.13 and TypeScript 5: version 7 of openapi-typescript doesn't run with TypeScript 6 yet.
+
 ## Safety of the docs page
 
 The page loads a pinned Swagger UI version from a CDN with integrity hashes, so a changed file is refused by the browser. It runs no inline script, its content policy allows calls only back to your API, and tokens typed into **Authorize** are not stored ([decision 0005](../decisions/0005-api-docs-from-types.md)).

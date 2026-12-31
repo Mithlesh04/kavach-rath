@@ -6,13 +6,11 @@ The next pieces of work, in order. New requests go here first, in their place. R
 
 0. **Ready for production** (asked 2026-12-30). Released as 1.0.0 on 2026-12-31 (tag `v1.0.0`). Published at https://github.com/Mithlesh04/kavach-rath, with a documentation site on GitHub Pages, https://mithlesh04.github.io/kavach-rath/ ([decision 0016](decisions/0016-documentation-site.md); asked 2026-12-30). Built: [guide chapter 11](guide/11-production.md), the template's audit test, the review's fixes and [decision 0015](decisions/0015-production-defaults.md)'s defaults, version 1.0.0 with a [changelog](../CHANGELOG.md), Apache-2.0 OR MIT. Left:
    - Usage cases for what is new: `App.attempt_limit`, `auth_session`'s `still_valid`, `Room.join`'s `key`, `realtime.address_of`, `ratelimit.network`, the caps on buckets and idempotency keys.
-1. **New features for 1.1** (asked 2026-12-31), in this order:
-   - Agent tools from routes over MCP: **built** ([decision 0017](decisions/0017-agent-tools-from-routes.md), [guide chapter 12](guide/12-agent-tools.md)). Usage cases written and run.
-   - Webhooks both ways: **built** ([decision 0018](decisions/0018-webhooks-both-ways.md), [guide chapter 13](guide/13-webhooks.md)). Usage cases written and run. Left: refusing names that resolve to private addresses waits for Kavach (K51).
-   - Passkeys: **built** ([decision 0019](decisions/0019-passkeys.md), [guide chapter 14](guide/14-passkeys.md)). Left: a trial with real browsers and devices. TOTP codes wait for HMAC-SHA-1 in Kavach (K52).
-   - API versions and retirement: **built** (`app.deprecate`, [guide chapter 4](guide/04-api-docs.md#retire-a-route)).
-   - Tenants: **built** ([decision 0020](decisions/0020-tenants.md), [guide chapter 5](guide/05-security.md#tenants)).
-   - A TypeScript client made from a contract.
+1. **Version 1.1** (features asked 2026-12-31, built: agent tools, webhooks, passkeys, retiring routes, tenants, TypeScript clients; see the [changelog](../CHANGELOG.md)). Left:
+   - Release it: waits for a maintainer's yes.
+   - Passkeys: a trial with real browsers and devices.
+   - TOTP codes as a second step: wait for HMAC-SHA-1 in Kavach (K52).
+   - Webhooks: refusing host names that resolve to private addresses waits for Kavach (K51).
 2. **Speed:** since Kavach 6bb6a86 Rath holds 5,000 requests/s with p50 0.7 ms; left is the tail, p99 24 ms where Go has 2.6 ms on the same machine ([benchmarks](../benchmarks/README.md#second-look-2026-11-14-the-same-laptop-busy-trends-only), K17, noted in Kavach's to-do). The native end-to-end run of every example passes: `scripts/check-examples.sh` with `KAVACH` set to a compiler built from one commit.
 3. **Benchmarks on a quiet machine,** load generator on another host, all five servers, then Axum, ASP.NET Core and NestJS ([benchmarks/](../benchmarks/README.md)).
 4. **Single sign-on with real providers:** `app.auth_oidc` is built and tested against a fake provider; try it against Google, Entra ID and Keycloak (needs accounts).
