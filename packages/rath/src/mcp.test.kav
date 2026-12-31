@@ -134,7 +134,7 @@ test "an app can't serve a tool that is no typed route" {
     const bad = rath.new().auth(check_token).get("/orders/:id", find_order).mcp(["GET /orders"])
     let refused = false
     const _ = bad.ready() catch e => {
-        assert e == StartError.NoSuchTool(route: "GET /orders")
+        assert e == StartError.NoSuchRoute(route: "GET /orders")
         refused = true
         bad
     }

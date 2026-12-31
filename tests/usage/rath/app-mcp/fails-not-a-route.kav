@@ -1,12 +1,12 @@
 // Item: rath.App.mcp
 // Category: fails
-// About: naming a route the app doesn't have stops it at start with StartError.NoSuchTool.
+// About: naming a route the app doesn't have stops it at start with StartError.NoSuchRoute.
 // Spec: readme rath, decision 0017
 // Since: 1.1.0
 // Source: ai
 // Schema: 1
 // Uses: rath.App.get, rath.App.ready, rath.StartError
-// expect output: NoSuchTool(route: "GET /orders")
+// expect output: NoSuchRoute(route: "GET /orders")
 
 use rath
 use rath.{ApiError, Ctx, NoState, StartError}

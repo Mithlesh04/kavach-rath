@@ -64,7 +64,7 @@ A tool call is a request to its route, sent through your app with the agent's ow
 
 Rath also adds these rules for agents:
 
-- **Only the routes you name are tools.** A route not in the list can't be called through `/mcp`, whoever asks. A name that matches no typed route stops the app at start, with `StartError.NoSuchTool`.
+- **Only the routes you name are tools.** A route not in the list can't be called through `/mcp`, whoever asks. A name that matches no typed route stops the app at start, with `StartError.NoSuchRoute`.
 - **Each caller sees only its own tools.** `tools/list` leaves out the tools the caller may not call.
 - **The endpoint needs sign-in**, unless every tool's route is public.
 - **Web pages are refused** unless your CORS policy allows their origin. This stops a page in the user's browser from reaching a server on their machine (DNS rebinding).

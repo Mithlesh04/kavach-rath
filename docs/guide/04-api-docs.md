@@ -53,3 +53,28 @@ Here the summary is "Places an order." and the description is the whole comment.
 ## Safety of the docs page
 
 The page loads a pinned Swagger UI version from a CDN with integrity hashes, so a changed file is refused by the browser. It runs no inline script, its content policy allows calls only back to your API, and tokens typed into **Authorize** are not stored ([decision 0005](../decisions/0005-api-docs-from-types.md)).
+
+## Retire a route
+
+When a new version replaces a route, mark the old one. Do it after the routes and before `docs`:
+
+```kavach
+const since = try time.parse_moment("2026-12-01T00:00:00Z")
+const sunset = try time.parse_moment("2027-06-30T00:00:00Z")
+
+rath.new()
+    .get("/v1/orders/:id", old_order)
+    .get("/v2/orders/:id", get_order)
+    .deprecate("GET /v1/orders/:id", since_ms: since, sunset_ms: sunset, link: "https://docs.example.com/v2")
+    .docs("/docs")
+```
+
+The old route keeps working. Each of its answers says that it is going, in the standard headers that client libraries and gateways read:
+
+```
+deprecation: @1796083200
+sunset: Wed, 30 Jun 2027 00:00:00 GMT
+link: <https://docs.example.com/v2>; rel="deprecation"; type="text/html"
+```
+
+The API docs mark it `deprecated`. Each call is logged as `RetiredCalled`, with the caller's user id, so you can see who still uses it and tell them. Remove the route once the sunset date has passed. A route name the app doesn't have stops it at start, with `StartError.NoSuchRoute`.

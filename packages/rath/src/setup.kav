@@ -10,6 +10,7 @@ use openapi
 use swagger
 use signin
 use idempotency
+use mcp
 use throttle
 use ratelimit.{Limit}
 use rath.{App, Auth, AuthError, User, cookie_ok}
@@ -63,6 +64,24 @@ extend<S> App<S> {
             }
             user
         })
+    }
+
+    /// The app telling callers that `route` (`"GET /v1/orders/:id"`), added
+    /// before, is deprecated since `since_ms` and stops at `sunset_ms`
+    /// (moments in ms; 0 for no date yet), with a page about it at `link`.
+    /// Its answers carry `deprecation`, `sunset` and `link` (RFC 9745, RFC
+    /// 8594), the API docs mark it, and each call is logged as
+    /// `RetiredCalled`, so you see who still uses it. Call `docs` after it.
+    pub fn deprecate(self, route: String, since_ms: Int, sunset_ms: Int = 0, link: String = "") -> App<S>
+        require since_ms > 0 and (sunset_ms == 0 or sunset_ms > since_ms)
+        require link.is_empty() or link.starts_with("https://")
+    {
+        if not self.entries.any(e => mcp.route_name(e.method, e.pattern) == route) {
+            let unknown = self.unknown_retired
+            unknown.push(route)
+            return self with { unknown_retired: unknown }
+        }
+        self with { entries: self.entries.map(e => if mcp.route_name(e.method, e.pattern) == route { e with { deprecated_ms: since_ms, sunset_ms: sunset_ms, retire_link: link, op: e.op with { retiring: true } } } else { e }) }
     }
 
     /// The app answering browsers from the origins `policy` allows.

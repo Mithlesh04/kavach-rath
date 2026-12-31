@@ -7,7 +7,7 @@
 | [basic-list-and-call](basic-list-and-call.kav) | basic | positive | One tool listed and called; structured content |
 | [attack-route-not-named](attack-route-not-named.kav) | attack | negative | A route not named isn't listed and can't be called |
 | [attack-other-site](attack-other-site.kav) | attack | negative | A web page on another site gets 403 |
-| [fails-no-such-tool](fails-no-such-tool.kav) | fails | negative | A name that is no route: `StartError.NoSuchTool` |
+| [fails-not-a-route](fails-not-a-route.kav) | fails | negative | A name that is no route: `StartError.NoSuchRoute` |
 | [misuse-no-tools](misuse-no-tools.kav) | misuse | negative | An empty list breaks the contract |
 | n/a | places | | no capability; called where the app is built |
 

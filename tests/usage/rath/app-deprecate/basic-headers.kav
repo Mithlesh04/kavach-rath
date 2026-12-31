@@ -1,0 +1,36 @@
+// Item: rath.App.deprecate
+// Category: basic
+// About: a deprecated route still answers, with the deprecation and sunset headers; a route not named gets neither.
+// Spec: guide 4, readme rath
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Uses: rath.App.get, rath.request
+// expect output: 200
+// expect output: @1796083200
+// expect output: Wed, 30 Jun 2027 00:00:00 GMT
+// expect output: true
+
+use rath
+use rath.{ApiError, Ctx, NoState}
+
+type OrderId {
+    id: Int
+}
+
+fn find(input: OrderId, _: Ctx<NoState>) -> OrderId ! ApiError {
+    input
+}
+
+fn main() {
+    const app = rath.new()
+        .get("/v1/orders/:id", find, public: true)
+        .get("/v2/orders/:id", find, public: true)
+        .deprecate("GET /v1/orders/:id", since_ms: 1_796_083_200_000, sunset_ms: 1_814_313_600_000)
+        .ready() catch e => panic(`{e}`)
+    const old = app.handle(rath.request("GET", "/v1/orders/7"))
+    print(old.status)
+    print(old.header("deprecation") ?? "")
+    print(old.header("sunset") ?? "")
+    print(app.handle(rath.request("GET", "/v2/orders/7")).header("deprecation") == none)
+}

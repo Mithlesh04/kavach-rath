@@ -2,7 +2,7 @@
 
 use std.http
 use rath
-use rath.{NoState}
+use rath.{Ctx, NoState, StartError}
 
 fn answered(app: App<NoState>) -> Response {
     const ready = app.raw("GET", "/health", (_, _, _) => http.text(200, "ok"), public: true).ready() catch e => panic(`{e}`)
@@ -15,4 +15,41 @@ test "TLS and HSTS: browsers are told to keep to HTTPS" {
     assert behind_proxy.header("strict-transport-security") == "max-age=31536000; includeSubDomains"
     const direct = answered(rath.new().tls("-----BEGIN CERTIFICATE-----", "-----BEGIN PRIVATE KEY-----"))
     assert direct.header("strict-transport-security") == "max-age=63072000; includeSubDomains"
+}
+
+type Old {
+    id: Int
+}
+
+fn old_order(input: Old, _: Ctx<NoState>) -> Old ! rath.ApiError {
+    input
+}
+
+test "a deprecated route says so on every answer, and in the API docs" {
+    // 2026-12-01 and 2027-06-30, in ms.
+    const app = rath.new()
+        .get("/v1/orders/:id", old_order, public: true)
+        .get("/v2/orders/:id", old_order, public: true)
+        .deprecate("GET /v1/orders/:id", since_ms: 1_796_083_200_000, sunset_ms: 1_814_313_600_000, link: "https://docs.example.com/v2")
+        .docs("/docs", public: true)
+        .ready() catch e => panic(`{e}`)
+    const old = app.handle(rath.request("GET", "/v1/orders/7"))
+    assert old.status == 200
+    assert old.header("deprecation") == "@1796083200"
+    assert old.header("sunset") == "Wed, 30 Jun 2027 00:00:00 GMT"
+    assert old.header("link") == `<https://docs.example.com/v2>; rel="deprecation"; type="text/html"`
+    assert app.handle(rath.request("GET", "/v2/orders/7")).header("deprecation") == none
+    const doc = app.handle(rath.request("GET", "/docs/openapi.json")).body.text() ?? ""
+    assert doc.contains(`"deprecated":true`)
+}
+
+test "deprecating a route the app doesn't have stops it at start" {
+    const app = rath.new().get("/v2/orders/:id", old_order, public: true).deprecate("GET /v1/orders/:id", since_ms: 1)
+    let refused = false
+    const _ = app.ready() catch e => {
+        assert e == StartError.NoSuchRoute(route: "GET /v1/orders/:id")
+        refused = true
+        app
+    }
+    assert refused
 }

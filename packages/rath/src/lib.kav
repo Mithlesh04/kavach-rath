@@ -127,7 +127,8 @@ pub(out) type AuthError = Missing | Invalid(reason: String) | Expired
 /// Why the app can't start: a bad or clashing route; a route whose path
 /// names a piece its input record has no field for; routes that need
 /// sign-in in an app with no `auth`; a public route that names roles; a
-/// CORS policy that is unsafe; an MCP tool that is no typed route; or the address can't be listened on.
+/// CORS policy that is unsafe; a route named by `mcp` or `deprecate`
+/// that the app doesn't have (for `mcp`, a typed one); or the address can't be listened on.
 pub(out) type StartError =
     BadRoute(error: RouteError) |
     NoSuchField(pattern: String, name: String) |
@@ -135,7 +136,7 @@ pub(out) type StartError =
     PublicWithRoles(pattern: String) |
     PublicWithCallers(pattern: String) |
     BadCors(error: PolicyError) |
-    NoSuchTool(route: String) |
+    NoSuchRoute(route: String) |
     Listen(error: NetError) |
     Serve(error: NetError)
 
@@ -158,6 +159,11 @@ pub(out) type Entry<S> {
     pub mcp: Bool = false
     /// A route `App.webhook` adds: proved by its signature, not sign-in.
     pub webhook: Bool = false
+    /// When the route was deprecated and when it stops (ms since 1970;
+    /// 0 for none), and a page about it: set by `App.deprecate`.
+    pub deprecated_ms: Int = 0
+    pub sunset_ms: Int = 0
+    pub retire_link: String = ""
 }
 
 /// A web app being put together, with `S` its shared state.
@@ -184,6 +190,8 @@ pub(out) type App<S> {
     compress_min: Int = 0
     dev_errors: Bool = false
     tools: mcp.Tools? = none
+    /// Routes `deprecate` named that the app didn't have then.
+    unknown_retired: [String] = []
 }
 
 /// A new app with shared state `state`: the database pool, clients and

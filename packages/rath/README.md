@@ -20,6 +20,7 @@ How to use it is in the [guide](../../docs/guide/README.md); how it works is in 
 | `App.attempt_limit(limit, proxies: [])` | Attempts per client address: requests to public routes that change something, and failed sign-ins; 429 past `limit`. On by default, 30 a minute with bursts of 10 ([decision 0015](../../docs/decisions/0015-production-defaults.md)) |
 | `App.auth_oidc(idp, client_id, client_secret, redirect, on_sign_in, after: "/", sign_in_path: "/auth/sign-in", seconds: 43_200)` | Single sign-on through an OpenID Connect provider ([decision 0011](../../docs/decisions/0011-single-sign-on-in-the-framework.md)): two routes, a sealed flow cookie, the ID token checked, `on_sign_in(claims, state) -> User ! AuthError` finds the app's user by `claims.iss` and `claims.sub` (`claims.email` is set only when the provider verified it), then the session cookie of `auth_session` (which comes first). The session lasts `seconds` (12 hours). `idp` is `sso.connect(issuer, time.now_ms())` at start, with `use rath.sso` |
 | `App.trace(follow: Bool)` | Whether a request continues its caller's W3C trace, as services behind your gateway should, or starts a new one (the default, so a client can't choose its trace; decision 0015) |
+| `App.deprecate(route, since_ms, sunset_ms: 0, link: "")` | Marks a route added before (`"GET /v1/orders/:id"`) as going: its answers carry `deprecation`, `sunset` and `link` (RFC 9745, RFC 8594), the API docs mark it `deprecated`, each call is logged as `RetiredCalled`. Call `docs` after it ([guide 4](../../docs/guide/04-api-docs.md#retire-a-route)) |
 | `App.cors(policy)` | Cross-origin calls from browsers (package `cors`) |
 | `App.docs(path, public: false, title:, version:)` | Swagger UI at `path`, OpenAPI at `path/openapi.json` |
 | `App.mcp(tools, path: "/mcp", name: "")` | The routes named in `tools` (`"GET /orders/:id"`) served as MCP tools for AI agents ([decision 0017](../../docs/decisions/0017-agent-tools-from-routes.md)): each call goes through the app as a request to its route, so its sign-in, roles and limits hold; `tools/list` shows each caller only the tools it may call |
@@ -58,7 +59,7 @@ How to use it is in the [guide](../../docs/guide/README.md); how it works is in 
 | [src/typed.kav](src/typed.kav) | Typed handlers: input gathered and checked, result and error answered |
 | [src/devpage.kav](src/devpage.kav) | The page `dev_errors` shows a browser |
 | [src/signin.kav](src/signin.kav) | Bearer tokens, session cookies, the cross-site check |
-| [src/logs.kav](src/logs.kav) | The log events: `RequestDone`, `HandlerFailed`, `SignInFailed` |
+| [src/logs.kav](src/logs.kav) | The log events: `RequestDone`, `HandlerFailed`, `SignInFailed`, `RetiredCalled` |
 | [src/answers.kav](src/answers.kav) | Answers without a handler: preflights, 401, 405 |
 | [src/audit.kav](src/audit.kav) | The security audit |
 | [src/input.kav](src/input.kav) | Gathering input from path, query and body; refusing unknown fields |

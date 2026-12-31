@@ -175,7 +175,7 @@ extend<S> App<S> {
         const at = self.tools ?? return self.entries
         let all_public = true
         for wanted in at.routes {
-            const e = self.entries.find(e => e.documented and route_name(e.method, e.pattern) == wanted) ?? fail StartError.NoSuchTool(route: wanted)
+            const e = self.entries.find(e => e.documented and route_name(e.method, e.pattern) == wanted) ?? fail StartError.NoSuchRoute(route: wanted)
             all_public = all_public and e.public
         }
         self.entries.map(e => if e.mcp { e with { public: all_public } } else { e })

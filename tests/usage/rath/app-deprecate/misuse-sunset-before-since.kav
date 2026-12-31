@@ -1,0 +1,17 @@
+// Item: rath.App.deprecate
+// Category: misuse
+// About: a sunset before the deprecation breaks deprecate's contract: a compile error when both are written.
+// Spec: readme rath
+// Since: 1.1.0
+// Source: ai
+// Schema: 1
+// Fix:
+//     const app = rath.new().deprecate("GET /v1/orders", since_ms: 1_000, sunset_ms: 2_000)
+// expect compile error
+
+use rath
+
+fn main() {
+    const app = rath.new().deprecate("GET /v1/orders", since_ms: 2_000, sunset_ms: 1_000)      // error: require
+    print(app.ready() catch _ => app)
+}

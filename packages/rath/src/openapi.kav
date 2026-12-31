@@ -17,6 +17,7 @@ pub(out) type Operation {
     pub error: Json
     pub summary: String = ""
     pub description: String = ""
+    pub retiring: Bool = false
 }
 
 /// The parts of a handler's `///` comment: its first sentence is the
@@ -146,6 +147,9 @@ fn operation(op: Operation) -> Json {
     }
     if op.description != op.summary and not op.description.is_empty() {
         doc["description"] = json.of(op.description)
+    }
+    if op.retiring {
+        doc["deprecated"] = json.of(true)
     }
     if has_body and not body_props.is_empty() {
         const body_schema = json.of({"type": json.of("object"), "properties": json.of(body_props), "required": json.of(body_required), "additionalProperties": json.of(false)})

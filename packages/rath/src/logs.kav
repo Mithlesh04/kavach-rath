@@ -67,6 +67,19 @@ fn attributes(method: String, route: String, status: Int) -> {String: String}
     all
 }
 
+/// A deprecated route was called (`App.deprecate`): who still uses it.
+pub(out) type RetiredCalled: LogEvent {
+    pub method: String
+    pub route: String
+    pub user: String
+    pub request_id: String
+}
+
+/// Logs a call to a deprecated route, as `warn`.
+pub fn retired_called(method: String, route: String, user: String, request_id: String) {
+    log.warn(RetiredCalled(method: method, route: route, user: user, request_id: request_id))
+}
+
 /// A single sign-on that failed, and why (the browser sees only 401).
 pub(out) type SignInFailed: LogEvent {
     pub reason: String

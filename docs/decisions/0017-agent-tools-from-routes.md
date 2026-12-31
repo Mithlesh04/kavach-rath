@@ -23,7 +23,7 @@ rath.new()
     .mcp(["GET /orders/:id", "POST /orders"])
 ```
 
-- **Named, not all.** Only the routes listed become tools, by method and pattern. A name that is no typed route stops the app at start (`StartError.NoSuchTool`). Raw routes can't be tools: they have no schema.
+- **Named, not all.** Only the routes listed become tools, by method and pattern. A name that is no typed route stops the app at start (`StartError.NoSuchRoute`). Raw routes can't be tools: they have no schema.
 - **A tool call is a request to its route.** Its arguments fill the path's named pieces, then the query (`GET`, `DELETE`) or the JSON body (`POST`, `PUT`, `PATCH`). The request goes through the app itself, with the agent's own headers. So the route's sign-in, roles, callers, rate limit, deadline and input checks hold for an agent as for anyone else, and the call is logged under its route.
 - **Each caller sees its own tools.** `tools/list` shows only the tools the caller may call: no tool that needs sign-in for an anonymous caller, and none whose roles or callers exclude them.
 - **Sign-in by default.** The endpoint needs sign-in unless every tool's route is public.
@@ -45,6 +45,6 @@ rath.new()
 ## Consequences
 
 - An agent gets the same API as every other client, with the same checks, and its tools can't drift from the routes.
-- `StartError` has a new variant, `NoSuchTool(route:)`.
+- `StartError` has a new variant, `NoSuchRoute(route:)`.
 - A tool call costs one extra pass through the app's pipeline: small next to the handler.
 - MCP's resources and prompts aren't served. They can be added when someone needs them.

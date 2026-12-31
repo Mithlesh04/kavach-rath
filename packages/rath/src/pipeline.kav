@@ -34,6 +34,9 @@ extend<S> App<S> {
     /// checked. `run` calls it; tests call it and then `handle`.
     pub fn ready(self) -> App<S> ! StartError {
         let routes = router.new()
+        if not self.unknown_retired.is_empty() {
+            fail StartError.NoSuchRoute(route: self.unknown_retired[0])
+        }
         const entries = try self.with_tools()
         for (i, e) in entries.enumerate() {
             routes = routes.route(e.method, e.pattern, i) catch err => fail StartError.BadRoute(error: err)
@@ -154,6 +157,10 @@ extend<S> App<S> {
             }
         }
         response.headers += limited
+        if e.deprecated_ms > 0 {
+            response.headers += retirement(e)
+            logs.retired_called(e.method, e.pattern, user.id, id)
+        }
         Answer(response: response, signed_in: user.signed_in(), route: e.pattern, user: user.id)
     }
 
@@ -197,4 +204,17 @@ fn fail_with(status: Int, id: String, detail: String = "") -> Answer
     require status >= 400 and status <= 599
 {
     Answer(response: problem.response(problem.of_status(status, detail: detail) with { instance: id }), signed_in: false)
+}
+
+/// The headers that say a route is deprecated (RFC 9745): since when, when
+/// it stops (`sunset`, RFC 8594), and a page about it.
+fn retirement<S>(e: Entry<S>) -> [Header] {
+    let out = [Header(name: "deprecation", value: `@{e.deprecated_ms / 1_000}`)]
+    if e.sunset_ms > 0 {
+        out.push(Header(name: "sunset", value: http.date(e.sunset_ms)))
+    }
+    if not e.retire_link.is_empty() {
+        out.push(Header(name: "link", value: `<{e.retire_link}>; rel="deprecation"; type="text/html"`))
+    }
+    out
 }

@@ -4,9 +4,10 @@ What changed in each version of Rath. Every package in this repository has the s
 
 ## Unreleased
 
-- **Agent tools** ([decision 0017](docs/decisions/0017-agent-tools-from-routes.md), [guide chapter 12](docs/guide/12-agent-tools.md)): `app.mcp(["GET /orders/:id", …])` serves the routes it names as tools for AI agents over the Model Context Protocol. Each call goes through the app as a request to its route, so sign-in, roles, limits and input checks hold. `StartError` has a new variant, `NoSuchTool(route:)`.
+- **Agent tools** ([decision 0017](docs/decisions/0017-agent-tools-from-routes.md), [guide chapter 12](docs/guide/12-agent-tools.md)): `app.mcp(["GET /orders/:id", …])` serves the routes it names as tools for AI agents over the Model Context Protocol. Each call goes through the app as a request to its route, so sign-in, roles, limits and input checks hold. `StartError` has a new variant, `NoSuchRoute(route:)`, also used by `deprecate`.
 - **Webhooks** ([decision 0018](docs/decisions/0018-webhooks-both-ways.md), [guide chapter 13](docs/guide/13-webhooks.md)): `auth.webhook` signs and checks the Standard Webhooks format, checks GitHub's and Stripe's, and refuses addresses on the sender's own network (`target_ok`). `app.webhook(pattern, check, handler)` takes signed deliveries without sign-in or attempt counting; forged ones are 401 and counted.
 - **Passkeys** ([decision 0019](docs/decisions/0019-passkeys.md), [guide chapter 14](docs/guide/14-passkeys.md)): `auth.passkey` makes the browser's options and checks registrations and sign-ins (ES256, Ed25519, RS256), from the browser's JSON form.
+- **Retiring routes** ([guide chapter 4](docs/guide/04-api-docs.md#retire-a-route)): `app.deprecate(route, since_ms:, sunset_ms:, link:)` adds the `deprecation`, `sunset` and `link` headers, marks the route in OpenAPI, and logs each call as `RetiredCalled`.
 - **Fixes:** examples use time zones from no one country.
 
 ## 1.0.0 (2026-12-31)
