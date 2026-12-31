@@ -35,6 +35,7 @@ Rath is secure by default: an app gets these protections without asking for them
 | A client choosing its trace, or tracing everything | Each request starts a trace of its own unless the app follows its gateway's |
 | One client pushing everyone out of a room | A room keeps at most 4 members with one key |
 | A bearer token in a log | `rath.bearer` gives it as a secret |
+| A user of one tenant reaching another's data (tenant-hopping) | `app.tenants`: a signed-in user whose tenant isn't the request's gets 403 before any handler runs |
 | A stolen or phished password | Passkeys (`auth.passkey`): a key the device keeps signs for one site only; each challenge is used once; a copied key is caught by its sign count |
 | A forged or replayed webhook | `auth.webhook` checks signatures in constant time and refuses timestamps more than five minutes away; `app.webhook` counts refused ones as attempts |
 | A webhook address on the sender's own network (SSRF) | `webhook.target_ok` refuses plain HTTP, `localhost`, private, loopback and link-local addresses, and numbers that hide one; deliveries don't follow redirects |

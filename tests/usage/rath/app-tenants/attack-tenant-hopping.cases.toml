@@ -1,0 +1,46 @@
+schema = 1
+item = "rath.App.tenants"
+category = "attack"
+about = "Anna, a user of acme, asks {host}: {want}; she reaches only her own tenant."
+spec = "guide 5, decision 0020"
+since = "1.1.0"
+source = "ai"
+uses = "rath.App.auth, rath.App.get, rath.request, rath.bearer"
+template = '''
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+use rath.tenants.{Tenancy}
+
+type Where {
+    tenant: String
+}
+
+fn where(_: NoInput, ctx: Ctx<NoState>) -> Where ! ApiError {
+    Where(tenant: ctx.tenant)
+}
+
+fn check(r: Request, _: NoState) -> User ! AuthError {
+    const _token = reveal(rath.bearer(r) ?? fail AuthError.Missing)
+    User(id: "anna", tenant: "acme")
+}
+
+fn main() {
+    const app = rath.new()
+        .auth(check)
+        .tenants(Tenancy.Subdomain(base: "example.com"), known: (name, _) => name == "acme" or name == "globex")
+        .get("/me", where)
+        .ready() catch e => panic(`{{e}}`)
+    print(app.handle(rath.request("GET", "/me", token: "t", headers: [Header(name: "host", value: "{host}")])).status)
+}
+'''
+expect_output = ["{want}"]
+columns = ["host", "want"]
+rows = [
+  ["acme.example.com", "200"],
+  ["ACME.example.com", "200"],
+  ["globex.example.com", "403"],
+  ["initech.example.com", "404"],
+  ["example.com", "404"],
+  ["acme.example.com.evil.io", "404"],
+  ["x.acme.example.com", "404"],
+]

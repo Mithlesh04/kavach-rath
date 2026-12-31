@@ -21,6 +21,7 @@ How to use it is in the [guide](../../docs/guide/README.md); how it works is in 
 | `App.auth_oidc(idp, client_id, client_secret, redirect, on_sign_in, after: "/", sign_in_path: "/auth/sign-in", seconds: 43_200)` | Single sign-on through an OpenID Connect provider ([decision 0011](../../docs/decisions/0011-single-sign-on-in-the-framework.md)): two routes, a sealed flow cookie, the ID token checked, `on_sign_in(claims, state) -> User ! AuthError` finds the app's user by `claims.iss` and `claims.sub` (`claims.email` is set only when the provider verified it), then the session cookie of `auth_session` (which comes first). The session lasts `seconds` (12 hours). `idp` is `sso.connect(issuer, time.now_ms())` at start, with `use rath.sso` |
 | `App.trace(follow: Bool)` | Whether a request continues its caller's W3C trace, as services behind your gateway should, or starts a new one (the default, so a client can't choose its trace; decision 0015) |
 | `App.deprecate(route, since_ms, sunset_ms: 0, link: "")` | Marks a route added before (`"GET /v1/orders/:id"`) as going: its answers carry `deprecation`, `sunset` and `link` (RFC 9745, RFC 8594), the API docs mark it `deprecated`, each call is logged as `RetiredCalled`. Call `docs` after it ([guide 4](../../docs/guide/04-api-docs.md#retire-a-route)) |
+| `App.tenants(by, known: every name)` | Many tenants in one app ([decision 0020](../../docs/decisions/0020-tenants.md)): `by` is `Tenancy.Subdomain(base:)` or `Tenancy.Header(name:)`; 404 for none or one `known(name, state)` says doesn't exist; 403 for a signed-in user whose `User.tenant` is another; `ctx.tenant` in handlers; `rate_limit(by: throttle.By.Tenant)` for a limit each |
 | `App.cors(policy)` | Cross-origin calls from browsers (package `cors`) |
 | `App.docs(path, public: false, title:, version:)` | Swagger UI at `path`, OpenAPI at `path/openapi.json` |
 | `App.mcp(tools, path: "/mcp", name: "")` | The routes named in `tools` (`"GET /orders/:id"`) served as MCP tools for AI agents ([decision 0017](../../docs/decisions/0017-agent-tools-from-routes.md)): each call goes through the app as a request to its route, so its sign-in, roles and limits hold; `tools/list` shows each caller only the tools it may call |
@@ -35,8 +36,8 @@ How to use it is in the [guide](../../docs/guide/README.md); how it works is in 
 | `App.handle(request) -> Response` | The answer to one request (tests call it) |
 | `App.audit() -> [Finding]` | Rath's security audit: the attacks a tester would try, through `handle`; assert it is empty in a test |
 | `App.run(address) ! StartError uses Net` | Serves until stopped; finishes requests under way on a stop signal |
-| `Ctx<S>` | `state`, `user`, `request_id`, `request` (its trace is Kavach's: `log.trace_id()`); `set_header(name, value)` adds a header to the answer; `time_left_ms()` is what is left of the caller's deadline (`x-timeout-ms`), to pass on; a request whose deadline has passed gets 504 |
-| `User` | `id`, `roles`, `via` (the calling service, with internal tokens), `signed_in()`, `has(role)` |
+| `Ctx<S>` | `state`, `user`, `request_id`, `request`, `tenant` (its trace is Kavach's: `log.trace_id()`); `set_header(name, value)` adds a header to the answer; `time_left_ms()` is what is left of the caller's deadline (`x-timeout-ms`), to pass on; a request whose deadline has passed gets 504 |
+| `User` | `id`, `roles`, `via` (the calling service, with internal tokens), `tenant` (with `App.tenants`), `signed_in()`, `has(role)` |
 | `Status` | The interface error types implement: `fn status(self) -> Int` |
 | `ApiError` | Ready-made errors: `BadRequest`, `Unauthorized`, `Forbidden`, `NotFound`, `Conflict`, `Unavailable` |
 | `NoInput`, `NoState` | For handlers with no input, apps with no state |
@@ -50,6 +51,7 @@ How to use it is in the [guide](../../docs/guide/README.md); how it works is in 
 |---|---|
 | [src/lib.kav](src/lib.kav) | The public types: `App`, `Ctx`, `User`, errors; helpers |
 | [src/routes.kav](src/routes.kav), [src/routes.test.kav](src/routes.test.kav) | `App`'s route methods: `get`, `post`, …, `serve`, `raw`, `webhook`; webhooks from one sender, and forged ones, tested |
+| [src/tenants.kav](src/tenants.kav), [src/tenants.test.kav](src/tenants.test.kav) | `App.tenants`: the tenant of a request, tenant-hopping refused, a limit per tenant |
 | [src/mcp.kav](src/mcp.kav), [src/mcp.test.kav](src/mcp.test.kav) | `App.mcp`: routes as MCP tools for AI agents; an agent's session and the attacks it refuses tested |
 | [src/setup.kav](src/setup.kav) | `App`'s setup: sign-in (`auth_oidc` too), CORS, docs, TLS, limits, tracing, compression |
 | [src/pipeline.kav](src/pipeline.kav), [src/pipeline.test.kav](src/pipeline.test.kav) | `ready`, `handle`, `run` and `audit`: the request pipeline; deadlines, trace context, HEAD and compression tested |

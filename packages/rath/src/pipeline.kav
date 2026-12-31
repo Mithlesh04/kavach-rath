@@ -20,12 +20,13 @@ use answers
 use audit
 use compression
 use mcp
+use tenants
 use rath.{App, Ctx, Entry, StartError, User}
 
 extend<S> Ctx<S> {
     /// The context of a request being answered.
-    fn made(state: S, user: User, id: String, r: Request, deadline_ms: Int, dev: Bool) -> Ctx<S> {
-        Ctx(state: state, user: user, request_id: id, request: r, added: Shared([]), deadline_ms: deadline_ms, dev: dev)
+    fn made(state: S, user: User, id: String, r: Request, deadline_ms: Int, dev: Bool, tenant: String) -> Ctx<S> {
+        Ctx(state: state, user: user, request_id: id, request: r, tenant: tenant, added: Shared([]), deadline_ms: deadline_ms, dev: dev)
     }
 }
 
@@ -129,11 +130,19 @@ extend<S> App<S> {
                 return fail_with(403, id, detail: "This service may not call this route.") with { route: e.pattern, user: user.id }
             }
         }
+        let tenant = ""
+        if let t = self.tenancy {
+            const named = tenants.tenant_of(t.by, r)
+            if let status = tenants.refusal(t, named, user, self.state) {
+                return fail_with(status, id) with { route: e.pattern, user: user.id }
+            }
+            tenant = named ?? ""
+        }
         let limited: [Header] = []
         // An MCP request is not counted: each tool call it makes is, as a
         // request to its route.
         if let t = if e.mcp { none } else { self.throttle } {
-            const v = t.check(r, user.id, time.now_ms())
+            const v = t.check(r, user.id, time.now_ms(), tenant: tenant)
             if let refused = v.refused {
                 return Answer(response: refused, signed_in: user.signed_in(), route: e.pattern, user: user.id)
             }
@@ -144,7 +153,7 @@ extend<S> App<S> {
         if deadline != 0 and deadline <= now.max(1) {
             return fail_with(504, id, detail: "The caller's deadline has passed.") with { route: e.pattern }
         }
-        const ctx = Ctx.made(self.state, user, id, r, deadline, self.dev_errors)
+        const ctx = Ctx.made(self.state, user, id, r, deadline, self.dev_errors, tenant)
         const run = () => {
             let answer = if e.mcp { self.mcp_answer(r, ctx) } else { e.run(r, params, ctx) }
             answer.headers += ctx.added_headers()

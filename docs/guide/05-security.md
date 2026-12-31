@@ -107,6 +107,33 @@ pub fn get(input: OrderRef, ctx: Ctx<Store>) -> Order ! OrderError {
 
 Use random ids (`crypto.token()`), not counters, so ids can't be guessed. For roles: `if not ctx.user.has("admin") { fail ApiError.Forbidden }`.
 
+## Tenants
+
+An app that serves many customers (companies, shops, teams), each with its own data, names the tenant of each request ([decision 0020](../decisions/0020-tenants.md)):
+
+```kavach
+fn check(r: Request, s: Store) -> User ! AuthError {
+    const token = reveal(rath.bearer(r) ?? fail AuthError.Missing)
+    const found = s.user_of(token) ?? fail AuthError.Invalid(reason: "unknown token")
+    User(id: found.id, tenant: found.company)
+}
+
+rath.app(store)
+    .auth(check)
+    .tenants(Tenancy.Subdomain(base: "example.com"), known: (name, s) => s.has_company(name))
+    .rate_limit(limit, by: throttle.By.Tenant)
+```
+
+| A request… | Answer |
+|---|---|
+| To `acme.example.com`, from a user of acme | The handler's; `ctx.tenant` is `"acme"` |
+| To `globex.example.com`, from a user of acme | 403, before the handler runs |
+| For a tenant `known` says doesn't exist, or naming none | 404 |
+
+The tenant comes from the subdomain (`Tenancy.Subdomain(base:)`) or a header (`Tenancy.Header(name:)`). It is 1 to 63 lowercase letters, digits and `-`. With `by: throttle.By.Tenant`, each tenant has its own rate limit, so one busy customer can't slow down the others.
+
+Still filter by tenant in every query: `where tenant = $1` with `ctx.tenant`. Rath stops a user from asking for another tenant. Only your queries keep one tenant's rows from another's answers.
+
 ## What you get without writing anything
 
 - Unknown body fields refused, so no mass assignment.

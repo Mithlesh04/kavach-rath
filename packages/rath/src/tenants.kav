@@ -1,0 +1,86 @@
+// Tenants: one app serving many customers (companies, shops, teams), each
+// with its own data. The tenant of a request comes from its subdomain or a
+// header; a signed-in user of one tenant can't reach another's, whatever
+// the address says. Handlers read it as `ctx.tenant`.
+
+use rath.{App, User}
+
+/// Where a request names its tenant: the first piece of the host under
+/// `base` (`acme.example.com` with base `example.com`), or a header.
+pub(out) type Tenancy = Subdomain(base: String) | Header(name: String)
+
+/// How an app finds its tenants: set by `App.tenants`.
+pub type Tenants<S> {
+    pub by: Tenancy
+    pub known: fn(String, S) -> Bool
+}
+
+/// Whether `name` can name a tenant: 1 to 63 lowercase letters, digits and
+/// `-`, not starting or ending with `-`, as a DNS label.
+pub fn tenant_ok(name: String) -> Bool
+    example tenant_ok("acme")
+    example tenant_ok("shop-7")
+    example not tenant_ok("")
+    example not tenant_ok("-acme")
+    example not tenant_ok("Acme")
+    example not tenant_ok("a.b")
+    example not tenant_ok("x".repeat(64))
+{
+    not name.is_empty() and name.len() <= 63 and not name.starts_with("-") and not name.ends_with("-") and name.chars().all(c => "abcdefghijklmnopqrstuvwxyz0123456789-".contains(`{c}`))
+}
+
+/// The tenant a request names, or `none`: no name, a name that can't be
+/// one, or a host that isn't one piece under `base`.
+pub fn tenant_of(by: Tenancy, r: Request) -> String?
+    example tenant_of(Tenancy.Subdomain(base: "example.com"), Request(method: "GET", path: "/", headers: [Header(name: "host", value: "acme.example.com:8443")], body: Bytes([]))) == "acme"
+    example tenant_of(Tenancy.Subdomain(base: "example.com"), Request(method: "GET", path: "/", headers: [Header(name: "host", value: "a.b.example.com")], body: Bytes([]))) == none
+    example tenant_of(Tenancy.Subdomain(base: "example.com"), Request(method: "GET", path: "/", headers: [Header(name: "host", value: "acme.example.com.evil.io")], body: Bytes([]))) == none
+    example tenant_of(Tenancy.Subdomain(base: "example.com"), Request(method: "GET", path: "/", headers: [Header(name: "host", value: "example.com")], body: Bytes([]))) == none
+    example tenant_of(Tenancy.Subdomain(base: "example.com"), Request(method: "GET", path: "/", headers: [Header(name: ":authority", value: "acme.example.com")], body: Bytes([]))) == "acme"
+    example tenant_of(Tenancy.Header(name: "x-tenant"), Request(method: "GET", path: "/", headers: [Header(name: "x-tenant", value: "acme")], body: Bytes([]))) == "acme"
+{
+    match by {
+        Tenancy.Subdomain(base) => {
+            // HTTP/2 and HTTP/3 name the host as `:authority`.
+            const host = (r.header("host") ?? r.header(":authority") ?? return none).lower()
+            const bare = if let i = host.index_of(":") { host[:i] } else { host }
+            const end = `.{base.lower()}`
+            if not bare.ends_with(end) {
+                return none
+            }
+            const name = bare[:bare.len() - end.len()]
+            if tenant_ok(name) { name } else { none }
+        },
+        Tenancy.Header(name) => {
+            const value = r.header(name) ?? return none
+            if tenant_ok(value) { value } else { none }
+        },
+    }
+}
+
+/// Why a request can't go on for its tenant: 404 for none or one the app
+/// doesn't know, 403 for a user of another tenant; `none` when it can.
+pub fn refusal<S>(t: Tenants<S>, tenant: String?, user: User, state: S) -> Int? {
+    const name = tenant ?? return 404
+    if not t.known(name, state) {
+        return 404
+    }
+    if user.signed_in() and user.tenant != name {
+        return 403
+    }
+    none
+}
+
+extend<S> App<S> {
+    /// The app serving many tenants (customers, each with its own data):
+    /// each request names one `by` its subdomain or a header, and
+    /// handlers read it as `ctx.tenant`. A request naming none, or one
+    /// `known` says doesn't exist (every name is known by default), gets
+    /// 404. A signed-in user must belong
+    /// to it: the `auth` function sets `User.tenant`, and a user of
+    /// another tenant gets 403. `rate_limit(by: throttle.By.Tenant)`
+    /// gives each tenant its own limit.
+    pub fn tenants(self, by: Tenancy, known: fn(String, S) -> Bool = (_, _) => true) -> App<S> {
+        self with { tenancy: Tenants(by: by, known: known) }
+    }
+}

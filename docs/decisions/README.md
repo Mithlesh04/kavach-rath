@@ -25,6 +25,7 @@ One file per important decision: what was decided, why, and what was rejected.
 | [0017](0017-agent-tools-from-routes.md) | Agent tools from routes: the routes an app names served over MCP, each call through the app | Accepted |
 | [0018](0018-webhooks-both-ways.md) | Webhooks both ways: signatures in `auth.webhook`, `app.webhook` routes, deliveries as jobs | Accepted |
 | [0019](0019-passkeys.md) | Passkeys: registration and sign-in checked from the browser's JSON form, no CBOR; TOTP waits for HMAC-SHA-1 | Accepted |
+| [0020](0020-tenants.md) | Tenants: named by subdomain or header; a user of another tenant gets 403; a rate limit each | Accepted |
 
 ## Template
 

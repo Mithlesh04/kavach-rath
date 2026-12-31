@@ -15,6 +15,7 @@ use signin
 use idempotency
 use throttle
 use mcp
+use tenants
 // The files that add App's, Auth's and Ctx's methods: used here, the
 // methods are there wherever the types are (Kavach's spec 2.5).
 use pipeline
@@ -29,6 +30,9 @@ pub(out) type User {
     /// The service that called on the user's behalf, when the request came
     /// with an internal token: the id of the key that signed it.
     pub via: String = ""
+    /// The tenant the user belongs to, in an app with `tenants`: its
+    /// requests may name only this one.
+    pub tenant: String = ""
 
     /// Whether someone is signed in.
     pub fn signed_in(self) -> Bool
@@ -56,6 +60,9 @@ pub(out) type Ctx<S> {
     pub user: User
     pub request_id: String
     pub request: Request
+    /// The tenant the request is for, in an app with `tenants`; `""`
+    /// otherwise.
+    pub tenant: String = ""
     added: Shared<[Header]>
     deadline_ms: Int = 0
     /// The app's `dev_errors`: show server errors to the caller.
@@ -192,6 +199,7 @@ pub(out) type App<S> {
     tools: mcp.Tools? = none
     /// Routes `deprecate` named that the app didn't have then.
     unknown_retired: [String] = []
+    tenancy: tenants.Tenants<S>? = none
 }
 
 /// A new app with shared state `state`: the database pool, clients and

@@ -12,11 +12,12 @@ use ratelimit
 use ratelimit.{Bucket, Limit, Taken}
 
 /// Whose bucket a request takes from: its signed-in user's, the value of a
-/// header such as `x-api-key`, or its client's address. Behind proxies or a
+/// header such as `x-api-key`, its client's address, or its tenant's
+/// (`App.tenants`). Behind proxies or a
 /// load balancer, list their addresses in `proxies`: `x-forwarded-for` is
 /// believed only from them (read from the right), so a client can't pick
 /// its own bucket. A request with none of these isn't limited here.
-pub(out) type By = User | Header(name: String) | Address(proxies: [String])
+pub(out) type By = User | Header(name: String) | Address(proxies: [String]) | Tenant
 
 /// What the check says: a refusal, or headers to add to the answer.
 pub type Verdict {
@@ -38,11 +39,12 @@ pub type Throttle {
     by: By
     buckets: Shared<{String: Bucket}>
 
-    /// The verdict for `r`, from `user` (an id, `""` for nobody), at `now_ms`.
-    pub fn check(self, r: Request, user: String, now_ms: Int) -> Verdict
+    /// The verdict for `r`, from `user` (an id, `""` for nobody) of
+    /// `tenant` (`""` for none), at `now_ms`.
+    pub fn check(self, r: Request, user: String, now_ms: Int, tenant: String = "") -> Verdict
         require now_ms >= 0 and now_ms <= ratelimit.latest
     {
-        const name = who(self.by, r, user) ?? return Verdict(refused: none, headers: [])
+        const name = (if self.by == By.Tenant { if tenant.is_empty() { none } else { `t:{tenant}` } } else { who(self.by, r, user) }) ?? return Verdict(refused: none, headers: [])
         const t = self.buckets.update_with(all => step(all, name, self.limit, now_ms))
         const headers = [
             Header(name: "ratelimit-policy", value: ratelimit.policy_header("default", self.limit)),
@@ -74,6 +76,7 @@ fn who(by: By, r: Request, user: String) -> String?
             const value = r.header(name) ?? return none
             "h:" + crypto.sha256(value.bytes()).to_list().map(b => `{Int(b)}`).join(".")
         },
+        By.Tenant => none,
         By.Address(proxies) => {
             if r.peer.is_empty() {
                 return none

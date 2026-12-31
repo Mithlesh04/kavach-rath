@@ -45,6 +45,7 @@ Cases counts hand-written files plus table rows; a matrix counts once, as the to
 | [app-trace/](app-trace/README.md) | method | 5 | `trace(follow:)` taken; no trace outside a server |
 | [app-mcp/](app-mcp/README.md) | method | 5 | Routes as MCP tools: listed and called; unnamed routes and other sites refused; `NoSuchRoute` |
 | [app-deprecate/](app-deprecate/README.md) | method | 2 | Retiring a route: the headers; a sunset before the deprecation refused |
+| [app-tenants/](app-tenants/README.md) | method | 7 | Tenants: her own, another's (403), unknown and look-alike hosts (404) |
 | [app-webhook/](app-webhook/README.md) | method | 3 | Webhook routes: a signed delivery, a forged one, `GET` refused |
 | [devpage-answer/](devpage-answer/README.md) | function | 13 | `rath.devpage.answer`: an HTML page or a problem by `accept`, the status kept, HTML escaped |
 | [ctx/](ctx/README.md) | type | 14 | `rath.Ctx`: state and user, made by `context` or by Rath, request ids at their limits |

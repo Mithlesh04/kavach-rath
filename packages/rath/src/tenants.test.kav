@@ -1,0 +1,78 @@
+// Tenants: each request is for one tenant, its user must belong to it, and
+// each tenant can have its own rate limit.
+
+use ratelimit
+use rath
+use rath.{ApiError, AuthError, Ctx, NoInput, NoState, User}
+use throttle
+
+type Where {
+    tenant: String
+    user: String
+}
+
+fn where(_: NoInput, ctx: Ctx<NoState>) -> Where ! ApiError {
+    Where(tenant: ctx.tenant, user: ctx.user.id)
+}
+
+/// Anna works for acme, Liam for globex.
+fn check(r: Request, _: NoState) -> User ! AuthError {
+    match reveal(rath.bearer(r) ?? fail AuthError.Missing) {
+        "t-anna" => User(id: "anna", tenant: "acme"),
+        "t-liam" => User(id: "liam", tenant: "globex"),
+        _ => fail AuthError.Invalid(reason: "unknown token"),
+    }
+}
+
+fn exists(name: String, _: NoState) -> Bool {
+    name == "acme" or name == "globex"
+}
+
+fn app() -> App<NoState> {
+    rath.new()
+        .auth(check)
+        .tenants(Tenancy.Subdomain(base: "example.com"), known: exists)
+        .get("/me", where)
+        .get("/open", where, public: true)
+        .ready() catch e => panic(`{e}`)
+}
+
+fn at(host: String, path: String = "/me", token: String = "") -> Request {
+    rath.request("GET", path, token: token, headers: [Header(name: "host", value: host)])
+}
+
+test "a user reaches their own tenant, and the handler knows which" {
+    const r = app().handle(at("acme.example.com", token: "t-anna"))
+    assert r.status == 200
+    assert (r.body.text() ?? "") == `\{"tenant":"acme","user":"anna"}`
+}
+
+test "a user of one tenant can't reach another's by changing the address" {
+    const a = app()
+    assert a.handle(at("globex.example.com", token: "t-anna")).status == 403
+    assert a.handle(at("acme.example.com", token: "t-liam")).status == 403
+}
+
+test "a tenant that doesn't exist, or none named, is not found" {
+    const a = app()
+    assert a.handle(at("initech.example.com", token: "t-anna")).status == 404
+    assert a.handle(at("example.com", token: "t-anna")).status == 404
+    assert a.handle(at("acme.example.com.evil.io", token: "t-anna")).status == 404
+    // A public route is for a tenant too.
+    const open = a.handle(at("globex.example.com", path: "/open"))
+    assert open.status == 200
+    assert (open.body.text() ?? "").contains(`"tenant":"globex"`)
+}
+
+test "each tenant has its own rate limit" {
+    const a = rath.new()
+        .tenants(Tenancy.Header(name: "x-tenant"))
+        .rate_limit(ratelimit.Limit(requests: 1, window_ms: 60_000, burst: 1), by: throttle.By.Tenant)
+        .get("/open", where, public: true)
+        .ready() catch e => panic(`{e}`)
+    const acme = rath.request("GET", "/open", headers: [Header(name: "x-tenant", value: "acme")])
+    const globex = rath.request("GET", "/open", headers: [Header(name: "x-tenant", value: "globex")])
+    assert a.handle(acme).status == 200
+    assert a.handle(acme).status == 429
+    assert a.handle(globex).status == 200
+}
