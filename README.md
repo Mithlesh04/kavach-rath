@@ -58,7 +58,7 @@ The full design is in [docs/design/](docs/design/README.md). How to use Rath is 
 
 ## Status
 
-Version 1.0.0, [released](https://github.com/Mithlesh04/kavach-rath/releases/tag/v1.0.0) 2026-12-31. Every example is built as a native executable and checked against real HTTP, WebSocket and event-stream clients, with HTTP/2 between two services (`scripts/check-examples.sh`); TLS, HTTP/2 over TLS and mutual TLS were checked natively too, and about 720 checks pass in `kavach test`. Before a deploy, read [guide chapter 11](docs/guide/11-production.md).
+Version 1.0.0, [released](https://github.com/Mithlesh04/kavach-rath/releases/tag/v1.0.0) 2026-12-31. The next version needs Kavach 1.3.0 or later. Every example is built as a native executable and checked against real HTTP, WebSocket and event-stream clients, with HTTP/2 between two services (`scripts/check-examples.sh`); TLS, HTTP/2 over TLS and mutual TLS were checked natively too, and about 720 checks pass in `kavach test`. Before a deploy, read [guide chapter 11](docs/guide/11-production.md).
 
 | Area | What there is |
 |---|---|

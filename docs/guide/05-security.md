@@ -63,8 +63,6 @@ To end sessions before their cookie expires (a user signs out everywhere, or los
 .auth_session(store.session_key, still_valid: (user: User, made: Int, store: Store) => made >= store.signed_out_at(user.id))
 ```
 
-Write the lambda's parameter types, as here: Kavach 1.1.0 otherwise warns that `signed_out_at` is never called, and warnings stop a release build (K53 in [kavach-needs.md](../kavach-needs.md), fixed for Kavach 1.2).
-
 The cookie is `__Host-sid` (another name must also start with `__Host-`, so a sibling subdomain can't plant one), sealed with AES-256-GCM (the browser can neither read nor change it), `HttpOnly; Secure; SameSite=Lax`. **Requests that change something (`POST`, `PUT`, `PATCH`, `DELETE`) from another site are refused** (CSRF), using headers browsers send and pages can't forge ([decision 0007](../decisions/0007-csrf-by-fetch-metadata.md)). An app served over HTTPS (with `tls` or `hsts`) also refuses an `http://` origin on its own host, since a network attacker can serve that page. So a `GET` route must never change data.
 
 API keys: `auth.apikey` makes keys shown once and stored as hashes. Passwords: Kavach's `crypto.hash_password` and `crypto.check_password` (Argon2id).
