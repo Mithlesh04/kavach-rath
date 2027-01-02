@@ -139,6 +139,8 @@ curl http://127.0.0.1:8080/greet/anna          # {"message":"hello, anna"}
 
 Open `http://127.0.0.1:8080/docs` for Swagger UI. Each request is logged as one line, such as `INFO RequestDone(method: "GET", route: "/greet/:name", status: 200, …)`. Press `Ctrl+C` to stop.
 
+While you work, `kavach run --watch src/main.kav` starts the service again each time you save a file of the project.
+
 ## What just happened
 
 - Each handler is a plain function: **one input record and a context in, a result or an error out**.
