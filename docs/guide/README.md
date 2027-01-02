@@ -4,7 +4,7 @@ How to write a service with Rath. Each chapter is short and has code that matche
 
 | # | Chapter | You learn |
 |---|---|---|
-| 1 | [Quick start](01-quick-start.md) | A service with two routes and API docs, running |
+| 1 | [Getting started](01-quick-start.md) | Installing Kavach and the editor extension, starting a project from the template or by hand, running, testing and building a service with two routes and API docs |
 | 2 | [Handlers and input](02-handlers-and-input.md) | Input records, path pieces, query and body, validation |
 | 3 | [Errors](03-errors.md) | Error types, statuses, problem details |
 | 4 | [API docs](04-api-docs.md) | OpenAPI, Swagger UI, sharing the API with others |

@@ -5,7 +5,7 @@ The next pieces of work, in order. New requests go here first, in their place. R
 ## Now
 
 1. **Version 1.1** (features asked 2026-12-31, built: agent tools, webhooks, passkeys, retiring routes, tenants, TypeScript clients; see the [changelog](../CHANGELOG.md)). Left:
-   - Release it: waits for a maintainer's yes.
+   - Release it: waits for a maintainer's yes. Then `branch = "main"` becomes `tag = "v1.1.0"` in guide chapter 1 and the README, and the chapter's note on 1.0.0 goes.
    - Passkeys: a trial with real browsers and devices.
    - TOTP codes as a second step: wait for HMAC-SHA-1 in Kavach (K52).
    - Webhooks: refusing host names that resolve to private addresses waits for Kavach (K51).

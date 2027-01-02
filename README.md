@@ -82,11 +82,24 @@ Not yet fast enough: Kavach's HTTP server is the ceiling today ([benchmarks](ben
 | [docs/](docs/README.md) | Vision, roadmap, design, user guide and decision records |
 | [scripts/](scripts/README.md) | Repository checks (`check-repo.sh` and its `.ps1` twin) |
 
-## Start a service
+## Install and start a service
+
+Rath is a library: install [Kavach](https://github.com/Mithlesh04/kavach#install) 1.3.0 or later, and Kavach fetches Rath when it builds your project. Add it to a project's `kavach.toml`:
+
+```toml
+[dependencies]
+rath = { git = "https://github.com/Mithlesh04/kavach-rath", branch = "main", dir = "packages/rath", can = ["Net"] }
+```
+
+Or start from the template, a service laid out by feature with settings, sign-in and tests:
 
 ```
-sh scripts/new-service.sh ../my-api          # Windows: powershell -File scripts/new-service.ps1 ..\my-api
+git clone https://github.com/Mithlesh04/kavach-rath
+cd kavach-rath
+sh scripts/new-service.sh ../my-api --git https://github.com/Mithlesh04/kavach-rath
 ```
+
+On Windows: `powershell -File scripts/new-service.ps1 ..\my-api -Git https://github.com/Mithlesh04/kavach-rath`. [Guide chapter 1](docs/guide/01-quick-start.md) has each step: what you need, the editor extension, running, testing and building.
 
 ## Working on Rath
 
