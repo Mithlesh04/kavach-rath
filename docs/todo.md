@@ -37,6 +37,7 @@ The next pieces of work, in order. New requests go here first, in their place. R
 
 ## Noted for later
 
+- **Install page after Kavach's next release** (fixes on its working branch, 2027-01-02): `kavach add rath --git … --dir packages/rath` replaces the hand-written line in guide chapter 1 and the README, and the note on a slow first fetch goes (one copy per repository and commit now). Check both on the release first.
 - `example` clauses as OpenAPI examples: a handler takes a `Ctx`, so it rarely has one (handler summaries and descriptions from `///` comments are done).
 - A route's success status for `POST` is `200` unless `status: 201` is given; revisit once real users say which default they want.
 - Bundling Swagger UI into the executable instead of loading it from a CDN, once Kavach can embed files ([decision 0005](decisions/0005-api-docs-from-types.md)).
